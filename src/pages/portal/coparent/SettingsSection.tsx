@@ -1,0 +1,146 @@
+import React from 'react';
+import { Settings, ShieldCheck, AlertTriangle, ShieldAlert, Plus } from 'lucide-react';
+import type { CoParentState } from './useCoParent';
+
+export const SettingsSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
+  const { activeTab, space, dashboard, setShowInviteModal, pairCodeInput, setPairCodeInput, members, handleAcceptInvite, handleConflictModeChange, conflictMode } = cp;
+  return (
+    <>
+      {/* TAB 14: SETTINGS */}
+      {activeTab === 'settings' && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <Settings className="w-5 h-5 text-blue-900" />
+                  Spolurodičovské propojení & Pozvánky
+                </h2>
+                <p className="text-xs text-slate-600 mt-1">Pozvěte druhého rodiče nebo propojte svůj účet pomocí párovacího kódu.</p>
+              </div>
+              <button
+                onClick={() => setShowInviteModal(true)}
+                className="px-4 py-2.5 bg-blue-900 text-white rounded-xl text-xs font-bold inline-flex items-center gap-2 cursor-pointer shadow-md hover:bg-blue-800"
+              >
+                <Plus className="w-4 h-4" />
+                Pozvat spolurodiče
+              </button>
+            </div>
+
+            {/* Connection Status & Members List */}
+            <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Stav propojení prostoru</span>
+                <span className="px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  Propojeno ({dashboard?.members?.length || members.length || 1} členové)
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                {(dashboard?.members || members)?.map((m: any) => (
+                  <div key={m.id || m.userId} className="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-900 font-bold flex items-center justify-center text-xs">
+                        {m.user?.name?.[0] || 'R'}
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-slate-900">{m.user?.name || 'Rodič'}</div>
+                        <div className="text-2xs text-slate-500">{m.user?.email || 'Neznámý e-mail'}</div>
+                      </div>
+                    </div>
+                    <span className="px-2.5 py-1 bg-blue-50 text-blue-900 rounded-lg text-2xs font-bold">
+                      {m.role || 'PARENT'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Form for entering code */}
+            <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <h3 className="text-sm font-bold text-slate-900">Máte párovací kód od druhého rodiče?</h3>
+              <p className="text-xs text-slate-600">Zadejte 6místný kód (např. CP-XXXXXX) pro okamžité propojení se spolurodičovským prostorem.</p>
+              <form onSubmit={handleAcceptInvite} className="flex gap-2 max-w-md">
+                <input
+                  type="text"
+                  placeholder="Vložit kód (např. CP-ABC123)"
+                  value={pairCodeInput}
+                  onChange={(e) => setPairCodeInput(e.target.value)}
+                  className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-blue-900"
+                />
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 bg-indigo-900 text-white rounded-xl text-xs font-bold cursor-pointer hover:bg-indigo-800"
+                >
+                  Propojit účty
+                </button>
+              </form>
+            </div>
+
+            {/* Security Notice */}
+            <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 flex items-start gap-3">
+              <ShieldCheck className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" />
+              <div>
+                <h4 className="text-xs font-bold text-blue-900">BEZPEČNOST & OCHRANA SOUKROMÍ</h4>
+                <p className="text-2xs text-blue-800 mt-0.5">
+                  Přijetí pozvánky udělí přístup POUZE ke sdíleným datům CoParent Hubu (kalendář, výdaje, zprávy o dětech). Druhý rodič NIKDY nemá přístup k vaší osobní případové složce (/muj-pripad) ani soukromým dokumentům.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Conflict Mode Settings */}
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-6">
+            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <Settings className="w-5 h-5 text-blue-900" />
+              Nastavení prostoru & Režim konfliktu
+            </h2>
+            <p className="text-xs text-slate-600">Zde můžete přepínat mezi režimy komunikace podle stupně dohody rodičů.</p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
+              <button
+                onClick={() => handleConflictModeChange('COOPERATION')}
+                className={`p-5 rounded-2xl border text-left cursor-pointer transition-all ${
+                  conflictMode === 'COOPERATION' ? 'border-emerald-500 bg-emerald-50 shadow-sm' : 'border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                <div className="text-emerald-700 font-bold text-sm flex items-center gap-2 mb-1">
+                  <ShieldCheck className="w-4 h-4" />
+                  🟢 Spolupracujeme
+                </div>
+                <p className="text-xs text-slate-600">Volná komunikace, kalendář a běžná koordinace bez omezování.</p>
+              </button>
+
+              <button
+                onClick={() => handleConflictModeChange('DISAGREEMENT')}
+                className={`p-5 rounded-2xl border text-left cursor-pointer transition-all ${
+                  conflictMode === 'DISAGREEMENT' ? 'border-amber-500 bg-amber-50 shadow-sm' : 'border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                <div className="text-amber-700 font-bold text-sm flex items-center gap-2 mb-1">
+                  <AlertTriangle className="w-4 h-4" />
+                  🟡 Máme neshody
+                </div>
+                <p className="text-xs text-slate-600">Důraz na strukturované schvalování výdajů a termínů.</p>
+              </button>
+
+              <button
+                onClick={() => handleConflictModeChange('HIGH_CONFLICT')}
+                className={`p-5 rounded-2xl border text-left cursor-pointer transition-all ${
+                  conflictMode === 'HIGH_CONFLICT' ? 'border-rose-500 bg-rose-50 shadow-sm' : 'border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                <div className="text-rose-700 font-bold text-sm flex items-center gap-2 mb-1">
+                  <ShieldAlert className="w-4 h-4" />
+                  🔴 Vysoký konflikt
+                </div>
+                <p className="text-xs text-slate-600">Vypnut přímý chat, veškerá komunikace probíhá přes auditované žádosti.</p>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
