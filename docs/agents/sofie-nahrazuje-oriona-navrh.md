@@ -33,6 +33,19 @@ záložní/čtecí rozhraní a zdroj pravdy pro RBAC a audit.
   platnost 1–365 dní, zrušení i vytvoření se audituje. Token nikdy
   není sdílený mezi lidmi; dobrovolník má vlastní token vázaný na
   svůj účet a roli.
+- Audity/QA/release gate pro agenta (18. 12. 2026, lokálně): scopes
+  `audits:read`/`qa:read` (SYSTEM_ADMIN/ADMIN/SUPER_ADMIN) a
+  `audits:write`/`qa:write` (jen ADMIN/SUPER_ADMIN) v průniku s rolí.
+  Čtení: `GET /api/agent/audits` (+`/stats`, `/findings`,
+  `/release-gate`, `/logs`, `/:id`), `GET /api/agent/qa/dashboard`
+  (+`/runs`, `/runs/compare`, `/registry`). Zápis jen
+  `POST /api/agent/audits/sync`, `POST /api/agent/qa/discover`,
+  `POST /api/agent/qa/run`, vždy auditovaný na člověka. Release gate
+  bez evidence z query (fail-closed UNKNOWN), auditní dokumenty bez
+  sdílecích tokenů (`shares`/`rawToken` se nevracejí), logy bez IP.
+  Vydání tokenu fail-closed: aktivní vlastník, scope jen v rámci jeho
+  role, jedno aktivní jméno tokenu na člověka. `/api/agent/me` vrací
+  i `effectiveScopes` (průnik). Živý server/DB NOT_VERIFIED.
 - Guardy proti převzetí přes token: vlastní roli, udělení SUPER_ADMIN
   ani úpravu SUPER_ADMIN účtu přes agentní API nelze; to patří do
   session administrace s MFA. Dobrovolník vidí jen tikety bez řešitele

@@ -74,3 +74,47 @@ export function clampDaysValid(value: unknown): number {
   if (!Number.isFinite(n)) return 90;
   return Math.min(365, Math.max(1, n));
 }
+
+// Limit seznamu z query: výchozí 50, strop 200, neplatné = výchozí.
+export function clampLimit(value: unknown, fallback = 50, max = 200): number {
+  const n = typeof value === 'string' ? Number.parseInt(value, 10) : NaN;
+  if (!Number.isFinite(n) || n < 1) return fallback;
+  return Math.min(max, n);
+}
+
+// Auditní dokument pro agenta: whitelist polí. Nikdy shares — ty nesou
+// rawToken/tokenHash sdílecích odkazů, což je tajemství, ne auditní data.
+export function sanitizeAuditDocument(doc: any, includeContent = false) {
+  if (!doc || typeof doc !== 'object') return null;
+  const out: Record<string, unknown> = {
+    id: doc.id,
+    sourcePath: doc.sourcePath,
+    title: doc.title,
+    category: doc.category,
+    status: doc.status,
+    summary: doc.summary ?? null,
+    auditDate: doc.auditDate ?? null,
+    author: doc.author ?? null,
+    sourceSha: doc.sourceSha ?? null,
+    commitSha: doc.commitSha ?? null,
+    branch: doc.branch ?? null,
+    createdAt: doc.createdAt ?? null,
+    updatedAt: doc.updatedAt ?? null,
+  };
+  if (includeContent) out.content = typeof doc.content === 'string' ? doc.content : null;
+  return out;
+}
+
+// Audit log pro agenta: kdo/co/kdy, bez IP adresy.
+export function sanitizeAuditLog(log: any) {
+  if (!log || typeof log !== 'object') return null;
+  return {
+    id: log.id,
+    userId: log.userId ?? null,
+    userEmail: log.userEmail ?? null,
+    action: log.action,
+    module: log.module,
+    details: log.details,
+    createdAt: log.createdAt ?? null,
+  };
+}

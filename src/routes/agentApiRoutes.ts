@@ -1,9 +1,17 @@
 import { Router } from 'express';
 import { requireAuth, requireRole, AuthenticatedRequest } from '../middleware/authMiddleware';
 import { CmsService } from '../services/cmsService';
-import { createAgentToken, revokeAgentToken, authenticateAgentToken, agentCan, auditAgentAction, auditAgentTokenManagement, AgentScope } from '../services/agentTokenService';
+import { createAgentToken, revokeAgentToken, authenticateAgentToken, agentCan, effectiveAgentScopes, auditAgentAction, auditAgentTokenManagement, AgentScope } from '../services/agentTokenService';
+import { AuditCenterService } from '../services/auditCenterService';
+import { AuditService } from '../services/auditService';
+import { AuditRegistryEngine } from '../services/audit/auditRegistryEngine';
+import { RegressionEngine } from '../services/audit/regressionEngine';
+import { ReleaseGateService } from '../services/audit/releaseGateService';
+import { qaDiscoveryService } from '../services/qaDiscoveryService';
+import { qaAuditEngine } from '../services/qa/qaAuditEngine';
+import { qaRegistryService } from '../services/qa/qaRegistryService';
 import { getPrismaClient } from '../db/prisma';
-import { isValidRole, isValidTicketStatus, isValidTicketPriority, isValidSlug, isValidSettingKey, redactSetting, volunteerCanAccessTicket, validStringField, validBooleanField, clampDaysValid } from '../services/agentApiValidation';
+import { isValidRole, isValidTicketStatus, isValidTicketPriority, isValidSlug, isValidSettingKey, redactSetting, volunteerCanAccessTicket, validStringField, validBooleanField, clampDaysValid, clampLimit, sanitizeAuditDocument, sanitizeAuditLog } from '../services/agentApiValidation';
 
 // Agentní API pro Muse dle RBAC, vytažené ze server.ts (vlna H/4).
 // Montuje se na /api, chování beze změny.
@@ -54,11 +62,11 @@ const requireAgent = (scope: AgentScope) => async (req: any, res: any, next: any
   if (!auth) return res.status(401).json({ error: 'Neplatný agentní token.' });
   if (!agentCan(auth, scope)) {
     // I odepřený pokus se audituje na konkrétního člověka (detekce obejití).
-    auditAgentAction(auth, 'DENIED_' + scope.replace(':', '_').toUpperCase(), `${req.method} ${req.originalUrl}`).catch(() => {});
+    auditAgentAction(auth, 'DENIED_' + scope.replace(':', '_').toUpperCase(), `${req.method} ${String(req.originalUrl || '').split('?')[0]}`).catch(() => {});
     return res.status(403).json({ error: 'Token nebo role uživatele toto oprávnění nemá.' });
   }
   req.agentAuth = auth;
-  auditAgentAction(auth, scope.replace(':', '_').toUpperCase(), `${req.method} ${req.originalUrl}`).catch(() => {});
+  auditAgentAction(auth, scope.replace(':', '_').toUpperCase(), `${req.method} ${String(req.originalUrl || '').split('?')[0]}`).catch(() => {});
   next();
 };
 
@@ -69,12 +77,19 @@ const requireAgentToken = async (req: any, res: any, next: any) => {
   const auth = await authenticateAgentToken(header.replace(/^Bearer\s+/i, ''));
   if (!auth) return res.status(401).json({ error: 'Neplatný agentní token.' });
   req.agentAuth = auth;
-  auditAgentAction(auth, 'ME', `${req.method} ${req.originalUrl}`).catch(() => {});
+  auditAgentAction(auth, 'ME', `${req.method} ${String(req.originalUrl || '').split('?')[0]}`).catch(() => {});
   next();
 };
 router.get('/agent/me', requireAgentToken, async (req: any, res) => {
   const { user, token } = req.agentAuth;
-  res.json({ user: { id: user.id, name: user.name, role: user.role }, scopes: token.scopes, expiresAt: token.expiresAt });
+  res.json({
+    user: { id: user.id, name: user.name, role: user.role },
+    token: { id: token.id, name: token.name },
+    scopes: token.scopes,
+    // Co server skutečně dovolí: průnik scopes a role.
+    effectiveScopes: effectiveAgentScopes(req.agentAuth),
+    expiresAt: token.expiresAt,
+  });
 });
 
 router.get('/agent/pages', requireAgent('content:read'), async (_req: any, res) => {
@@ -365,6 +380,118 @@ router.put('/agent/users/:id/role', requireAgent('users:write'), async (req: any
     await auditAgentAction(req.agentAuth, 'USER_ROLE_WRITE', `PUT user ${req.params.id} role ${role}`);
     res.json(updated);
   } catch (err: any) { agentError(res, err); }
+});
+
+// Audity, QA a release gate pro agenta (Sofie/Muse). Stejné služby jako
+// session administrace (/api/admin/audits, /api/admin/qa), ale přístup
+// jen přes AgentToken: scope + průnik RBAC role (agentCan), audit každé
+// akce i odepření na konkrétního člověka. Žádné sdílecí tokeny auditů,
+// žádná evidence z query (release gate by šla zfalšovat na READY),
+// zápis (sync/spuštění QA) jen s audits:write / qa:write.
+router.get('/agent/audits', requireAgent('audits:read'), async (req: any, res) => {
+  try {
+    const { category, status, search, sortBy } = req.query || {};
+    const result = await AuditCenterService.getAudits({
+      category: typeof category === 'string' ? category : undefined,
+      status: typeof status === 'string' ? status : undefined,
+      search: typeof search === 'string' ? search.slice(0, 200) : undefined,
+      sortBy: ['newest', 'oldest', 'title'].includes(sortBy) ? sortBy : undefined,
+    });
+    const limit = clampLimit(req.query?.limit);
+    res.json({
+      success: true,
+      data: result.documents.slice(0, limit).map((d: any) => sanitizeAuditDocument(d)),
+      stats: result.stats,
+    });
+  } catch (err: any) { res.status(500).json({ error: 'Seznam auditů se nepodařilo načíst.' }); }
+});
+router.get('/agent/audits/stats', requireAgent('audits:read'), async (_req: any, res) => {
+  try { res.json({ success: true, stats: await AuditCenterService.getStats() }); }
+  catch (err: any) { res.status(500).json({ error: 'Statistiky auditů se nepodařilo načíst.' }); }
+});
+router.get('/agent/audits/findings', requireAgent('audits:read'), async (_req: any, res) => {
+  try {
+    const { records, currentFindings, summary, warnings } = AuditRegistryEngine.loadRegistry();
+    res.json({
+      success: true,
+      data: {
+        registrySummary: summary,
+        findings: currentFindings,
+        regressions: RegressionEngine.analyzeAuditTimeline(records),
+        severityCounts: summary.severityCounts,
+        parserWarnings: warnings,
+      },
+    });
+  } catch (err: any) { res.status(500).json({ error: 'Auditní zjištění se nepodařilo načíst.' }); }
+});
+// Release gate bez custom evidence: chybějící evidence = UNKNOWN /
+// DO_NOT_MERGE (fail-closed v ReleaseGateService), agent si verdikt
+// nemůže přikrášlit parametrem.
+router.get('/agent/audits/release-gate', requireAgent('audits:read'), async (_req: any, res) => {
+  try { res.json({ success: true, data: await ReleaseGateService.evaluateReleaseGate(undefined) }); }
+  catch (err: any) { res.status(500).json({ error: 'Release gate se nepodařilo vyhodnotit.' }); }
+});
+router.get('/agent/audits/logs', requireAgent('audits:read'), async (req: any, res) => {
+  try {
+    const moduleFilter = typeof req.query?.module === 'string' ? req.query.module.slice(0, 100) : undefined;
+    const userFilter = typeof req.query?.user === 'string' ? req.query.user.slice(0, 200) : undefined;
+    const logs = await AuditService.getLogs(moduleFilter, userFilter);
+    res.json({ success: true, data: logs.slice(0, clampLimit(req.query?.limit)).map(sanitizeAuditLog) });
+  } catch (err: any) { res.status(500).json({ error: 'Audit log se nepodařilo načíst.' }); }
+});
+router.post('/agent/audits/sync', requireAgent('audits:write'), async (req: any, res) => {
+  try {
+    const syncResult = await AuditCenterService.syncAudits({ forceResync: true });
+    await auditAgentAction(req.agentAuth, 'AUDITS_SYNC', `POST /api/agent/audits/sync synchronizováno ${syncResult.syncedCount} dokumentů`);
+    res.json({ success: true, syncedCount: syncResult.syncedCount, stats: syncResult.stats });
+  } catch (err: any) { res.status(500).json({ error: 'Synchronizace auditů selhala.' }); }
+});
+router.get('/agent/audits/:id', requireAgent('audits:read'), async (req: any, res) => {
+  try {
+    const audit = await AuditCenterService.getAuditById(decodeURIComponent(req.params.id));
+    res.json({ success: true, audit: sanitizeAuditDocument(audit, true) });
+  } catch (err: any) { res.status(404).json({ error: 'Auditní dokument nebyl nalezen.' }); }
+});
+
+router.get('/agent/qa/dashboard', requireAgent('qa:read'), async (_req: any, res) => {
+  try { res.json({ success: true, data: await qaDiscoveryService.getDashboardData() }); }
+  catch (err: any) { res.status(500).json({ error: 'QA dashboard se nepodařilo načíst.' }); }
+});
+router.get('/agent/qa/runs', requireAgent('qa:read'), async (req: any, res) => {
+  try {
+    const runs = await qaAuditEngine.getRuns();
+    res.json({ success: true, runs: runs.slice(0, clampLimit(req.query?.limit, 20, 20)) });
+  } catch (err: any) { res.status(500).json({ error: 'QA běhy se nepodařilo načíst.' }); }
+});
+router.get('/agent/qa/runs/compare', requireAgent('qa:read'), async (req: any, res) => {
+  const prev = typeof req.query?.prev === 'string' ? req.query.prev : '';
+  const curr = typeof req.query?.curr === 'string' ? req.query.curr : '';
+  if (!prev || !curr) return res.status(400).json({ error: 'Chybí parametr prev nebo curr.' });
+  try { res.json({ success: true, comparison: await qaAuditEngine.compareRuns(prev, curr) }); }
+  catch (err: any) { res.status(404).json({ error: 'Jeden z QA běhů nebyl nalezen.' }); }
+});
+router.get('/agent/qa/registry', requireAgent('qa:read'), async (_req: any, res) => {
+  try {
+    res.json({ success: true, items: await qaRegistryService.getRegistryOverview(), gitInfo: qaRegistryService.getGitInfo() });
+  } catch (err: any) { res.status(500).json({ error: 'QA registr se nepodařilo načíst.' }); }
+});
+router.post('/agent/qa/discover', requireAgent('qa:write'), async (req: any, res) => {
+  try {
+    const result = await qaDiscoveryService.discover();
+    await auditAgentAction(req.agentAuth, 'QA_DISCOVER', 'POST /api/agent/qa/discover');
+    res.json({ success: true, result });
+  } catch (err: any) { res.status(500).json({ error: 'QA discovery selhala.' }); }
+});
+// Spuštění QA auditu je zápis (vytváří QARun a nálezy, testovací účet
+// zakládá a maže engine sám). Agentní token se enginu nepředává.
+router.post('/agent/qa/run', requireAgent('qa:write'), async (req: any, res) => {
+  const isIncremental = req.body?.isIncremental === undefined ? false : validBooleanField(req.body.isIncremental);
+  if (isIncremental === undefined) return res.status(400).json({ error: 'isIncremental musí být boolean.' });
+  try {
+    const result = await qaAuditEngine.runAudit(undefined, { isIncremental });
+    await auditAgentAction(req.agentAuth, 'QA_RUN', `POST /api/agent/qa/run incremental=${isIncremental} runId=${(result as any)?.runId || '?'}`);
+    res.json({ success: true, result });
+  } catch (err: any) { res.status(500).json({ error: 'QA audit selhal.' }); }
 });
 
 export default router;
