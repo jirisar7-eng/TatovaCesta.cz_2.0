@@ -7,7 +7,11 @@ import { EXPERIMENTAL_FEATURES_1 } from './experimentalFeatures1';
 import { EXPERIMENTAL_FEATURES_2 } from './experimentalFeatures2';
 import { EXPERIMENTAL_FEATURES_3 } from './experimentalFeatures3';
 
-
+export const EXPERIMENTAL_FEATURES: ExperimentalFeature[] = [
+  ...EXPERIMENTAL_FEATURES_1,
+  ...EXPERIMENTAL_FEATURES_2,
+  ...EXPERIMENTAL_FEATURES_3,
+];
 
 // Helper functions for filtering and statistics
 export const getExperimentalFeatures = (): ExperimentalFeature[] => {

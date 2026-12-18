@@ -4,6 +4,7 @@ import {
   ExperimentalFeatureStatus,
 } from '../types/experimental';
 
+export const EXPERIMENTAL_FEATURES_2: ExperimentalFeature[] = [
   {
     id: 'pravni-dokumenty',
     name: 'Právní dokumenty a vzory podání',

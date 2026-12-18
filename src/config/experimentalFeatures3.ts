@@ -4,6 +4,7 @@ import {
   ExperimentalFeatureStatus,
 } from '../types/experimental';
 
+export const EXPERIMENTAL_FEATURES_3: ExperimentalFeature[] = [
   {
     id: 'financni-zavazky',
     name: 'Finanční závazky a platební kalendář',

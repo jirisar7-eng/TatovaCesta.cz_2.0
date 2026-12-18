@@ -4,7 +4,7 @@ import {
   ExperimentalFeatureStatus,
 } from '../types/experimental';
 
-export const EXPERIMENTAL_FEATURES: ExperimentalFeature[] = [
+export const EXPERIMENTAL_FEATURES_1: ExperimentalFeature[] = [
   // ==========================================
   // 5. AI / ORION FUNKCE
   // ==========================================
