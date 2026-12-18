@@ -48,8 +48,6 @@ import { cookieOptions, authRateLimiter, auditRateLimiter } from '../sharedServe
 
 const router = express.Router();
 
-const router = express.Router();
-
 router.post('/api/auth/2fa/enable', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { code } = req.body;
@@ -349,6 +347,5 @@ router.post('/api/auth/2fa/disable', authRateLimiter as any, requireAuth as any,
   }
 });
 
-import { getUsers } from '../controllers/userController';
 
 export default router;

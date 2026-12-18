@@ -48,8 +48,6 @@ import { cookieOptions, authRateLimiter, auditRateLimiter } from '../sharedServe
 
 const router = express.Router();
 
-const router = express.Router();
-
 router.post('/api/auth/passkey/register/options', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     console.log('[Passkey Register] Požadavek přijat pro uživatele:', req.user?.id);

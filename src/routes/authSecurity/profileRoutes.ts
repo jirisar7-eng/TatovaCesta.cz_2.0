@@ -48,8 +48,6 @@ import { cookieOptions, authRateLimiter, auditRateLimiter } from '../sharedServe
 
 const router = express.Router();
 
-const router = express.Router();
-
 router.get('/api/auth/accounts', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     const list = dbStore.accounts.filter(a => a.userId === (req.user as any).id);

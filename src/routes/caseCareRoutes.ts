@@ -5,6 +5,7 @@ import { ClamAvService } from '../services/clamAvService';
 import { MinioStorageService } from '../services/minioStorageService';
 import { JudgmentParserService } from '../services/judgmentParserService';
 import multer from 'multer';
+const upload = multer({ storage: multer.memoryStorage() });
 
 import { CarePlanService } from '../services/care/carePlanService';
 import { AgeEngine } from '../services/care/ageEngine';
