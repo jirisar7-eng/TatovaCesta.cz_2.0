@@ -29,7 +29,7 @@ import { SubpageProps, SubpageHeader, SubpageFooter, FaqAccordion } from './shar
 
 export const DokumentaceSubpage: React.FC<SubpageProps> = ({ onNavigate }) => {
   return (
-    <div className="space-y-8 pt-4 max-w-4xl mx-auto">
+    <div className="space-y-8 pt-4 pb-16 px-4 sm:px-6 max-w-4xl mx-auto">
       <SeoHead
         title="Zdravotnická dokumentace dítěte — Práva a nahlížení"
         description="Jak získat výpis, nahlížet do zdravotnické dokumentace podle § 65 zákona č. 372/2011 Sb. a řešit případné obstrukce."

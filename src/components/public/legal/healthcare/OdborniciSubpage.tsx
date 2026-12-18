@@ -74,7 +74,7 @@ export const OdborniciSubpage: React.FC<SubpageProps> = ({ onNavigate }) => {
   ];
 
   return (
-    <div className="space-y-8 pt-4 max-w-4xl mx-auto">
+    <div className="space-y-8 pt-4 pb-16 px-4 sm:px-6 max-w-4xl mx-auto">
       <SeoHead
         title="Přehled odborníků ve zdravotnictví a opatrovnictví"
         description="Přehled rolí a kompetencí: pediatr, specialista, dětský psycholog, psychiatr, právník, OSPOD a ČSSZ."

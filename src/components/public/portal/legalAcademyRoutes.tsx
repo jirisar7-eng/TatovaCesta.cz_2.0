@@ -81,7 +81,7 @@ export function renderLegalAcademyRoutes(ctx: PortalRouteContext): React.ReactNo
     } else if (slug === 'ocr') {
       subPath = 'ocr';
     }
-    return <LegalGuideDynamicView slug="zdravotni-pece" fallbackComponent={<HealthcareGuideView subPath={subPath} onNavigate={onNavigate} />} onNavigate={onNavigate} />;
+    return <LegalGuideDynamicView slug="zdravotni-pece" subPath={subPath} fallbackComponent={<HealthcareGuideView subPath={subPath} onNavigate={onNavigate} />} onNavigate={onNavigate} />;
   }
 
   if (slug === 'skola' || slug === 'skolka' || slug === 'skolni-informace' || slug === 'zmena-skoly') {

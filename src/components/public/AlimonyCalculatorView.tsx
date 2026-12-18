@@ -80,6 +80,7 @@ export const AlimonyCalculatorView: React.FC<AlimonyCalculatorViewProps> = ({ on
       <SeoHead
         title="Kalkulačka výživného | Táta má právo"
         description="Orientační kalkulačka výživného podle aktuálních doporučujících tabulek Ministerstva spravedlnosti ČR."
+        canonicalPath="/kalkulacka-vyzivneho"
       />
 
       <div className="mb-8 text-center">

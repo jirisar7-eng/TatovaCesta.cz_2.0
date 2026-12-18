@@ -29,7 +29,7 @@ import { SubpageProps, SubpageHeader, SubpageFooter } from './shared';
 
 export const PsychologieSubpage: React.FC<SubpageProps> = ({ onNavigate }) => {
   return (
-    <div className="space-y-8 pt-4 max-w-4xl mx-auto">
+    <div className="space-y-8 pt-4 pb-16 px-4 sm:px-6 max-w-4xl mx-auto">
       <SeoHead
         title="Dětská psychologická a psychiatrická péče"
         description="Pravidla pro návštěvu dětského psychologa, krizovou intervenci, souhlas rodičů a prolink na psychologický modul."

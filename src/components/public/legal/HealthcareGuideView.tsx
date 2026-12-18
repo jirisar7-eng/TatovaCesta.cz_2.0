@@ -142,7 +142,7 @@ export const HealthcareGuideView: React.FC<HealthcareGuideViewProps> = ({ subPat
   ];
 
   return (
-    <div className="space-y-8 pt-4 max-w-5xl mx-auto">
+    <div className="space-y-8 pt-4 pb-16 px-4 sm:px-6 max-w-5xl mx-auto">
       <SeoHead
         title="Zdravotní péče o dítě — Praktický rozcestník pro rodiče"
         description="Praktická orientace v péči o zdraví dítěte, komunikaci s lékaři, zdravotnické dokumentaci a OČR."

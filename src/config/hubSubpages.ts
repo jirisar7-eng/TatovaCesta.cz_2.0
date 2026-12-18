@@ -41,4 +41,13 @@ export const HUB_SUBPAGES: Record<string, HubSubpage[]> = {
     { slug: 'dite-v-konfliktu/co-rikat', title: 'Co dítěti říkat', description: 'Věku přiměřené formulace bez zatěžování dítěte sporem.' },
     { slug: 'dite-v-konfliktu/co-nerikat', title: 'Co dítěti neříkat', description: 'Věty, které dítě staví mezi rodiče.' },
   ],
+  'co-nedelat': [
+    { slug: 'co-nedelat/komunikace', title: 'Jak (ne)komunikovat', description: 'Metodika bezpečné a věcné komunikace s bývalou partnerkou.' },
+    { slug: 'co-nedelat/predavani', title: 'Jak (ne)předávat dítě', description: 'Bezpečné a klidné předávání dítěte bez partnerských střetů.' },
+    { slug: 'co-nedelat/dite', title: 'Jak (ne)jednat před dítětem', description: 'Ochrana dětského bezpečí a psychiky před partnerským sporem.' },
+    { slug: 'co-nedelat/osp', title: 'Jak (ne)jednat s OSPOD', description: 'Jak se chovat na úřadě a prokázat svou rodičovskou kapacitu.' },
+    { slug: 'co-nedelat/soud', title: 'Jak se (ne)chovat u soudu', description: 'Procesní taktika, sebekontrola a věcné vystupování v soudní síni.' },
+    { slug: 'co-nedelat/socialni-site', title: 'Co (ne)dávat na internet', description: 'Právní rizika a dopady veřejného komentování sporu.' },
+    { slug: 'co-nedelat/ai', title: 'Jak (ne)využívat AI', description: 'Zásady odpovědné a bezpečné práce s AI asistenty bez chyb.' },
+  ],
 };

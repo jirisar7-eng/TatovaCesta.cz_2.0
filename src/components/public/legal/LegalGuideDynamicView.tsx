@@ -24,23 +24,31 @@ interface LegalGuideDynamicViewProps {
   slug: string;
   fallbackComponent?: React.ReactNode;
   onNavigate?: (path: string) => void;
+  /** Podstránka fallbacku (např. zdravotni-pece/ocr). Když je vyplněná,
+   *  dynamický průvodce hubu ji nesmí přepsat — vykreslí se fallback. */
+  subPath?: string;
 }
 
 export const LegalGuideDynamicView: React.FC<LegalGuideDynamicViewProps> = ({
   slug,
   fallbackComponent,
-  onNavigate
+  onNavigate,
+  subPath = ''
 }) => {
+  const isSubpage = subPath.trim() !== '' && !!fallbackComponent;
   const [guide, setGuide] = useState<LegalGuide | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
 
   useEffect(() => {
+    // Podstránka (subPath) patří fallbacku; průvodce hubu nenačítáme,
+    // jinak by po opravě endpointu přepsal všechny podstránky hubem.
+    if (isSubpage) { setLoading(false); return; }
     let isMounted = true;
     setLoading(true);
 
-    apiFetch(`/api/cms/legal-guides/${encodeURIComponent(slug)}`)
+    apiFetch(`/api/cms/legal-guides/slug/${encodeURIComponent(slug)}`)
       .then((res) => {
         if (res.ok) return res.json();
         return null;
@@ -66,7 +74,7 @@ export const LegalGuideDynamicView: React.FC<LegalGuideDynamicViewProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [slug]);
+  }, [slug, isSubpage]);
 
   // Load saved checklist state from localStorage
   useEffect(() => {
@@ -89,6 +97,10 @@ export const LegalGuideDynamicView: React.FC<LegalGuideDynamicViewProps> = ({
   const handlePrint = () => {
     window.print();
   };
+
+  if (isSubpage) {
+    return <>{fallbackComponent}</>;
+  }
 
   // If loading or no dynamic guide found and fallback exists, render fallback
   if (!guide && !loading && fallbackComponent) {

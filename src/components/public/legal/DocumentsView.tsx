@@ -37,7 +37,7 @@ const DOCUMENT_TEMPLATES: DocTemplate[] = [
     title: '1. Návrh na zahájení řízení o úpravě péče (Střídavá péče)',
     category: 'Péče & Výživné',
     lawsCited: '§ 855–§ 927 o.z. • § 466–§ 507 z.ř.s.',
-    description: 'Oficiální podání opatrovnickému soudu na svěření nezletilého dítěte do střídavé péče obou rodičů s úpravou výživného.',
+    description: 'Orientační vzor podání opatrovnickému soudu na svěření nezletilého dítěte do střídavé péče obou rodičů s úpravou výživného.',
     contentPreview: `Okresní soud v [Město]
 Navrhovatel (otec): [Jméno, příjmení, nar., bytem]
 Odpůrkyně (matka): [Jméno, příjmení, bytem]
@@ -98,7 +98,7 @@ Jako účastník řízení žádám o umožnění nahlédnutí do spisu sp. zn. 
     title: '5. Žádost pro mateřskou / základní školu o informace o dítěti',
     category: 'Informace & Školy',
     lawsCited: '§ 885 o.z. • § 21 školského zákona č. 561/2004 Sb.',
-    description: 'Oficiální výzva řediteli školy k zpřístupnění školního informačního systému (Bakaláři/EduPage) a zasílání zpráv o prospěchu.',
+    description: 'Orientační vzor žádosti řediteli školy o zpřístupnění školního informačního systému (Bakaláři/EduPage) a zasílání zpráv o prospěchu.',
     contentPreview: `Ředitelství školy: [Název školy]
 Rodič: [Jméno otce, nar., bytem]
 Nezletilé dítě: [Jméno dítěte, třída]
@@ -155,6 +155,21 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ onNavigate }) => {
     return matchesCategory && matchesSearch;
   });
 
+  // Filtry se odvozují ze skutečných kategorií šablon, aby žádná nezůstala bez filtru.
+  const categories = Array.from(new Set(DOCUMENT_TEMPLATES.map((d) => d.category)));
+
+  const handleDownloadTxt = (doc: DocTemplate) => {
+    const text = `${doc.title}\n${doc.lawsCited}\n\n${doc.contentPreview}\n\n---\nOrientační vzor projektu Táta má právo. Nejde o oficiální formulář státní správy ani o právní poradenství. Před podáním text přizpůsobte své situaci a ověřte aktuální právní úpravu.\n`;
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${doc.id}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const handleCopyText = (doc: DocTemplate) => {
     navigator.clipboard.writeText(doc.contentPreview);
     setCopiedId(doc.id);
@@ -165,7 +180,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ onNavigate }) => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <SeoHead
         title="Knihovna Vzorů Právních Dokumentů & Žádostí • Táta má právo"
-        description="Kompletní vzory právních подání k opatrovnickému soudu, OSPOD, školám a lékařům. Propojeno s AI Generátorem pro okamžité automatické předvyplnění."
+        description="Orientační vzory právních podání k opatrovnickému soudu, OSPOD, školám a lékařům ke stažení v TXT. Nejde o oficiální formuláře státní správy."
         canonicalPath="/dokumenty"
       />
 
@@ -174,13 +189,14 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ onNavigate }) => {
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-bold uppercase tracking-wider border border-indigo-400/30 mb-3">
-              <FileText className="w-3.5 h-3.5 text-indigo-400" /> Oficiální Vzory & Žádosti MS ČR
+              <FileText className="w-3.5 h-3.5 text-indigo-400" /> Orientační vzory & žádosti projektu
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
               Knihovna Vzorů Právních Podání
             </h1>
             <p className="text-slate-300 text-xs sm:text-sm mt-1 max-w-2xl leading-relaxed">
-              Vyberte si prověřený vzor návrhu na střídavou péči, předběžného opatření nebo žádosti pro školu a generujte jej automaticky s vašimi daty.
+              Vyberte si orientační vzor návrhu na střídavou péči, předběžného opatření nebo žádosti pro školu a generujte jej automaticky s vašimi daty.
+              Nejde o oficiální formuláře státní správy ani o právní poradenství — před podáním vzor přizpůsobte své situaci a ověřte aktuální právní úpravu.
             </p>
           </div>
 
@@ -211,41 +227,26 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ onNavigate }) => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            <button
-              onClick={() => setSelectedCategory('all')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-                selectedCategory === 'all' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              Všechny vzory
-            </button>
-            <button
-              onClick={() => setSelectedCategory('Péče & Výživné')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-                selectedCategory === 'Péče & Výživné' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              Péče & Výživné
-            </button>
-            <button
-              onClick={() => setSelectedCategory('Informace & Školy')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-                selectedCategory === 'Informace & Školy' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              Školy & Lékaři
-            </button>
-            <button
-              onClick={() => setSelectedCategory('Urgentní podání')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-                selectedCategory === 'Urgentní podání' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              Předběžná opatření
-            </button>
+            {['all', ...categories].map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                  selectedCategory === cat ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {cat === 'all' ? 'Všechny vzory' : cat}
+              </button>
+            ))}
           </div>
         </div>
       </div>
+
+      {filteredDocs.length === 0 && (
+        <p className="text-sm text-slate-600 bg-white rounded-3xl border border-slate-200 p-6 text-center">
+          Žádný vzor neodpovídá zvolené kategorii a hledanému textu.
+        </p>
+      )}
 
       {/* Document Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -282,7 +283,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ onNavigate }) => {
               </div>
 
               {/* Card Bottom Actions */}
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+              <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
                 <button
                   onClick={() => handleCopyText(doc)}
                   className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer border border-slate-200"
@@ -298,6 +299,14 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ onNavigate }) => {
                       <span>Kopírovat text</span>
                     </>
                   )}
+                </button>
+
+                <button
+                  onClick={() => handleDownloadTxt(doc)}
+                  className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer border border-slate-200"
+                >
+                  <Download className="w-3.5 h-3.5 text-slate-600" />
+                  <span>Stáhnout TXT</span>
                 </button>
 
                 {onNavigate && (

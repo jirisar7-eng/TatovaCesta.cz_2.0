@@ -29,7 +29,7 @@ import { SubpageProps, SubpageHeader, SubpageFooter, FaqAccordion } from './shar
 
 export const PravaRodiceSubpage: React.FC<SubpageProps> = ({ onNavigate }) => {
   return (
-    <div className="space-y-8 pt-4 max-w-4xl mx-auto">
+    <div className="space-y-8 pt-4 pb-16 px-4 sm:px-6 max-w-4xl mx-auto">
       <SeoHead
         title="Práva rodiče ve zdravotní péči o dítě"
         description="Detailní průvodce rodičovskou odpovědností, rozhodováním o zdravotní péči (§ 858 a § 876 o.z.) a přítomností u vyšetření."

@@ -66,7 +66,7 @@ export const ChecklistSubpage: React.FC<SubpageProps> = ({ onNavigate }) => {
   const completedCount = Object.values(checkedItems).filter(Boolean).length;
 
   return (
-    <div className="space-y-8 pt-4 max-w-4xl mx-auto">
+    <div className="space-y-8 pt-4 pb-16 px-4 sm:px-6 max-w-4xl mx-auto">
       <SeoHead
         title="Rodičovský checklist zdravotní péče"
         description="Interaktivní rodičovský kontrolní seznam kroků při zdravotní péči o dítě s lokálním ukládáním bez PII."

@@ -29,7 +29,7 @@ import { SubpageProps, SubpageHeader, SubpageFooter } from './shared';
 
 export const OcrSubpage: React.FC<SubpageProps> = ({ onNavigate }) => {
   return (
-    <div className="space-y-8 pt-4 max-w-4xl mx-auto">
+    <div className="space-y-8 pt-4 pb-16 px-4 sm:px-6 max-w-4xl mx-auto">
       <SeoHead
         title="Ošetřovné (OČR) pro otce — Podmínky a střídání"
         description="Detailní právní průvodce Ošetřovným člena rodiny (OČR) podle zákona č. 187/2006 Sb., střídáním rodičů a postupem u ČSSZ."

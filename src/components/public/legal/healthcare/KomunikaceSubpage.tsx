@@ -29,7 +29,7 @@ import { SubpageProps, SubpageHeader, SubpageFooter, FaqAccordion } from './shar
 
 export const KomunikaceSubpage: React.FC<SubpageProps> = ({ onNavigate }) => {
   return (
-    <div className="space-y-8 pt-4 max-w-4xl mx-auto">
+    <div className="space-y-8 pt-4 pb-16 px-4 sm:px-6 max-w-4xl mx-auto">
       <SeoHead
         title="Komunikace s lékařem a druhým rodičem o zdraví dítěte"
         description="Návod na věcnou komunikaci s pediatrem, aplikace metody BIFF a jak nezatahovat zdravotníky do rodičovského konfliktu."

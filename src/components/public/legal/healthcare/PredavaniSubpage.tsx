@@ -29,7 +29,7 @@ import { SubpageProps, SubpageHeader, SubpageFooter } from './shared';
 
 export const PredavaniSubpage: React.FC<SubpageProps> = ({ onNavigate }) => {
   return (
-    <div className="space-y-8 pt-4 max-w-4xl mx-auto">
+    <div className="space-y-8 pt-4 pb-16 px-4 sm:px-6 max-w-4xl mx-auto">
       <SeoHead
         title="Předávání zdravotních informací o dítěti mezi rodiči"
         description="Doporučená struktura předávání zdravotních údajů, přehledová tabulka a modelové příklady věcných zpráv."

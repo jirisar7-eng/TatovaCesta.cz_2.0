@@ -40,7 +40,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile, setProfile, c
         <strong className="text-[11px] uppercase tracking-wider text-slate-400 font-black block">
           Údaje navrhovatele (Otec)
         </strong>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label className="block text-slate-600 font-bold mb-1">Jméno:</label>
             <input
@@ -85,11 +85,12 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile, setProfile, c
             />
           </div>
 
-          <div className="col-span-2 grid grid-cols-3 gap-2">
-            <div className="col-span-2">
+          <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="sm:col-span-2">
               <label className="block text-slate-600 font-bold mb-1">Ulice a č.p.:</label>
               <input
                 type="text"
+                autoComplete="street-address"
                 placeholder="Nádražní 12"
                 value={profile.street}
                 onChange={(e) => setProfile({ ...profile, street: e.target.value })}
@@ -97,10 +98,23 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile, setProfile, c
               />
             </div>
             <div>
-              <label className="block text-slate-600 font-bold mb-1">PSČ a Město:</label>
+              <label className="block text-slate-600 font-bold mb-1">PSČ:</label>
               <input
                 type="text"
-                placeholder="602 00 Brno"
+                inputMode="numeric"
+                autoComplete="postal-code"
+                placeholder="602 00"
+                value={profile.zip}
+                onChange={(e) => setProfile({ ...profile, zip: e.target.value })}
+                className="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-600 font-bold mb-1">Město:</label>
+              <input
+                type="text"
+                autoComplete="address-level2"
+                placeholder="Brno"
                 value={profile.city}
                 onChange={(e) => setProfile({ ...profile, city: e.target.value })}
                 className="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white"
@@ -112,7 +126,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile, setProfile, c
         <strong className="text-[11px] uppercase tracking-wider text-slate-400 font-black block pt-2">
           Nezletilé dítě
         </strong>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <div>
             <label className="block text-slate-600 font-bold mb-1">Jméno dítěte:</label>
             <input
@@ -143,7 +157,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile, setProfile, c
               className="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white font-semibold"
             />
           </div>
-          <div className="col-span-3 mt-1 space-y-2">
+          <div className="sm:col-span-3 mt-1 space-y-2">
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
@@ -171,7 +185,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile, setProfile, c
         <strong className="text-[11px] uppercase tracking-wider text-slate-400 font-black block pt-2">
           Odpůrkyně (Matka) & Soud
         </strong>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label className="block text-slate-600 font-bold mb-1">Jméno matky:</label>
             <input
@@ -192,7 +206,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile, setProfile, c
               className="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white"
             />
           </div>
-          <div className="col-span-2">
+          <div className="sm:col-span-2">
             <label className="block text-slate-600 font-bold mb-1">Adresa matky (Odpůrkyně):</label>
             <input
               type="text"
@@ -235,7 +249,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile, setProfile, c
               className="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white font-bold"
             />
           </div>
-          <div className="col-span-2">
+          <div className="sm:col-span-2">
             <label className="block text-slate-600 font-bold mb-1">Adresa soudu:</label>
             <input
               type="text"
