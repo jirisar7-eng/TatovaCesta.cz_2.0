@@ -86,6 +86,50 @@ router.post('/contact-message', publicWriteRateLimiter as any, async (req: Reque
 });
 
 /**
+ * POST /api/system/story-submission
+ * Anonymizovaný příběh z /pribehy pro redakční posouzení. Úspěch jen po uložení do DB.
+ */
+router.post('/story-submission', publicWriteRateLimiter as any, async (req: Request, res: Response) => {
+  try {
+    const { title, category, childAge, duration, result, summary, takeaway, details, anonymityConsent } = req.body || {};
+    const cleanTitle = typeof title === 'string' ? title.trim() : '';
+    const cleanSummary = typeof summary === 'string' ? summary.trim() : '';
+    const cleanTakeaway = typeof takeaway === 'string' ? takeaway.trim() : '';
+    if (!cleanTitle || cleanTitle.length > 200 || !cleanSummary || cleanSummary.length > 5000 ||
+        !cleanTakeaway || cleanTakeaway.length > 1000 || anonymityConsent !== true) {
+      return res.status(400).json({ error: 'Název (max 200 znaků), shrnutí (max 5000 znaků), ponaučení (max 1000 znaků) a potvrzení anonymizace jsou povinné údaje.' });
+    }
+    const allowedCategories = ['Kojenci & Batolata', 'Křivá obvinění', 'Odcizení & PAS', 'Vzdálenost & Logistika', 'Výkon rozhodnutí'];
+    const cleanCategory = allowedCategories.includes(category) ? category : 'Jiné';
+    const opt = (v: any, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
+    if (!prisma) {
+      return res.status(503).json({ error: 'Příběh se teď nepodařilo uložit. Zkuste to prosím později, nebo nám napište e-mail na info@tatovacesta.cz.' });
+    }
+    await (prisma as any).formSubmission.create({
+      data: {
+        formId: 'STORY_SUBMISSION',
+        formName: 'Anonymizovaný příběh z /pribehy',
+        dataJson: JSON.stringify({
+          title: cleanTitle,
+          category: cleanCategory,
+          childAge: opt(childAge, 100),
+          duration: opt(duration, 100),
+          result: opt(result, 200),
+          summary: cleanSummary,
+          takeaway: cleanTakeaway,
+          details: opt(details, 5000),
+          anonymityConsent: true,
+        }),
+      },
+    });
+    res.json({ success: true, message: 'Příběh byl uložen k redakčnímu posouzení. Děkujeme.' });
+  } catch (error: any) {
+    console.error('[Story Submission] Chyba:', error?.message || 'neznámá');
+    res.status(500).json({ error: 'Chyba při zpracování požadavku.' });
+  }
+});
+
+/**
  * POST /api/system/webhook-deploy, /api/webhook/deploy, /api/webhooks/github
  * Bezpečný Webhook endpoint pro automatické nasazení kódu z GitHubu.
  */

@@ -41,6 +41,9 @@ export const ForumView: React.FC<ForumViewProps> = ({ onNavigate }) => {
 
   const [threads, setThreads] = useState<ForumThread[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [detailRetry, setDetailRetry] = useState<number>(0);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
   const [activeThread, setActiveThread] = useState<ForumThread | null>(null);
@@ -80,6 +83,7 @@ export const ForumView: React.FC<ForumViewProps> = ({ onNavigate }) => {
   // Fetch threads from DB API
   const fetchThreads = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const url = selectedCategory !== 'all' 
         ? `/api/forum/threads?category=${encodeURIComponent(selectedCategory)}` 
@@ -90,10 +94,10 @@ export const ForumView: React.FC<ForumViewProps> = ({ onNavigate }) => {
         const data = await res.json();
         setThreads(data || []);
       } else {
-        console.error('Chyba při načítání diskusí:', res.statusText);
+        setLoadError('Diskuse se nepodařilo načíst. Zkuste to prosím znovu.');
       }
     } catch (err) {
-      console.error('Chyba sítě při načítání diskusí:', err);
+      setLoadError('Diskuse se nepodařilo načíst (chyba sítě). Zkuste to prosím znovu.');
     } finally {
       setLoading(false);
     }
@@ -112,27 +116,28 @@ export const ForumView: React.FC<ForumViewProps> = ({ onNavigate }) => {
 
     const fetchThreadDetail = async () => {
       setLoadingDetail(true);
+      setDetailError(null);
       try {
         const res = await apiFetch(`/api/forum/threads/${selectedThreadId}`);
         if (res.ok) {
           const data = await res.json();
           setActiveThread(data);
         } else {
-          // Fallback to local thread in array
           const found = threads.find((t) => t.id === selectedThreadId);
           setActiveThread(found || null);
+          if (!found) setDetailError('Detail diskuse se nepodařilo načíst. Zkuste to prosím znovu.');
         }
       } catch (err) {
-        console.error('Chyba při načítání detailu diskuse:', err);
         const found = threads.find((t) => t.id === selectedThreadId);
         setActiveThread(found || null);
+        if (!found) setDetailError('Detail diskuse se nepodařilo načíst (chyba sítě). Zkuste to prosím znovu.');
       } finally {
         setLoadingDetail(false);
       }
     };
 
     fetchThreadDetail();
-  }, [selectedThreadId, threads]);
+  }, [selectedThreadId, threads, detailRetry]);
 
   // Sensitive Data Detector Regexes
   const checkSensitiveData = (text: string) => {
@@ -205,6 +210,12 @@ export const ForumView: React.FC<ForumViewProps> = ({ onNavigate }) => {
 
   const handleAddReply = async (threadId: string) => {
     if (!replyText.trim()) return;
+
+    const warning = checkSensitiveData(replyText);
+    if (warning) {
+      alert('Před odesláním opravte zjištěné citlivé údaje: ' + warning);
+      return;
+    }
 
     setIsSubmittingReply(true);
     try {
@@ -449,8 +460,16 @@ export const ForumView: React.FC<ForumViewProps> = ({ onNavigate }) => {
                 </div>
               </div>
             ) : (
-              <div className="p-8 text-center bg-white rounded-3xl border border-slate-200 text-xs text-slate-500">
-                Diskuse nebyla nalezena.
+              <div role={detailError ? 'alert' : undefined} className="p-8 text-center bg-white rounded-3xl border border-slate-200 text-xs text-slate-500 space-y-4">
+                <p>{detailError || 'Diskuse nebyla nalezena.'}</p>
+                {detailError && (
+                  <button
+                    onClick={() => setDetailRetry((n) => n + 1)}
+                    className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold text-xs cursor-pointer shadow-md transition-all"
+                  >
+                    Zkusit znovu
+                  </button>
+                )}
               </div>
             )
           ) : (
@@ -459,6 +478,16 @@ export const ForumView: React.FC<ForumViewProps> = ({ onNavigate }) => {
               <div className="p-12 text-center bg-white rounded-3xl border border-slate-200 text-xs text-slate-500 space-y-3 flex flex-col items-center justify-center">
                 <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
                 <p className="font-bold">Načítám diskuse z databáze...</p>
+              </div>
+            ) : loadError ? (
+              <div role="alert" className="p-12 text-center bg-white rounded-3xl border border-rose-200 text-xs text-rose-700 space-y-4">
+                <p className="font-bold">{loadError}</p>
+                <button
+                  onClick={() => fetchThreads()}
+                  className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold text-xs cursor-pointer shadow-md transition-all"
+                >
+                  Zkusit znovu
+                </button>
               </div>
             ) : filteredThreads.length === 0 ? (
               /* Clean Empty State */
@@ -525,8 +554,8 @@ export const ForumView: React.FC<ForumViewProps> = ({ onNavigate }) => {
 
       {/* New Thread Modal */}
       {showNewThreadModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 border border-slate-200 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 border border-slate-200 shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
                 <PlusCircle className="w-5 h-5 text-indigo-600" />

@@ -44,7 +44,7 @@ import { getDns, addDns, deleteDns } from '../controllers/dnsController.ts';
 import { getPrismaClient, isPrismaAvailable, checkDatabaseReachable, markPrismaUnavailable, prisma, waitForDatabase } from '../db/prisma';
 import { parseAuthToken, requireAuth, requireRole, requirePermission, AuthenticatedRequest } from '../middleware/authMiddleware';
 import { sendHeartbeat, controlConfigured } from '../services/synthesisControlClient';
-import { cookieOptions, authRateLimiter, auditRateLimiter } from './sharedServerHelpers';
+import { cookieOptions, authRateLimiter, auditRateLimiter, publicWriteRateLimiter } from './sharedServerHelpers';
 
 const router = express.Router();
 
@@ -238,36 +238,50 @@ router.put('/api/mailcow/mailboxes/:email/password', requireAuth as any, require
 });
 
 // --- VOLUNTEER API ENDPOINTS ---
-router.post('/api/volunteers', async (req, res) => {
+router.post('/api/volunteers', publicWriteRateLimiter as any, async (req, res) => {
   try {
-    const { name, email, phone, birthDate, address, motivation, linkedin, position, acceptedVolunteering, acceptedGDPR, acceptedCodex } = req.body;
+    const { name, email, phone, birthDate, address, motivation, linkedin, position, acceptedVolunteering, acceptedGDPR, acceptedCodex } = req.body || {};
 
-    if (!name || !email || !motivation || !position || !acceptedVolunteering || !acceptedGDPR || !acceptedCodex) {
-      return res.status(400).json({ error: 'Chybí povinné údaje.' });
+    const cleanName = typeof name === 'string' ? name.trim() : '';
+    const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const cleanMotivation = typeof motivation === 'string' ? motivation.trim() : '';
+    const cleanPosition = typeof position === 'string' ? position.trim() : '';
+    const opt = (v: any, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
+    const cleanPhone = opt(phone, 32);
+    const cleanBirthDate = opt(birthDate, 32);
+    const cleanAddress = opt(address, 300);
+    const cleanLinkedin = opt(linkedin, 300);
+
+    if (!cleanName || cleanName.length > 200 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || cleanEmail.length > 254 ||
+        !cleanMotivation || cleanMotivation.length > 5000 ||
+        !cleanPosition || cleanPosition.length > 200 ||
+        acceptedVolunteering !== true || acceptedGDPR !== true || acceptedCodex !== true) {
+      return res.status(400).json({ error: 'Chybí povinné údaje nebo překračují povolenou délku.' });
     }
 
-    const prisma = getPrismaClient();
-    if (prisma) {
-        await (prisma as any).volunteerApplication.create({
-            data: {
-                name,
-                email,
-                phone,
-                birthDate,
-                address,
-                motivation,
-                linkedin,
-                position
-            }
-        });
+    const client = getPrismaClient();
+    if (!client) {
+      return res.status(503).json({ error: 'Přihlášku se teď nepodařilo uložit. Zkuste to prosím později, nebo nám napište e-mail.' });
     }
+    await (client as any).volunteerApplication.create({
+        data: {
+            name: cleanName,
+            email: cleanEmail,
+            phone: cleanPhone,
+            birthDate: cleanBirthDate,
+            address: cleanAddress,
+            motivation: cleanMotivation,
+            linkedin: cleanLinkedin,
+            position: cleanPosition
+        }
+    });
 
-    // Odeslání notifikace (volitelné, zatím jen log)
-    console.log('[Volunteer] Nová přihláška od:', email, 'na pozici:', position);
+    console.log('[Volunteer] Nová přihláška na pozici:', cleanPosition);
 
     res.status(201).json({ success: true });
   } catch (err: any) {
-    console.error('Chyba při ukládání dobrovolníka:', err);
+    console.error('Chyba při ukládání dobrovolníka:', err?.message || 'neznámá');
     res.status(500).json({ error: 'Chyba při ukládání přihlášky.' });
   }
 });

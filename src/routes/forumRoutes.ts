@@ -7,6 +7,24 @@ import { publicWriteRateLimiter } from './sharedServerHelpers';
 
 const router = Router();
 
+// Serverová kontrola citlivých údajů (PII) — stejná pravidla jako klientská
+// kontrola ve ForumView, ale vynucená i pro přímá API volání a pro odpovědi.
+const detectSensitiveData = (text: string): string | null => {
+  if (/\b\d{6}\/\d{3,4}\b/.test(text)) {
+    return 'V textu bylo zjištěno rodné číslo. Z důvodu ochrany soukromí jej odstraňte.';
+  }
+  if (/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(text)) {
+    return 'V textu byl zjištěn e-mail. Do veřejné diskuse jej prosím nedávejte.';
+  }
+  if (/(\+420)?\s*[1-9]\d{2}\s*\d{3}\s*\d{3}/.test(text)) {
+    return 'V textu bylo zjištěno telefonní číslo. Odstraňte jej před publikací.';
+  }
+  if (/(PhDr\.|JUDr\.|Mgr\.|Ing\.)?\s+[A-Z][a-chčďéěíňóřšťúůýž]+\s+[A-Z][a-chčďéěíňóřšťúůýž]+/.test(text)) {
+    return 'V textu bylo zjištěno plné jméno / titul. Použijte anonymizovaná označení (např. Matka / Otec / Dítě X).';
+  }
+  return null;
+};
+
 /**
 / * GET /api/forum/threads
  * Načtení diskusních vláken z DB (s fallbackem na dbStore).
@@ -145,6 +163,11 @@ router.post('/threads', publicWriteRateLimiter as any, async (req: Request, res:
     return res.status(400).json({ error: 'Název diskuse (max 200 znaků) a obsah (max 10000 znaků) jsou povinné údaje.' });
   }
 
+  const sensitiveWarning = detectSensitiveData(title) || detectSensitiveData(content);
+  if (sensitiveWarning) {
+    return res.status(400).json({ error: sensitiveWarning });
+  }
+
   const threadCategory = (typeof category === 'string' && /^[a-z-]{1,32}$/.test(category)) ? category : 'care';
   const threadAuthor = (typeof author === 'string' && author.trim()) ? author.trim().slice(0, 80) : 'Anonymní Otec';
 
@@ -210,6 +233,11 @@ const handleAddPost = async (req: Request, res: Response) => {
   const postText = rawText.trim();
   if (!postText || postText.length > 10000) {
     return res.status(400).json({ error: 'Obsah odpovědi nemůže být prázdný a smí mít max 10000 znaků.' });
+  }
+
+  const sensitiveWarning = detectSensitiveData(postText);
+  if (sensitiveWarning) {
+    return res.status(400).json({ error: sensitiveWarning });
   }
 
   const postAuthor = (typeof author === 'string' && author.trim()) ? author.trim().slice(0, 80) : 'Anonymní Otec';

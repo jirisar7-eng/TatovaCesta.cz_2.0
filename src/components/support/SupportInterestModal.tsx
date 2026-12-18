@@ -1,5 +1,5 @@
 import { apiFetch } from '../../utils/apiClient';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Heart, Building2, Send, Loader2, CheckCircle2 } from 'lucide-react';
 
 interface SupportInterestModalProps {
@@ -24,6 +24,15 @@ export const SupportInterestModal: React.FC<SupportInterestModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Při každém otevření synchronizovat typ zájmu s aktuální volbou zvenčí
+  useEffect(() => {
+    if (isOpen) {
+      setFormData((prev) => ({ ...prev, interestType: defaultInterest }));
+      setError(null);
+      setSuccess(false);
+    }
+  }, [isOpen, defaultInterest]);
 
   if (!isOpen) return null;
 

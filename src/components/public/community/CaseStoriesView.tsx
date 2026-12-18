@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { apiFetch } from '../../../utils/apiClient';
 import { SeoHead } from '../SeoHead';
 import {
   BookOpen,
@@ -158,6 +159,8 @@ export const CaseStoriesView: React.FC<CaseStoriesViewProps> = ({ onNavigate }) 
   // Submit new story modal state
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     title: '',
     category: 'Kojenci & Batolata',
@@ -182,9 +185,27 @@ export const CaseStoriesView: React.FC<CaseStoriesViewProps> = ({ onNavigate }) 
     return matchesCat && matchesSearch;
   });
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.anonymityConsent) return;
+    if (!formData.anonymityConsent || isSubmitting) return;
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      const res = await apiFetch('/api/system/story-submission', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Příběh se nepodařilo odeslat. Zkuste to prosím znovu.');
+      }
+    } catch (err: any) {
+      setSubmitError(err?.message || 'Příběh se nepodařilo odeslat. Zkuste to prosím znovu.');
+      setIsSubmitting(false);
+      return;
+    }
+    setIsSubmitting(false);
     setIsSubmitted(true);
     setTimeout(() => {
       setIsSubmitted(false);
@@ -207,7 +228,7 @@ export const CaseStoriesView: React.FC<CaseStoriesViewProps> = ({ onNavigate }) 
     <div className="space-y-8 pb-16">
       <SeoHead
         title="Příběhy & Kazuistiky z opatrovnické praxe • Táta má právo"
-        description="Reálné anonymizované kazuistiky otců: Střídavá péče u kojenců, obrana proti křivým obviněním, překonání syndromu zavrženého rodiče i střídání na dálku."
+        description="Modelové ilustrační kazuistiky složené z typických opatrovnických situací: Střídavá péče u kojenců, obrana proti křivým obviněním, překonání syndromu zavrženého rodiče i střídání na dálku."
         canonicalPath="/pribehy"
       />
 
@@ -224,13 +245,13 @@ export const CaseStoriesView: React.FC<CaseStoriesViewProps> = ({ onNavigate }) 
         <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-indigo-900/50 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold uppercase tracking-wider border border-amber-400/30 mb-3">
-              <BookOpen className="w-3.5 h-3.5 text-amber-400" /> Kazuistiky & Skutečné příběhy
+              <BookOpen className="w-3.5 h-3.5 text-amber-400" /> Modelové / ilustrační kazuistiky
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
               Příběhy z Opatrovnické Praxe
             </h1>
             <p className="text-slate-300 text-xs sm:text-sm mt-1 max-w-2xl leading-relaxed">
-              Inspirativní a poučné příběhy otců, kteří úspěšně prošli opatrovnickým labyrintem a obhájili právo svého dítěte na oba milující rodiče.
+              Modelové, ilustrační příběhy složené z typických opatrovnických situací — nejde o záznamy konkrétních osob ani o záruku obdobného výsledku. Slouží k orientaci v možných postupech a ponaučeních.
             </p>
           </div>
 
@@ -420,6 +441,12 @@ export const CaseStoriesView: React.FC<CaseStoriesViewProps> = ({ onNavigate }) 
                 </div>
               ) : (
                 <form onSubmit={handleFormSubmit} className="space-y-4 text-xs">
+                  {submitError && (
+                    <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>{submitError}</span>
+                    </div>
+                  )}
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">
                       Anonymizovaný název kazuistiky *
@@ -534,11 +561,11 @@ export const CaseStoriesView: React.FC<CaseStoriesViewProps> = ({ onNavigate }) 
 
                   <button
                     type="submit"
-                    disabled={!formData.anonymityConsent}
+                    disabled={!formData.anonymityConsent || isSubmitting}
                     className="w-full py-2.5 bg-slate-900 hover:bg-amber-600 hover:text-slate-950 text-white font-bold rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-40 cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    <span>Odeslat kazuistiku do redakce</span>
+                    <span>{isSubmitting ? 'Odesílám…' : 'Odeslat kazuistiku do redakce'}</span>
                   </button>
                 </form>
               )}

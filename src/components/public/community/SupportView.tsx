@@ -60,7 +60,7 @@ export const SupportView: React.FC<SupportViewProps> = ({ onNavigate }) => {
     <div className="space-y-8 pb-16">
       <SeoHead
         title="Podpora & Mentoring (Táta-Parťák) • Táta má právo"
-        description="Kontakty na nonstop krizové linky, vrstevnický mentorský program Táta-Parťák a zapojení dobrovolníků s garancí Kodexu."
+        description="Kontakty na krizové linky a informace o vrstevnické podpoře Táta-Parťák podle aktuální dostupnosti dobrovolníků."
         canonicalPath="/podpora"
       />
 
@@ -83,7 +83,7 @@ export const SupportView: React.FC<SupportViewProps> = ({ onNavigate }) => {
             Podpora & Mentorský program Táta-Parťák
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
-            Vrstevnická podpora otců, kteří si úspěšně prošli opatrovnickým řízením a nabízejí pomoc tátům v akutní krizi.
+            Vrstevnická podpora otců, kteří si prošli opatrovnickým řízením a podle svých možností mohou nabídnout zkušenosti dalším tátům. Dostupnost mentora závisí na aktuální kapacitě dobrovolníků a nelze ji zaručit.
           </p>
         </div>
       </div>
@@ -133,7 +133,7 @@ export const SupportView: React.FC<SupportViewProps> = ({ onNavigate }) => {
           </h2>
 
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-3xl">
-            Propojujeme otce, kteří čelí akutnímu rozchodu nebo odepření styku, se zkušenými mentory z naší komunity, kteří sami úspěšně obhájili práva svých dětí u soudů a mají věcný nadhled.
+            Podle aktuální dostupnosti dobrovolníků se snažíme propojovat otce, kteří čelí rozchodu nebo odepření styku, s mentory z komunity, kteří si opatrovnickým řízením sami prošli. Jde o vrstevnickou podporu, ne o odbornou, psychologickou ani právní pomoc, a přidělení mentora ani výsledek řízení nelze zaručit.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
@@ -153,13 +153,13 @@ export const SupportView: React.FC<SupportViewProps> = ({ onNavigate }) => {
 
           <div className="flex flex-wrap items-center gap-3 pt-4">
             <button
-              onClick={() => onNavigate('/poradna')}
+              onClick={() => onNavigate('/kontakt')}
               className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs sm:text-sm shadow-md transition-all cursor-pointer"
             >
               Chci požádat o Táta-Parťáka
             </button>
             <button
-              onClick={() => onNavigate('/dohoda-o-spolupraci')}
+              onClick={() => onNavigate('/dobrovolnictvi')}
               className="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-extrabold text-xs sm:text-sm border border-slate-700 transition-all cursor-pointer"
             >
               Chci se stát mentorem
@@ -174,10 +174,10 @@ export const SupportView: React.FC<SupportViewProps> = ({ onNavigate }) => {
           <div>
             <h3 className="text-xl font-black text-slate-900 flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-indigo-600" />
-              <span>Odborné státní a nestátní organizace (Ověřené zdroje k srpnu 2026)</span>
+              <span>Specializované státní a nestátní organizace</span>
             </h3>
             <p className="text-xs text-slate-600 mt-1">
-              Oficiální instituce a organizace, na které se můžete obrátit pro odbornou psychologickou, právní a sociální pomoc.
+              Instituce a organizace, na které se můžete obrátit pro odbornou psychologickou, právní a sociální pomoc. Aktuální nabídku a podmínky si ověřte přímo u nich.
             </p>
           </div>
 
@@ -229,7 +229,7 @@ export const SupportView: React.FC<SupportViewProps> = ({ onNavigate }) => {
                 <span className="px-2 py-0.5 text-[9px] font-black tracking-wider uppercase bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-md">Podpora rodiny</span>
                 <h4 className="text-sm font-black text-slate-900">Aperio – zdravé rodičovství</h4>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Nezisková organizace specializovaná na podporu rodičů při rozchodu. Nabízí prověřené metodiky pro střídavou péči, bezplatné psychologické i právní poradny a kurzy.
+                  Nezisková organizace zaměřená na podporu rodičů při rozchodu. Nabízí metodiky ke střídavé péči, psychologické i právní poradny a kurzy.
                 </p>
               </div>
               <a href="https://www.aperio.cz" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors">
@@ -277,7 +277,7 @@ export const SupportView: React.FC<SupportViewProps> = ({ onNavigate }) => {
             <span>Dobrovolnictví & Transparentnost</span>
           </h3>
           <p className="text-xs text-slate-600 max-w-2xl">
-            Všichni naši mentoři a poradci podepisují oficiální Dobrovolnický kodex a e-Smlouvu o spolupráci garanci etického přístupu.
+            Mentory a poradce vedeme k tomu, aby se řídili Dobrovolnickým kodexem a dohodou o spolupráci. Nejde o garanci odborné kvalifikace ani výsledku; v odborných otázkách se obracejte na příslušné profesionály.
           </p>
 
           <div className="flex flex-wrap items-center gap-4 pt-2">
