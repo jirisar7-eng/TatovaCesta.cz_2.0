@@ -66,6 +66,7 @@ import adminRoutes from './src/routes/adminRoutes';
 import qaRoutes from './src/routes/qaRoutes';
 import agentRoutes from './src/routes/agentRoutes';
 import aiContextRoutes from './src/routes/aiContextRoutes';
+import { AiContextService } from './src/services/aiContextService';
 import auditCenterRoutes, { publicAuditShareRouter } from './src/routes/auditCenterRoutes';
 import orionRoutes from './src/routes/orionRoutes';
 import synthesisRoutes from './src/routes/synthesisRoutes';
@@ -5366,58 +5367,18 @@ app.put('/api/settings/:key', requireAuth as any, requireRole('ADMIN') as any, a
   }
 });
 
-// 9. SEO & SITEMAP
+// 9. SEO & SITEMAP — jeden zdroj pravdy: AiContextService
+// (skutečné veřejné routy včetně podstránek, interní routy vyloučené)
+const PUBLIC_BASE_URL = process.env.PUBLIC_BASE_URL || 'https://tatovacesta.cz';
 app.get('/robots.txt', (_req, res) => {
   res.type('text/plain');
-  res.send(`User-agent: *
-Allow: /
-Sitemap: https://dev.tatovacesta.cz/sitemap.xml
-`);
+  res.send(AiContextService.generateRobotsTxt(PUBLIC_BASE_URL));
 });
 
 app.get('/sitemap.xml', async (_req, res) => {
   try {
-    const pages = await CmsService.getPages();
-    const articles = await CmsService.getArticles();
-    const baseUrl = 'https://dev.tatovacesta.cz';
-
-    const staticSlugs = [
-      '',
-      'o-projektu',
-      'zivotni-situace',
-      'clanky',
-      'faq',
-      'kontakt',
-      'podminky-uzivani',
-      'gdpr',
-      'cookies',
-      'moje-pravni-dokumenty',
-      'dobrovolnicky-kodex',
-      'dobrovolnictvi',
-      'ai-prohlaseni',
-    ];
-
-    let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
-
-    for (const slug of staticSlugs) {
-      xml += `  <url>\n    <loc>${baseUrl}${slug ? '/' + slug : ''}</loc>\n    <changefreq>daily</changefreq>\n    <priority>${slug === '' ? '1.0' : '0.8'}</priority>\n  </url>\n`;
-    }
-
-    for (const page of pages) {
-      if (page.published && !staticSlugs.includes(page.slug)) {
-        xml += `  <url>\n    <loc>${baseUrl}/${page.slug}</loc>\n    <lastmod>${page.updatedAt ? page.updatedAt.split('T')[0] : '2026-01-01'}</lastmod>\n    <priority>0.7</priority>\n  </url>\n`;
-      }
-    }
-
-    for (const art of articles) {
-      if (art.published) {
-        xml += `  <url>\n    <loc>${baseUrl}/clanky/${art.slug}</loc>\n    <lastmod>${art.updatedAt ? art.updatedAt.split('T')[0] : '2026-01-01'}</lastmod>\n    <priority>0.6</priority>\n  </url>\n`;
-      }
-    }
-
-    xml += `</urlset>`;
     res.type('application/xml');
-    res.send(xml);
+    res.send(await AiContextService.generateSitemapXml(PUBLIC_BASE_URL));
   } catch (err: any) {
     res.status(500).send('Error generating sitemap');
   }

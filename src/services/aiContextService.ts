@@ -85,7 +85,7 @@ export class AiContextService {
         try {
           const prismaClient = getPrismaClient();
           if (prismaClient) {
-            const dbPages = await prismaClient.page.findMany();
+            const dbPages = await prismaClient.page.findMany({ where: { published: true } });
             for (const p of dbPages) {
               if (this.isPrivateSlug(p.slug)) continue;
               if (!publicMap.has(p.slug)) {
@@ -105,6 +105,7 @@ export class AiContextService {
 
       // Fallback to dbStore pages if needed
       for (const p of dbStore.pages || []) {
+        if ((p as any).published === false) continue;
         if (this.isPrivateSlug(p.slug)) continue;
         if (!publicMap.has(p.slug)) {
           publicMap.set(p.slug, {
@@ -114,6 +115,14 @@ export class AiContextService {
             category: 'CMS Stránky',
           });
         }
+      }
+
+      // 4. Published articles
+      const articles = (dbStore as any).articles || [];
+      for (const a of articles) {
+        if (a.published === false || !a.slug) continue;
+        const slug = `clanky/${a.slug}`;
+        if (!publicMap.has(slug)) publicMap.set(slug, { slug, title: a.title || a.slug, description: a.excerpt || a.description || '', category: 'Články' });
       }
 
       cachedIndex = {
