@@ -104,7 +104,8 @@ We hope all systems will eventually pass evaluation.
     expect(record.metrics.testsPassed).toBe(13);
     expect(record.metrics.testsTotal).toBe(13);
     expect(record.metrics.testsFailed).toBe(0);
-    expect(record.status).toBe('PASS');
+    // "DOKONČENO" is not an explicit PASS verdict: status stays UNKNOWN.
+    expect(record.status).toBe('UNKNOWN');
   });
 
   // 7. SHA-256 evidence hash

@@ -132,9 +132,9 @@ router.post('/run-ai-analysis', requireAuth as any, requireRole('ADMIN') as any,
     const statsScores = (latestRun as any)?.stats?.scores || (latestRun as any)?.scores || {};
 
     const payload = {
-      commitSha: latestRun.commitSha || 'main-HEAD',
-      branch: latestRun.branch || 'main',
-      environment: latestRun.environment || 'production',
+      commitSha: latestRun.commitSha || 'UNKNOWN',
+      branch: latestRun.branch || 'UNKNOWN',
+      environment: latestRun.environment || 'UNKNOWN',
       metrics: {
         pages: latestRun.pagesScanned || 10,
         routes: 15,

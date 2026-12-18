@@ -31,7 +31,7 @@ export const QAHeader: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
             SYNTHESIS QA & FUNCTIONAL AUDIT
           </span>
           <span className="text-xs text-slate-400 font-mono">
-            Commit: {latestRun?.commitSha || 'main-HEAD'}
+            Commit: {latestRun?.commitSha || 'UNKNOWN'}
           </span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-3">

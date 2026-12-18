@@ -44,8 +44,16 @@ export class AuditRegistryEngine {
       ? path.resolve(relativeOrAbsolutePath)
       : path.resolve(ROOT_DIR, relativeOrAbsolutePath);
 
-    // Path traversal check
-    if (!resolvedPath.startsWith(baseDirAbsolute) && !resolvedPath.startsWith(path.resolve(ROOT_DIR, 'docs/audit'))) {
+    // Path traversal check: custom dir, or the real audit roots
+    // (docs/audit, audits/, root-level audit reports such as e-Sbírka).
+    const auditRoots = ['docs/audit', 'audits'].map(d => path.resolve(ROOT_DIR, d));
+    const isRootAuditFile =
+      path.dirname(resolvedPath) === ROOT_DIR && /audit/i.test(path.basename(resolvedPath));
+    if (
+      !resolvedPath.startsWith(baseDirAbsolute) &&
+      !auditRoots.some(r => resolvedPath.startsWith(r + path.sep)) &&
+      !isRootAuditFile
+    ) {
       throw new Error(`Security Violation: Path traversal outside audit directory: ${this.sanitizeText(relativeOrAbsolutePath)}`);
     }
 
@@ -60,21 +68,31 @@ export class AuditRegistryEngine {
    * Discovers all markdown files in the target directory (default docs/audit)
    */
   public static discoverAuditFiles(targetDir: string = DEFAULT_AUDIT_DIR): string[] {
-    const baseDir = path.resolve(ROOT_DIR, targetDir);
-    if (!fs.existsSync(baseDir)) {
-      return [];
-    }
-
     const files: string[] = [];
-    const entries = fs.readdirSync(baseDir, { withFileTypes: true });
-
-    for (const entry of entries) {
-      if (entry.isFile() && entry.name.toLowerCase().endsWith('.md')) {
-        files.push(path.join(targetDir, entry.name).replace(/\\/g, '/'));
+    const scan = (dirRelative: string) => {
+      const baseDir = path.resolve(ROOT_DIR, dirRelative);
+      if (!fs.existsSync(baseDir)) return;
+      for (const entry of fs.readdirSync(baseDir, { withFileTypes: true })) {
+        const rel = path.join(dirRelative, entry.name).replace(/\\/g, '/');
+        if (entry.isDirectory()) scan(rel);
+        else if (entry.isFile() && entry.name.toLowerCase().endsWith('.md')) files.push(rel);
       }
+    };
+    scan(targetDir);
+    if (targetDir === DEFAULT_AUDIT_DIR) {
+      // Real evidence also lives in audits/ and root audit reports
+      // (e.g. AUDIT_ESBIRKA_*.md, audit-orion-*.md); the registry and the
+      // release gate must see them, not only docs/audit.
+      scan('audits');
+      try {
+        for (const entry of fs.readdirSync(ROOT_DIR, { withFileTypes: true })) {
+          if (entry.isFile() && entry.name.toLowerCase().endsWith('.md') && /audit/i.test(entry.name)) {
+            files.push(entry.name);
+          }
+        }
+      } catch { /* root unreadable: registry stays truthfully smaller */ }
     }
-
-    return files.sort();
+    return Array.from(new Set(files)).sort();
   }
 
   /**
@@ -158,6 +176,7 @@ export class AuditRegistryEngine {
       else trustBreakdown.unknown++;
     }
     for (const f of deduped.open) {
+      if (f.isDerivedCode) continue; // heuristic, NOT_VERIFIED
       if (f.severity === 'P0') severityCounts.p0++;
       else if (f.severity === 'P1') severityCounts.p1++;
       else if (f.severity === 'P2') severityCounts.p2++;

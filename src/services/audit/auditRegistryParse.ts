@@ -67,16 +67,16 @@ export function parseAuditContentImpl(content: string, filename: string, relativ
   if (dateMatch && dateMatch[1]) {
     const rawDateStr = dateMatch[1].trim();
     const isoExtract = rawDateStr.match(/(\d{4}-\d{2}-\d{2})/);
-    date = isoExtract ? isoExtract[1] : rawDateStr;
+    date = isoExtract ? isoExtract[1] : ''; // non-date text is not a date
   } else {
     const filenameDateMatch = sanitizedFilename.match(/(\d{4}-\d{2}-\d{2})/);
     if (filenameDateMatch) {
       date = filenameDateMatch[1];
     } else {
-      date = new Date().toISOString().split('T')[0];
+      date = '';
       warnings.push({
         filename: sanitizedFilename,
-        message: 'Datum auditu nebylo explicitně nalezeno, použito výchozí.',
+        message: 'Datum auditu nebylo explicitně nalezeno (UNKNOWN, nedoplňuje se dnešní datum).',
         code: 'MISSING_DATE',
         timestamp: new Date().toISOString(),
       });
@@ -109,48 +109,27 @@ export function parseAuditContentImpl(content: string, filename: string, relativ
     type = 'QA_REGRESSION';
   }
 
-  // 5. Status Parsing (Deterministic & Anti-False-Positive)
+  // 5. Status Parsing (fail-closed): only an explicit verdict line counts.
+  // Mentions of PASS/FAIL/HOTOVO in prose, tables or examples are not a
+  // verdict; without an explicit line the status stays UNKNOWN.
   let status: AuditStatusType = 'UNKNOWN';
-  let statusConfidence = 0; // 0 = unknown, 1 = derived, 2 = verified
+  let statusConfidence = 0; // 0 = unknown, 2 = explicit verdict line
 
-  const explicitStatusMatch = content.match(/(?:STATUS|STAV|VÝSLEDEK|VERDIKT|Status|Stav):\s*([^\n\r]+)/i);
-  const passWithWarningsRegex = /PASS\s+WITH\s+WARNINGS?|PASS_WITH_WARNINGS|ČÁSTEČNĚ\s+SPLNĚNO/i;
-  const passRegex = /\b(?:PASS|DOKONČENO|VERIFIKOVÁNO|SCHVÁLENO|SUCCESS|HOTOVO|100%\s*PASS|SPLNĚNO)\b/i;
-  const failRegex = /\b(?:FAIL|FAILED|CHYBA|NEPROŠLO|ZAMÍTNUTO|CRITICAL_FAIL)\b/i;
-
-  if (explicitStatusMatch && explicitStatusMatch[1]) {
-    const val = explicitStatusMatch[1].trim();
-    if (passWithWarningsRegex.test(val)) {
-      status = 'PASS_WITH_WARNINGS';
-      statusConfidence = 2;
-    } else if (failRegex.test(val)) {
-      status = 'FAIL';
-      statusConfidence = 2;
-    } else if (passRegex.test(val)) {
-      status = 'PASS';
-      statusConfidence = 2;
+  const verdictLine = content.match(
+    /^[ \t>]*(?:[-*]\s*)?(?:\*\*)?(?:STATUS|STAV|VÝSLEDEK|VERDIKT)(?:\*\*)?\s*:\s*(?:\*\*)?\s*([^\n\r]+)/im
+  );
+  if (verdictLine && verdictLine[1]) {
+    const val = verdictLine[1].trim().toUpperCase();
+    if (/^PASS[_ ]WITH[_ ]WARNINGS?\b/.test(val)) {
+      status = 'PASS_WITH_WARNINGS'; statusConfidence = 2;
+    } else if (/^BLOCKED\b/.test(val) || /^DO_NOT_MERGE\b/.test(val)) {
+      status = 'BLOCKED'; statusConfidence = 2;
+    } else if (/^FAIL(?:ED)?\b/.test(val)) {
+      status = 'FAIL'; statusConfidence = 2;
+    } else if (/^PASS\b/.test(val)) {
+      status = 'PASS'; statusConfidence = 2;
     }
-  }
-
-  // Secondary table/badge/bullet evaluation if no explicit status line or if status is UNKNOWN
-  if (status === 'UNKNOWN') {
-    const summaryPass = /\|\s*Kritické zranitelnosti \(P0\)\s*\|\s*0\s*nalezeno\s*\|/i.test(content) ||
-                        /\|\s*\*\*P0 Bezpečnostní zranitelnosti\*\*\s*\|\s*\*\*0\*\*\s*\|/i.test(content);
-    const hasFailWord = /\b(?:FAIL|FAILED|CHYBA)\b/.test(content.slice(0, 1500));
-    const hasPassBadge = /badge-PASS|✅\s*SCHVÁLENO|✅\s*PASS/i.test(content);
-
-    if (summaryPass && !hasFailWord) {
-      status = 'PASS';
-      statusConfidence = 1;
-    } else if (hasPassBadge && !hasFailWord) {
-      status = 'PASS';
-      statusConfidence = 1;
-    } else if (hasFailWord && !hasPassBadge) {
-      status = 'FAIL';
-      statusConfidence = 1;
-    } else {
-      status = 'UNKNOWN';
-    }
+    // Any other wording (HOTOVO, DOKONČENO, …) is not a verdict: UNKNOWN.
   }
 
   // 6. Test Metrics Extraction
@@ -215,31 +194,18 @@ export function parseAuditContentImpl(content: string, filename: string, relativ
     }
   }
 
-  // 9. Severity Counts Extraction
-  let p0Count = 0;
-  let p1Count = 0;
-  let p2Count = 0;
-  let p3Count = 0;
-
-  // Scan for explicit P0-P3 markers
-  const p0Matches = content.match(/\bP0\b/g);
-  const p1Matches = content.match(/\bP1\b/g);
-  const p2Matches = content.match(/\bP2\b/g);
-  const p3Matches = content.match(/\bP3\b/g);
-
-  // Filter out false positive count headings (like "P0 Bezpečnostní zranitelnosti | 0")
-  if (p0Matches) p0Count = p0Matches.length;
-  if (p1Matches) p1Count = p1Matches.length;
-  if (p2Matches) p2Count = p2Matches.length;
-  if (p3Matches) p3Count = p3Matches.length;
-
-  // 10. Audit Findings Extraction
+  // 9/10. Findings extraction; severity metrics count real findings only,
+  // never bare P0–P3 mentions in prose.
   const auditId = sanitizedFilename.replace(/\.md$/i, '');
   const findings = AuditRegistryEngine.extractFindings(content, auditId, date);
+  const p0Count = findings.filter(f => f.severity === 'P0').length;
+  const p1Count = findings.filter(f => f.severity === 'P1').length;
+  const p2Count = findings.filter(f => f.severity === 'P2').length;
+  const p3Count = findings.filter(f => f.severity === 'P3').length;
 
   // 11. Trust Level Determination
   let trustLevel: TrustLevel = 'UNKNOWN';
-  if (statusConfidence >= 2 && (commitSha || testsTotal > 0) && status !== 'UNKNOWN') {
+  if (statusConfidence >= 2 && commitSha && testsTotal > 0 && status !== 'UNKNOWN') {
     trustLevel = 'VERIFIED';
   } else if (statusConfidence >= 1 || (status !== 'UNKNOWN' && title.length > 5)) {
     trustLevel = 'DERIVED';
@@ -336,7 +302,9 @@ export function extractFindingsImpl(content: string, auditId: string, auditDate:
           }
         }
 
-        if (code || title || severity === 'P0' || severity === 'P1') {
+        const hasSeverityCell = cells.some(c => /^P[0-3]$/i.test(c.replace(/[*_`]/g, '').trim()));
+        if (code || hasSeverityCell) {
+          const derivedCode = !code;
           if (!code) {
             code = `FIND-${severity}-${findingIndex}`;
           }
@@ -355,7 +323,7 @@ export function extractFindingsImpl(content: string, auditId: string, auditDate:
             status,
             firstDetectedAt: auditDate,
             lastSeenAt: auditDate,
-            isDerivedCode: !code.includes('-'),
+            isDerivedCode: derivedCode,
           });
           findingIndex++;
         }
@@ -383,9 +351,9 @@ export function extractFindingsImpl(content: string, auditId: string, auditDate:
       }
 
       let status: FindingStatus = 'OPEN';
-      if (/vyřešeno|opraveno|fixed|dokončeno|pass/i.test(rawText) || /vyřešen/i.test(currentSection)) {
+      if (/\b(?:vyřešeno|opraveno|fixed)\b/i.test(rawText)) {
         status = 'FIXED';
-      } else if (/ověřeno|verified/i.test(rawText) || /verifik/i.test(currentSection)) {
+      } else if (/\b(?:ověřeno|verified)\b/i.test(rawText)) {
         status = 'VERIFIED';
       } else if (/akceptováno|accepted/i.test(rawText)) {
         status = 'ACCEPTED_RISK';

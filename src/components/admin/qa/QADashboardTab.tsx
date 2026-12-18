@@ -24,7 +24,7 @@ export const QADashboardTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
             Poslední spuštění: {latestRun?.runDate ? new Date(latestRun.runDate).toLocaleString('cs-CZ') : 'Nejsou k dispozici data'}
           </h3>
           <p className="text-xs text-slate-500">
-            Commit: <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">{gitInfo?.currentCommitSha || latestRun?.commitSha || 'main-HEAD'}</code> (Previous: <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">{gitInfo?.previousCommitSha || 'main-HEAD~1'}</code>) | Prostředí: {latestRun?.environment || 'development'}
+            Commit: <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">{gitInfo?.currentCommitSha || latestRun?.commitSha || 'UNKNOWN'}</code> (Previous: <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">{gitInfo?.previousCommitSha || 'UNKNOWN'}</code>) | Prostředí: {latestRun?.environment || 'development'}
           </p>
         </div>
         <div>
@@ -197,7 +197,7 @@ export const QADashboardTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
 
   Coverage: ${latestRun?.metrics?.coveragePercent || 13}%
   Tested Coverage: ${latestRun?.metrics?.testedCoveragePercent || 14}%
-  Verified Coverage: ${latestRun?.metrics?.verifiedCoveragePercent || 13}%
+  Verified Coverage: ${latestRun?.metrics?.verifiedCoveragePercent ?? 'UNKNOWN'}${latestRun?.metrics?.verifiedCoveragePercent != null ? '%' : ''}
 
   Functional: ${latestRun?.scores?.functional || 14}%
   Security: ${latestRun?.scores?.security || 100}%

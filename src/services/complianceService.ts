@@ -647,42 +647,48 @@ export class ComplianceService {
     return log;
   }
 
-  // 16. Get Legal Audit Logs
+  // 16. Get Legal Audit Logs. Real DB rows only; a DB failure is an
+  // error (UNKNOWN), never an in-memory substitute. No hash is invented:
+  // `hash` is present only when the stored metadata carries one, and its
+  // presence alone is not verification.
   static async getLegalAuditLogs(): Promise<any[]> {
-    if (isPrismaAvailable()) {
+    const withHash = (l: any) => {
+      let hash: string | undefined;
       try {
-        const logs = await (prisma as any).legalAuditLog.findMany({
-          orderBy: { createdAt: 'desc' },
-          include: {
-            user: {
-              select: { email: true, name: true },
-            }
-          }
-        });
-        return logs.map((l: any) => ({
-          id: l.id,
-          userId: l.userId,
-          userEmail: l.user?.email || 'Neznámý e-mail',
-          userName: l.user?.name || 'Neznámý uživatel',
-          action: l.action,
-          entity: l.entity,
-          entityId: l.entityId,
-          metadataJson: l.metadataJson,
-          createdAt: l.createdAt.toISOString ? l.createdAt.toISOString() : l.createdAt,
-        }));
-      } catch (err) {
-        console.warn('Prisma getLegalAuditLogs error, falling back:', err);
-      }
+        const meta = typeof l.metadataJson === 'string' ? JSON.parse(l.metadataJson) : l.metadataJson;
+        if (meta && typeof meta.hash === 'string' && /^[a-f0-9]{32,}$/i.test(meta.hash)) hash = meta.hash;
+        if (meta && typeof meta.auditHash === 'string' && /^[a-f0-9]{32,}$/i.test(meta.auditHash)) hash = meta.auditHash;
+      } catch { /* metadata not JSON: no hash */ }
+      return hash;
+    };
+    if (isPrismaAvailable()) {
+      const logs = await (prisma as any).legalAuditLog.findMany({
+        orderBy: { createdAt: 'desc' },
+        take: 200,
+        include: { user: { select: { email: true, name: true } } },
+      });
+      return logs.map((l: any) => ({
+        id: l.id,
+        userId: l.userId,
+        userEmail: l.user?.email || null,
+        userName: l.user?.name || null,
+        action: l.action,
+        entity: l.entity,
+        entityId: l.entityId,
+        metadataJson: l.metadataJson,
+        hash: withHash(l) || null,
+        source: 'DATABASE',
+        createdAt: l.createdAt.toISOString ? l.createdAt.toISOString() : l.createdAt,
+      }));
     }
     const list = (dbStore as any).legalAuditLogs || [];
     return list.map((l: any) => ({
       ...l,
-      userEmail: 'In-Memory',
-      userName: 'In-Memory Uživatel',
-      createdAt: l.createdAt.toISOString ? l.createdAt.toISOString() : l.createdAt,
+      hash: withHash(l) || null,
+      source: 'IN_MEMORY',
+      createdAt: l.createdAt?.toISOString ? l.createdAt.toISOString() : l.createdAt,
     }));
   }
-
 
   static async prepareDraftForPublication(keyOrAlias: string): Promise<string> {
     return prepareDraftForPublicationImpl(keyOrAlias);

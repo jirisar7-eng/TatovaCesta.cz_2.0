@@ -172,7 +172,7 @@ export const QARunsTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
                     <GitCommit className="w-4 h-4 text-purple-600" />
                     <span className="font-mono text-xs font-bold text-slate-900">#{r.id.slice(0, 8)}</span>
                     <span className="text-xs text-slate-500">{new Date(r.runDate).toLocaleString('cs-CZ')}</span>
-                    <span className="text-[10px] bg-slate-200 text-slate-700 font-mono px-2 py-0.5 rounded">{r.commitSha || 'main-HEAD'}</span>
+                    <span className="text-[10px] bg-slate-200 text-slate-700 font-mono px-2 py-0.5 rounded">{r.commitSha || 'UNKNOWN'}</span>
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="text-xs font-black text-purple-700">Skóre: {r.overallScore || r.scores?.overall || 100}%</span>

@@ -28,7 +28,7 @@ const OrionProposeActionBodySchema = z.object({
 
 /**
  * POST /api/admin/audits/orion/analyze (and /api/admin/audit-center/orion/analyze)
- * Runs safe, read-only AI security analysis via Orion Identity (agent-orion-qa-v1).
+ * Runs safe, read-only AI security analysis via Sofie Identity (agent-orion-qa-v1).
  */
 router.post('/orion/analyze', requireAuth as any, requireRole('ADMIN') as any, requireOrionAuth('ai.generate') as any, async (req: AuthenticatedRequest, res: Response) => {
   try {
@@ -36,7 +36,7 @@ router.post('/orion/analyze', requireAuth as any, requireRole('ADMIN') as any, r
     if (!parseResult.success) {
       return res.status(400).json({
         success: false,
-        error: 'Neplatný požadavek pro Orion analýzu.',
+        error: 'Neplatný požadavek pro Sofie analýzu.',
         details: parseResult.error.issues,
       });
     }
@@ -57,7 +57,7 @@ router.post('/orion/analyze', requireAuth as any, requireRole('ADMIN') as any, r
   } catch (error: any) {
     res.status(error.message?.includes('FAIL CLOSED') ? 403 : 500).json({
       success: false,
-      error: error.message || 'Chyba při běhu Orion AI analýzy.',
+      error: error.message || 'Chyba při běhu Sofie AI analýzy.',
     });
   }
 });
@@ -93,7 +93,7 @@ router.post('/orion/propose-action', requireAuth as any, requireRole('ADMIN') as
   } catch (error: any) {
     res.status(error.message?.includes('FAIL CLOSED') ? 403 : 500).json({
       success: false,
-      error: error.message || 'Chyba při vytváření návrhu akce Orionem.',
+      error: error.message || 'Chyba při vytváření návrhu akce Sofií.',
     });
   }
 });
@@ -105,8 +105,10 @@ router.post('/orion/propose-action', requireAuth as any, requireRole('ADMIN') as
  */
 router.get('/release-gate', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const customEvidence = req.query.evidence ? JSON.parse(req.query.evidence as string) : undefined;
-    const result = await ReleaseGateService.evaluateReleaseGate(customEvidence);
+    // Evidence is derived server-side from real records tied to HEAD.
+    // Caller-supplied evidence (e.g. ?evidence={...VERIFIED}) is ignored:
+    // accepting it would let any admin session fabricate a PASS.
+    const result = await ReleaseGateService.evaluateReleaseGate();
 
     res.json({
       success: true,
@@ -348,7 +350,7 @@ router.get('/:id/pdf', requireAuth as any, requireRole('ADMIN') as any, async (r
       <div class="meta-item"><strong>Autor:</strong> ${escapeHtml(audit.author || 'Neuvedeno')}</div>
       <div class="meta-item"><strong>Zdrojový soubor:</strong> <code>${escapeHtml(audit.sourcePath)}</code></div>
       <div class="meta-item"><strong>Git Commit:</strong> <code>${escapeHtml(audit.commitSha ? audit.commitSha.slice(0, 8) : 'N/A')}</code></div>
-      <div class="meta-item"><strong>Git Větev:</strong> <code>${escapeHtml(audit.branch || 'main')}</code></div>
+      <div class="meta-item"><strong>Git Větev:</strong> <code>${escapeHtml(audit.branch || 'Neuvedeno')}</code></div>
     </div>
 
     <div style="white-space: pre-wrap; font-family: monospace; line-height: 1.6; background: #fafafa; padding: 20px; border-radius: 8px; border: 1px solid #eaeaea;">${escapeHtml(audit.content)}</div>

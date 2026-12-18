@@ -1,4 +1,4 @@
-export type AuditStatusType = 'PASS' | 'PASS_WITH_WARNINGS' | 'FAIL' | 'UNKNOWN';
+export type AuditStatusType = 'PASS' | 'PASS_WITH_WARNINGS' | 'FAIL' | 'BLOCKED' | 'UNKNOWN';
 
 export type TrustLevel = 'VERIFIED' | 'DERIVED' | 'UNKNOWN';
 
@@ -162,6 +162,9 @@ export interface RuntimeEvidence {
   buildOutput?: string;
   migrationDetails?: string;
   timestamp?: string;
+  /** Where each state came from; absent/UNKNOWN never counts as verified. */
+  source?: string;
+  commitSha?: string;
 }
 
 export interface PillarHealth {

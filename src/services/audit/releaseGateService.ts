@@ -1,6 +1,7 @@
 import { AuditRegistryEngine } from './auditRegistryEngine';
 import { RegressionEngine } from './regressionEngine';
 import { ControlPlaneService } from '../controlPlaneService';
+import { deriveRuntimeEvidence } from './runtimeEvidenceService';
 import {
   AuditRecord,
   AuditFinding,
@@ -35,7 +36,7 @@ export class ReleaseGateService {
     summary: AuditRegistrySummary,
     latestAudit: AuditRecord | undefined,
     regressions: RegressionFinding[],
-    controlPlaneActions: any[],
+    controlPlaneActions: any[] | null,
     evidence: RuntimeEvidence
   ): ProjectHealthPillars {
     // 1. Database & Migrations
@@ -66,19 +67,22 @@ export class ReleaseGateService {
     if (openP0 > 0 || openP1 > 0 || hasSecRegression) {
       secStatus = 'FAILED';
       secMessage = `Detekovány bezpečnostní hrozby: ${openP0}x P0, ${openP1}x P1, regrese: ${hasSecRegression ? 'ANO' : 'NE'}.`;
-    } else if (!latestAudit || latestAudit.trustLevel === 'UNKNOWN') {
+    } else if (!latestAudit || latestAudit.trustLevel !== 'VERIFIED') {
       secStatus = 'UNKNOWN';
-      secMessage = 'Poslední bezpečnostní audit nemá ověřenou úroveň důvěry (trustLevel UNKNOWN).';
+      secMessage = `Poslední audit nemá ověřenou úroveň důvěry (trustLevel ${latestAudit?.trustLevel ?? 'chybí'}); absence nálezů není důkaz bezpečnosti.`;
     }
 
     // 3. Control Plane
     let cpStatus: ProjectHealthStatus = 'VERIFIED';
     let cpMessage = 'Všechny Control Plane akce jsou v terminálním bezpečném stavu.';
 
-    const failedActions = controlPlaneActions.filter((a: any) => a.status === 'FAILED');
-    const executingActions = controlPlaneActions.filter((a: any) => a.status === 'EXECUTING');
+    const failedActions = (controlPlaneActions ?? []).filter((a: any) => a.status === 'FAILED');
+    const executingActions = (controlPlaneActions ?? []).filter((a: any) => a.status === 'EXECUTING');
 
-    if (failedActions.length > 0) {
+    if (controlPlaneActions === null) {
+      cpStatus = 'UNKNOWN';
+      cpMessage = 'Control Plane akce nelze načíst — stav UNKNOWN, ne VERIFIED.';
+    } else if (failedActions.length > 0) {
       cpStatus = 'FAILED';
       cpMessage = `Detekováno ${failedActions.length} selhaných Control Plane akcí (status FAILED).`;
     } else if (executingActions.length > 0) {
@@ -106,9 +110,9 @@ export class ReleaseGateService {
       testBuildMessage = `Neúplná evidence CI/CD: Testy=${evidence.testSuiteStatus}, TSC=${evidence.tscStatus}, Build=${evidence.buildStatus}.`;
     }
 
-    // 5. AI Subsystem (Read-only, no merge authority)
-    const aiStatus: ProjectHealthStatus = 'VERIFIED';
-    const aiMessage = 'AI subsystém je v izolovaném režimu (zero merge/execution authority nad Release Gate).';
+    // 5. AI Subsystem: isolation is a design rule, not runtime evidence.
+    const aiStatus: ProjectHealthStatus = 'UNKNOWN';
+    const aiMessage = 'AI subsystém nemá merge/execution autoritu nad Release Gate (návrhové pravidlo); runtime izolace není tímto hodnocením ověřena (UNKNOWN).';
 
     return {
       databaseAndMigrations: { status: dbStatus, message: dbMessage },
@@ -128,30 +132,34 @@ export class ReleaseGateService {
   ): Promise<ReleaseGateEvaluationResult> {
     const evaluatedAt = new Date().toISOString();
 
-    // 1. Default fail-closed runtime evidence (missing/undefined => UNKNOWN, never PASS)
-    const evidence: RuntimeEvidence = {
-      tscStatus: customEvidence?.tscStatus || 'UNKNOWN',
-      testSuiteStatus: customEvidence?.testSuiteStatus || 'UNKNOWN',
-      buildStatus: customEvidence?.buildStatus || 'UNKNOWN',
-      migrationStatus: customEvidence?.migrationStatus || 'UNKNOWN',
-      phase1TestsStatus: customEvidence?.phase1TestsStatus || 'UNKNOWN',
-      tscOutput: customEvidence?.tscOutput,
-      testSummary: customEvidence?.testSummary,
-      buildOutput: customEvidence?.buildOutput,
-      migrationDetails: customEvidence?.migrationDetails,
-      timestamp: customEvidence?.timestamp || evaluatedAt,
-    };
-
-    // 2. Load and index audits
+    // 1. Evidence: explicit internal/test evidence if given, otherwise
+    // derived server-side from real records tied to HEAD. The HTTP route
+    // never forwards caller-supplied evidence.
     const { records, currentFindings, summary } = AuditRegistryEngine.loadRegistry(customAuditDir);
     const regressions = RegressionEngine.analyzeAuditTimeline(records);
+    const evidence: RuntimeEvidence = customEvidence
+      ? {
+          tscStatus: customEvidence.tscStatus || 'UNKNOWN',
+          testSuiteStatus: customEvidence.testSuiteStatus || 'UNKNOWN',
+          buildStatus: customEvidence.buildStatus || 'UNKNOWN',
+          migrationStatus: customEvidence.migrationStatus || 'UNKNOWN',
+          phase1TestsStatus: customEvidence.phase1TestsStatus || 'UNKNOWN',
+          tscOutput: customEvidence.tscOutput,
+          testSummary: customEvidence.testSummary,
+          buildOutput: customEvidence.buildOutput,
+          migrationDetails: customEvidence.migrationDetails,
+          timestamp: customEvidence.timestamp || evaluatedAt,
+          source: customEvidence.source || 'explicitní interní evidence (ne od HTTP volajícího)',
+          commitSha: customEvidence.commitSha,
+        }
+      : await deriveRuntimeEvidence(records);
 
-    // 3. Load Control Plane actions safely
-    let controlPlaneActions: any[] = [];
+    // 2. Control Plane actions; load failure is UNKNOWN, never "no actions".
+    let controlPlaneActions: any[] | null = null;
     try {
       controlPlaneActions = await ControlPlaneService.getAllActions();
     } catch {
-      controlPlaneActions = [];
+      controlPlaneActions = null;
     }
 
     const blockers: ReleaseGateBlocker[] = [];
@@ -161,10 +169,20 @@ export class ReleaseGateService {
     const allFindings = currentFindings;
     const openFindings = allFindings.filter(f => f.status === 'OPEN' || f.status === 'IN_PROGRESS');
 
-    const openP0Findings = openFindings.filter(f => f.severity === 'P0');
-    const openP1Findings = openFindings.filter(f => f.severity === 'P1');
-    const openP2Findings = openFindings.filter(f => f.severity === 'P2');
-    const openP3Findings = openFindings.filter(f => f.severity === 'P3');
+    // Heuristic findings without an explicit code in the source document
+    // (derived FIND-Px-n from priority lists/plans) are NOT_VERIFIED:
+    // they warn, they do not block. Coded findings block as before.
+    const heuristicOpen = openFindings.filter(f => f.isDerivedCode);
+    if (heuristicOpen.length > 0) {
+      warnings.push(
+        `${heuristicOpen.length} heuristických zjištění bez explicitního kódu v dokumentu (NOT_VERIFIED) — neblokují gate, vyžadují ruční ověření.`
+      );
+    }
+    const codedOpen = openFindings.filter(f => !f.isDerivedCode);
+    const openP0Findings = codedOpen.filter(f => f.severity === 'P0');
+    const openP1Findings = codedOpen.filter(f => f.severity === 'P1');
+    const openP2Findings = codedOpen.filter(f => f.severity === 'P2');
+    const openP3Findings = codedOpen.filter(f => f.severity === 'P3');
 
     // BLOCKER RULE 1: Open P0 findings
     for (const f of openP0Findings) {
@@ -217,7 +235,7 @@ export class ReleaseGateService {
     }
 
     // BLOCKER RULE 5: Control Plane Failures or Active Execution
-    const failedActions = controlPlaneActions.filter(a => a.status === 'FAILED');
+    const failedActions = (controlPlaneActions ?? []).filter(a => a.status === 'FAILED');
     for (const fa of failedActions) {
       blockers.push({
         code: 'CONTROL_PLANE_ACTION_FAILED',
@@ -228,7 +246,7 @@ export class ReleaseGateService {
       });
     }
 
-    const executingActions = controlPlaneActions.filter(a => a.status === 'EXECUTING');
+    const executingActions = (controlPlaneActions ?? []).filter(a => a.status === 'EXECUTING');
     for (const ea of executingActions) {
       blockers.push({
         code: 'CONTROL_PLANE_ACTION_EXECUTING',
@@ -287,10 +305,19 @@ export class ReleaseGateService {
     }
 
     const latestAudit = records.length > 0 ? records[0] : undefined;
-    if (latestAudit && latestAudit.status === 'FAIL') {
+    if (evidence.phase1TestsStatus === 'FAILED') {
+      blockers.push({
+        code: 'PHASE1_TESTS_FAILED',
+        message: 'Phase 1 testy selhaly dle evidence.',
+        severity: 'BLOCKER',
+        component: 'BUILD_AND_TEST',
+      });
+    }
+
+    if (latestAudit && (latestAudit.status === 'FAIL' || latestAudit.status === 'BLOCKED')) {
       blockers.push({
         code: 'LATEST_AUDIT_FAILED',
-        message: `Poslední audit [${latestAudit.id}] skončil se stavem FAIL.`,
+        message: `Poslední audit [${latestAudit.id}] skončil se stavem ${latestAudit.status}.`,
         severity: 'P0',
         component: 'AUDIT_REGISTRY',
         referenceId: latestAudit.id,
@@ -326,6 +353,8 @@ export class ReleaseGateService {
       evidence.testSuiteStatus === 'UNKNOWN' ||
       evidence.buildStatus === 'UNKNOWN' ||
       evidence.migrationStatus === 'UNKNOWN' ||
+      evidence.phase1TestsStatus === 'UNKNOWN' ||
+      controlPlaneActions === null ||
       !latestAudit ||
       latestAudit.status === 'UNKNOWN';
 
@@ -342,6 +371,8 @@ export class ReleaseGateService {
       evidence.testSuiteStatus === 'VERIFIED' &&
       evidence.buildStatus === 'VERIFIED' &&
       evidence.migrationStatus === 'VERIFIED' &&
+      evidence.phase1TestsStatus === 'VERIFIED' &&
+      controlPlaneActions !== null &&
       latestAudit &&
       (latestAudit.status === 'PASS' || latestAudit.status === 'PASS_WITH_WARNINGS')
     ) {

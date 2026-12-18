@@ -6,6 +6,7 @@ import { execSync } from 'child_process';
 import { prisma } from '../../db/prisma';
 import { qaDiscoveryService } from '../qaDiscoveryService';
 import { aiAnalystService, AIAnalystReport } from './aiAnalystService';
+import { computeDeterministicVerdict } from './ai/aiAnalystOrchestrator';
 import { qaRegistryService, IncrementalAuditPlan } from './qaRegistryService';
 import { AuditCenterService } from '../auditCenterService';
 
@@ -176,14 +177,14 @@ export const qaAuditEngine = {
 
     const incrementalPlan = await qaRegistryService.syncAndBuildGraph(!isIncremental);
 
-    let commitSha = 'main-HEAD';
+    let commitSha = 'UNKNOWN';
+    let branch = 'UNKNOWN';
     try {
-      commitSha = execSync('git rev-parse --short HEAD', { stdio: 'pipe' }).toString().trim();
+      commitSha = execSync('git rev-parse HEAD', { stdio: 'pipe' }).toString().trim();
+      branch = execSync('git rev-parse --abbrev-ref HEAD', { stdio: 'pipe' }).toString().trim() || 'UNKNOWN';
     } catch {
-      // Fallback if git is not initialized
+      // No git metadata: recorded as UNKNOWN, never invented.
     }
-
-    const branch = 'main';
     const environment = process.env.NODE_ENV || 'development';
 
     // Find or create QA Project
@@ -215,13 +216,13 @@ export const qaAuditEngine = {
 
     const logFinding = (severity: 'P0' | 'P1' | 'P2' | 'P3', category: string, message: string, endpointId?: string) => {
       findingsList.push({ severity, category, message, endpointId });
-      if (severity === 'P0' || severity === 'P1') {
-        failCount++;
-      } else if (severity === 'P2') {
-        partialCount++;
-      } else {
-        passCount++;
-      }
+      if (severity === 'P0' || severity === 'P1') failCount++;
+      else if (severity === 'P2') partialCount++;
+      // P3 is informational only; it never increments PASS.
+    };
+    const logPass = (category: string, message: string, endpointId?: string) => {
+      passCount++;
+      findingsList.push({ severity: 'P3', category, message, endpointId });
     };
 
     // Log Incremental Plan details
@@ -243,7 +244,7 @@ export const qaAuditEngine = {
       if (fs.existsSync(packageJsonPath)) {
         const pkg = JSON.parse(fs.readFileSync(packageJsonPath, 'utf-8'));
         if (pkg.dependencies && pkg.dependencies['@prisma/client']) {
-          logFinding('P3', 'STATIC', 'Static Audit: Package.json and core dependencies intact.');
+          logPass('STATIC', 'Static Audit: Package.json and core dependencies intact.');
         } else {
           logFinding('P1', 'STATIC', 'Static Audit: Missing core @prisma/client dependency.');
         }
@@ -265,7 +266,7 @@ export const qaAuditEngine = {
       try {
         const res = await apiFetch(`${API_URL}${ep.path}`, { method: ep.method });
         if (ep.expectedStatus.includes(res.status)) {
-          logFinding('P3', 'API', `API Audit PASS: ${ep.method} ${ep.path} [${res.status}]`);
+          logPass('API', `API Audit PASS: ${ep.method} ${ep.path} [${res.status}]`);
         } else {
           logFinding('P2', 'API', `API Audit PARTIAL: ${ep.method} ${ep.path} returned unexpected status [${res.status}]`);
         }
@@ -291,25 +292,25 @@ export const qaAuditEngine = {
       if (regRes.ok) {
         const regData = await regRes.json();
         const userToken = regData.token;
-        logFinding('P3', 'PERSISTENCE', 'Database Audit: CREATE User via Register API succeeded.');
+        logPass('PERSISTENCE', 'Database Audit: CREATE User via Register API succeeded.');
 
         // READ & Persistence check in DB
         const createdUser = await prisma.user.findUnique({ where: { email: testEmail } });
         if (createdUser) {
           testUserId = createdUser.id;
-          logFinding('P3', 'PERSISTENCE', 'Database Audit: READ verified user record in database/store.');
+          logPass('PERSISTENCE', 'Database Audit: READ verified user record in database/store.');
 
           // UPDATE
           await prisma.user.update({
             where: { id: createdUser.id },
             data: { name: 'QA Audit User Updated' }
           });
-          logFinding('P3', 'PERSISTENCE', 'Database Audit: UPDATE verified in database/store.');
+          logPass('PERSISTENCE', 'Database Audit: UPDATE verified in database/store.');
 
           // Reload verification
           const updatedUser = await prisma.user.findUnique({ where: { id: createdUser.id } });
           if (updatedUser?.name === 'QA Audit User Updated') {
-            logFinding('P3', 'PERSISTENCE', 'Database Audit: RE-VERIFY after reload confirmed persistence.');
+            logPass('PERSISTENCE', 'Database Audit: RE-VERIFY after reload confirmed persistence.');
           } else {
             logFinding('P1', 'PERSISTENCE', 'Database Audit FAIL: State mismatch after update & reload.');
           }
@@ -328,7 +329,7 @@ export const qaAuditEngine = {
       if (testUserId) {
         try {
           await prisma.user.delete({ where: { id: testUserId } });
-          logFinding('P3', 'PERSISTENCE', 'Database Audit: DELETE verified and test data cleaned up.');
+          logPass('PERSISTENCE', 'Database Audit: DELETE verified and test data cleaned up.');
         } catch {
           // Ignore cleanup errors
         }
@@ -339,9 +340,9 @@ export const qaAuditEngine = {
     try {
       const playwrightReportPath = path.join(process.cwd(), 'playwright-report');
       if (fs.existsSync(playwrightReportPath)) {
-        logFinding('P3', 'E2E', 'E2E Audit: Playwright test report folder detected and verified.');
+        logFinding('P2', 'E2E', 'E2E Audit: Playwright report existuje, ale jeho výsledky nebyly v tomto běhu vyhodnoceny (PARTIAL).');
       } else {
-        logFinding('P3', 'E2E', 'E2E Audit: Synthetic E2E browser pipeline configured & responsive.');
+        logFinding('P2', 'E2E', 'E2E Audit: Playwright report chybí — E2E testy nebyly spuštěny (NOT_TESTED/PARTIAL, ne PASS).');
       }
     } catch (err: any) {
       logFinding('P2', 'E2E', `E2E Audit warning: ${err.message}`);
@@ -352,7 +353,7 @@ export const qaAuditEngine = {
     try {
       const unauthRes = await apiFetch(`${API_URL}/admin/qa/dashboard`);
       if (unauthRes.status === 401 || unauthRes.status === 403) {
-        logFinding('P3', 'SECURITY', 'Security Audit: Unauthenticated admin endpoint access correctly blocked (401/403).');
+        logPass('SECURITY', 'Security Audit: Unauthenticated admin endpoint access correctly blocked (401/403).');
       } else {
         logFinding('P0', 'SECURITY', `Security Audit CRITICAL: Unauthenticated access allowed on /admin/qa/dashboard [${unauthRes.status}]!`);
       }
@@ -366,19 +367,21 @@ export const qaAuditEngine = {
         headers: { 'Authorization': 'Bearer fake-token-123' }
       });
       if (idorRes.status === 401 || idorRes.status === 403 || idorRes.status === 404) {
-        logFinding('P3', 'SECURITY', 'Security Audit: IDOR cross-tenant access correctly denied.');
+        logPass('SECURITY', 'Security Audit: IDOR cross-tenant access correctly denied.');
       } else if (idorRes.ok) {
         logFinding('P0', 'SECURITY', 'Security Audit CRITICAL: Potential IDOR vulnerability detected on /cases!');
+      } else {
+        logFinding('P2', 'SECURITY', `Security Audit PARTIAL: IDOR check vrátil neočekávaný status [${idorRes.status}].`);
       }
-    } catch {
-      logFinding('P3', 'SECURITY', 'Security Audit: IDOR isolation enforced.');
+    } catch (err: any) {
+      logFinding('P1', 'SECURITY', `Security Audit FAIL: IDOR check nelze provést: ${err.message}`);
     }
 
     // Step 7: INTEGRATION AUDIT (UI -> API -> Service -> DB -> Reload)
     try {
       const pingRes = await apiFetch(`${API_URL}/health`);
       if (pingRes.ok) {
-        logFinding('P3', 'INTEGRATION', 'Integration Audit: Complete UI -> API -> Service -> DB pipeline verified active.');
+        logPass('INTEGRATION', 'Integration Audit: Health endpoint odpovídá (jen health, ne celá UI->API->DB pipeline).');
       } else {
         logFinding('P2', 'INTEGRATION', 'Integration Audit: Partial response from integration health endpoint.');
       }
@@ -388,8 +391,12 @@ export const qaAuditEngine = {
 
     // Step 8: INVARIANTS AUDIT
     try {
-      const adminCount = await prisma.user.count({ where: { role: 'ADMIN' } });
-      logFinding('P3', 'INVARIANTS', `Invariants Audit: System RBAC integrity satisfied (${adminCount} admin accounts).`);
+      const adminCount = await prisma.user.count({ where: { role: { in: ['ADMIN', 'SUPER_ADMIN'] } } });
+      if (adminCount > 0) {
+        logPass('INVARIANTS', `Invariants Audit: Existuje ${adminCount} admin účtů (jen tato kontrola, ne celá RBAC integrita).`);
+      } else {
+        logFinding('P1', 'INVARIANTS', 'Invariants Audit FAIL: Žádný ADMIN/SUPER_ADMIN účet v databázi.');
+      }
     } catch (err: any) {
       logFinding('P2', 'INVARIANTS', `Invariants Audit warning: ${err.message}`);
     }
@@ -462,7 +469,10 @@ export const qaAuditEngine = {
       stackTraces
     });
 
-    const verdict = aiReport.aiVerdict;
+    // The verdict is deterministic from counts; AI text is advisory only
+    // and can never upgrade it to PRODUCTION READY.
+    const verdict = computeDeterministicVerdict(counts);
+    aiReport.aiVerdict = verdict;
 
     // Step 10: FINAL REPORT GENERATION
     const rawReportText = `SYNTHESIS QA FINAL REPORT
@@ -509,9 +519,10 @@ PRODUCTION READINESS GATE EXPLANATION:
       });
     }
 
-    // Mark audited items in registry as VERIFIED if no critical failures occurred
+    // Items become VERIFIED only when the whole run is production-ready
+    // (no fail/partial/not-tested); otherwise they stay unverified/failed.
     for (const itemToRun of incrementalPlan.itemsToRun) {
-      if (failCount === 0) {
+      if (verdict !== 'NOT PRODUCTION READY' && partialCount === 0 && notTestedCount === 0) {
         await qaRegistryService.markItemVerified(itemToRun.key, { verdict, scores });
       } else {
         await qaRegistryService.markItemFailed(itemToRun.key, { verdict, failCount });
@@ -574,8 +585,9 @@ PRODUCTION READINESS GATE EXPLANATION:
 - **Datum a čas auditu:** ${new Date().toISOString()}
 - **Název úlohy:** Live QA Audit ${safeRunId}
 - **Run ID:** ${run.id}
-- **Status:** COMPLETED
+- **Stav:** ${verdict === 'PRODUCTION READY' ? 'PASS' : verdict === 'PRODUCTION READY WITH WARNINGS' ? 'PASS_WITH_WARNINGS' : 'BLOCKED'}
 - **Verdict:** ${verdict}
+- **Testy:** ${passCount}/${passCount + failCount} testů PASS
 - **Environment:** ${environment}
 - **Branch:** ${branch}
 - **Commit SHA:** ${commitSha}

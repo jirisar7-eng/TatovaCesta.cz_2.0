@@ -259,8 +259,11 @@ export async function collectDiagnosticReportImpl(options?: {
   const p1Count = findings.filter((f) => f.severity === 'P1').length;
   const p2Count = findings.filter((f) => f.severity === 'P2').length;
 
-  if (p0Count > 0 || !postgresRes.connected) {
+  const componentStatuses = [postgresRes.status, dockerRes.status, caddyRes.status, minioRes.status, mailcowRes.status, healthRes.status];
+  if (p0Count > 0 || !postgresRes.connected || componentStatuses.includes('FAIL') || componentStatuses.includes('BLOCKED')) {
     overallStatus = 'FAIL';
+  } else if (componentStatuses.includes('UNKNOWN')) {
+    overallStatus = 'UNKNOWN'; // unverified components never add up to PASS
   } else if (p1Count > 0 || p2Count > 0 || prismaRes.pendingMigrationsCount > 0 || !caddyRes.httpsAvailable) {
     overallStatus = 'PASS_WITH_WARNINGS';
   }

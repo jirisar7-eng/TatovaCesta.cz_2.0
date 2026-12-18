@@ -3,7 +3,7 @@ import { ShieldCheck } from 'lucide-react';
 import type { ComplianceState } from './useComplianceManager';
 
 export const ComplianceAuditTab: React.FC<{ c: ComplianceState }> = ({ c }) => {
-  const { activeTab, auditLogs, fetchAuditLogs } = c;
+  const { activeTab, auditLogs, auditLogsLoading, auditLogsError, fetchAuditLogs } = c;
   return (
     <>
       {/* TAB: AUDIT TRAIL LEDGER */}
@@ -13,10 +13,10 @@ export const ComplianceAuditTab: React.FC<{ c: ComplianceState }> = ({ c }) => {
             <div>
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-blue-900" />
-                Audit Trail Ledger (Právní nezvratný deník)
+                Audit Trail (právní auditní záznamy)
               </h3>
               <p className="text-xs text-slate-500">
-                Přehled všech právních úkonů, změn dokumentů a potvrzení souhlasů s unikátním auditním otiskem.
+                Záznamy právních úkonů z databáze. Otisk se zobrazí jen tehdy, když je skutečně uložený v metadatech záznamu; jeho přítomnost sama o sobě není ověření.
               </p>
             </div>
             <button
@@ -44,7 +44,7 @@ export const ComplianceAuditTab: React.FC<{ c: ComplianceState }> = ({ c }) => {
                   auditLogs.map((log: any, idx: number) => (
                     <tr key={log.id || idx} className="hover:bg-slate-50/80 transition-colors">
                       <td className="p-3 text-slate-500 whitespace-nowrap">
-                        {new Date(log.timestamp).toLocaleString('cs-CZ')}
+                        {log.createdAt ? new Date(log.createdAt).toLocaleString('cs-CZ') : 'neuvedeno'}
                       </td>
                       <td className="p-3">
                         <span className={`px-2 py-0.5 rounded text-[9px] font-black tracking-wider uppercase ${
@@ -56,26 +56,30 @@ export const ComplianceAuditTab: React.FC<{ c: ComplianceState }> = ({ c }) => {
                         </span>
                       </td>
                       <td className="p-3 font-semibold text-slate-800">
-                        {log.actorEmail || log.actorId || 'Neznámý host'}
+                        {log.userEmail || log.userName || log.userId || 'neuvedeno'}
                       </td>
                       <td className="p-3">
                         <span className="font-mono text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded text-[10px]">
-                          {log.details || 'Systémová změna'}
+                          {[log.entity, log.entityId].filter(Boolean).join(' · ') || 'neuvedeno'}
                         </span>
                       </td>
                       <td className="p-3 font-mono text-[10px] text-slate-400">
-                        {log.hash || 'f3a9d20c5b8e71a4f0d3e6c9b8a2f1c0d4e5...'}
+                        {log.hash || 'bez uloženého otisku'}
                       </td>
-                      <td className="p-3 text-emerald-600 font-bold flex items-center gap-1">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                        Ověřeno
+                      <td className="p-3 text-slate-500 font-semibold">
+                        {log.hash ? 'otisk uložen (přepočet neověřen)' : 'NOT_VERIFIED'}
+                        {log.source === 'IN_MEMORY' ? ' · jen paměť procesu' : ''}
                       </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-slate-400">
-                      Načítám nebo generuji nezvratné auditní záznamy...
+                    <td colSpan={6} className={`p-8 text-center ${auditLogsError ? 'text-rose-700 font-semibold' : 'text-slate-400'}`}>
+                      {auditLogsLoading
+                        ? 'Načítám auditní záznamy…'
+                        : auditLogsError
+                          ? auditLogsError
+                          : 'Žádné auditní záznamy v databázi.'}
                     </td>
                   </tr>
                 )}

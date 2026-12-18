@@ -40,10 +40,11 @@ export function shouldTriggerAICouncil(context: AIAnalysisContext, options?: Syn
   const counts = context.testResults.counts;
   const hasFailures = (counts.fail || 0) > 0;
   const hasPartial = (counts.partial || 0) > 0;
+  const hasNotTested = (counts.notTested || 0) > 0;
   const hasCriticalFindings = (counts.p0 || 0) > 0 || (counts.p1 || 0) > 0;
   const hasRegressions = context.hasRegression || (context.previousQAResults?.regressions && context.previousQAResults.regressions.length > 0);
 
-  return hasFailures || hasPartial || hasCriticalFindings || !!hasRegressions;
+  return hasFailures || hasPartial || hasNotTested || hasCriticalFindings || !!hasRegressions;
 }
 
 export class SynthesisMultiAIOrchestrator {
@@ -521,22 +522,23 @@ Odpověz VÝHRADNĚ jako platný JSON objekt s následující přesnou strukturo
 
   private buildCleanPassReport(context: AIAnalysisContext): SynthesisAIResult {
     const timestamp = new Date().toISOString();
+    const verdict = computeDeterministicVerdict(context.testResults.counts);
     return {
-      executiveSummary: `Audit vyhodnotil 100% PASS s nulovým počtem selhání a P0/P1 nálezů. AI Council spuštění přeskočeno pro úsporu zdrojů.`,
-      technicalSummary: `Všechny komponenty, API i testy jsou ve stavu VERIFIED/PASS. Celkové QA skóre: ${context.testResults.scores.overall}%.`,
+      executiveSummary: `Deterministický verdikt: ${verdict}. AI Council spuštění přeskočeno (žádné selhání/P0/P1/PARTIAL/NOT_TESTED).`,
+      technicalSummary: `PASS=${context.testResults.counts.pass}, NOT_TESTED=${context.testResults.counts.notTested}, PARTIAL=${context.testResults.counts.partial}. Celkové QA skóre: ${context.testResults.scores.overall}%.`,
       criticalFindings: [],
       rootCauseAnalysis: 'Žádná selhání nebyla detekována.',
       riskAssessment: 'Provozní i bezpečnostní rizika jsou minimální.',
       recommendedFixes: [],
       suggestedTests: ['Pokračovat v pravidelných automatizovaných auditech'],
-      productionReadinessAssessment: 'Aplikace splňuje všechna kritéria pro produkční nasazení.',
-      aiVerdict: 'PRODUCTION READY',
+      productionReadinessAssessment: verdict === 'NOT PRODUCTION READY' ? 'Kritéria pro produkční nasazení nejsou splněna (deterministická brána).' : 'Deterministická brána verdikt potvrdila; AI analýza byla přeskočena.',
+      aiVerdict: verdict,
       providerUsed: 'none',
       skippedReason: 'CLEAN_PASS_SKIPPED',
       aiCouncil: {
         status: 'UNANIMOUS',
         consensusVerdict: 'PASS',
-        finalQAVerdict: 'PRODUCTION READY',
+        finalQAVerdict: verdict,
         agreedFindings: [],
         disputedFindings: [],
         insufficientEvidenceReason: 'AI Council skipped: 100% PASS with zero failures or P0/P1 issues.',
@@ -547,7 +549,7 @@ Odpověz VÝHRADNĚ jako platný JSON objekt s následující přesnou strukturo
       multiProviderSynthesis: {
         executedProviders: [],
         providerReports: {},
-        consensusVerdict: 'PRODUCTION READY'
+        consensusVerdict: verdict
       }
     };
   }

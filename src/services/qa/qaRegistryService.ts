@@ -42,13 +42,13 @@ export const qaRegistryService = {
     try {
       return execSync('git rev-parse --short HEAD', { stdio: 'pipe' }).toString().trim();
     } catch {
-      return 'main-HEAD';
+      return 'UNKNOWN';
     }
   },
 
   getGitInfo(): { currentCommitSha: string; previousCommitSha: string; changedFiles: string[] } {
-    let currentCommitSha = 'main-HEAD';
-    let previousCommitSha = 'main-HEAD~1';
+    let currentCommitSha = 'UNKNOWN';
+    let previousCommitSha = 'UNKNOWN';
     let changedFiles: string[] = [];
 
     try {

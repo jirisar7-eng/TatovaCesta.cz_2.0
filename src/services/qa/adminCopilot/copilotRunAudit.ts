@@ -66,7 +66,7 @@ if (stepType === 'RUN_AUDIT') {
   const statsScores = (latestRun as any)?.stats?.scores || (latestRun as any)?.scores || {};
 
   const contextPayload: AIAnalysisContext = {
-    commitSha: latestRun.commitSha || 'main-HEAD',
+    commitSha: latestRun.commitSha || 'UNKNOWN',
     branch: latestRun.branch || 'main',
     environment: latestRun.environment || 'production',
     qaRunId: latestRun.id,

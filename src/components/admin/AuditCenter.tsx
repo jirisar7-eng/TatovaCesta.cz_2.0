@@ -177,7 +177,7 @@ export const AuditCenter: React.FC<AuditCenterProps> = ({
                   : 'bg-amber-100 text-amber-800'
               }`}
             >
-              {releaseGate.verdict === 'READY_TO_MERGE' ? 'MERGE OK' : 'BLOCKED'}
+              {releaseGate.verdict}
             </span>
           )}
         </button>

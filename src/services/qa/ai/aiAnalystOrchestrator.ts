@@ -27,6 +27,12 @@ export function computeDeterministicVerdict(counts: {
     return 'NOT PRODUCTION READY';
   }
 
+  // No evidence at all, or discovered items unaccounted for: not ready.
+  const discovered = counts.discovered ?? 0;
+  const accounted = counts.pass + counts.fail + counts.partial + (counts.verifiedSkipped ?? 0);
+  if (discovered > 0 && accounted < discovered) return 'NOT PRODUCTION READY';
+  if (counts.pass === 0 && (counts.verifiedSkipped ?? 0) === 0) return 'NOT PRODUCTION READY';
+
   // If there are P2 or P3 findings (and 0 P0/P1, 0 fail, 0 partial, 0 notTested)
   if (counts.p2 > 0 || counts.p3 > 0) {
     return 'PRODUCTION READY WITH WARNINGS';

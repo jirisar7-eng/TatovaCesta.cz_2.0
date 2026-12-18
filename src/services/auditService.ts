@@ -4,6 +4,17 @@ import { AuditLog, User } from '../types';
 
 export class AuditService {
   static async getLogs(filterModule?: string, filterUser?: string): Promise<AuditLog[]> {
+    return (await this.getLogsWithSource(filterModule, filterUser)).logs;
+  }
+
+  /**
+   * Logs plus their real source. A database failure is an error, never a
+   * silent swap to in-memory data presented as the audit trail.
+   */
+  static async getLogsWithSource(
+    filterModule?: string,
+    filterUser?: string
+  ): Promise<{ logs: AuditLog[]; source: 'DATABASE' | 'IN_MEMORY'; truncated: boolean }> {
     if (isPrismaAvailable()) {
       try {
         const where: any = {};
@@ -16,18 +27,18 @@ export class AuditService {
           take: 200,
         });
 
-        return logs.map((l: any) => ({
+        return { source: 'DATABASE', truncated: logs.length >= 200, logs: logs.map((l: any) => ({
           id: l.id,
           userId: l.userId || undefined,
           userEmail: l.userEmail || undefined,
           action: l.action,
           module: l.module,
           details: l.details,
-          ipAddress: l.ipAddress || '127.0.0.1',
+          ipAddress: l.ipAddress || '',
           createdAt: l.createdAt.toISOString(),
-        }));
+        })) };
       } catch (err) {
-        console.info('[Fallback] getLogs error, using dbStore:', err);
+        throw new Error('Audit log nelze načíst z databáze (stav UNKNOWN, žádná náhradní data).');
       }
     }
 
@@ -38,10 +49,10 @@ export class AuditService {
     if (filterUser) {
       logs = logs.filter((l) => l.userEmail?.toLowerCase().includes(filterUser.toLowerCase()));
     }
-    return logs;
+    return { logs, source: 'IN_MEMORY', truncated: false };
   }
 
-  static async recordLog(action: string, module: string, details: string, user?: User | null, ipAddress = '127.0.0.1'): Promise<AuditLog> {
+  static async recordLog(action: string, module: string, details: string, user?: User | null, ipAddress?: string): Promise<AuditLog> {
     if (isPrismaAvailable()) {
       try {
         const created = await prisma.auditLog.create({
@@ -51,7 +62,7 @@ export class AuditService {
             action,
             module,
             details,
-            ipAddress,
+            ipAddress: ipAddress || null,
           },
         });
 
@@ -66,11 +77,11 @@ export class AuditService {
           action: created.action,
           module: created.module,
           details: created.details,
-          ipAddress: created.ipAddress || '127.0.0.1',
+          ipAddress: created.ipAddress || '',
           createdAt: typeof created.createdAt === 'string' ? new Date(created.createdAt).toISOString() : created.createdAt.toISOString(),
         };
       } catch (err) {
-        console.info('[Fallback] recordLog error, using dbStore:', err);
+        console.error('[AuditLog] DB zápis selhal, záznam jen v paměti procesu:', err);
       }
     }
 
@@ -81,7 +92,7 @@ export class AuditService {
       action,
       module,
       details,
-      ipAddress,
+      ipAddress: ipAddress || '',
       createdAt: new Date().toISOString(),
     };
 

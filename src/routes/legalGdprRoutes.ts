@@ -366,10 +366,14 @@ router.get('/api/gdpr/export-data', requireAuth as any, async (req: Authenticate
 
 // 7. AUDIT LOGS
 router.get('/api/audit', requireAuth as any, requireRole('ADMIN') as any, async (req, res) => {
-  const moduleFilter = req.query.module as string | undefined;
-  const userFilter = req.query.user as string | undefined;
-  const logs = await AuditService.getLogs(moduleFilter, userFilter);
-  res.json(logs);
+  try {
+    const moduleFilter = req.query.module as string | undefined;
+    const userFilter = req.query.user as string | undefined;
+    const result = await AuditService.getLogsWithSource(moduleFilter, userFilter);
+    res.json(result);
+  } catch (err: any) {
+    res.status(503).json({ error: err.message || 'Audit log nedostupný (UNKNOWN).' });
+  }
 });
 
 router.post('/api/audit', auditRateLimiter, async (req: AuthenticatedRequest, res) => {

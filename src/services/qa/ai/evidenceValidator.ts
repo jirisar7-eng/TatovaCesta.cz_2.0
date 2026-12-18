@@ -13,7 +13,7 @@ export class EvidenceValidator {
     qaRun: { id: string; commitSha: string; branch: string; environment: string; findings?: any[] }
   ): Promise<EvidenceBundle> {
     const findingId = finding.id || `fnd-${Math.random().toString(36).substr(2, 9)}`;
-    const commitSha = qaRun.commitSha || 'main-HEAD';
+    const commitSha = qaRun.commitSha || 'UNKNOWN';
     const gitInfo = qaRegistryService.getGitInfo();
 
     // 1. Locate relevant source files and their contents
@@ -178,7 +178,7 @@ export class EvidenceValidator {
     // Check 3: Commit Relevance
     // Does the bundle's commitSha match the current HEAD git commit
     const currentHead = qaRegistryService.getGitCommitSha();
-    status.relatesToCommit = currentHead === bundle.commitSha || bundle.commitSha === 'main-HEAD';
+    status.relatesToCommit = !!currentHead && currentHead !== 'UNKNOWN' && bundle.commitSha !== 'UNKNOWN' && (currentHead.startsWith(bundle.commitSha) || bundle.commitSha.startsWith(currentHead));
 
     // Check 4: Previous Verification and changes
     if (bundle.previousVerifiedResult && bundle.sourceFiles && bundle.sourceFiles.length > 0) {

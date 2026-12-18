@@ -5,7 +5,7 @@
  */
 
 export type VpsEnvironment = 'DEV3_VPS' | 'AI_STUDIO_SANDBOX' | 'LOCAL' | 'PRODUCTION';
-export type VpsStatus = 'PASS' | 'PASS_WITH_WARNINGS' | 'FAIL' | 'UNKNOWN';
+export type VpsStatus = 'PASS' | 'PASS_WITH_WARNINGS' | 'FAIL' | 'BLOCKED' | 'UNKNOWN';
 
 export interface VpsDiskInfo {
   filesystem?: string;

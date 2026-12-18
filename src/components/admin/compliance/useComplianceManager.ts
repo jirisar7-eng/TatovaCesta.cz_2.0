@@ -15,6 +15,8 @@ export function useComplianceManager() {
 
   // Audit state
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [auditLogsLoading, setAuditLogsLoading] = useState<boolean>(false);
+  const [auditLogsError, setAuditLogsError] = useState<string | null>(null);
 
   // Diff comparison states
   const [diffVerA, setDiffVerA] = useState<string>('');
@@ -145,17 +147,20 @@ export function useComplianceManager() {
   };
 
   const fetchAuditLogs = async () => {
+    setAuditLogsLoading(true);
+    setAuditLogsError(null);
     try {
-      setLoading(true);
       const res = await apiFetch('/api/legal/admin/audit-logs');
-      if (res.ok) {
-        const data = await res.json();
-        setAuditLogs(data);
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !Array.isArray(data)) {
+        throw new Error(data?.error || `Auditní záznamy nelze načíst (HTTP ${res.status}) — stav UNKNOWN.`);
       }
-    } catch (err) {
-      console.error('Error fetching audit logs:', err);
+      setAuditLogs(data);
+    } catch (err: any) {
+      setAuditLogsError(err.message || 'Auditní záznamy nelze načíst — stav UNKNOWN.');
+      setAuditLogs([]);
     } finally {
-      setLoading(false);
+      setAuditLogsLoading(false);
     }
   };
 
@@ -259,7 +264,7 @@ export function useComplianceManager() {
   });
 
   return {
-    activeTab, setActiveTab, docs, setDocs, selectedDocKey, setSelectedDocKey, selectedDocDetail, setSelectedDocDetail, consents, setConsents, consentFilterKey, setConsentFilterKey, consentSearchUser, setConsentSearchUser, loading, setLoading, message, setMessage, auditLogs, setAuditLogs, diffVerA, setDiffVerA, diffVerB, setDiffVerB, showDiffSection, setShowDiffSection, showNewDocModal, setShowNewDocModal, newDocData, setNewDocData, showNewVersionModal, setShowNewVersionModal, newVersionData, setNewVersionData, inspectVersion, setInspectVersion, preflightLoading, setPreflightLoading, preflightResult, setPreflightResult, showPublishConfirm, setShowPublishConfirm, complianceSettings, setComplianceSettings, fetchDocsSummary, handlePreflight, executePublish, fetchDocDetail, fetchConsents, fetchAuditLogs, handleCreateDoc, handleCreateVersion, handlePublishVersion, handleDeactivateVersion, filteredConsents,
+    activeTab, setActiveTab, docs, setDocs, selectedDocKey, setSelectedDocKey, selectedDocDetail, setSelectedDocDetail, consents, setConsents, consentFilterKey, setConsentFilterKey, consentSearchUser, setConsentSearchUser, loading, setLoading, message, setMessage, auditLogs, setAuditLogs, auditLogsLoading, auditLogsError, diffVerA, setDiffVerA, diffVerB, setDiffVerB, showDiffSection, setShowDiffSection, showNewDocModal, setShowNewDocModal, newDocData, setNewDocData, showNewVersionModal, setShowNewVersionModal, newVersionData, setNewVersionData, inspectVersion, setInspectVersion, preflightLoading, setPreflightLoading, preflightResult, setPreflightResult, showPublishConfirm, setShowPublishConfirm, complianceSettings, setComplianceSettings, fetchDocsSummary, handlePreflight, executePublish, fetchDocDetail, fetchConsents, fetchAuditLogs, handleCreateDoc, handleCreateVersion, handlePublishVersion, handleDeactivateVersion, filteredConsents,
   };
 }
 

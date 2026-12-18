@@ -110,7 +110,7 @@ export class AuditCenterService {
     // Git metadata extraction with safe fallback
     let commitSha = '';
     let author = '';
-    let branch = 'main';
+    let branch = '';
 
     try {
       const gitLog = execFileSync('git', ['log', '-1', '--format=%H|%an|%cd', '--', relativeFilePath], {
@@ -129,7 +129,7 @@ export class AuditCenterService {
         cwd: ROOT_DIR,
         encoding: 'utf-8',
         stdio: ['ignore', 'pipe', 'ignore'],
-      }).trim() || 'main';
+      }).trim();
     } catch {
       // Git command failed or non-git environment
     }
@@ -154,7 +154,7 @@ export class AuditCenterService {
       if (filenameDateMatch) {
         auditDate = filenameDateMatch[1];
       } else {
-        auditDate = new Date().toISOString().split('T')[0];
+        auditDate = ''; // undated stays undated, never "today"
       }
     }
 
@@ -164,7 +164,7 @@ export class AuditCenterService {
       if (authorMatch && authorMatch[1]) {
         author = authorMatch[1].trim();
       } else {
-        author = 'Dev3 Architekt & QA';
+        author = '';
       }
     }
 
@@ -250,55 +250,17 @@ export class AuditCenterService {
    * Status detection from content. Defaults to UNKNOWN if status is not explicitly stated.
    */
   private static detectStatus(content: string): AuditStatusType {
-    const upperContent = content.toUpperCase();
-
-    // Explicit status markers only, fail-closed order: a document that
-    // states both a partial PASS and a FAIL/BLOCKED verdict is not a PASS.
-    if (
-      upperContent.includes('STAV: FAIL') ||
-      upperContent.includes('VÝSLEDEK: FAIL') ||
-      upperContent.includes('STATUS: FAIL') ||
-      upperContent.includes('VERDIKT: FAIL') ||
-      upperContent.includes('STAV: BLOCKED') ||
-      upperContent.includes('STATUS: BLOCKED') ||
-      upperContent.includes('VERDIKT: BLOCKED') ||
-      upperContent.includes('CRITICAL_FAILURE') ||
-      upperContent.includes('STOP. NECOMMITUJ')
-    ) {
-      return 'FAIL';
-    }
-
-    if (
-      upperContent.includes('PASS WITH WARNINGS') ||
-      upperContent.includes('PASS_WITH_WARNINGS') ||
-      upperContent.includes('STAV: WARNING') ||
-      upperContent.includes('VÝSLEDEK: WARNING') ||
-      upperContent.includes('STATUS: WARNING') ||
-      upperContent.includes('OTEVŘENÁ RIZIKA') ||
-      upperContent.includes('RATING: MEDIUM') ||
-      upperContent.includes('UPOZORNĚNÍ')
-    ) {
-      return 'WARNING';
-    }
-
-    if (
-      upperContent.includes('STAV: PASS') ||
-      upperContent.includes('VÝSLEDEK: PASS') ||
-      upperContent.includes('STATUS: PASS') ||
-      upperContent.includes('VERDIKT: PASS') ||
-      upperContent.includes('BUILD: PASS') ||
-      upperContent.includes('TESTS: PASS') ||
-      upperContent.includes('VŠECHNY TESTY PROŠLY') ||
-      upperContent.includes('100% PASS')
-    ) {
-      return 'PASS';
-    }
-
-    if (upperContent.includes('STAV: INFO') || upperContent.includes('INFORMAČNÍ REPORT')) {
-      return 'INFO';
-    }
-
-    // Default status when no explicit result tag is declared in document
+    // Explicit verdict line only, fail-closed. Words like UPOZORNĚNÍ,
+    // BUILD: PASS or HOTOVO in prose are not the audit's verdict.
+    const verdictLine = content.match(
+      /^[ \t>]*(?:[-*]\s*)?(?:\*\*)?(?:STATUS|STAV|VÝSLEDEK|VERDIKT)(?:\*\*)?\s*:\s*(?:\*\*)?\s*([^\n\r]+)/im
+    );
+    if (!verdictLine || !verdictLine[1]) return 'UNKNOWN';
+    const val = verdictLine[1].trim().toUpperCase();
+    if (/^PASS[_ ]WITH[_ ]WARNINGS?\b/.test(val) || /^WARNING\b/.test(val)) return 'WARNING';
+    if (/^BLOCKED\b/.test(val) || /^DO_NOT_MERGE\b/.test(val) || /^FAIL(?:ED)?\b/.test(val)) return 'FAIL';
+    if (/^PASS\b/.test(val)) return 'PASS';
+    if (/^INFO\b/.test(val)) return 'INFO';
     return 'UNKNOWN';
   }
 

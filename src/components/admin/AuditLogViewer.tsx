@@ -6,16 +6,36 @@ import { ShieldCheck, Search, RefreshCw, Clock } from 'lucide-react';
 export const AuditLogViewer: React.FC = () => {
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [filterModule, setFilterModule] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [source, setSource] = useState<string | null>(null);
+  const [truncated, setTruncated] = useState(false);
+  const [knownModules, setKnownModules] = useState<string[]>([]);
 
-  const fetchLogs = () => {
-    const url = filterModule ? `/api/audit?module=${filterModule}` : '/api/audit';
-    apiFetch(url)
-      .then((res) => res.json())
-      .then((data) => setLogs(Array.isArray(data) ? data : []))
-      .catch((err) => {
-        console.error(err);
-        setLogs([]);
-      });
+  const fetchLogs = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const url = filterModule ? `/api/audit?module=${encodeURIComponent(filterModule)}` : '/api/audit';
+      const res = await apiFetch(url);
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || !Array.isArray(data.logs)) {
+        throw new Error(data?.error || `Audit log nelze načíst (HTTP ${res.status}) — stav UNKNOWN.`);
+      }
+      setLogs(data.logs);
+      setSource(data.source || null);
+      setTruncated(!!data.truncated);
+      if (!filterModule) {
+        setKnownModules(Array.from(new Set<string>(data.logs.map((l: AuditLog) => l.module))).sort());
+      }
+    } catch (err: any) {
+      // An error is not an empty audit trail.
+      setError(err.message || 'Audit log nelze načíst — stav UNKNOWN.');
+      setLogs([]);
+      setSource(null);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -52,17 +72,21 @@ export const AuditLogViewer: React.FC = () => {
           className="p-2 border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-indigo-600"
         >
           <option value="">Všechny moduly</option>
-          <option value="CORE">CORE</option>
-          <option value="AUTH">AUTH</option>
-          <option value="RBAC">RBAC</option>
-          <option value="TEXT_MANAGER">TEXT_MANAGER</option>
-          <option value="THEME_MANAGER">THEME_MANAGER</option>
-          <option value="MODULE_MANAGER">MODULE_MANAGER</option>
-          <option value="CMS">CMS</option>
-          <option value="COMPLIANCE">COMPLIANCE</option>
-          <option value="SETTINGS">SETTINGS</option>
+          {knownModules.map((m) => (
+            <option key={m} value={m}>{m}</option>
+          ))}
         </select>
       </div>
+
+      {error && (
+        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">{error}</div>
+      )}
+      {!error && source && (
+        <p className="text-[11px] text-slate-500">
+          Zdroj: {source === 'DATABASE' ? 'databáze (audit log)' : 'jen paměť procesu — databáze není připojená, záznamy nejsou trvalé'}
+          {truncated ? ' · zobrazeno nejnovějších 200 záznamů' : ''}
+        </p>
+      )}
 
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
         <table className="w-full text-left text-xs">
@@ -76,6 +100,12 @@ export const AuditLogViewer: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
+            {loading && (
+              <tr><td colSpan={5} className="p-8 text-center text-slate-400">Načítám audit log…</td></tr>
+            )}
+            {!loading && !error && logs.length === 0 && (
+              <tr><td colSpan={5} className="p-8 text-center text-slate-400">Žádné záznamy pro zvolený filtr.</td></tr>
+            )}
             {logs.map((log) => (
               <tr key={log.id} className="hover:bg-slate-50/80">
                 <td className="p-3.5 text-slate-500 font-mono text-[11px] whitespace-nowrap">
@@ -83,7 +113,7 @@ export const AuditLogViewer: React.FC = () => {
                 </td>
 
                 <td className="p-3.5 font-bold text-slate-900">
-                  {log.userEmail || 'System Core'}
+                  {log.userEmail || 'neuvedeno'}
                 </td>
 
                 <td className="p-3.5">

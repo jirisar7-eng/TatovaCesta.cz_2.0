@@ -235,11 +235,13 @@ describe('ReleaseGateService Deterministic Engine', () => {
     expect(result.verdict).toBe('READY_TO_MERGE');
     expect(result.isMergeable).toBe(true);
     expect(result.blockers.length).toBe(0);
-    expect(result.health.securityAndRbac.status).toBe('VERIFIED');
+    // Fixture audit has no commit SHA => trust is DERIVED, pillar UNKNOWN (not VERIFIED).
+    expect(result.health.securityAndRbac.status).toBe('UNKNOWN');
     expect(result.health.databaseAndMigrations.status).toBe('VERIFIED');
     expect(result.health.testSuiteAndBuild.status).toBe('VERIFIED');
     expect(result.health.controlPlane.status).toBe('VERIFIED');
-    expect(result.health.aiSubsystem.status).toBe('VERIFIED');
+    // AI isolation is a design rule, not runtime evidence.
+    expect(result.health.aiSubsystem.status).toBe('UNKNOWN');
   });
 
   it('12. Empty audit registry leads to DO_NOT_MERGE with blocker', async () => {

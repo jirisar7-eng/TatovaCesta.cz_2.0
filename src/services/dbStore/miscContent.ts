@@ -137,18 +137,8 @@ export const defaultSettings: Setting[] = [
   { id: 'set-4', key: 'allow_registration', value: 'true', category: 'auth', updatedAt: new Date().toISOString() },
 ];
 
-export const defaultAuditLogs: AuditLog[] = [
-  {
-    id: 'aud-1',
-    userId: 'usr-superadmin',
-    userEmail: 'superadmin@tatovacesta.cz',
-    action: 'SYSTEM_INIT',
-    module: 'CORE',
-    details: 'Základní architektura portálu Táta má právo úspěšně inicializována.',
-    ipAddress: '127.0.0.1',
-    createdAt: new Date().toISOString(),
-  },
-];
+// No seeded audit logs: an audit trail must contain only real events.
+export const defaultAuditLogs: AuditLog[] = [];
 
 export const defaultMediaItems: MediaItem[] = [
   {

@@ -34,8 +34,8 @@ const [expandedFindings, setExpandedFindings] = useState<Record<string, boolean>
 
 // Git Delta & AI Telemetry State
 const [gitInfo, setGitInfo] = useState<{ currentCommitSha: string; previousCommitSha: string; changedFiles: string[] }>({
-  currentCommitSha: 'main-HEAD',
-  previousCommitSha: 'main-HEAD~1',
+  currentCommitSha: 'UNKNOWN',
+  previousCommitSha: 'UNKNOWN',
   changedFiles: []
 });
 const [aiStats, setAiStats] = useState<any>(null);
