@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { requireAuth, requireRole } from '../middleware/authMiddleware';
+import { requireAuth, requireRole, requirePermission } from '../middleware/authMiddleware';
 import { AuditService } from '../services/auditService';
 import https from 'https';
 import http from 'http';
@@ -311,7 +311,7 @@ router.get('/status', requireAuth, requireRole('SUPER_ADMIN'), async (req: Reque
 });
 
 // GET /api/admin/vps/logs - Načte logy kontejneru z Podman/Docker REST API
-router.get('/logs', requireAuth, requireRole('SUPER_ADMIN'), async (req: Request, res: Response) => {
+router.get('/logs', requireAuth, requireRole('SUPER_ADMIN'), requirePermission('system.logs'), async (req: Request, res: Response) => {
   const apiUrl = getPodmanApiUrl();
   const rawTail = parseInt(String(req.query.tail || '150'), 10);
   const tail = Math.min(Math.max(Number.isFinite(rawTail) ? rawTail : 150, 10), 1000);

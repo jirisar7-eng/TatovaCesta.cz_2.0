@@ -307,3 +307,14 @@ export function requireExperimentalAccess() {
   };
 }
 
+
+export async function userHasPermission(userId: string, permissionKey: string): Promise<boolean> {
+  const dbUser = await AuthService.getUserById(userId);
+  if (!dbUser) return false;
+  if (dbUser.role === 'SUPER_ADMIN') return true;
+  if (!prisma) return false;
+  const found = await (prisma as any).rolePermission.findFirst({
+    where: { role: { key: dbUser.role }, permission: { key: permissionKey } },
+  });
+  return !!found;
+}

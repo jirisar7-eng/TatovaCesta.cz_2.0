@@ -46,7 +46,7 @@ import { PasskeyService } from './src/services/passkeyService.ts';
 import { TotpService } from './src/services/totpService.ts';
 import { getDns, addDns, deleteDns } from './src/controllers/dnsController.ts';
 import { getPrismaClient, isPrismaAvailable, checkDatabaseReachable, markPrismaUnavailable, prisma, waitForDatabase } from './src/db/prisma';
-import { parseAuthToken, requireAuth, requireRole, AuthenticatedRequest } from './src/middleware/authMiddleware';
+import { parseAuthToken, requireAuth, requireRole, requirePermission, AuthenticatedRequest } from './src/middleware/authMiddleware';
 import pageRoutes from './src/routes/pageRoutes';
 import newsRoutes from "./src/routes/newsRoutes";
 import helpRoutes from "./src/routes/helpRoutes";
@@ -2520,7 +2520,7 @@ import { getUsers } from './src/controllers/userController';
 app.get('/api/admin/users', requireAuth as any, requireRole('ADMIN') as any, getUsers);
 app.get('/api/users', requireAuth as any, requireRole('ADMIN') as any, getUsers);
 
-app.put('/api/admin/users/:id', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
+app.put('/api/admin/users/:id', requireAuth as any, requireRole('ADMIN') as any, requirePermission('users.manage') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
     const { name, email, role } = req.body;
@@ -2531,7 +2531,7 @@ app.put('/api/admin/users/:id', requireAuth as any, requireRole('ADMIN') as any,
   }
 });
 
-app.delete('/api/admin/users/:id', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
+app.delete('/api/admin/users/:id', requireAuth as any, requireRole('ADMIN') as any, requirePermission('users.manage') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
     const user = await AuthService.getUserById(id);
@@ -2545,7 +2545,7 @@ app.delete('/api/admin/users/:id', requireAuth as any, requireRole('ADMIN') as a
   }
 });
 
-app.post('/api/admin/users/:id/reset-password', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
+app.post('/api/admin/users/:id/reset-password', requireAuth as any, requireRole('ADMIN') as any, requirePermission('users.manage') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
     const user = await AuthService.getUserById(id);
@@ -2933,7 +2933,11 @@ app.delete('/api/admin/dns/:recordId', requireRole('SUPER_ADMIN'), deleteDns);
 
 // --- GITHUB PUBLISHER ENDPOINTS (SUPER_ADMIN ONLY, ADMIN supported in Dev/Preview) ---
 const requireGithubPublishAccess = (req: AuthenticatedRequest, res: any, next: any) => {
-  return requireRole('ADMIN')(req, res, next);
+  // Publikování na GitHub je výhradně SUPER_ADMIN s oprávněním system.github.publish
+  return requireRole('SUPER_ADMIN')(req, res, (err?: any) => {
+    if (err) return next(err);
+    return requirePermission('system.github.publish')(req, res, next);
+  });
 };
 
 app.get('/api/admin/github/status', requireAuth as any, requireGithubPublishAccess as any, async (req: AuthenticatedRequest, res) => {
@@ -4592,7 +4596,7 @@ app.get('/api/compliance/drafts/preview/:key', requireAuth as any, requireRole('
   }
 });
 
-app.post('/api/compliance/docs', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
+app.post('/api/compliance/docs', requireAuth as any, requireRole('ADMIN') as any, requirePermission('legal.edit') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const created = await ComplianceService.createDoc(req.body, req.user);
     res.json(created);
@@ -4601,7 +4605,7 @@ app.post('/api/compliance/docs', requireAuth as any, requireRole('ADMIN') as any
   }
 });
 
-app.put('/api/compliance/docs/:key', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
+app.put('/api/compliance/docs/:key', requireAuth as any, requireRole('ADMIN') as any, requirePermission('legal.edit') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { key } = req.params;
     const { title, content, version, type, description } = req.body;
@@ -4618,7 +4622,7 @@ app.put('/api/compliance/docs/:key', requireAuth as any, requireRole('ADMIN') as
   }
 });
 
-app.post('/api/compliance/docs/:key/versions', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
+app.post('/api/compliance/docs/:key/versions', requireAuth as any, requireRole('ADMIN') as any, requirePermission('legal.edit') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { key } = req.params;
     const newVer = await ComplianceService.createVersion(key, req.body, req.user);
@@ -5130,7 +5134,7 @@ app.post('/api/legal/admin/documents/:slug/version', requireAuth as any, require
 });
 
 // 7. GET /api/legal/admin/audit-logs – Přehled auditní stopy souhlasů
-app.get('/api/legal/admin/audit-logs', requireAuth as any, requireRole('ADMIN') as any, async (_req, res) => {
+app.get('/api/legal/admin/audit-logs', requireAuth as any, requireRole('ADMIN') as any, requirePermission('system.logs') as any, async (_req, res) => {
   try {
     const logs = await ComplianceService.getLegalAuditLogs();
     res.json(logs);

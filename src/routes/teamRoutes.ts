@@ -1,6 +1,6 @@
 import { Router, Response } from 'express';
 import { prisma } from '../lib/prisma';
-import { requireAuth, requirePermission, AuthenticatedRequest } from '../middleware/authMiddleware';
+import { requireAuth, requirePermission, userHasPermission, AuthenticatedRequest } from '../middleware/authMiddleware';
 
 const router = Router();
 
@@ -417,6 +417,11 @@ router.post('/tickets/:id/status', requireAuth, requirePermission('team.tickets.
 
     if (!['open', 'in_progress', 'resolved', 'closed'].includes(status)) {
       return res.status(400).json({ error: 'Neplatný stav tiketu' });
+    }
+
+    if ((status === 'resolved' || status === 'closed') &&
+        !(await userHasPermission(req.user!.id, 'team.tickets.close'))) {
+      return res.status(403).json({ error: "Přístup odepřen. Vyžadováno oprávnění 'team.tickets.close'." });
     }
 
     const { allowed, ticket } = await verifyTicketAccess(req, ticketId);
