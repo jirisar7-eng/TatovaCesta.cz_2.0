@@ -31,6 +31,7 @@ import { sanitizeSvg } from './src/utils/svgSanitizer.ts';
 import { SettingsService } from './src/services/settingsService.ts';
 import { seedDatabaseIfEmpty, ensureSuperAdminAccount } from './src/services/seedService.ts';
 import { ensureAllModulePagesExist, convertAllPagesToPuck } from './src/services/PageService.ts';
+import { createAgentToken, revokeAgentToken, authenticateAgentToken, agentCan } from './src/services/agentTokenService';
 import { seedSystemTemplates } from './src/services/templateService';
 import { UserDataService } from './src/services/userDataService.ts';
 import { GithubPublisherService } from './src/services/githubPublisherService.ts';
@@ -3684,6 +3685,45 @@ app.post('/api/modules/system-test-module/run-test', requireAuth as any, require
 app.get('/api/cms/pages', async (_req, res) => {
   const pages = await CmsService.getPages();
   res.json(pages);
+});
+
+// Agentní přístup pro Muse dle RBAC (vlna D). Token vytváří a ruší jen
+// SUPER_ADMIN, token patří konkrétnímu uživateli a server vynucuje průnik
+// scopes a role. Každá agentní akce se audituje na konkrétního člověka.
+app.post('/api/admin/agent-tokens', requireAuth as any, requireRole('SUPER_ADMIN') as any, async (req: AuthenticatedRequest, res) => {
+  try {
+    const { userId, name, scopes, daysValid } = req.body || {};
+    const result = await createAgentToken(userId || (req.user as any).id, name || 'Muse', Array.isArray(scopes) ? scopes : ['content:read'], daysValid || 90);
+    res.json(result);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/admin/agent-tokens/:id', requireAuth as any, requireRole('SUPER_ADMIN') as any, async (req: AuthenticatedRequest, res) => {
+  try {
+    res.json(await revokeAgentToken(req.params.id));
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+const requireAgent = (scope: 'content:read' | 'content:write' | 'users:read') => async (req: any, res: any, next: any) => {
+  const header = String(req.headers.authorization || '');
+  const auth = await authenticateAgentToken(header.replace(/^Bearer\s+/i, ''));
+  if (!auth) return res.status(401).json({ error: 'Neplatný agentní token.' });
+  if (!agentCan(auth, scope)) return res.status(403).json({ error: 'Token nebo role uživatele toto oprávnění nemá.' });
+  req.agentAuth = auth;
+  next();
+};
+
+app.get('/api/agent/me', requireAgent('content:read'), async (req: any, res) => {
+  const { user, token } = req.agentAuth;
+  res.json({ user: { id: user.id, name: user.name, role: user.role }, scopes: token.scopes, expiresAt: token.expiresAt });
+});
+
+app.get('/api/agent/pages', requireAgent('content:read'), async (_req: any, res) => {
+  res.json(await CmsService.getPages());
 });
 
 // Export obsahu pro zálohu a přenos: stránky a články jako JSON (jen ADMIN).

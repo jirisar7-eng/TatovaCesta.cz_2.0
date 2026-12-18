@@ -1,0 +1,55 @@
+import crypto from 'crypto';
+import { getPrismaClient, isPrismaAvailable } from '../db/prisma';
+
+// Agentní přístup pro Muse dle RBAC (vlna D).
+// Token patří konkrétnímu uživateli, nikdy není sdílený. Server vynucuje
+// průnik scopes tokenu a role uživatele a každou akci audituje na člověka.
+export const AGENT_SCOPES = ['content:read', 'content:write', 'users:read'] as const;
+export type AgentScope = (typeof AGENT_SCOPES)[number];
+
+const WRITE_ROLES = ['EDITOR', 'ADMIN', 'SUPER_ADMIN'];
+
+export function hashAgentToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+export async function createAgentToken(userId: string, name: string, scopes: string[], daysValid = 90) {
+  if (!isPrismaAvailable()) throw new Error('DATABASE_UNAVAILABLE');
+  const cleanScopes = scopes.filter((s) => (AGENT_SCOPES as readonly string[]).includes(s));
+  const token = 'tmpr_' + crypto.randomBytes(32).toString('base64url');
+  const record = await (getPrismaClient() as any).agentToken.create({
+    data: {
+      userId,
+      name,
+      tokenHash: hashAgentToken(token),
+      scopes: cleanScopes,
+      expiresAt: new Date(Date.now() + daysValid * 24 * 60 * 60 * 1000),
+    },
+  });
+  // Token se vrací jen jednou při vytvoření, v DB je jen jeho hash.
+  return { id: record.id, token, scopes: cleanScopes, expiresAt: record.expiresAt };
+}
+
+export async function revokeAgentToken(id: string) {
+  if (!isPrismaAvailable()) throw new Error('DATABASE_UNAVAILABLE');
+  await (getPrismaClient() as any).agentToken.update({ where: { id }, data: { revokedAt: new Date() } });
+  return { success: true };
+}
+
+export async function authenticateAgentToken(token: string) {
+  if (!token || !isPrismaAvailable()) return null;
+  const prisma = getPrismaClient() as any;
+  const record = await prisma.agentToken.findUnique({ where: { tokenHash: hashAgentToken(token) } });
+  if (!record || record.revokedAt || record.expiresAt < new Date()) return null;
+  const user = await prisma.user.findUnique({ where: { id: record.userId } });
+  if (!user || user.status !== 'ACTIVE') return null;
+  await prisma.agentToken.update({ where: { id: record.id }, data: { lastUsedAt: new Date() } }).catch(() => {});
+  return { token: record, user };
+}
+
+export function agentCan(auth: { token: any; user: any }, scope: AgentScope): boolean {
+  if (!auth.token.scopes?.includes(scope)) return false;
+  if (scope === 'content:write') return WRITE_ROLES.includes(auth.user.role);
+  if (scope === 'users:read') return ['ADMIN', 'SUPER_ADMIN'].includes(auth.user.role);
+  return true;
+}

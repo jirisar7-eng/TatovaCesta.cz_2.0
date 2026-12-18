@@ -3188,3 +3188,19 @@ model OrionApproval {
   auditRef     String?
   bindingHash  String
 }
+
+// Agentní token pro Muse: vázaný na konkrétního uživatele a jeho RBAC roli.
+// Efektivní oprávnění = průnik scopes tokenu a role uživatele, vynucuje server.
+model AgentToken {
+  id         String    @id @default(uuid())
+  userId     String
+  name       String
+  tokenHash  String    @unique
+  scopes     String[]
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+}
