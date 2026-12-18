@@ -2,6 +2,13 @@ import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 
+const readPortal = () => {
+  const dir = path.resolve(__dirname, '../components/public/portal');
+  const parts = fs.readdirSync(dir).map((f) => fs.readFileSync(path.join(dir, f), 'utf-8'));
+  return [fs.readFileSync(path.resolve(__dirname, '../components/public/PublicPortal.tsx'), 'utf-8'), ...parts].join('\n');
+};
+
+
 describe('Zdravotní péče o dítě — Modular Hub & Subpages (MASTER-IMPLEMENT-MOJE-DITE-04)', () => {
   const portalPath = path.resolve(__dirname, '../components/public/PublicPortal.tsx');
   const hubPath = path.resolve(__dirname, '../components/public/legal/HealthcareGuideView.tsx');
@@ -14,7 +21,7 @@ describe('Zdravotní péče o dítě — Modular Hub & Subpages (MASTER-IMPLEMEN
   });
 
   it('2. PublicPortal.tsx routes /zdravotni-pece and /zdravotni-pece/* to HealthcareGuideView with subPath', () => {
-    const portalContent = fs.readFileSync(portalPath, 'utf-8');
+    const portalContent = readPortal();
 
     expect(portalContent).toContain("slug === 'zdravotni-pece'");
     expect(portalContent).toContain("slug.startsWith('zdravotni-pece/')");

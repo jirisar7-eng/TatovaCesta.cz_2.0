@@ -16,11 +16,13 @@ describe('Public CareHub /pece (MASTER-IMPLEMENT-MOJE-DITE-02C)', () => {
     expect(fs.existsSync(viewPath)).toBe(true);
   });
 
-  it('2. PublicPortal.tsx routes /pece to CareHubPublicLandingView and NOT private CareHubPage', () => {
-    const portalContent = fs.readFileSync(portalPath, 'utf-8');
+  it('2. PublicPortal.tsx + portal/ routes /pece to CareHubPublicLandingView and NOT private CareHubPage', () => {
+    const portalDir = path.resolve(__dirname, '../components/public/portal');
+    const portalParts = fs.readdirSync(portalDir).map((f) => fs.readFileSync(path.join(portalDir, f), 'utf-8'));
+    const portalContent = [fs.readFileSync(portalPath, 'utf-8'), ...portalParts].join('\n');
 
-    // Must import CareHubPublicLandingView
-    expect(portalContent).toContain("import { CareHubPublicLandingView } from './CareHubPublicLandingView'");
+    // Must import CareHubPublicLandingView (routovací tabulka je v portal/)
+    expect(portalContent).toContain("import { CareHubPublicLandingView } from '../CareHubPublicLandingView'");
 
     // Must contain route check for pece
     expect(portalContent).toContain("slug === 'pece'");

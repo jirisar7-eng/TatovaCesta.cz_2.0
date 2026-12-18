@@ -4,6 +4,13 @@ import { DEFAULT_MEMENTO_CASES } from '../data/mementoSeed';
 import fs from 'fs';
 import path from 'path';
 
+const readPortal = () => {
+  const dir = path.resolve(__dirname, '../components/public/portal');
+  const parts = fs.readdirSync(dir).map((f) => fs.readFileSync(path.join(dir, f), 'utf-8'));
+  return [fs.readFileSync(path.resolve(__dirname, '../components/public/PublicPortal.tsx'), 'utf-8'), ...parts].join('\n');
+};
+
+
 describe('Memento Otců — Information Architecture Refactoring (MASTER-IMPLEMENT-MEMENTO-03)', () => {
   it('MEMENTO_THEMES defines all 6 required thematic subpages', () => {
     expect(MEMENTO_THEMES).toBeDefined();
@@ -25,7 +32,7 @@ describe('Memento Otců — Information Architecture Refactoring (MASTER-IMPLEME
     const filePath = path.resolve(__dirname, '../components/public/community/memento/MementoHomeView.tsx');
     expect(fs.existsSync(filePath)).toBe(true);
 
-    const content = fs.readFileSync(filePath, 'utf-8');
+    const content = readPortal();
     expect(content).toContain('Memento otců: Procesní chyby, kterým je dobré se vyhnout');
     expect(content).toContain('«Některé chyby vzniknou během několika minut');
     expect(content).toContain('⚠️ Memento otců je edukační a preventivní obsah');
@@ -41,7 +48,7 @@ describe('Memento Otců — Information Architecture Refactoring (MASTER-IMPLEME
     const filePath = path.resolve(__dirname, '../components/public/community/memento/MementoThematicView.tsx');
     expect(fs.existsSync(filePath)).toBe(true);
 
-    const content = fs.readFileSync(filePath, 'utf-8');
+    const content = readPortal();
     expect(content).toContain('Metodika BIFF');
     expect(content).toContain('Pravidlo 24 hodin');
     expect(content).toContain('5 kontrolních otázek před odesláním');
@@ -58,7 +65,7 @@ describe('Memento Otců — Information Architecture Refactoring (MASTER-IMPLEME
     const filePath = path.resolve(__dirname, '../components/public/community/memento/MementoCaseDetailView.tsx');
     expect(fs.existsSync(filePath)).toBe(true);
 
-    const content = fs.readFileSync(filePath, 'utf-8');
+    const content = readPortal();
     expect(content).toContain('Procesní chyba #');
     expect(content).toContain('❌ Popis chybného chování pod tlakem');
     expect(content).toContain('⚠️ Procesní riziko u soudu a OSPOD');
@@ -73,14 +80,14 @@ describe('Memento Otců — Information Architecture Refactoring (MASTER-IMPLEME
     const filePath = path.resolve(__dirname, '../components/public/community/memento/MementoNotFoundView.tsx');
     expect(fs.existsSync(filePath)).toBe(true);
 
-    const content = fs.readFileSync(filePath, 'utf-8');
+    const content = readPortal();
     expect(content).toContain('Požadovaná stránka v modulu Memento otců nebyla nalezena');
     expect(content).toContain('Dostupné tématické okruhy Mementa');
   });
 
   it('MementoView.tsx correctly delegates subroutes to specialized view components', () => {
     const filePath = path.resolve(__dirname, '../components/public/community/MementoView.tsx');
-    const content = fs.readFileSync(filePath, 'utf-8');
+    const content = readPortal();
 
     expect(content).toContain('MementoHomeView');
     expect(content).toContain('MementoThematicView');
@@ -91,7 +98,7 @@ describe('Memento Otců — Information Architecture Refactoring (MASTER-IMPLEME
 
   it('PublicPortal.tsx supports /memento subroutes and passes currentPath', () => {
     const filePath = path.resolve(__dirname, '../components/public/PublicPortal.tsx');
-    const content = fs.readFileSync(filePath, 'utf-8');
+    const content = readPortal();
 
     expect(content).toContain("slug === 'memento' || slug.startsWith('memento/')");
     expect(content).toContain("currentPath={cleanPath}");

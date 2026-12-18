@@ -2,12 +2,19 @@ import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 
+const readPortal = () => {
+  const dir = path.resolve(__dirname, '../components/public/portal');
+  const parts = fs.readdirSync(dir).map((f) => fs.readFileSync(path.join(dir, f), 'utf-8'));
+  return [fs.readFileSync(path.resolve(__dirname, '../components/public/PublicPortal.tsx'), 'utf-8'), ...parts].join('\n');
+};
+
+
 describe('Krizový rozcestník & Linky pomoci (MASTER-IMPLEMENT-KRIZOVY-ROZCESTNIK-01)', () => {
   it('CrisisCommunityPortal.tsx exists and contains required structural sections and titles', () => {
     const filePath = path.resolve(__dirname, '../components/public/community/CrisisCommunityPortal.tsx');
     expect(fs.existsSync(filePath)).toBe(true);
 
-    const content = fs.readFileSync(filePath, 'utf-8');
+    const content = readPortal();
 
     // 1. Title & Hero
     expect(content).toContain('Krizový rozcestník & Linky pomoci');
@@ -58,7 +65,7 @@ describe('Krizový rozcestník & Linky pomoci (MASTER-IMPLEMENT-KRIZOVY-ROZCESTN
 
   it('Legal Audit: verifies neutral wording and absence of non-verified categoric deadlines', () => {
     const filePath = path.resolve(__dirname, '../components/public/community/CrisisCommunityPortal.tsx');
-    const content = fs.readFileSync(filePath, 'utf-8');
+    const content = readPortal();
 
     // Categoric unverified 7-day deadline must NOT be present
     expect(content.includes('podej do 7 dnů návrh na PO')).toBe(false);
@@ -80,7 +87,7 @@ describe('Krizový rozcestník & Linky pomoci (MASTER-IMPLEMENT-KRIZOVY-ROZCESTN
     const portalPath = path.resolve(__dirname, '../components/public/PublicPortal.tsx');
     expect(fs.existsSync(portalPath)).toBe(true);
 
-    const portalContent = fs.readFileSync(portalPath, 'utf-8');
+    const portalContent = readPortal();
     expect(portalContent).toContain("slug === 'krizova-pomoc'");
     expect(portalContent).toContain("CrisisCommunityPortal");
   });

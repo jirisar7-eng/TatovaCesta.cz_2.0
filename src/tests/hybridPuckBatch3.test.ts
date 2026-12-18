@@ -2,9 +2,16 @@ import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 
+const readPortal = () => {
+  const dir = path.resolve(__dirname, '../components/public/portal');
+  const parts = fs.readdirSync(dir).map((f) => fs.readFileSync(path.join(dir, f), 'utf-8'));
+  return [fs.readFileSync(path.resolve(__dirname, '../components/public/PublicPortal.tsx'), 'utf-8'), ...parts].join('\n');
+};
+
+
 describe('Batch 3 Routes Migration', () => {
   it('PublicPortal contains all Batch 3 feature flags with safe fallback', () => {
-    const content = fs.readFileSync(path.resolve(__dirname, '../components/public/PublicPortal.tsx'), 'utf-8');
+    const content = readPortal();
 
     const requiredFlags = [
       'PUCK_KRIZOVA_POMOC_RENDERER_ENABLED',
