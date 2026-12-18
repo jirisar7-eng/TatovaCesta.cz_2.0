@@ -1,4 +1,5 @@
 import { apiFetch } from '../../utils/apiClient';
+import ReactMarkdown from 'react-markdown';
 import React, { useEffect, useState } from 'react';
 import { ShieldCheck, AlertTriangle, FileText, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -133,8 +134,8 @@ export const VersionUpdateReacceptModal: React.FC = () => {
                     v{doc.version}
                   </span>
                 </div>
-                <div className="prose prose-slate max-w-none text-[11px] leading-relaxed whitespace-pre-wrap font-sans text-slate-700 max-h-[150px] overflow-y-auto">
-                  {doc.content}
+                <div className="prose prose-slate max-w-none text-[11px] leading-relaxed font-sans text-slate-700 max-h-[150px] overflow-y-auto">
+                  <ReactMarkdown>{doc.content}</ReactMarkdown>
                 </div>
              </div>
           ))}

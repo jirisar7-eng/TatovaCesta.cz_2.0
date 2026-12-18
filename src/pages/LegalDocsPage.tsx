@@ -1,4 +1,5 @@
 import { apiFetch, safeJsonResponse } from '../utils/apiClient';
+import ReactMarkdown from 'react-markdown';
 import React, { useEffect, useState } from 'react';
 import { 
   ShieldCheck, 
@@ -315,8 +316,8 @@ export const LegalDocsPage: React.FC<LegalDocsPageProps> = ({ onNavigate, initia
               </div>
 
               {/* Document Markdown Content with proper formatting */}
-              <div className="prose prose-slate max-w-none text-sm leading-relaxed text-slate-800 whitespace-pre-wrap">
-                {displayContent}
+              <div className="prose prose-slate max-w-none text-sm leading-relaxed text-slate-800">
+                <ReactMarkdown>{displayContent}</ReactMarkdown>
               </div>
 
               {/* Consent Box / Action Panel */}

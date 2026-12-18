@@ -1,4 +1,5 @@
 import { apiFetch } from '../../utils/apiClient';
+import ReactMarkdown from 'react-markdown';
 import React, { useEffect, useState } from 'react';
 import { ShieldCheck, Calendar, CheckCircle2, ArrowLeft, FileText, ExternalLink, AlertTriangle } from 'lucide-react';
 import { ComplianceDoc } from '../../types';
@@ -152,8 +153,8 @@ export const PublicComplianceView: React.FC<PublicComplianceViewProps> = ({ slug
 
       {/* Document Content Body */}
       <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-xs space-y-6">
-        <div className="prose prose-slate max-w-none text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-sans text-slate-800">
-          {doc.content}
+        <div className="prose prose-slate max-w-none text-xs sm:text-sm leading-relaxed font-sans text-slate-800">
+          <ReactMarkdown>{doc.content}</ReactMarkdown>
         </div>
 
         {/* Consent Box */}
