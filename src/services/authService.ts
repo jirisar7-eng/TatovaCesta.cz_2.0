@@ -379,6 +379,13 @@ export class AuthService {
           throw new Error('Přístup odepřen: Administrátor nemůže upravovat účet SUPER_ADMIN.');
         }
 
+        if (target.role === 'SUPER_ADMIN' && newRole !== 'SUPER_ADMIN') {
+          const superAdminCount = await prisma.user.count({ where: { role: 'SUPER_ADMIN' } });
+          if (superAdminCount <= 1) {
+            throw new Error('Nelze odebrat roli poslednímu SUPER_ADMIN.');
+          }
+        }
+
         const updated = await prisma.user.update({
           where: { id: userId },
           data: { role: newRole as UserRoleType },
@@ -538,6 +545,13 @@ export class AuthService {
           throw new Error('Přístup odepřen: Administrátor nemůže smazat účet SUPER_ADMIN.');
         }
 
+        if (target.role === 'SUPER_ADMIN') {
+          const superAdminCount = await prisma.user.count({ where: { role: 'SUPER_ADMIN' } });
+          if (superAdminCount <= 1) {
+            throw new Error('Nelze smazat posledního SUPER_ADMIN.');
+          }
+        }
+
         await prisma.user.delete({
           where: { id: userId },
         });
@@ -565,6 +579,10 @@ export class AuthService {
 
     if (dbStore.users[idx].role === 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN') {
       throw new Error('Přístup odepřen: Administrátor nemůže smazat účet SUPER_ADMIN.');
+    }
+
+    if (dbStore.users[idx].role === 'SUPER_ADMIN' && dbStore.users.filter((u) => u.role === 'SUPER_ADMIN').length <= 1) {
+      throw new Error('Nelze smazat posledního SUPER_ADMIN.');
     }
 
     dbStore.users.splice(idx, 1);

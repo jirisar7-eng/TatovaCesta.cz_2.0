@@ -2,13 +2,14 @@ process.env.NODE_ENV = 'test';
 import { spawnSync } from 'child_process';
 import { readdirSync } from 'fs';
 import { join } from 'path';
+import { randomBytes } from 'crypto';
 
 console.log('--- TÁTA MÁ PRÁVO : TEST RUNNER ---');
 
 // Tests run directly on the host, outside Docker.
 // Never use the production JWT secret for the test suite.
 if (true) {
-  process.env.JWT_SECRET = 'test-only-not-a-production-secret';
+  process.env.JWT_SECRET = process.env.JWT_SECRET || randomBytes(32).toString('hex');
 }
 
 

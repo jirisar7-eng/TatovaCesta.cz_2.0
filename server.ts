@@ -2997,14 +2997,10 @@ app.post('/api/admin/github/push', requireAuth as any, requireGithubPublishAcces
   }
 });
 
-app.post('/api/admin/github/force-push', requireAuth as any, requireGithubPublishAccess as any, async (req: AuthenticatedRequest, res) => {
-  try {
-    const { commitMessage } = req.body;
-    const result = await GithubPublisherService.forcePushToGithub(req.user as any, commitMessage, req.ip);
-    res.json(result);
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message || 'Chyba při spouštění FORCE PUSH na GitHub.' });
-  }
+// Force-push je trvale vypnutý: přepisování historie na GitHubu z administrace
+// je příliš rizikové. Publikování probíhá běžným pushem do větve a PR.
+app.post('/api/admin/github/force-push', requireAuth as any, requireGithubPublishAccess as any, async (_req: AuthenticatedRequest, res) => {
+  res.status(403).json({ success: false, error: 'Force-push je z bezpečnostních důvodů vypnutý. Použijte běžné publikování do větve.' });
 });
 
 app.get('/api/admin/git/suggest-push-name', requireAuth as any, requireGithubPublishAccess as any, async (_req: AuthenticatedRequest, res) => {
