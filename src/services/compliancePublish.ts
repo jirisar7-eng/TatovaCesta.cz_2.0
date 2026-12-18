@@ -71,7 +71,7 @@ export async function preflightPublicationImpl(versionId: string): Promise<{ can
     blockers.push(`Pracovní verzi s příznakem DRAFT (${ver.version}) nelze publikovat přímo. Dokument musí být nejprve připraven a schválen jako ostré číslo verze (např. 2.0.0).`);
   }
   if (!ver.content || ver.content.trim().length === 0) blockers.push('Obsah dokumentu je prázdný.');
-  const unresolvedMarkers = ['[LEGAL RESEARCH REQUIRED', '[TO VERIFY BEFORE PUBLICATION', '[REQUIRES_ADMIN_INPUT', '[PRODUCT INTENT — FUTURE]', '[PROPOSED CLAUSE]', '{{GENERATED_ID}}', '{{USER_'];
+  const unresolvedMarkers = ['[LEGAL RESEARCH', '[TO VERIFY', '[REQUIRES', '[PRODUCT INTENT', '[PROPOSED', '[SECURITY REVIEW', '[VERIFIED FROM', '{{GENERATED_ID}}', '{{USER_'];
   unresolvedMarkers.forEach(marker => { if ((ver.content || '').includes(marker)) blockers.push(`Nalezen nevyřešený blokující marker: ${marker}`); });
   
   const publishedVer = (documentVersions || []).find(v => v.status === 'PUBLISHED');

@@ -1,9 +1,11 @@
 export const legalDocumentsContent = {
   terms: `## PODMÍNKY UŽÍVÁNÍ PORTÁLU (v1.0.0)
 
+> **Pracovní verze — čeká na odbornou revizi.** Orientační informace, nejde o právní poradenství ani zastoupení. Právní stav ověřte v e-Sbírce nebo u advokáta.
+
 **1. ÚVODNÍ USTANOVENÍ A DEFINICE**
 Tyto Podmínky užívání upravují práva a povinnosti mezi uživatelem a Provozovatelem portálu Táta má právo (dále jen "Portál"). Portálem se rozumí webová aplikace, informační databáze, interaktivní kalkulačky a generátory právních podání.
-**Provozovatel:** [REQUIRES_ADMIN_INPUT]
+**Provozovatel:** Jiří Šár, fyzická osoba (provozovatel projektu Táta má právo)
 **Uživatel:** Každá fyzická či právnická osoba, která přistupuje na Portál nebo využívá jeho služby.
 **Obsah:** Veškeré texty, grafika, zdrojové kódy, vzory, rady, databáze a další materiály publikované na Portálu.
 
@@ -30,8 +32,10 @@ Veškeré právní vztahy vzniklé v souvislosti s využíváním Portálu se ř
 
   gdpr: `## ZÁSADY OCHRANY OSOBNÍCH ÚDAJŮ - GDPR (v1.0.0)
 
+> **Pracovní verze — čeká na odbornou revizi.** Orientační informace, nejde o právní poradenství ani zastoupení. Právní stav ověřte v e-Sbírce nebo u advokáta.
+
 **1. IDENTIFIKACE SPRÁVCE OSOBNÍCH ÚDAJŮ**
-Správcem vašich osobních údajů je: [REQUIRES_ADMIN_INPUT]. Správce určuje účely a prostředky zpracování vašich osobních údajů v souladu s Nařízením Evropského parlamentu a Rady (EU) 2016/679 (GDPR) a zákonem č. 110/2019 Sb., o zpracování osobních údajů.
+Správcem vašich osobních údajů je: Jiří Šár, fyzická osoba (provozovatel projektu Táta má právo). Správce určuje účely a prostředky zpracování vašich osobních údajů v souladu s Nařízením Evropského parlamentu a Rady (EU) 2016/679 (GDPR) a zákonem č. 110/2019 Sb., o zpracování osobních údajů.
 
 **2. ROZSAH A KATEGORIE ZPRACOVÁVANÝCH ÚDAJŮ**
 Portál sbírá pouze nezbytně nutné osobní údaje:
@@ -57,9 +61,11 @@ Podle nařízení GDPR máte plné právo na:
 - **Výmaz údajů (Právo být zapomenut):** Máte právo požadovat trvalé odstranění svého účtu a všech souvisejících dat.
 - **Omezení zpracování a přenositelnost údajů:** Právo získat své údaje ve strojově čitelném formátu.
 - **Vznesení námitky:** Proti zpracování založeném na oprávněném zájmu správce.
-- **Podání stížnosti:** V případě nespokojenosti máte právo obrátit se na Úřad pro ochranu osobních údajů (ÚOOÚ, www.uoou.cz).`,
+- **Podání stížnosti:** V případě nespokojenosti máte právo obrátit se na Úřad pro ochranu osobních údajů (ÚOOÚ, www.uoou.gov.cz).`,
 
   cookies: `## ZÁSADY POUŽÍVÁNÍ SOUBORŮ COOKIE (v1.0.0)
+
+> **Pracovní verze — čeká na odbornou revizi.** Orientační informace, nejde o právní poradenství ani zastoupení. Právní stav ověřte v e-Sbírce nebo u advokáta.
 
 Portál Táta má právo používá soubory cookies a podobné technologie ukládání dat za účelem zajištění základní funkčnosti webu, personalizace uživatelského prostředí a měření návštěvnosti. Tento dokument vysvětluje naše postupy v souladu se zákonem č. 127/2005 Sb., o elektronických komunikacích.
 
@@ -83,11 +89,13 @@ Ukládání souborů cookie můžete rovněž omezit nebo plně zablokovat v nas
 
   legal: `## MOJE PRÁVNÍ DOKUMENTY & PRÁVNÍ VÝHRADA (v1.0.0)
 
+> **Pracovní verze — čeká na odbornou revizi.** Orientační informace, nejde o právní poradenství ani zastoupení. Právní stav ověřte v e-Sbírce nebo u advokáta.
+
 **1. VÝSLOVNÁ DEKLARACE: NEJSME ADVOKÁTNÍ KANCELÁŘ**
 Provozovatel, redaktoři, dobrovolníci ani automatizované systémy (kalkulačky, šablony) portálu Táta má právo NEJSOU poskytovateli právních služeb ve smyslu zákona č. 85/1996 Sb., o advokacii. Veškeré materiály, vzory a rady na tomto Portálu jsou poskytovány "tak, jak jsou", a slouží výhradně jako obecné, edukativní a orientační informační zdroje.
 
 **2. POVAHA VZORŮ A DOKUMENTŮ**
-Všechny generované vzory podání k soudu (návrhy na střídavou péči, vyjádření k doporučením OSPOD, návrhy na snížení výživného, atd.), formuláře a dohody rodičů mají výhradně metodický charakter. Každý rodinný spor je unikátní. Aplikace a šablony nemohou zohlednit specifika, kontext, psychologii a důkazní stav vašeho konkrétního případu.
+Všechny generované vzory podání k soudu (návrhy na úpravu rozsahu péče obou rodičů (dříve označované jako střídavá péče), vyjádření k doporučením OSPOD, návrhy na snížení výživného, atd.), formuláře a dohody rodičů mají výhradně metodický charakter. Každý rodinný spor je unikátní. Aplikace a šablony nemohou zohlednit specifika, kontext, psychologii a důkazní stav vašeho konkrétního případu.
 
 **3. ŽÁDNÝ VZNIK ADVOKÁTNÍHO VZTAHU**
 Využitím Portálu, komunitního fóra, nebo jakýchkoli chytrých formulářů a generátorů NEVZNIKÁ mezi Uživatelem a Provozovatelem (ani třetími subjekty na portálu) smluvní, důvěrný ani advokátní vztah (attorney-client privilege). Komunikace s portálem není chráněna advokátním tajemstvím.
@@ -99,6 +107,8 @@ Uživatel přebírá plnou a nedělitelnou odpovědnost za finální podobu, obs
 Právní předpisy (občanský zákoník, občanský soudní řád, zákon o zvláštních řízeních soudních), a především judikatura Ústavního soudu se neustále vyvíjejí. Ačkoliv se provozovatel snaží udržovat obsah aktuální, neručí a nenese odpovědnost za okamžitou reflexi nejnovějších legislativních či judikatorních změn v textových vzorech a návodech.`,
 
   volunteer_code: `## DOBROVOLNICKÝ KODEX (v1.0.0)
+
+> **Pracovní verze — čeká na odbornou revizi.** Orientační informace, nejde o právní poradenství ani zastoupení. Právní stav ověřte v e-Sbírce nebo u advokáta.
 
 Tento Etický kodex stanovuje závazná pravidla komunikace a jednání pro všechny dobrovolníky, mentory a aktivní členy komunity (dále jen "Dobrovolník") v rámci projektu Táta má právo.
 
@@ -121,6 +131,8 @@ Dobrovolník se NESMÍ:
 
   ai_statement: `## PROHLÁŠENÍ O VYUŽITÍ UMĚLÉ INTELIGENCE (v1.0.0)
 
+> **Pracovní verze — čeká na odbornou revizi.** Orientační informace, nejde o právní poradenství ani zastoupení. Právní stav ověřte v e-Sbírce nebo u advokáta.
+
 **1. ÚČEL A ROLE UMĚLÉ INTELIGENCE (AI)**
 Portál Táta má právo může využívat technologie velkých jazykových modelů a umělé inteligence (dále jen "AI"). Role AI na portálu je striktně asistenční, vyhledávací a organizační. AI slouží jako nástroj pro snazší pochopení složitých právních textů, k analýze a shrnutí judikátů, či jako podpora pro metodickou přípravu konceptů (např. trénink asertivní komunikace BIFF). AI nikdy neslouží jako digitální soudce nebo náhrada advokáta.
 
@@ -136,6 +148,8 @@ Uživatel bere na vědomí, že vstupy zadané do AI rozhraní mohou být teoret
 Umělá inteligence je pravděpodobnostní stroj. Může produkovat tzv. "halucinace", vymýšlet si neexistující judikáty nebo nesprávně interpretovat český právní řád. Z toho vyplývá pravidlo "Human-in-the-loop": Všechny výstupy vygenerované umělou inteligencí musí být před jakýmkoli formálním použitím kriticky přečteny, fakticky ověřeny a logicky zhodnoceny lidským uživatelem. Uživatel nese výlučnou odpovědnost za jakékoliv podání či vyjádření, které předloží orgánům veřejné správy, bez ohledu na to, zda byl při jeho tvorbě použit AI asistent.`,
 
   volunteer_agreement: `## DOHODA O DOBROVOLNICKÉ SPOLUPRÁCI - e-Smlouva (v1.0.0)
+
+> **Pracovní verze — čeká na odbornou revizi.** Orientační informace, nejde o právní poradenství ani zastoupení. Právní stav ověřte v e-Sbírce nebo u advokáta.
 
 Níže uvedené podmínky představují rámcovou elektronickou dohodu mezi Provozovatelem portálu Táta má právo (dále jen "Provozovatel") a Uživatelem v roli "Dobrovolník", "Redaktor" nebo "Mentor" (dále jen "Spolupracovník"). Povýšením uživatelské role v administraci vyjadřuje Spolupracovník s touto dohodou výslovný souhlas.
 

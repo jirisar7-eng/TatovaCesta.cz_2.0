@@ -13,7 +13,7 @@ export const DEFAULT_LEGAL_GUIDES: LegalGuide[] = [
     status: 'PUBLISHED',
     badgeText: 'Klíčový průvodce',
     badgeBg: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
-    disclaimer: 'Informace obsažené v tomto průvodci slouží jako orientační metodická pomůcka a nenahrazují individuální právní poradenství advokáta.',
+    disclaimer: 'Čeká na odbornou revizi. Orientační informace, nejde o právní poradenství. Informace obsažené v tomto průvodci slouží jako orientační metodická pomůcka a nenahrazují individuální právní poradenství advokáta.',
     sources: [
       'Zákon č. 359/1999 Sb., o sociálně-právní ochraně dětí',
       'Zákon č. 500/2004 Sb., správní řád',
@@ -73,7 +73,7 @@ export const DEFAULT_LEGAL_GUIDES: LegalGuide[] = [
     status: 'PUBLISHED',
     badgeText: 'Soudní řízení',
     badgeBg: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30',
-    disclaimer: 'Obsah slouží pouze k informační orientaci a nenahrazuje individuální právní zastoupení advokátem.',
+    disclaimer: 'Čeká na odbornou revizi. Orientační informace, nejde o právní poradenství. Obsah slouží pouze k informační orientaci a nenahrazuje individuální právní zastoupení advokátem.',
     sources: [
       'Zákon č. 89/2012 Sb., občanský zákoník',
       'Zákon č. 292/2013 Sb., o zvláštních řízeních soudních (z.ř.s.)',
@@ -133,7 +133,7 @@ export const DEFAULT_LEGAL_GUIDES: LegalGuide[] = [
     status: 'PUBLISHED',
     badgeText: 'Opravné prostředky',
     badgeBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-    disclaimer: 'Odvolání má přísné procesní náležitosti. V případě pochybností konzultujte text s advokátem.',
+    disclaimer: 'Čeká na odbornou revizi. Orientační informace, nejde o právní poradenství. Odvolání má přísné procesní náležitosti. V případě pochybností konzultujte text s advokátem.',
     sources: [
       'Zákon č. 99/1963 Sb., občanský soudní řád (§ 201 a násl.)',
       'Zákon č. 292/2013 Sb., o zvláštních řízeních soudních',
@@ -185,7 +185,7 @@ export const DEFAULT_LEGAL_GUIDES: LegalGuide[] = [
     status: 'PUBLISHED',
     badgeText: 'Důkazní příprava & OSPOD',
     badgeBg: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30',
-    disclaimer: 'Informace mají metodický charakter a vycházejí ze zákonných norem a judikatury soudů ČR. Nenahrazují individuální právní poradenství advokáta.',
+    disclaimer: 'Čeká na odbornou revizi. Orientační informace, nejde o právní poradenství. Informace mají metodický charakter a vycházejí ze zákonných norem a judikatury soudů ČR. Nenahrazují individuální právní poradenství advokáta.',
     sources: [
       '§ 38 zákona č. 500/2004 Sb., správní řád (nahlížení do spisu a pořizování kopií)',
       '§ 55 zákona č. 359/1999 Sb., o sociálně-právní ochraně dětí (spisová dokumentace Om a evidence)',
@@ -281,7 +281,7 @@ export const DEFAULT_LEGAL_GUIDES: LegalGuide[] = [
     status: 'PUBLISHED',
     badgeText: 'Vymáhání práva',
     badgeBg: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
-    disclaimer: 'Výkon rozhodnutí ukládáním pokut má vést k obnovení styku, nikoliv k eskalaci rodinného konfliktu.',
+    disclaimer: 'Čeká na odbornou revizi. Orientační informace, nejde o právní poradenství. Výkon rozhodnutí ukládáním pokut má vést k obnovení styku, nikoliv k eskalaci rodinného konfliktu.',
     sources: [
       'Zákon č. 292/2013 Sb., o zvláštních řízeních soudních (§ 492 a násl.)',
       'Judikatura Ústavního soudu k maření rodičovského styku'
@@ -324,7 +324,7 @@ export const DEFAULT_LEGAL_GUIDES: LegalGuide[] = [
     status: 'PUBLISHED',
     badgeText: 'Psychologie & Znalci',
     badgeBg: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
-    disclaimer: 'Znalecký posudek je jedním z důkazů, nikoliv rozsudkem. Soud jej musí hodnotit v souvislostech.',
+    disclaimer: 'Čeká na odbornou revizi. Orientační informace, nejde o právní poradenství. Znalecký posudek je jedním z důkazů, nikoliv rozsudkem. Soud jej musí hodnotit v souvislostech.',
     sources: [
       'Zákon č. 254/2019 Sb., o znalcích, znaleckých kancelářích a znaleckých ústavech',
       '§ 127 zákona č. 99/1963 Sb., občanský soudní řád'
@@ -374,7 +374,7 @@ export const DEFAULT_LEGAL_GUIDES: LegalGuide[] = [
     status: 'PUBLISHED',
     badgeText: 'Vzdělávání',
     badgeBg: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
-    disclaimer: 'Škola nesmí diskriminovat žádného z rodičů, pokud nebyl zbaven rodičovské odpovědnosti.',
+    disclaimer: 'Čeká na odbornou revizi. Orientační informace, nejde o právní poradenství. Škola nesmí diskriminovat žádného z rodičů, pokud nebyl zbaven rodičovské odpovědnosti.',
     sources: [
       'Zákon č. 561/2004 Sb., školský zákon (§ 21)',
       '§ 865 a násl. zákona č. 89/2012 Sb., občanský zákoník',
@@ -418,7 +418,7 @@ export const DEFAULT_LEGAL_GUIDES: LegalGuide[] = [
     status: 'PUBLISHED',
     badgeText: 'Zdravotnictví',
     badgeBg: 'bg-teal-500/20 text-teal-300 border-teal-500/30',
-    disclaimer: 'Lékař je povinen poskytnout informace oběma rodičům, pokud rodičovská odpovědnost nebyla omezena soudem.',
+    disclaimer: 'Čeká na odbornou revizi. Orientační informace, nejde o právní poradenství. Lékař je povinen poskytnout informace oběma rodičům, pokud rodičovská odpovědnost nebyla omezena soudem.',
     sources: [
       'Zákon č. 372/2011 Sb., o zdravotních službách (§ 65)',
       '§ 858 a násl. zákona č. 89/2012 Sb., občanský zákoník'
@@ -461,7 +461,7 @@ export const DEFAULT_LEGAL_GUIDES: LegalGuide[] = [
     status: 'PUBLISHED',
     badgeText: 'Haagská úmluva',
     badgeBg: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
-    disclaimer: 'Při podezření na mezinárodní únos dítěte je nutné jednat okamžitě, lhůty jsou kritické.',
+    disclaimer: 'Čeká na odbornou revizi. Orientační informace, nejde o právní poradenství. Při podezření na mezinárodní únos dítěte je nutné jednat okamžitě, lhůty jsou kritické.',
     sources: [
       'Haagská úmluva o občanskoprávních aspektech mezinárodních únosů dětí (č. 34/1998 Sb.)',
       'Nařízení Rady (EU) 2019/1111 (Brusel IIb)',
@@ -505,7 +505,7 @@ export const DEFAULT_LEGAL_GUIDES: LegalGuide[] = [
     status: 'PUBLISHED',
     badgeText: 'Odborný přehled',
     badgeBg: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-    disclaimer: 'Tento přehled slouží výhradně k orientaci v opatrovnické soustavě ČR a nenahrazuje individuální právní zastoupení či odbornou psychologickou pomoc.',
+    disclaimer: 'Čeká na odbornou revizi. Orientační informace, nejde o právní poradenství. Tento přehled slouží výhradně k orientaci v opatrovnické soustavě ČR a nenahrazuje individuální právní zastoupení či odbornou psychologickou pomoc.',
     sources: [
       'Zákon č. 89/2012 Sb., občanský zákoník',
       'Zákon č. 359/1999 Sb., o sociálně-právní ochraně dětí',
@@ -572,7 +572,7 @@ export const DEFAULT_LEGAL_GUIDES: LegalGuide[] = [
     status: 'PUBLISHED',
     badgeText: 'Urgentní právní ochrana',
     badgeBg: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-    disclaimer: 'Tento metodický průvodce vychází z platného znění zákona č. 292/2013 Sb. (ZŘS), zákona č. 99/1963 Sb. (OSŘ) a ustálené judikatury Ústavního soudu ČR. Jedná se o edukační a metodický rozbor procesních postupů (AI_DERIVED / METHODOLOGY) a nenahrazuje individuální právní pomoc advokáta v konkrétní věci.',
+    disclaimer: 'Čeká na odbornou revizi. Orientační informace, nejde o právní poradenství. Tento metodický průvodce vychází z dřívějšího znění před novelou č. 268/2025 Sb. a čeká na aktualizaci podle právního stavu od 1. 1. 2026; původně vycházel ze znění zákona č. 292/2013 Sb. (ZŘS), zákona č. 99/1963 Sb. (OSŘ) a ustálené judikatury Ústavního soudu ČR. Jedná se o edukační a metodický rozbor procesních postupů a nenahrazuje individuální právní pomoc advokáta v konkrétní věci.',
     sources: [
       'Zákon č. 292/2013 Sb., o zvláštních řízeních soudních (§ 452–§ 465)',
       'Zákon č. 99/1963 Sb., občanský soudní řád (§ 74–§ 77b, § 102)',
@@ -655,7 +655,7 @@ export const DEFAULT_LEGAL_GUIDES: LegalGuide[] = [
     status: 'PUBLISHED',
     badgeText: 'Metodika & Judikatura',
     badgeBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-    disclaimer: 'Tento metodický průvodce vychází z platného znění zákona č. 89/2012 Sb. (občanský zákoník), metodického materiálu Ministerstva spravedlnosti ČR k určování výživného a ustálené judikatury Ústavního a Nejvyššího soudu ČR. Jedná se o odborný metodický a edukační rozbor (AI_DERIVED / METHODOLOGY) s orientačním charakterem výpočtů a nenahrazuje individuální právní pomoc advokáta v konkrétní věci.',
+    disclaimer: 'Čeká na odbornou revizi. Orientační informace, nejde o právní poradenství. Tento metodický průvodce vychází z dřívějšího znění před novelou č. 268/2025 Sb. a čeká na aktualizaci podle právního stavu od 1. 1. 2026; původně vycházel ze znění zákona č. 89/2012 Sb. (občanský zákoník), metodického materiálu Ministerstva spravedlnosti ČR k určování výživného a ustálené judikatury Ústavního a Nejvyššího soudu ČR. Jedná se o metodický a edukační rozbor s orientačním charakterem výpočtů a nenahrazuje individuální právní pomoc advokáta v konkrétní věci.',
     sources: [
       'Zákon č. 89/2012 Sb., občanský zákoník (§ 910–§ 923, § 877, § 911)',
       'Zákon č. 292/2013 Sb., o zvláštních řízeních soudních (§ 466–§ 477)',

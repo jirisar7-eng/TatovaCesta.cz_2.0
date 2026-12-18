@@ -63,7 +63,7 @@ export const TemplateSelection: React.FC<TemplateSelectionProps> = ({ selectedTe
         Tento formulář automaticky cituje platné znění zákonů z e-Sbírky Ministerstva spravedlnosti a vnitra ČR.
       </p>
       <div className="text-[10px] font-mono text-emerald-200/80 pt-1 border-t border-emerald-800/40">
-        {esbirkaClause || `Právní citace ověřeny vůči e-Sbírce k ${new Date().toLocaleDateString('cs-CZ')}`}
+        {esbirkaClause || 'Právní citace nebyly ověřeny v e-Sbírce — před odesláním je ověřte.'}
       </div>
     </div>
   </>

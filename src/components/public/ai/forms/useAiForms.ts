@@ -91,16 +91,16 @@ export const useAiForms = () => {
       const res = await apiFetch('/api/esbirka');
       if (res.ok) {
         const data = await res.json();
-        setEsbirkaClause(data.verificationClause || `Právní citace ověřeny vůči e-Sbírce k ${new Date().toLocaleDateString('cs-CZ')}`);
+        setEsbirkaClause(data.verificationClause || 'Právní citace nebyly ověřeny v e-Sbírce — před odesláním je ověřte.');
         setEsbirkaVerifiedDate(data.verifiedDate || new Date().toLocaleDateString('cs-CZ'));
       } else {
         const today = new Date().toLocaleDateString('cs-CZ');
-        setEsbirkaClause(`Právní citace ověřeny vůči e-Sbírce k ${today}`);
+        setEsbirkaClause('Právní citace nebyly ověřeny v e-Sbírce — před odesláním je ověřte.');
         setEsbirkaVerifiedDate(today);
       }
     } catch {
       const today = new Date().toLocaleDateString('cs-CZ');
-      setEsbirkaClause(`Právní citace ověřeny vůči e-Sbírce k ${today}`);
+      setEsbirkaClause('Právní citace nebyly ověřeny v e-Sbírce — před odesláním je ověřte.');
       setEsbirkaVerifiedDate(today);
     } finally {
       setLoadingEsbirka(false);
@@ -275,7 +275,7 @@ export const useAiForms = () => {
   const compileDocumentText = useCallback(
     (rawTemplate: string) => {
       const currentDateStr = new Date().toLocaleDateString('cs-CZ');
-      const clause = esbirkaClause || `Právní citace ověřeny vůči e-Sbírce k ${currentDateStr}`;
+      const clause = esbirkaClause || 'Právní citace nebyly ověřeny v e-Sbírce — před odesláním je ověřte.';
       const finalChildAddress = childAddressMode === 'SAME_AS_MOTHER' ? profile.exStreet.trim() : childAddress.trim();
 
       let template = rawTemplate.replace(/\[Adresa příslušného okresního soudu\]/g, '{{court.address}}');

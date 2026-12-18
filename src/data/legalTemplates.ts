@@ -12,7 +12,7 @@ export const COURT_TEMPLATES: CourtTemplate[] = [
     id: 'stridava-pece',
     title: '1. Návrh na úpravu péče (Střídavá / Společná péče)',
     category: 'Péče o dítě',
-    description: 'Oficiální návrh k opatrovnickému soudu na zahájení řízení o úpravě poměrů nezletilého dítěte se žádostí o střídavou péči podle MS ČR.',
+    description: 'Orientační vzor (čeká na odbornou revizi, nejde o právní poradenství) — návrh k opatrovnickému soudu na zahájení řízení o úpravě poměrů nezletilého dítěte se žádostí o střídavou péči podle MS ČR.',
     lawsCited: [
       'Zákon č. 89/2012 Sb., občanský zákoník (§ 855–§ 927 o.z.)',
       'Zákon č. 292/2013 Sb., o zvláštních řízeních soudních (§ 466–§ 507 z.ř.s.)',
