@@ -506,10 +506,6 @@ export class ComplianceService {
   }
 
   static async preflightPublication(versionId: string): Promise<{ canPublish: boolean; status: 'BLOCKED' | 'READY'; blockers: string[]; warnings: string[]; candidateVersion: string; currentPublishedVersion: string | null; }> {
-    let ver: any = null;
-    let documentVersions: any[] = [];
-    
-    if (isPrismaAvailable()) {
     return preflightPublicationImpl(versionId);
   }
 
@@ -689,20 +685,6 @@ export class ComplianceService {
   }
 
   static async ensureLegalPack20Drafts(): Promise<{ synced: string[]; count: number }> {
-    const keys = [
-      'terms',
-      'gdpr',
-      'cookies',
-      'legal',
-      'volunteer_code',
-      'ai_statement',
-      'dohoda-o-spolupraci'
-    ];
-
-    const synced: string[] = [];
-
-    // 1. In-Memory dbStore sync
-    for (const key of keys) {
     return ensureLegalPack20DraftsImpl();
   }
 

@@ -725,10 +725,6 @@ export class CarePlanService {
     caseId: string,
     user: User
   ): Promise<{ syncedEventsCount: number }> {
-    this.checkDatabaseAvailable();
-
-    const plan = await this.getPlanById(planId, caseId);
-    if (!plan) {
     return syncPlanToCaseCalendarImpl(planId, caseId, user);
   }
 
