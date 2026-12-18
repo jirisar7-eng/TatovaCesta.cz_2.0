@@ -69,3 +69,22 @@ test('souhlas nelze zapsat za cizího uživatele', () => {
   const legal = read('src/routes/legalGdprRoutes.ts');
   assert.match(legal, /router\.post\('\/api\/legal\/accept', requireAuth/);
 });
+
+import { isValidRole, isValidTicketStatus, isValidSettingKey, validBooleanField, clampDaysValid } from '../src/services/agentApiValidation';
+
+test('agentní API validace: role, status, klíče, boolean, platnost tokenu', () => {
+  assert.equal(isValidRole('SUPER_ADMIN'), true);
+  assert.equal(isValidRole('HACKER'), false);
+  assert.equal(isValidRole(42), false);
+  assert.equal(isValidTicketStatus('open'), true);
+  assert.equal(isValidTicketStatus('whatever'), false);
+  assert.equal(isValidSettingKey('site.title'), true);
+  assert.equal(isValidSettingKey('experimental.approved_users'), false);
+  assert.equal(isValidSettingKey('mailcow.api_key'), false);
+  assert.equal(isValidSettingKey('../etc/passwd'), false);
+  assert.equal(validBooleanField('false'), undefined, "řetězec 'false' nesmí publikovat");
+  assert.equal(validBooleanField(false), false);
+  assert.equal(clampDaysValid(100000), 365);
+  assert.equal(clampDaysValid(-5), 1);
+  assert.equal(clampDaysValid('x'), 90);
+});

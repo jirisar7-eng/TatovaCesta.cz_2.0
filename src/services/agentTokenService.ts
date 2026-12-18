@@ -16,15 +16,19 @@ export function hashAgentToken(token: string): string {
 
 export async function createAgentToken(userId: string, name: string, scopes: string[], daysValid = 90) {
   if (!isPrismaAvailable()) throw new Error('DATABASE_UNAVAILABLE');
-  const cleanScopes = scopes.filter((s) => (AGENT_SCOPES as readonly string[]).includes(s));
+  if (!userId || typeof userId !== 'string') throw new Error('Chybí userId vlastníka tokenu.');
+  const cleanName = String(name || 'Muse').trim().slice(0, 80) || 'Muse';
+  const cleanScopes = [...new Set((Array.isArray(scopes) ? scopes : []).filter((s) => (AGENT_SCOPES as readonly string[]).includes(s)))];
+  if (cleanScopes.length === 0) throw new Error('Token musí mít aspoň jeden platný scope.');
+  const cleanDays = Math.min(365, Math.max(1, Math.floor(Number(daysValid)) || 90));
   const token = 'tmpr_' + crypto.randomBytes(32).toString('base64url');
   const record = await (getPrismaClient() as any).agentToken.create({
     data: {
       userId,
-      name,
+      name: cleanName,
       tokenHash: hashAgentToken(token),
       scopes: cleanScopes,
-      expiresAt: new Date(Date.now() + daysValid * 24 * 60 * 60 * 1000),
+      expiresAt: new Date(Date.now() + cleanDays * 24 * 60 * 60 * 1000),
     },
   });
   // Token se vrací jen jednou při vytvoření, v DB je jen jeho hash.

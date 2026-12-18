@@ -3,6 +3,7 @@ import { requireAuth, requireRole, AuthenticatedRequest } from '../middleware/au
 import { CmsService } from '../services/cmsService';
 import { createAgentToken, revokeAgentToken, authenticateAgentToken, agentCan, auditAgentAction, AgentScope } from '../services/agentTokenService';
 import { getPrismaClient } from '../db/prisma';
+import { isValidRole, isValidTicketStatus, isValidSettingKey, validStringField, validBooleanField, clampDaysValid } from '../services/agentApiValidation';
 
 // Agentní API pro Muse dle RBAC, vytažené ze server.ts (vlna H/4).
 // Montuje se na /api, chování beze změny.
@@ -14,7 +15,7 @@ const router = Router();
 router.post('/admin/agent-tokens', requireAuth as any, requireRole('SUPER_ADMIN') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { userId, name, scopes, daysValid } = req.body || {};
-    const result = await createAgentToken(userId || (req.user as any).id, name || 'Muse', Array.isArray(scopes) ? scopes : ['content:read'], daysValid || 90);
+    const result = await createAgentToken(userId || (req.user as any).id, name || 'Muse', Array.isArray(scopes) ? scopes : ['content:read'], clampDaysValid(daysValid));
     res.json(result);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
@@ -58,11 +59,11 @@ router.put('/agent/pages/:slug', requireAgent('content:write'), async (req: any,
     if (!page) return res.status(404).json({ error: 'Stránka nenalezena' });
     const { title, content, published, seoTitle, seoDescription } = req.body || {};
     const patch: any = {};
-    if (title !== undefined) patch.title = String(title);
-    if (content !== undefined) patch.content = typeof content === 'string' ? content : JSON.stringify(content);
-    if (published !== undefined) patch.published = Boolean(published);
-    if (seoTitle !== undefined) patch.seoTitle = String(seoTitle);
-    if (seoDescription !== undefined) patch.seoDescription = String(seoDescription);
+    if (title !== undefined) { const v = validStringField(title, 300); if (v === undefined) return res.status(400).json({ error: 'Neplatný title.' }); patch.title = v; }
+    if (content !== undefined) { const v = typeof content === 'string' ? validStringField(content, 500_000) : validStringField(JSON.stringify(content), 500_000); if (v === undefined) return res.status(400).json({ error: 'Neplatný content.' }); patch.content = v; }
+    if (published !== undefined) { const v = validBooleanField(published); if (v === undefined) return res.status(400).json({ error: 'published musí být boolean.' }); patch.published = v; }
+    if (seoTitle !== undefined) { const v = validStringField(seoTitle, 300); if (v === undefined) return res.status(400).json({ error: 'Neplatný seoTitle.' }); patch.seoTitle = v; }
+    if (seoDescription !== undefined) { const v = validStringField(seoDescription, 1000); if (v === undefined) return res.status(400).json({ error: 'Neplatný seoDescription.' }); patch.seoDescription = v; }
     if (Object.keys(patch).length === 0) return res.status(400).json({ error: 'Žádná povolená pole k úpravě.' });
     const updated = await CmsService.updatePage(page.id, patch, req.agentAuth.user);
     await auditAgentAction(req.agentAuth, 'CONTENT_WRITE', `PUT /api/agent/pages/${slug} pole: ${Object.keys(patch).join(', ')}`);
@@ -84,63 +85,97 @@ router.put('/agent/articles/:slug', requireAgent('content:write'), async (req: a
     if (!article) return res.status(404).json({ error: 'Článek nenalezen' });
     const { title, content, published, excerpt } = req.body || {};
     const patch: any = {};
-    if (title !== undefined) patch.title = String(title);
-    if (content !== undefined) patch.content = String(content);
-    if (published !== undefined) patch.published = Boolean(published);
-    if (excerpt !== undefined) patch.excerpt = String(excerpt);
+    if (title !== undefined) { const v = validStringField(title, 300); if (v === undefined) return res.status(400).json({ error: 'Neplatný title.' }); patch.title = v; }
+    if (content !== undefined) { const v = validStringField(content, 500_000); if (v === undefined) return res.status(400).json({ error: 'Neplatný content.' }); patch.content = v; }
+    if (published !== undefined) { const v = validBooleanField(published); if (v === undefined) return res.status(400).json({ error: 'published musí být boolean.' }); patch.published = v; }
+    if (excerpt !== undefined) { const v = validStringField(excerpt, 2000); if (v === undefined) return res.status(400).json({ error: 'Neplatný excerpt.' }); patch.excerpt = v; }
     if (!Object.keys(patch).length) return res.status(400).json({ error: 'Žádná povolená pole.' });
     const updated = await CmsService.updateArticle(article.id, patch, req.agentAuth.user);
     await auditAgentAction(req.agentAuth, 'ARTICLE_WRITE', `PUT /api/agent/articles/${slug}`);
     res.json(updated);
   } catch (err: any) { res.status(400).json({ error: err.message }); }
 });
-router.get('/agent/forum/threads', requireAgent('forum:read'), async (_req: any, res) => {
+const prismaOr503 = (res: any) => {
   const prisma = getPrismaClient() as any;
-  res.json(await prisma.forumThread.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }));
+  if (!prisma) { res.status(503).json({ error: 'Databáze je nedostupná.' }); return null; }
+  return prisma;
+};
+const agentError = (res: any, err: any) => {
+  if (err?.code === 'P2025') return res.status(404).json({ error: 'Záznam nenalezen.' });
+  return res.status(400).json({ error: 'Požadavek se nepodařilo zpracovat.' });
+};
+
+router.get('/agent/forum/threads', requireAgent('forum:read'), async (_req: any, res) => {
+  const prisma = prismaOr503(res); if (!prisma) return;
+  try { res.json(await prisma.forumThread.findMany({ orderBy: { createdAt: 'desc' }, take: 100 })); }
+  catch (err: any) { agentError(res, err); }
 });
 router.delete('/agent/forum/threads/:id', requireAgent('forum:write'), async (req: any, res) => {
-  const prisma = getPrismaClient() as any;
-  await prisma.forumThread.delete({ where: { id: req.params.id } });
-  await auditAgentAction(req.agentAuth, 'FORUM_DELETE', `DELETE thread ${req.params.id}`);
-  res.json({ success: true });
+  const prisma = prismaOr503(res); if (!prisma) return;
+  try {
+    await prisma.forumThread.delete({ where: { id: req.params.id } });
+    await auditAgentAction(req.agentAuth, 'FORUM_DELETE', `DELETE thread ${req.params.id}`);
+    res.json({ success: true });
+  } catch (err: any) { agentError(res, err); }
 });
 router.get('/agent/tickets', requireAgent('tickets:read'), async (_req: any, res) => {
-  const prisma = getPrismaClient() as any;
-  res.json(await prisma.supportTicket.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }));
+  const prisma = prismaOr503(res); if (!prisma) return;
+  try { res.json(await prisma.supportTicket.findMany({ orderBy: { createdAt: 'desc' }, take: 100 })); }
+  catch (err: any) { agentError(res, err); }
 });
 router.put('/agent/tickets/:id', requireAgent('tickets:write'), async (req: any, res) => {
-  const prisma = getPrismaClient() as any;
+  const prisma = prismaOr503(res); if (!prisma) return;
   const { status, assignedToId } = req.body || {};
   const patch: any = {};
-  if (status !== undefined) patch.status = String(status);
-  if (assignedToId !== undefined) patch.assignedToId = assignedToId || null;
-  const updated = await prisma.supportTicket.update({ where: { id: req.params.id }, data: patch });
-  await auditAgentAction(req.agentAuth, 'TICKET_WRITE', `PUT ticket ${req.params.id}`);
-  res.json(updated);
+  if (status !== undefined) {
+    if (!isValidTicketStatus(status)) return res.status(400).json({ error: 'Neplatný status tiketu.' });
+    patch.status = status;
+  }
+  if (assignedToId !== undefined) {
+    if (assignedToId !== null && typeof assignedToId !== 'string') return res.status(400).json({ error: 'Neplatný assignedToId.' });
+    patch.assignedToId = assignedToId || null;
+  }
+  if (!Object.keys(patch).length) return res.status(400).json({ error: 'Žádná povolená pole.' });
+  try {
+    const updated = await prisma.supportTicket.update({ where: { id: req.params.id }, data: patch });
+    await auditAgentAction(req.agentAuth, 'TICKET_WRITE', `PUT ticket ${req.params.id}`);
+    res.json(updated);
+  } catch (err: any) { agentError(res, err); }
 });
 router.get('/agent/settings', requireAgent('settings:read'), async (_req: any, res) => {
-  const prisma = getPrismaClient() as any;
-  const rows = await prisma.systemSetting.findMany();
-  res.json(rows.map((r: any) => ({ key: r.key }))); // hodnoty se přes API nevracejí
+  const prisma = prismaOr503(res); if (!prisma) return;
+  try {
+    const rows = await prisma.systemSetting.findMany();
+    res.json(rows.map((r: any) => ({ key: r.key }))); // hodnoty se přes API nevracejí
+  } catch (err: any) { agentError(res, err); }
 });
 router.put('/agent/settings/:key', requireAgent('settings:write'), async (req: any, res) => {
-  const prisma = getPrismaClient() as any;
-  const value = String(req.body?.value ?? '');
-  await prisma.systemSetting.upsert({ where: { key: req.params.key }, update: { value }, create: { key: req.params.key, value } });
-  await auditAgentAction(req.agentAuth, 'SETTINGS_WRITE', `PUT setting ${req.params.key}`);
-  res.json({ success: true, key: req.params.key });
+  const prisma = prismaOr503(res); if (!prisma) return;
+  if (!isValidSettingKey(req.params.key)) return res.status(400).json({ error: 'Tento klíč nastavení přes agentní API měnit nelze.' });
+  const value = validStringField(req.body?.value, 10_000);
+  if (value === undefined) return res.status(400).json({ error: 'value musí být řetězec do 10000 znaků.' });
+  try {
+    await prisma.systemSetting.upsert({ where: { key: req.params.key }, update: { value }, create: { key: req.params.key, value } });
+    await auditAgentAction(req.agentAuth, 'SETTINGS_WRITE', `PUT setting ${req.params.key}`);
+    res.json({ success: true, key: req.params.key });
+  } catch (err: any) { agentError(res, err); }
 });
 router.get('/agent/users', requireAgent('users:read'), async (_req: any, res) => {
-  const prisma = getPrismaClient() as any;
-  const users = await prisma.user.findMany({ select: { id: true, email: true, name: true, role: true, status: true } });
-  res.json(users);
+  const prisma = prismaOr503(res); if (!prisma) return;
+  try {
+    const users = await prisma.user.findMany({ select: { id: true, email: true, name: true, role: true, status: true }, take: 500 });
+    res.json(users);
+  } catch (err: any) { agentError(res, err); }
 });
 router.put('/agent/users/:id/role', requireAgent('users:write'), async (req: any, res) => {
-  const prisma = getPrismaClient() as any;
-  const role = String(req.body?.role || '');
-  const updated = await prisma.user.update({ where: { id: req.params.id }, data: { role }, select: { id: true, email: true, role: true } });
-  await auditAgentAction(req.agentAuth, 'USER_ROLE_WRITE', `PUT user ${req.params.id} role ${role}`);
-  res.json(updated);
+  const prisma = prismaOr503(res); if (!prisma) return;
+  const role = req.body?.role;
+  if (!isValidRole(role)) return res.status(400).json({ error: 'Neplatná role.' });
+  try {
+    const updated = await prisma.user.update({ where: { id: req.params.id }, data: { role }, select: { id: true, email: true, role: true } });
+    await auditAgentAction(req.agentAuth, 'USER_ROLE_WRITE', `PUT user ${req.params.id} role ${role}`);
+    res.json(updated);
+  } catch (err: any) { agentError(res, err); }
 });
 
 export default router;
