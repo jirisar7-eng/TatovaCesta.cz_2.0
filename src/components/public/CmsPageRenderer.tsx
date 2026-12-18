@@ -9,6 +9,7 @@ import { SchemaDrivenRenderer } from '../common/SchemaDrivenRenderer';
 import { fetchCmsPublic } from '../../lib/cmsCache';
 import { DEFAULT_HOMEPAGE_PUCK_DATA } from '../../puck/defaultPageData';
 import { normalizePuckData } from '../../puck/config';
+import { HUB_SUBPAGES } from '../../config/hubSubpages';
 import {
   FileText,
   ArrowRight,
@@ -225,6 +226,23 @@ export const CmsPageRenderer: React.FC<CmsPageRendererProps> = ({ slug, onNaviga
         <div className={hasHeroBlock ? 'w-full' : 'max-w-5xl mx-auto px-4 py-8'}>
           <PageRender data={puckData} />
         </div>
+        {HUB_SUBPAGES[slug] && (
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+            <h2 className="text-2xl font-black text-slate-900 mb-6">Témata v této sekci</h2>
+            <div className="grid sm:grid-cols-2 gap-4">
+              {HUB_SUBPAGES[slug].map((sub) => (
+                <button
+                  key={sub.slug}
+                  onClick={() => onNavigate && onNavigate('/' + sub.slug)}
+                  className="text-left bg-white rounded-2xl p-5 border border-slate-200 hover:border-blue-300 hover:shadow-sm transition-all cursor-pointer"
+                >
+                  <span className="font-bold text-slate-900 block mb-1">{sub.title}</span>
+                  <span className="text-sm text-slate-600 block">{sub.description}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     );
   }
