@@ -16,7 +16,7 @@ describe('PHASE 02: Navigation Consolidation & Visibility Verification', () => {
     const visibleIds = visibleItems.map((i) => i.id);
     const visibleUrls = visibleItems.map((i) => i.url);
 
-    assert.ok(visibleIds.includes('cat-home'), 'cat-home must be visible for anonymous');
+    assert.ok(!visibleIds.includes('cat-home'), 'cat-home must NOT exist (duplicate Domů removed, home via logo)');
     assert.ok(visibleIds.includes('cat-1'), 'cat-1 (Pomoc) must be visible for anonymous');
     assert.ok(visibleIds.includes('cat-dite') || visibleIds.includes('cat-2'), 'cat-dite / cat-2 (Dítě) must be visible for anonymous');
     assert.ok(visibleIds.includes('cat-coparent') || visibleIds.includes('cat-3'), 'cat-coparent / cat-3 (Spolurodičovství) must be visible for anonymous');
@@ -56,7 +56,7 @@ describe('PHASE 02: Navigation Consolidation & Visibility Verification', () => {
     const visibleUrls = visibleItems.map((i) => i.url);
 
     // Visible for authenticated user
-    assert.ok(visibleIds.includes('cat-home'), 'cat-home visible for user');
+    assert.ok(!visibleIds.includes('cat-home'), 'cat-home must NOT exist for user either');
     assert.ok(visibleIds.includes('cat-1'), 'cat-1 visible for user');
     assert.ok(visibleIds.includes('cat-4'), 'cat-4 (Můj případ) visible for user');
     assert.ok(visibleIds.includes('cat-9'), 'cat-9 (Můj účet) visible for user');
@@ -85,7 +85,7 @@ describe('PHASE 02: Navigation Consolidation & Visibility Verification', () => {
     const visibleIds = visibleItems.map((i) => i.id);
     const visibleUrls = visibleItems.map((i) => i.url);
 
-    assert.ok(visibleIds.includes('cat-home'));
+    assert.ok(!visibleIds.includes('cat-home'), 'cat-home must NOT exist for admin either');
     assert.ok(visibleIds.includes('cat-4'));
     assert.ok(visibleIds.includes('cat-9'));
     assert.ok(visibleIds.includes('cat-10'), 'cat-10 (Admin) must be visible for ADMIN');

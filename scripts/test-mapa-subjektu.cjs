@@ -4,6 +4,18 @@ const assert = require('assert');
 
 console.log('=== TEST: PROPOJENÍ REGISTRU SUBJEKTŮ S MAPOU ===\n');
 
+
+// Komponenty jsou po modularizaci rozdělené do podadresářů (mapa/, registr/,
+// subjekty/, header/, portal/, dbStore/); test čte celý modul, ne jeden soubor.
+function readRel(rel) { return fs.readFileSync(path.join(__dirname, '..', rel), 'utf8'); }
+function readDirRel(rel) {
+  const dir = path.join(__dirname, '..', rel);
+  return fs.readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isFile() && /\.(ts|tsx)$/.test(e.name))
+    .map((e) => fs.readFileSync(path.join(dir, e.name), 'utf8'))
+    .join('\n');
+}
+
 let passed = 0;
 let total = 0;
 
@@ -28,8 +40,14 @@ runTest('Navigation: "Mapa subjektů" exists directly below "Registr subjektů"'
 
 // 2. Public portal routing test
 runTest('Routing: PublicPortal routes /mapa-subjektu to MapaSubjektuView', () => {
-  const portalContent = fs.readFileSync(path.join(__dirname, '../src/components/public/PublicPortal.tsx'), 'utf8');
-  assert(portalContent.includes("import { MapaSubjektuView } from './MapaSubjektuView';"), 'Must import MapaSubjektuView');
+  const portalContent = readRel('src/components/public/PublicPortal.tsx');
+  const routesContent = readRel('src/components/public/portal/routes.tsx');
+  const legalRoutes = readRel('src/components/public/portal/legalAcademyRoutes.tsx');
+  assert(portalContent.includes('renderPortalRoutes'), 'PublicPortal must delegate to renderPortalRoutes');
+  assert(routesContent.includes('renderLegalAcademyRoutes(ctx)'), 'portal routes must include legal/academy section');
+  assert(legalRoutes.includes("import { MapaSubjektuView } from '../MapaSubjektuView';"), 'Must import MapaSubjektuView');
+  assert(legalRoutes.includes("slug === 'mapa-subjektu'"), 'Must route slug mapa-subjektu');
+  assert(legalRoutes.includes('<MapaSubjektuView'), 'Must render MapaSubjektuView');
 });
 
 // 3. SubjektyMap component test
@@ -40,31 +58,40 @@ runTest('SubjektyMap: accepts selectedSubjektId and auto-centers map', () => {
 
 // 4. Detail Modal "Zobrazit na mapě" link & missing location notice
 runTest('Detail Modal: "Zobrazit na mapě" button & "Poloha tohoto subjektu zatím není dostupná" text', () => {
-  const regContent = fs.readFileSync(path.join(__dirname, '../src/components/public/RegistrSubjektu.tsx'), 'utf8');
+  const regContent = readRel('src/components/public/RegistrSubjektu.tsx') + readDirRel('src/components/public/registr');
   assert(regContent.includes('Zobrazit na mapě'), 'RegistrSubjektu must contain "Zobrazit na mapě"');
+  assert(regContent.includes('Poloha tohoto subjektu zatím není dostupná'), 'RegistrSubjektu must show missing-location notice');
 });
 
 // 5. Dedicated MapaSubjektuView test
 runTest('Dedicated View: MapaSubjektuView handles query params', () => {
-  const viewContent = fs.readFileSync(path.join(__dirname, '../src/components/public/MapaSubjektuView.tsx'), 'utf8');
+  const viewContent = readRel('src/components/public/MapaSubjektuView.tsx') + readDirRel('src/components/public/mapa');
   assert(viewContent.includes("params.get('subject')"), 'Must parse subject query param');
 });
 
 // 6. DB Store
 runTest('Database & Coordinates: Real geographic coordinates & Alena Mala present', () => {
-  const dbContent = fs.readFileSync(path.join(__dirname, '../src/services/dbStore.ts'), 'utf8');
-  assert(dbContent.includes('Alena Malá'), 'Must contain Alena Malá');
+  const dbContent = readRel('src/services/dbStore.ts');
+  const subjektyContent = readRel('src/services/dbStore/subjekty.ts');
+  const dataContent = readRel('src/data/nonOspodSubjekty.ts');
+  assert(dbContent.includes("from './dbStore/subjekty'"), 'dbStore must import subjects from dbStore/subjekty');
+  assert(subjektyContent.includes("from '../../data/nonOspodSubjekty'"), 'dbStore/subjekty must import nonOspodSubjekty data');
+  assert(dataContent.includes('Alena Malá'), 'Must contain Alena Malá');
+  assert(subjektyContent.includes('lat: item.lat') && subjektyContent.includes('lng: item.lng'), 'OSPOD subjects must carry real lat/lng coordinates');
 });
 
 // 7. SubjektManager
 runTest('SubjektManager: UI contains lat/lng inputs and geocoding', () => {
-  const adminContent = fs.readFileSync(path.join(__dirname, '../src/components/admin/SubjektManager.tsx'), 'utf8');
+  const adminContent = readRel('src/components/admin/SubjektManager.tsx') + readDirRel('src/components/admin/subjekty');
   assert(adminContent.includes('Zeměpisná šířka (Lat):'), 'Must contain Latitude input');
+  assert(adminContent.includes('Zeměpisná délka (Lng):'), 'Must contain Longitude input');
+  assert(adminContent.includes('handleGeocode'), 'Must contain geocoding handler');
 });
 
 // 8. Header Menu Merge
 runTest('Header: properly merges NAVIGATION_ITEMS with API navigation via deduplicateNavItems', () => {
-  const headerContent = fs.readFileSync(path.join(__dirname, '../src/components/Header.tsx'), 'utf8');
+  const headerContent = readRel('src/components/Header.tsx') + readDirRel('src/components/header');
+  assert(headerContent.includes("from './header/useHeader'"), 'Header must use useHeader hook');
   assert(headerContent.includes('deduplicateNavItems'), 'Must use deduplicateNavItems to merge navData with fallback items');
 });
 

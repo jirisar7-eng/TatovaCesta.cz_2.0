@@ -9,6 +9,22 @@ import { toPublicSubjektDto } from '../src/services/subjektService';
 import { geocodeRateLimiter } from '../src/routes/subjektRoutes';
 import { parseAuthToken, requireAuth } from '../src/middleware/authMiddleware';
 
+
+// Komponenty mapy/registru jsou po modularizaci v podadresářích mapa/ a registr/;
+// UI kontrakt se ověřuje nad celým modulem, ne nad jedním souborem.
+function readModule(mainFile: string, dir: string): string {
+  const parts = [fs.readFileSync(path.join(process.cwd(), mainFile), 'utf8')];
+  const absDir = path.join(process.cwd(), dir);
+  for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
+    if (entry.isFile() && /\.(ts|tsx)$/.test(entry.name)) {
+      parts.push(fs.readFileSync(path.join(absDir, entry.name), 'utf8'));
+    }
+  }
+  return parts.join('\n');
+}
+const mapaModule = () => readModule('src/components/public/MapaSubjektuView.tsx', 'src/components/public/mapa');
+const registrModule = () => readModule('src/components/public/RegistrSubjektu.tsx', 'src/components/public/registr');
+
 describe('MASTER-IMPLEMENT-05A: Mapa Subjektů Verified Profile & Geocode Security', () => {
 
   const JWT_SECRET = process.env.JWT_SECRET || 'test-only-not-a-production-secret';
@@ -141,8 +157,7 @@ describe('MASTER-IMPLEMENT-05A: Mapa Subjektů Verified Profile & Geocode Securi
   // --------------------------------------------------------------------------
   describe('2. UI Contract & Map Detail Component (MapaSubjektuView)', () => {
     test('MapaSubjektuView contains verified profile block with strict status check and all required fields', () => {
-      const filePath = path.join(process.cwd(), 'src/components/public/MapaSubjektuView.tsx');
-      const content = fs.readFileSync(filePath, 'utf8');
+      const content = mapaModule();
 
       // Strict status gating: only VERIFIED or STALE
       assert.ok(
@@ -396,8 +411,7 @@ describe('MASTER-IMPLEMENT-05A: Mapa Subjektů Verified Profile & Geocode Securi
 
     // 9. UI static assertion: MapaSubjektuView uses verifiedProfile.status === 'VERIFIED'
     test('Case 9: MapaSubjektuView verification badge uses verifiedProfile.status === "VERIFIED"', () => {
-      const filePath = path.join(process.cwd(), 'src/components/public/MapaSubjektuView.tsx');
-      const content = fs.readFileSync(filePath, 'utf8');
+      const content = mapaModule();
 
       assert.ok(
         content.includes("detailSubjekt.verifiedProfile?.status === 'VERIFIED'"),
@@ -411,8 +425,7 @@ describe('MASTER-IMPLEMENT-05A: Mapa Subjektů Verified Profile & Geocode Securi
 
     // 10. UI static assertion: RegistrSubjektu uses verifiedProfile.status === 'VERIFIED'
     test('Case 10: RegistrSubjektu verification badge uses verifiedProfile.status === "VERIFIED"', () => {
-      const filePath = path.join(process.cwd(), 'src/components/public/RegistrSubjektu.tsx');
-      const content = fs.readFileSync(filePath, 'utf8');
+      const content = registrModule();
 
       assert.ok(
         content.includes("item.verifiedProfile.status === 'VERIFIED'"),
