@@ -126,7 +126,7 @@ export const OrionTraceCenterPage: React.FC<OrionTraceCenterPageProps> = ({ onNa
         setActiveTrace(body.data.trace);
         fetchRecentTraces();
       } else {
-        setErrorMessage(body?.error || 'Chyba při spouštění Orion Trace analýzy.');
+        setErrorMessage(body?.error || 'Chyba při spouštění Sofie Trace analýzy.');
       }
     } catch (err: any) {
       setErrorMessage(err?.message || 'Chyba komunikace se serverem.');
@@ -147,14 +147,14 @@ export const OrionTraceCenterPage: React.FC<OrionTraceCenterPageProps> = ({ onNa
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl font-black text-slate-900 tracking-tight">
-                  Orion Process Trace & Observability Center
+                  Sofie Process Trace & Observability Center
                 </h1>
                 <span className="text-[10px] font-mono font-extrabold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-900 border border-purple-200">
                   FÁZE 6B
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Vizuální procesní mind-mapa 10 systémových kroků AI agenta Orion (agent-orion-qa-v1).
+                Vizuální procesní mind-mapa 10 systémových kroků AI agenta Sofie (agent-orion-qa-v1).
               </p>
             </div>
           </div>
@@ -179,11 +179,11 @@ export const OrionTraceCenterPage: React.FC<OrionTraceCenterPageProps> = ({ onNa
             <Sparkles className="w-5 h-5 text-purple-700 shrink-0 mt-0.5 sm:mt-0" />
             <div>
               <span className="font-bold text-purple-900 underline uppercase tracking-wider block sm:inline mr-2">
-                Orion Trust Level: AI_RECOMMENDATION
+                Sofie Trust Level: AI_RECOMMENDATION
               </span>
               <span className="text-slate-700">
                 Všechny výstupy jsou výhradně indikativní. Release Gate zůstává 100%
-                deterministický a Orion nemá oprávnění měnit stav schválení. Každý návrh akce směřuje
+                deterministický a Sofie nemá oprávnění měnit stav schválení. Každý návrh akce směřuje
                 do stavu <strong>DRAFT</strong> a vyžaduje lidské schválení SUPER_ADMINem.
               </span>
             </div>
@@ -239,12 +239,12 @@ export const OrionTraceCenterPage: React.FC<OrionTraceCenterPageProps> = ({ onNa
             {isRunning ? (
               <>
                 <RefreshCw className="w-4 h-4 animate-spin text-purple-300" />
-                Orion Trace Běží...
+                Sofie Trace Běží...
               </>
             ) : (
               <>
                 <Play className="w-4 h-4 fill-current text-purple-200" />
-                Spustit Orion Trace
+                Spustit Sofie Trace
               </>
             )}
           </button>
@@ -287,7 +287,7 @@ export const OrionTraceCenterPage: React.FC<OrionTraceCenterPageProps> = ({ onNa
       ) : (
         <div className="bg-slate-900 text-white p-12 rounded-3xl text-center border border-slate-800">
           <Sparkles className="w-8 h-8 text-purple-400 mx-auto mb-3 animate-bounce" />
-          <p className="text-sm font-bold">Načítám procesní mind-mapu Oriona...</p>
+          <p className="text-sm font-bold">Načítám procesní mind-mapu Sofie...</p>
         </div>
       )}
 

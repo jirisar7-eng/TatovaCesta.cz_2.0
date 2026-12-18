@@ -101,7 +101,7 @@ export const UnifiedOperationsCenter: React.FC<UnifiedOperationsCenterProps> = (
   const [loadingFindings, setLoadingFindings] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Selected finding for Orion deep analysis
+  // Selected finding for Sofie deep analysis
   const [orionTargetFinding, setOrionTargetFinding] = useState<AuditFinding | null>(null);
 
   // Fetch Release Gate Status
@@ -192,7 +192,7 @@ export const UnifiedOperationsCenter: React.FC<UnifiedOperationsCenterProps> = (
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              Jednotné operační centrum spojující vývojové audity (SSOT), autoritativní Release Gate, Orion AI bezpečnostního asistenta a multi-AI telemetrii.
+              Jednotné operační centrum spojující vývojové audity (SSOT), autoritativní Release Gate, Sofie AI bezpečnostního asistenta a multi-AI telemetrii.
             </p>
           </div>
         </div>
@@ -290,7 +290,7 @@ export const UnifiedOperationsCenter: React.FC<UnifiedOperationsCenterProps> = (
           }`}
         >
           <Cpu className="w-4 h-4" />
-          <span>Orion AI Asistent</span>
+          <span>Sofie AI Asistent</span>
           <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-indigo-100 text-indigo-800 font-bold border border-indigo-200">
             agent-v1
           </span>
@@ -482,7 +482,7 @@ export const UnifiedOperationsCenter: React.FC<UnifiedOperationsCenterProps> = (
               </div>
             </div>
 
-            {/* 3. Orion AI Safety Assistant */}
+            {/* 3. Sofie AI Safety Assistant */}
             <div
               onClick={() => setActiveSubTab('orion')}
               className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:border-blue-300 hover:shadow-md transition-all cursor-pointer group"
@@ -496,13 +496,13 @@ export const UnifiedOperationsCenter: React.FC<UnifiedOperationsCenterProps> = (
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-blue-700 transition-colors">
-                Orion Safety Bridge
+                Sofie Safety Bridge
               </h4>
               <p className="text-xs text-slate-500 mt-1">
                 AI Asistent pro analýzu příčin chyb a návrh DRAFT akcí pod přísným RBAC.
               </p>
               <div className="flex items-center gap-1 text-xs font-bold text-blue-600 mt-3">
-                <span>Analyzovat s Orionem</span>
+                <span>Analyzovat s Sofií</span>
                 <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
               </div>
             </div>
@@ -554,7 +554,7 @@ export const UnifiedOperationsCenter: React.FC<UnifiedOperationsCenterProps> = (
                     { name: 'Security & RBAC', data: releaseGate.health.securityAndRbac },
                     { name: 'Control Plane', data: releaseGate.health.controlPlane },
                     { name: 'Test Suite & Build', data: releaseGate.health.testSuiteAndBuild },
-                    { name: 'AI Subsystem (Orion)', data: releaseGate.health.aiSubsystem },
+                    { name: 'AI Subsystem (Sofie)', data: releaseGate.health.aiSubsystem },
                   ].map((pillar, idx) => (
                     <div key={idx} className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
@@ -631,7 +631,7 @@ export const UnifiedOperationsCenter: React.FC<UnifiedOperationsCenterProps> = (
                   <span>Bezpečnostní Izolace (Fail-Closed)</span>
                 </div>
                 <p className="text-[11px] text-slate-600">
-                  Orion ani Synthesis Copilot nemají exekuční práva. Všechny AI výstupy jsou striktně označené jako <code className="text-indigo-700 font-mono">DRAFT / AI_RECOMMENDATION</code> a vyžadují autorizaci člověka s rolí ADMIN.
+                  Sofie ani Synthesis Copilot nemají exekuční práva. Všechny AI výstupy jsou striktně označené jako <code className="text-indigo-700 font-mono">DRAFT / AI_RECOMMENDATION</code> a vyžadují autorizaci člověka s rolí ADMIN.
                 </p>
               </div>
             </div>

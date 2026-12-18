@@ -10,7 +10,7 @@ export const EXPERIMENTAL_FEATURES_1: ExperimentalFeature[] = [
   // ==========================================
   {
     id: 'orion',
-    name: 'Orion — Řízená AI entita',
+    name: 'Sofie — Řízená AI entita',
     description: 'Centrální kognitivní entita Synthesis Hubu s perzistentním kontextem, pamětí a napojením na bezpečnostní Policy Engine.',
     category: 'ai',
     status: 'BETA',
@@ -22,7 +22,7 @@ export const EXPERIMENTAL_FEATURES_1: ExperimentalFeature[] = [
     experimental: true,
     implementationNote: {
       works: [
-        'Orion Trace Mind Map vizualizace kognitivních toků v administraci',
+        'Sofie Trace Mind Map vizualizace kognitivních toků v administraci',
         'Záznam systémových telemetrických stop a interakčních uzlů',
         'Auditování výstupů a kontrola zero privilege escalation',
       ],
@@ -32,7 +32,7 @@ export const EXPERIMENTAL_FEATURES_1: ExperimentalFeature[] = [
       ],
       technicalDetails: 'Řídí se globální instrukcí: RBAC + scopes + Policy Engine + audit trail. Default DENY.',
     },
-    tags: ['AI', 'Orion', 'Kognitivní architektura'],
+    tags: ['AI', 'Sofie', 'Kognitivní architektura'],
   },
   {
     id: 'ai-chat',

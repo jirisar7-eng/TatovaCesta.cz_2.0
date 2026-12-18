@@ -171,7 +171,7 @@ export const ExperimentalFeatureCard: React.FC<ExperimentalFeatureCardProps> = (
   const getCategoryLabel = (cat: string) => {
     switch (cat) {
       case 'ai':
-        return 'AI & Orion';
+        return 'AI & Sofie';
       case 'pravo':
         return 'Právo & Soudy';
       case 'pripad':

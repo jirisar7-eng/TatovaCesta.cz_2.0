@@ -126,7 +126,7 @@ export const ProjectHealthCard: React.FC<ProjectHealthCardProps> = ({
         },
         {
           key: 'aiSubsystem',
-          title: 'AI Subsystem (Orion)',
+          title: 'AI Subsystem (Sofie)',
           icon: Cpu,
           pillar: releaseGate.health.aiSubsystem,
           description: 'AI Safety bridge, prompt/output sanitizér, zod schémata',

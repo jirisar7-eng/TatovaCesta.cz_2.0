@@ -269,7 +269,7 @@ export const AuditFindingsList: React.FC<AuditFindingsListProps> = ({
                         })
                       }
                       className="inline-flex items-center gap-1 px-2 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold border border-indigo-200 transition-colors"
-                      title="Spustit analýzu Oriona pro tuto regresi"
+                      title="Spustit analýzu Sofie pro tuto regresi"
                     >
                       <Cpu className="w-3 h-3" />
                       <span>Analyzovat</span>
@@ -387,10 +387,10 @@ export const AuditFindingsList: React.FC<AuditFindingsListProps> = ({
                           <button
                             onClick={() => onAnalyzeWithOrion(finding)}
                             className="inline-flex items-center gap-1 px-2 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold border border-indigo-200 transition-colors"
-                            title="Spustit Orion AI analýzu"
+                            title="Spustit Sofie AI analýzu"
                           >
                             <Cpu className="w-3 h-3" />
-                            <span>Orion</span>
+                            <span>Sofie</span>
                           </button>
                         )}
                         {onProposeAction && (
@@ -477,7 +477,7 @@ export const AuditFindingsList: React.FC<AuditFindingsListProps> = ({
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs transition-colors"
                 >
                   <Cpu className="w-3.5 h-3.5" />
-                  <span>Analyzovat v Orionu</span>
+                  <span>Analyzovat v Sofii</span>
                 </button>
               )}
             </div>

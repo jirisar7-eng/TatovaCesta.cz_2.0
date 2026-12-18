@@ -69,7 +69,7 @@ export const OrionGlobalShell: React.FC<OrionGlobalShellProps> = ({
         }
       }
     } catch (err) {
-      console.warn('[OrionGlobalShell] Nelze načíst kontext Oriona:', err);
+      console.warn('[OrionGlobalShell] Nelze načíst kontext Sofie:', err);
     }
   };
 
@@ -148,7 +148,7 @@ export const OrionGlobalShell: React.FC<OrionGlobalShellProps> = ({
           {
             id: `err-${Date.now()}`,
             sender: 'orion',
-            text: 'Chyba spojení s Orion Control Plane. Zkuste to prosím za okamžik.',
+            text: 'Chyba spojení s Sofie Control Plane. Zkuste to prosím za okamžik.',
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             decision: 'DENY'
           }
@@ -277,7 +277,7 @@ export const OrionGlobalShell: React.FC<OrionGlobalShellProps> = ({
           {showCapabilities && (
             <div className="px-3.5 py-2 bg-slate-950 border-b border-slate-800 text-[11px]">
               <div className="text-[10px] text-slate-400 mb-1 flex items-center justify-between">
-                <span>Efektivní oprávnění (průnik role a Oriona):</span>
+                <span>Efektivní oprávnění (průnik role a Sofie):</span>
                 <span className="text-slate-500 text-[9px]">UI neuděluje práva</span>
               </div>
               <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
@@ -308,7 +308,7 @@ export const OrionGlobalShell: React.FC<OrionGlobalShellProps> = ({
                   msg.sender === 'user' ? 'items-end' : 'items-start'
                 }`}
               >
-                {/* Decision Badge for Orion responses */}
+                {/* Decision Badge for Sofie responses */}
                 {msg.sender === 'orion' && msg.decision && (
                   <div className="mb-1 flex items-center space-x-1">
                     {msg.decision === 'AI_RECOMMENDATION' && (
@@ -373,7 +373,7 @@ export const OrionGlobalShell: React.FC<OrionGlobalShellProps> = ({
                       ))}
                       <div className="text-[10px] text-amber-400/80 flex items-center space-x-1 mt-1">
                         <Info className="w-3 h-3 mr-0.5" />
-                        Orion akce sám neprovádí; čeká na autorizaci v Control Plane.
+                        Sofie akce sám neprovádí; čeká na autorizaci v Control Plane.
                       </div>
                     </div>
                   )}
@@ -414,7 +414,7 @@ export const OrionGlobalShell: React.FC<OrionGlobalShellProps> = ({
               type="text"
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
-              placeholder="Zeptejte se Oriona na cokoliv v portálu..."
+              placeholder="Zeptejte se Sofie na cokoliv v portálu..."
               disabled={loading}
               className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition disabled:opacity-50"
             />

@@ -291,8 +291,8 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
       },
       {
         id: 'orion',
-        title: 'Orion Trace Center',
-        subtitle: 'Vizuální procesní mind-mapa a observability Oriona',
+        title: 'Sofie Trace Center',
+        subtitle: 'Vizuální procesní mind-mapa a observability Sofie',
         icon: Terminal,
         badge: { text: 'Trace Graph', variant: 'purple' },
         path: '/administrace/orion',
@@ -428,7 +428,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
       {
         id: 'experimenty',
         title: '🧪 Experimentální Lab',
-        subtitle: 'Syntetický test-bed, Orion AI a technická laboratoř',
+        subtitle: 'Syntetický test-bed, Sofie AI a technická laboratoř',
         icon: FlaskConical,
         badge: { text: 'LAB', variant: 'purple' },
         path: '/administrace/experimenty',

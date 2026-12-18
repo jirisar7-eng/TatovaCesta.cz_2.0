@@ -67,10 +67,10 @@ export const OrionAssistantPanel: React.FC<OrionAssistantPanelProps> = ({
       if (json.success && json.data) {
         setAnalysis(json.data);
       } else {
-        setError(json.error || 'Orion AI analýza selhala.');
+        setError(json.error || 'Sofie AI analýza selhala.');
       }
     } catch (err: any) {
-      setError(err.message || 'Chyba při komunikaci se službou Orion.');
+      setError(err.message || 'Chyba při komunikaci se službou Sofie.');
     } finally {
       setLoading(false);
     }
@@ -114,7 +114,7 @@ export const OrionAssistantPanel: React.FC<OrionAssistantPanelProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Orion Identity & Trust Notice Banner */}
+      {/* Sofie Identity & Trust Notice Banner */}
       <div className="bg-gradient-to-r from-slate-900 to-indigo-950 text-white rounded-2xl p-6 shadow-md border border-indigo-900/50">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
@@ -123,7 +123,7 @@ export const OrionAssistantPanel: React.FC<OrionAssistantPanelProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-xl font-bold text-white">Orion Safety Assistant</h2>
+                <h2 className="text-xl font-bold text-white">Sofie Safety Assistant</h2>
                 <span className="font-mono text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
                   agent-orion-qa-v1
                 </span>
@@ -134,7 +134,7 @@ export const OrionAssistantPanel: React.FC<OrionAssistantPanelProps> = ({
               <p className="text-xs text-indigo-200 mt-1 max-w-2xl leading-relaxed">
                 Řízená AI bezpečnostní identita pro syntézu auditních nálezů, detekci regresí a návrhy DRAFT akcí.
                 <strong className="text-amber-300 font-semibold block mt-0.5">
-                  Upozornění: Orion poskytuje pouze doporučení a NIKDY nemůže schvalovat ani spouštět akce bez lidského
+                  Upozornění: Sofie poskytuje pouze doporučení a NIKDY nemůže schvalovat ani spouštět akce bez lidského
                   potvrzení.
                 </strong>
               </p>
@@ -212,7 +212,7 @@ export const OrionAssistantPanel: React.FC<OrionAssistantPanelProps> = ({
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition-colors shadow-xs disabled:opacity-50"
           >
             {loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-            <span>{loading ? 'Orion analyzuje...' : 'Spustit AI analýzu'}</span>
+            <span>{loading ? 'Sofie analyzuje...' : 'Spustit AI analýzu'}</span>
           </button>
         </div>
       </div>

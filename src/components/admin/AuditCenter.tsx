@@ -47,7 +47,7 @@ export const AuditCenter: React.FC<AuditCenterProps> = ({
   const [loadingFindings, setLoadingFindings] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Selected finding to analyze in Orion
+  // Selected finding to analyze in Sofie
   const [orionTargetFinding, setOrionTargetFinding] = useState<AuditFinding | null>(null);
 
   // Fetch Release Gate Status
@@ -121,7 +121,7 @@ export const AuditCenter: React.FC<AuditCenterProps> = ({
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              Centrální registr auditů, 5 pilířů zdraví projektu, autoritativní Release Gate a Orion AI bezpečnostní
+              Centrální registr auditů, 5 pilířů zdraví projektu, autoritativní Release Gate a Sofie AI bezpečnostní
               analytik.
             </p>
           </div>
@@ -208,7 +208,7 @@ export const AuditCenter: React.FC<AuditCenterProps> = ({
           }`}
         >
           <Cpu className="w-4 h-4" />
-          <span>Orion AI Asistent</span>
+          <span>Sofie AI Asistent</span>
           <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-indigo-100 text-indigo-800 font-bold border border-indigo-200">
             agent-v1
           </span>

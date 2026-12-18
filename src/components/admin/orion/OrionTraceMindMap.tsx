@@ -114,7 +114,7 @@ export const OrionTraceMindMap: React.FC<OrionTraceMindMapProps> = ({
             </h3>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            Bezpečná auditovatelná vizualizace 10 procesních kroků Oriona (0-PII sanitized, bez raw promptů a reasoning).
+            Bezpečná auditovatelná vizualizace 10 procesních kroků Sofie (0-PII sanitized, bez raw promptů a reasoning).
           </p>
         </div>
 

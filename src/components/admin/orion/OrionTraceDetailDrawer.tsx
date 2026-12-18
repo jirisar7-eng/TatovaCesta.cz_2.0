@@ -169,7 +169,7 @@ export const OrionTraceDetailDrawer: React.FC<OrionTraceDetailDrawerProps> = ({
         {/* Footer */}
         <div className="pt-6 mt-6 border-t border-slate-100 flex items-center justify-between">
           <span className="text-[10px] text-slate-600 font-mono">
-            Orion Trust Model: AI_RECOMMENDATION
+            Sofie Trust Model: AI_RECOMMENDATION
           </span>
           <button
             onClick={onClose}

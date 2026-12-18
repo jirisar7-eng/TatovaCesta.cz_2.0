@@ -138,7 +138,7 @@ export const ExperimentalLabPage: React.FC<ExperimentalLabPageProps> = ({ onNavi
 
   const categories = [
     { id: 'vse', label: 'Všechny moduly', icon: Layers },
-    { id: 'ai', label: 'AI & Orion', icon: Cpu },
+    { id: 'ai', label: 'AI & Sofie', icon: Cpu },
     { id: 'pravo', label: 'Právo & Soudy', icon: Scale },
     { id: 'pripad', label: 'Případ & Péče', icon: Folder },
     { id: 'finance', label: 'Finance & Majetek', icon: Coins },
