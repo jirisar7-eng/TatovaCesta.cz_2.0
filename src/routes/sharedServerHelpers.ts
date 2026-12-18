@@ -35,3 +35,13 @@ export const auditRateLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+
+// Rate limiter pro veřejné zápisy bez přihlášení (formuláře, ankety,
+// fórum, zájem o podporu). Bez něj šlo neomezeně spamovat DB i paměť.
+export const publicWriteRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  message: { error: 'Příliš mnoho požadavků. Zkuste to prosím za chvíli.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});

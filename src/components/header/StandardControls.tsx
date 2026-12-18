@@ -40,7 +40,8 @@ export const StandardControls: React.FC<HeaderControlsProps> = ({
                   setMobileMenuOpen(!mobileMenuOpen);
                 }}
                 className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xs shadow-xs cursor-pointer transition-all active:scale-95"
-                aria-label="Otevřít hlavní menu"
+                aria-label={mobileMenuOpen ? "Zavřít hlavní menu" : "Otevřít hlavní menu"}
+                aria-expanded={mobileMenuOpen}
               >
                 {mobileMenuOpen ? (
                   <X className="w-4 h-4 text-red-600" />

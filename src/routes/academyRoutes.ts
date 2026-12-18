@@ -1,4 +1,5 @@
 import { getClearCookieOptions } from '../utils/cookieUtils';
+import { resolveSafeUploadPath, isPdfBuffer } from '../utils/safeUploadPath';
 import express from 'express';
 import dotenv from 'dotenv';
 import cookieParser from 'cookie-parser';
@@ -478,8 +479,15 @@ router.post('/api/cms/studies/upload-pdf', requireAuth as any, requireRole('ADMI
       return res.status(400).json({ error: 'Velikost souboru přesahuje maximální povolený limit 50 MB.' });
     }
 
-    const base64Content = fileData.includes('base64,') ? fileData.split('base64,')[1] : fileData;
-    const buffer = Buffer.from(base64Content, 'base64');
+    const base64Content = typeof fileData === 'string' && fileData.includes('base64,') ? fileData.split('base64,')[1] : fileData;
+    const buffer = Buffer.from(String(base64Content || ''), 'base64');
+    // Skutečná velikost a obsah, ne jen deklarované pole size/mimeType.
+    if (buffer.length === 0 || buffer.length > MAX_SIZE) {
+      return res.status(400).json({ error: 'Velikost souboru přesahuje maximální povolený limit 50 MB.' });
+    }
+    if (!isPdfBuffer(buffer)) {
+      return res.status(400).json({ error: 'Soubor není platné PDF.' });
+    }
 
     // 1. ClamAV Antivirus Scan
     try {
@@ -537,7 +545,11 @@ router.get('/api/studies/pdf-file/*', async (req, res) => {
     if (!rawKey) {
       return res.status(400).json({ error: 'Chybí klíč souboru.' });
     }
-    const objectKey = decodeURIComponent(rawKey);
+    let objectKey: string;
+    try { objectKey = decodeURIComponent(rawKey); } catch { return res.status(400).json({ error: 'Neplatný klíč souboru.' }); }
+    if (!objectKey.toLowerCase().endsWith('.pdf') || objectKey.includes('..') || objectKey.includes('\\')) {
+      return res.status(400).json({ error: 'Neplatný klíč souboru.' });
+    }
 
     try {
       const { stream, contentType, contentLength } = await MinioStorageService.getObjectStream(undefined, objectKey);
@@ -557,13 +569,13 @@ router.get('/api/studies/pdf-file/*', async (req, res) => {
       }
     } catch (minioErr: any) {
       // Fallback check for local files (e.g. pre-existing uploads/studies files)
-      const localPath = path.join(process.cwd(), objectKey.startsWith('uploads/') ? objectKey : `uploads/${objectKey}`);
-      if (fs.existsSync(localPath)) {
+      const localPath = resolveSafeUploadPath(objectKey);
+      if (localPath && fs.existsSync(localPath)) {
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Content-Disposition', 'inline');
         return fs.createReadStream(localPath).pipe(res);
       }
-      res.status(404).json({ error: `Dokument nebyl v MinIO nalezen: ${minioErr.message}` });
+      res.status(404).json({ error: 'Dokument nebyl nalezen.' });
     }
   } catch (err: any) {
     res.status(500).json({ error: err.message || 'Chyba při stahování PDF.' });

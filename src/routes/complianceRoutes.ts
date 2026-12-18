@@ -44,7 +44,8 @@ import { getDns, addDns, deleteDns } from '../controllers/dnsController.ts';
 import { getPrismaClient, isPrismaAvailable, checkDatabaseReachable, markPrismaUnavailable, prisma, waitForDatabase } from '../db/prisma';
 import { parseAuthToken, requireAuth, requireRole, requirePermission, AuthenticatedRequest } from '../middleware/authMiddleware';
 import { sendHeartbeat, controlConfigured } from '../services/synthesisControlClient';
-import { cookieOptions, authRateLimiter, auditRateLimiter } from './sharedServerHelpers';
+import { cookieOptions, authRateLimiter, auditRateLimiter, publicWriteRateLimiter } from './sharedServerHelpers';
+import { resolveConsentTargetUserId } from '../utils/consentTarget';
 
 const router = express.Router();
 
@@ -212,7 +213,8 @@ router.post('/api/compliance/volunteer-agreement/sign', async (req: Authenticate
     const ip = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1';
 
     // Record consent in compliance service
-    const targetUserId = userId || req.user?.id || 'volunteer-guest';
+    // Host smí podepsat za sebe jako guest, nikdy za cizí userId.
+    const targetUserId = resolveConsentTargetUserId(req.user, userId) || 'volunteer-guest';
     const consent = await ComplianceService.recordConsent(
       targetUserId,
       'dohoda-o-spolupraci',
@@ -222,7 +224,7 @@ router.post('/api/compliance/volunteer-agreement/sign', async (req: Authenticate
       ip
     );
 
-    console.log(`[Volunteer Agreement Signed] ID: ${contractId}, User: ${volunteerName} (${email}), AuditHash: ${auditHash}`);
+    console.log(`[Volunteer Agreement Signed] ID: ${contractId}`); // bez osobních údajů do logu
 
     res.json({
       success: true,
@@ -241,7 +243,7 @@ router.post('/api/compliance/volunteer-codex/sign', async (req: AuthenticatedReq
   try {
     const { documentVersion, userId, signatureText, auditHash } = req.body;
     const ip = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1';
-    const targetUserId = (req.user?.role === 'ADMIN' && userId) ? userId : req.user?.id;
+    const targetUserId = resolveConsentTargetUserId(req.user, userId);
     if (!targetUserId) {
       return res.status(400).json({ error: 'Uživatel není přihlášen nebo chybí userId.' });
     }
@@ -277,7 +279,7 @@ router.post('/api/compliance/volunteer-codex/sign', async (req: AuthenticatedReq
       ip
     );
 
-    console.log(`[Volunteer Codex Signed] User: ${targetUserId}, Version: ${documentVersion || '1.0'}, Signature: ${signatureText}`);
+    console.log(`[Volunteer Codex Signed] Version: ${documentVersion || '1.0'}`); // bez podpisu do logu
 
     res.json({
       success: true,
@@ -331,11 +333,14 @@ const inMemoryFormSubmissions: Array<{ id: string; formId: string; formName: str
 // Poll Vote endpoint
 const handlePollVote = async (req: any, res: any) => {
   try {
-    const { pollId, optionIndex } = req.body;
-    if (!pollId || typeof optionIndex !== 'number') {
+    const { pollId, optionIndex } = req.body || {};
+    if (typeof pollId !== 'string' || !pollId || pollId.length > 128 ||
+        !Number.isInteger(optionIndex) || optionIndex < 0 || optionIndex > 99) {
       return res.status(400).json({ error: 'Chybí pollId nebo optionIndex' });
     }
-    const ipAddress = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1';
+    // req.ip respektuje trust proxy; surová X-Forwarded-For hlavička
+    // jde podvrhnout a obcházet tím limity i statistiky.
+    const ipAddress = req.ip || req.socket.remoteAddress || '127.0.0.1';
     const userId = req.user?.id || null;
 
     const prisma = getPrismaClient();
@@ -388,8 +393,8 @@ const handlePollVote = async (req: any, res: any) => {
   }
 };
 
-router.post('/api/polls/vote', handlePollVote);
-router.post('/api/puck/poll/vote', handlePollVote);
+router.post('/api/polls/vote', publicWriteRateLimiter as any, handlePollVote);
+router.post('/api/puck/poll/vote', publicWriteRateLimiter as any, handlePollVote);
 
 // Get Poll Results endpoint
 const handleGetPollStats = async (req: any, res: any) => {
@@ -429,13 +434,16 @@ router.get('/api/puck/poll/:pollId', handleGetPollStats);
 // Form Submission endpoint
 const handleFormSubmit = async (req: any, res: any) => {
   try {
-    const { formId, formName, dataJson } = req.body;
-    if (!formId) {
+    const { formId, formName, dataJson } = req.body || {};
+    if (typeof formId !== 'string' || !formId || formId.length > 128) {
       return res.status(400).json({ error: 'Chybí formId' });
     }
 
     const jsonString = typeof dataJson === 'string' ? dataJson : JSON.stringify(dataJson || {});
-    const nameStr = formName || 'Formulář na stránce';
+    if (jsonString.length > 64 * 1024) {
+      return res.status(413).json({ error: 'Formulář je příliš velký.' });
+    }
+    const nameStr = (typeof formName === 'string' && formName.trim()) ? formName.trim().slice(0, 200) : 'Formulář na stránce';
 
     const prisma = getPrismaClient();
     let createdRecordId = '';
@@ -472,8 +480,8 @@ const handleFormSubmit = async (req: any, res: any) => {
   }
 };
 
-router.post('/api/forms/submit', handleFormSubmit);
-router.post('/api/puck/form/submit', handleFormSubmit);
+router.post('/api/forms/submit', publicWriteRateLimiter as any, handleFormSubmit);
+router.post('/api/puck/form/submit', publicWriteRateLimiter as any, handleFormSubmit);
 
 router.get('/api/forms/submissions', requireAuth as any, requireRole('ADMIN') as any, async (req: any, res: any) => {
   try {
@@ -494,7 +502,7 @@ router.get('/api/forms/submissions', requireAuth as any, requireRole('ADMIN') as
 router.post('/api/compliance/consent', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { userId, docKey, docVersion, status } = req.body;
-    const targetUserId = userId || req.user?.id;
+    const targetUserId = resolveConsentTargetUserId(req.user, userId);
     if (!targetUserId) {
       return res.status(400).json({ error: 'ID uživatele je povinné.' });
     }

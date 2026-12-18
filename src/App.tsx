@@ -96,8 +96,11 @@ function MainApp() {
         onNavigate={handleNavigate}
       />
 
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:z-[1000000] focus:bg-white focus:text-blue-900 focus:px-4 focus:py-2 focus:font-bold">
+        Přeskočit na hlavní obsah
+      </a>
       {/* Main View Router */}
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         {currentView === 'login' && <LoginPage onNavigate={handleNavigate} />}
 
         {currentView === 'register' && <RegisterPage onNavigate={handleNavigate} />}
