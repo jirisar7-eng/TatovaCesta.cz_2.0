@@ -839,6 +839,6 @@ router.post('/api/auth/2fa/disable', authRateLimiter as any, requireAuth as any,
   }
 });
 
-import { getUsers } from './src/controllers/userController';
+import { getUsers } from '../controllers/userController';
 
 export default router;

@@ -44,6 +44,7 @@ import { getDns, addDns, deleteDns } from '../controllers/dnsController.ts';
 import { getPrismaClient, isPrismaAvailable, checkDatabaseReachable, markPrismaUnavailable, prisma, waitForDatabase } from '../db/prisma';
 import { parseAuthToken, requireAuth, requireRole, requirePermission, AuthenticatedRequest } from '../middleware/authMiddleware';
 import { sendHeartbeat, controlConfigured } from '../services/synthesisControlClient';
+import { moduleEngine } from '../core/moduleEngine';
 import { cookieOptions, authRateLimiter, auditRateLimiter } from './sharedServerHelpers';
 
 const router = express.Router();

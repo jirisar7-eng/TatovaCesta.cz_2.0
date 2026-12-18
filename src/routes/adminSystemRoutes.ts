@@ -417,7 +417,7 @@ router.get('/api/admin/github/copilot/ci-status', requireAuth as any, requireGit
 
 // --- CONTROL PLANE FOUNDATION ENDPOINTS ---
 
-import { ControlPlaneService } from './src/services/controlPlaneService';
+import { ControlPlaneService } from '../services/controlPlaneService';
 
 router.post('/api/admin/control-plane/analyze', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
