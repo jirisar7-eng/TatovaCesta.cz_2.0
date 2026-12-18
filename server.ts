@@ -3686,6 +3686,18 @@ app.get('/api/cms/pages', async (_req, res) => {
   res.json(pages);
 });
 
+// Export obsahu pro zálohu a přenos: stránky a články jako JSON (jen ADMIN).
+app.get('/api/admin/content-export', requireAuth as any, requireRole('ADMIN') as any, async (_req: AuthenticatedRequest, res) => {
+  try {
+    const [pages, articles] = await Promise.all([CmsService.getPages(), CmsService.getArticles()]);
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename=tata-obsah-export-${new Date().toISOString().slice(0, 10)}.json`);
+    res.json({ exportedAt: new Date().toISOString(), pages, articles });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get('/api/cms/pages/slug/:slug', async (req, res) => {
   try {
     const page = await CmsService.getPageBySlug(req.params.slug);
