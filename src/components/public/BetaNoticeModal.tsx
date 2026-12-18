@@ -118,7 +118,7 @@ export const BetaNoticeModal: React.FC<BetaNoticeModalProps> = ({ onNavigate }) 
             <h3 className="text-lg font-semibold text-slate-900 mb-3 flex items-center gap-2">
               <span>🤖</span> Projekt vzniká také s pomocí umělé inteligence
             </h3>
-            <p className="mb-3">Na vývoji portálu využívám také moderní nástroje umělé inteligence, mimo jiné Google AI Studio, a postupy označované jako vibecoding.</p>
+            <p className="mb-3">Na vývoji portálu využívám také moderní nástroje umělé inteligence. Hlavní AI projektu je Sofie (Muse), ChatGPT působí jako auditor a dohled; dřívější fáze vznikaly také s Google AI Studio, to už je minulost.</p>
             <p className="mb-3">AI používám jako nástroj pro vývoj, analýzu a zpracování návrhů.</p>
             <p className="mb-3 font-medium text-slate-900">O koncepci projektu, jeho obsahu, funkcích a směru rozhoduje člověk – autor projektu.</p>
             <p>Umělá inteligence tedy není tím, kdo určuje, jak má Táta má právo fungovat. Pomáhá pouze rychleji realizovat myšlenky a řešení, která jsou pro projekt navržena.</p>

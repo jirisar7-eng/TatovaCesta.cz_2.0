@@ -193,17 +193,17 @@ export const FounderStoryPage: React.FC<FounderStoryPageProps> = ({ onNavigate }
           </p>
         </div>
 
-        {/* Section - Vibecoding & Google AI Studio */}
+        {/* Section - Sofie a AI nástroje */}
         <div className="space-y-4 pt-8 border-t border-slate-100">
           <h2 className="text-2xl font-black text-slate-900 flex items-center gap-3">
             <span className="text-blue-600 font-mono text-xl select-none">&lt;/&gt;</span>
-            VIBECODING & GOOGLE AI STUDIO
+            SOFIE A AI NÁSTROJE
           </h2>
           <p className="text-slate-700 leading-relaxed text-lg">
             Zároveň chci otevřeně říct, že projekt Táta má právo vzniká také s pomocí moderních nástrojů umělé inteligence.
           </p>
           <p className="text-slate-700 leading-relaxed text-lg">
-            Pro vývoj používám mimo jiné <strong>Google AI Studio</strong> a <strong>Gemini</strong> pro tvorbu a analýzu kódu. Při návrhu, kontrole a řešení problémů využívám také <strong>ChatGPT</strong>. Pracuji přitom metodou známou jako <strong>„vibecoding“</strong> – tedy způsobem vývoje, při kterém člověk využívá schopnosti AI k rychlejšímu převodu svých myšlenek, návrhů a požadavků do funkčního softwaru.
+            Hlavní AI projektu je dnes <strong>Sofie (Muse)</strong> — moje hlavní vývojářka a vykonavatelka, která portál staví, opravuje a ověřuje. <strong>ChatGPT</strong> působí jako auditor a dohled. Dřívější fáze vznikaly také s <strong>Google AI Studio a Gemini</strong>, to už je minulost. Stále platí metoda známá jako <strong>„vibecoding“</strong> – člověk využívá schopnosti AI k rychlejšímu převodu svých myšlenek, návrhů a požadavků do funkčního softwaru.
           </p>
           <p className="text-slate-700 leading-relaxed text-lg font-bold">
             AI ale není autorem koncepce projektu.
