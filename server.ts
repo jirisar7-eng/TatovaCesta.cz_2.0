@@ -33,7 +33,6 @@ import { seedDatabaseIfEmpty, ensureSuperAdminAccount } from './src/services/see
 import { ensureAcademyContentSeed } from './src/services/academySeed.ts';
 import { aiModelRegistry } from './src/services/ai/aiModelRegistry.ts';
 import { ensureAllModulePagesExist, convertAllPagesToPuck } from './src/services/PageService.ts';
-import { createAgentToken, revokeAgentToken, authenticateAgentToken, agentCan, auditAgentAction } from './src/services/agentTokenService';
 import { seedSystemTemplates } from './src/services/templateService';
 import { UserDataService } from './src/services/userDataService.ts';
 import { GithubPublisherService } from './src/services/githubPublisherService.ts';
@@ -57,6 +56,8 @@ import systemRoutes from './src/routes/system';
 import partnerRoutes from './src/routes/partnerRoutes';
 import templateRoutes from './src/routes/templateRoutes';
 import forumRoutes from './src/routes/forumRoutes';
+import agentApiRoutes from './src/routes/agentApiRoutes';
+import seoRoutes from './src/routes/seoRoutes';
 import customModuleRoutes from './src/routes/customModuleRoutes';
 import subjektRoutes from './src/routes/subjektRoutes';
 import caseRoutes from './src/routes/caseRoutes';
@@ -66,7 +67,6 @@ import adminRoutes from './src/routes/adminRoutes';
 import qaRoutes from './src/routes/qaRoutes';
 import agentRoutes from './src/routes/agentRoutes';
 import aiContextRoutes from './src/routes/aiContextRoutes';
-import { AiContextService } from './src/services/aiContextService';
 import { sendHeartbeat, controlConfigured } from './src/services/synthesisControlClient';
 import auditCenterRoutes, { publicAuditShareRouter } from './src/routes/auditCenterRoutes';
 import orionRoutes from './src/routes/orionRoutes';
@@ -234,6 +234,8 @@ app.use('/api/system', systemRoutes);
 app.use(['/api/webhook/deploy', '/api/webhooks/github', '/api/webhook'], systemRoutes);
 app.use('/api/partners', partnerRoutes);
 app.use('/api/forum', forumRoutes);
+app.use('/api', agentApiRoutes);
+app.use('/', seoRoutes);
 app.use('/api/custom-modules', customModuleRoutes);
 app.use('/api/subjekty', subjektRoutes);
 app.use('/api/cases', caseRoutes);
@@ -3695,69 +3697,7 @@ app.get('/api/cms/pages', async (_req, res) => {
   res.json(pages);
 });
 
-// Agentní přístup pro Muse dle RBAC (vlna D). Token vytváří a ruší jen
-// SUPER_ADMIN, token patří konkrétnímu uživateli a server vynucuje průnik
-// scopes a role. Každá agentní akce se audituje na konkrétního člověka.
-app.post('/api/admin/agent-tokens', requireAuth as any, requireRole('SUPER_ADMIN') as any, async (req: AuthenticatedRequest, res) => {
-  try {
-    const { userId, name, scopes, daysValid } = req.body || {};
-    const result = await createAgentToken(userId || (req.user as any).id, name || 'Muse', Array.isArray(scopes) ? scopes : ['content:read'], daysValid || 90);
-    res.json(result);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-app.delete('/api/admin/agent-tokens/:id', requireAuth as any, requireRole('SUPER_ADMIN') as any, async (req: AuthenticatedRequest, res) => {
-  try {
-    res.json(await revokeAgentToken(req.params.id));
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-const requireAgent = (scope: 'content:read' | 'content:write' | 'users:read') => async (req: any, res: any, next: any) => {
-  const header = String(req.headers.authorization || '');
-  const auth = await authenticateAgentToken(header.replace(/^Bearer\s+/i, ''));
-  if (!auth) return res.status(401).json({ error: 'Neplatný agentní token.' });
-  if (!agentCan(auth, scope)) return res.status(403).json({ error: 'Token nebo role uživatele toto oprávnění nemá.' });
-  req.agentAuth = auth;
-  auditAgentAction(auth, scope.replace(':', '_').toUpperCase(), `${req.method} ${req.originalUrl}`).catch(() => {});
-  next();
-};
-
-app.get('/api/agent/me', requireAgent('content:read'), async (req: any, res) => {
-  const { user, token } = req.agentAuth;
-  res.json({ user: { id: user.id, name: user.name, role: user.role }, scopes: token.scopes, expiresAt: token.expiresAt });
-});
-
-app.get('/api/agent/pages', requireAgent('content:read'), async (_req: any, res) => {
-  res.json(await CmsService.getPages());
-});
-
-// Agentní zápis stránky (vlna H): scope content:write + průnik RBAC role
-// vynucuje requireAgent/agentCan, server rozhoduje. Slug se nemění, jen
-// povolená pole. Každá akce se audituje na konkrétního člověka.
-app.put('/api/agent/pages/:slug', requireAgent('content:write'), async (req: any, res) => {
-  try {
-    const slug = decodeURIComponent(req.params.slug);
-    const page = await CmsService.getPageBySlug(slug);
-    if (!page) return res.status(404).json({ error: 'Stránka nenalezena' });
-    const { title, content, published, seoTitle, seoDescription } = req.body || {};
-    const patch: any = {};
-    if (title !== undefined) patch.title = String(title);
-    if (content !== undefined) patch.content = typeof content === 'string' ? content : JSON.stringify(content);
-    if (published !== undefined) patch.published = Boolean(published);
-    if (seoTitle !== undefined) patch.seoTitle = String(seoTitle);
-    if (seoDescription !== undefined) patch.seoDescription = String(seoDescription);
-    if (Object.keys(patch).length === 0) return res.status(400).json({ error: 'Žádná povolená pole k úpravě.' });
-    const updated = await CmsService.updatePage(page.id, patch, req.agentAuth.user);
-    await auditAgentAction(req.agentAuth, 'CONTENT_WRITE', `PUT /api/agent/pages/${slug} pole: ${Object.keys(patch).join(', ')}`);
-    res.json(updated);
-  } catch (err: any) {
-    res.status(400).json({ error: err.message });
-  }
-});
+// Agentní API: src/routes/agentApiRoutes.ts (montováno na /api)
 
 // Export obsahu pro zálohu a přenos: stránky a články jako JSON (jen ADMIN).
 app.get('/api/admin/content-export', requireAuth as any, requireRole('ADMIN') as any, async (_req: AuthenticatedRequest, res) => {
@@ -5392,22 +5332,7 @@ app.put('/api/settings/:key', requireAuth as any, requireRole('ADMIN') as any, a
   }
 });
 
-// 9. SEO & SITEMAP — jeden zdroj pravdy: AiContextService
-// (skutečné veřejné routy včetně podstránek, interní routy vyloučené)
-const PUBLIC_BASE_URL = process.env.PUBLIC_BASE_URL || 'https://tatovacesta.cz';
-app.get('/robots.txt', (_req, res) => {
-  res.type('text/plain');
-  res.send(AiContextService.generateRobotsTxt(PUBLIC_BASE_URL));
-});
-
-app.get('/sitemap.xml', async (_req, res) => {
-  try {
-    res.type('application/xml');
-    res.send(await AiContextService.generateSitemapXml(PUBLIC_BASE_URL));
-  } catch (err: any) {
-    res.status(500).send('Error generating sitemap');
-  }
-});
+// SEO routy: src/routes/seoRoutes.ts
 
 async function startServer() {
   // Fallback pro neexistující /api/* endpointy - VŽDY vrací JSON
