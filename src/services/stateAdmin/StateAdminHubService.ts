@@ -36,7 +36,19 @@ export class StateAdminHubService {
     auditLogsCount: number;
     lastCheckedAt: string;
   }> {
-    const audits = StateAdminApiClient.getAuditLogs();
+    let audits = StateAdminApiClient.getAuditLogs();
+    // Pravdivý stav: bez čerstvých dat (žádné volání nebo starší než hodina)
+    // se provede živá kontrola, jinak by hub ukazoval zastaralé DEGRADED.
+    const newest = audits[0]?.timestamp ? new Date(audits[0].timestamp).getTime() : 0;
+    if (!audits.length || Date.now() - newest > 60 * 60 * 1000) {
+      await Promise.allSettled([
+        JusticeOpenDataConnector.getJudicialCases('Ústavní soud').catch(() => null),
+        CsuNkodConnector.searchNkodDatasets('rodina').catch(() => null),
+        PublicRegistryConnector.getOvmEntities('SOUD').catch(() => null),
+        ELegislativaConnector.getLegislativeBills('89/2012').catch(() => null),
+      ]);
+      audits = StateAdminApiClient.getAuditLogs();
+    }
 
     const getConnectorAudits = (source: string) => {
       return audits.filter((a) => a.source === source);
