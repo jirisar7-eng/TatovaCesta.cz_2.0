@@ -36,9 +36,7 @@ export const TEAM_ROLES = [
 
 export const NAVIGATION_ITEMS: NavItem[] = [
   // Category 0: 🏠 Domů (Public)
-  { id: 'cat-home', labelKey: '🏠 Domů', url: '/', order: 0, target: '_self', isExternal: false, visibility: 'public' },
-  { id: 'sub-home-1', labelKey: 'Úvodní stránka', url: '/', order: 1, target: '_self', isExternal: false, parentId: 'cat-home', visibility: 'public' },
-  { id: 'sub-home-2', labelKey: 'Živá aktivita portálu', url: '/aktivita-portalu', order: 2, target: '_self', isExternal: false, parentId: 'cat-home', visibility: 'public' },
+  { id: 'sub-home-2', labelKey: 'Živá aktivita portálu', url: '/aktivita-portalu', order: 2, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
 
   // Category 1: 🆘 Potřebuji pomoc (Public)
   { id: 'cat-1', labelKey: '🆘 Potřebuji pomoc', url: '/krizova-pomoc', order: 10, target: '_self', isExternal: false, visibility: 'public' },
@@ -60,7 +58,7 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   // Category 3: 🤝 Spolurodičovství & Finance (Public)
   { id: 'cat-coparent', labelKey: '🤝 Spolurodičovství & Finance', url: '/coparent-hub', order: 30, target: '_self', isExternal: false, visibility: 'public' },
   { id: 'sub-coparent-1', labelKey: 'CoParent Hub — Nástroj pro rodiče', url: '/coparent-hub', order: 31, target: '_self', isExternal: false, parentId: 'cat-coparent', visibility: 'public' },
-  { id: 'sub-coparent-2', labelKey: 'Kalkulačka výživného MPSV', url: '/kalkulacka-vyzivneho', order: 32, target: '_self', isExternal: false, parentId: 'cat-coparent', visibility: 'public' },
+  { id: 'sub-coparent-2', labelKey: 'Kalkulačka výživného', url: '/kalkulacka-vyzivneho', order: 32, target: '_self', isExternal: false, parentId: 'cat-coparent', visibility: 'public' },
   { id: 'sub-coparent-3', labelKey: 'Finanční a majetkové vypořádání (SJM)', url: '/majetek', order: 33, target: '_self', isExternal: false, parentId: 'cat-coparent', visibility: 'public' },
   { id: 'sub-coparent-4', labelKey: 'Deeskalační komunikace (B.I.F.F.)', url: '/komunikace-biff', order: 34, target: '_self', isExternal: false, parentId: 'cat-coparent', visibility: 'public' },
   { id: 'sub-coparent-5', labelKey: 'Simulátor modelů péče a předávání', url: '/ai-simulator', order: 35, target: '_self', isExternal: false, parentId: 'cat-coparent', visibility: 'public' },
@@ -83,7 +81,7 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   // Category 5: 📝 Dokumenty a formuláře (Public)
   { id: 'cat-docs', labelKey: '📝 Dokumenty a formuláře', url: '/dokumenty', order: 60, target: '_self', isExternal: false, visibility: 'public' },
   { id: 'sub-docs-1', labelKey: 'Vzory návrhů a podání ke stažení', url: '/dokumenty', order: 61, target: '_self', isExternal: false, parentId: 'cat-docs', visibility: 'public' },
-  { id: 'sub-docs-2', labelKey: 'Inteligentní generátor formulářů', url: '/ai-formulare', order: 62, target: '_self', isExternal: false, parentId: 'cat-docs', visibility: 'public' },
+  { id: 'sub-docs-2', labelKey: 'Generátor formulářů', url: '/ai-formulare', order: 62, target: '_self', isExternal: false, parentId: 'cat-docs', visibility: 'public' },
   { id: 'sub-docs-3', labelKey: 'Právní dokumenty a podmínky portálu', url: '/pravni-dokumenty', order: 63, target: '_self', isExternal: false, parentId: 'cat-docs', visibility: 'public' },
 
   // Category 6: 🤖 AI Asistenti (Public)

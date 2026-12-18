@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavItem } from '../../types';
 import { NAVIGATION_ITEMS, getVisibleNavItems } from '../../config/navigation';
 import { Compass, X, ExternalLink, LogIn, UserPlus, User as UserIcon, Globe, LogOut, Shield, Briefcase } from 'lucide-react';
@@ -23,6 +23,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
   items = NAVIGATION_ITEMS,
 }) => {
   const { currentUser, logout, hasRole } = useAuth();
+  const [openCat, setOpenCat] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
@@ -88,18 +89,6 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
             <span>🏠 Domů</span>
           </a>
 
-          <button
-            id="mega-menu-quick-public"
-            type="button"
-            onClick={() => {
-              onNavigate('/');
-              onClose();
-            }}
-            className="px-3 py-2 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer bg-slate-50 border border-slate-200 text-slate-800 hover:bg-slate-100"
-          >
-            <Globe className="w-3.5 h-3.5 text-blue-600" />
-            <span>Veřejný portál</span>
-          </button>
 
           {currentUser ? (
             <>
@@ -205,10 +194,10 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
                 className="bg-slate-50/80 border border-slate-200 rounded-2xl p-3 shadow-2xs flex flex-col justify-between"
               >
                 <div>
-                  <div className="font-extrabold text-xs text-slate-900 border-b border-slate-200 pb-2 mb-2 flex items-center justify-between">
-                    <span>{cat.labelKey}</span>
-                  </div>
-                  <div className="flex flex-col space-y-1">
+                  <button type="button" aria-expanded={openCat === cat.id} onClick={() => setOpenCat(openCat === cat.id ? null : cat.id)} className="w-full min-h-11 font-extrabold text-sm text-slate-900 border-b border-slate-200 pb-2 mb-2 flex items-center justify-between cursor-pointer sm:cursor-default">
+                    <span>{cat.labelKey}</span><span className="sm:hidden" aria-hidden="true">{openCat === cat.id ? '−' : '+'}</span>
+                  </button>
+                  <div className={`${openCat === cat.id ? 'flex' : 'hidden'} sm:flex flex-col space-y-1`}>
                     {children.map((subItem) => {
                       const isSubActive = currentPath === subItem.url;
                       return (
@@ -221,7 +210,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
                             onNavigate(subItem.url);
                             onClose();
                           }}
-                          className={`text-left px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer transition-colors flex items-center justify-between ${
+                          className={`text-left px-3 py-2.5 min-h-11 rounded-xl text-sm sm:text-xs font-medium cursor-pointer transition-colors flex items-center justify-between ${
                             isSubActive
                               ? 'bg-blue-600 text-white font-bold shadow-2xs'
                               : 'text-slate-700 hover:bg-white hover:text-blue-900'
