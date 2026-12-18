@@ -58,8 +58,8 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   { id: 'sub-dite-5', labelKey: 'Výzkumy citové vazby & Přespávání', url: '/studie/citova-vazba', order: 25, target: '_self', isExternal: false, parentId: 'cat-dite', visibility: 'public' },
 
   // Category 3: 🤝 Spolurodičovství & Finance (Public)
-  { id: 'cat-coparent', labelKey: '🤝 Spolurodičovství & Finance', url: '/portal/coparent', order: 30, target: '_self', isExternal: false, visibility: 'public' },
-  { id: 'sub-coparent-1', labelKey: 'CoParent Hub — Nástroj pro rodiče', url: '/portal/coparent', order: 31, target: '_self', isExternal: false, parentId: 'cat-coparent', visibility: 'public' },
+  { id: 'cat-coparent', labelKey: '🤝 Spolurodičovství & Finance', url: '/coparent-hub', order: 30, target: '_self', isExternal: false, visibility: 'public' },
+  { id: 'sub-coparent-1', labelKey: 'CoParent Hub — Nástroj pro rodiče', url: '/coparent-hub', order: 31, target: '_self', isExternal: false, parentId: 'cat-coparent', visibility: 'public' },
   { id: 'sub-coparent-2', labelKey: 'Kalkulačka výživného MPSV', url: '/kalkulacka-vyzivneho', order: 32, target: '_self', isExternal: false, parentId: 'cat-coparent', visibility: 'public' },
   { id: 'sub-coparent-3', labelKey: 'Finanční a majetkové vypořádání (SJM)', url: '/majetek', order: 33, target: '_self', isExternal: false, parentId: 'cat-coparent', visibility: 'public' },
   { id: 'sub-coparent-4', labelKey: 'Deeskalační komunikace (B.I.F.F.)', url: '/komunikace-biff', order: 34, target: '_self', isExternal: false, parentId: 'cat-coparent', visibility: 'public' },
@@ -111,7 +111,7 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   { id: 'sub-comm-4', labelKey: 'Novinky & Zprávy', url: '/novinky', order: 95, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
   { id: 'sub-comm-5', labelKey: 'Podpořte nás / Sponzoři & Partneři', url: '/podporte-nas', order: 96, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
   { id: 'sub-comm-6', labelKey: 'Kontakt', url: '/kontakt', order: 97, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
-  { id: 'sub-comm-7', labelKey: 'Hledáme dobrovolníky', url: '/dobrovolnici', order: 98, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
+  { id: 'sub-comm-7', labelKey: 'Hledáme dobrovolníky', url: '/dobrovolnictvi', order: 98, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
   { id: 'sub-comm-8', labelKey: 'Kodex dobrovolníka', url: '/kodex-dobrovolnika', order: 99, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
   { id: 'sub-comm-9', labelKey: 'Uživatelský manuál portálu', url: '/user-manual', order: 100, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
   { id: 'sub-comm-10', labelKey: 'Mapa stránek', url: '/sitemap', order: 101, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
@@ -223,6 +223,12 @@ export function normalizeNavUrl(url: string): string {
   }
   if (cleanUrl === '/o-nas') {
     return '/o-projektu';
+  }
+  if (cleanUrl === '/dobrovolnici') {
+    return '/dobrovolnictvi';
+  }
+  if (cleanUrl === '/portal/coparent') {
+    return '/coparent-hub';
   }
   return cleanUrl;
 }

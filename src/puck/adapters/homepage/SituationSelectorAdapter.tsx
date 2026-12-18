@@ -16,12 +16,14 @@ export interface SituationCard {
 }
 
 export interface SituationSelectorProps {
+  id?: string;
   title?: string;
   subtitle?: string;
   cards?: SituationCard[];
 }
 
 export const SituationSelectorAdapter: React.FC<SituationSelectorProps> = ({
+  id,
   title = 'Nevíte, kde začít?',
   subtitle = 'Vyberte, co právě řešíte.',
   cards = [],
@@ -29,7 +31,7 @@ export const SituationSelectorAdapter: React.FC<SituationSelectorProps> = ({
   const visibleCards = cards.filter((c) => c.active !== 'false' && c.active !== false);
 
   return (
-    <section className="py-12 sm:py-16 bg-[var(--color-surface,#ffffff)] border-b border-[var(--color-border,#e2e8f0)] w-full">
+    <section id={id} className="py-12 sm:py-16 bg-[var(--color-surface,#ffffff)] border-b border-[var(--color-border,#e2e8f0)] w-full">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
           <h2 className="text-3xl sm:text-4xl font-extrabold text-[var(--color-heading,#0f172a)] tracking-tight mb-3">

@@ -25,13 +25,27 @@ export const Logo: React.FC<LogoProps> = ({
   const customSvg = isDarkMode && branding?.darkLogoSvg ? branding.darkLogoSvg : branding?.primaryLogoSvg;
 
   if (customSvg) {
+    const customClassName = `inline-flex items-center ${onClick ? 'cursor-pointer' : ''} ${className}`;
+    const customStyle = { maxWidth: '100%', maxHeight: '48px' } as const;
+    if (onClick) {
+      return (
+        <button
+          type="button"
+          onClick={onClick}
+          aria-label={branding?.logoAlt || 'Táta má právo'}
+          className={`${customClassName} bg-transparent border-0 p-0 text-left`}
+          title={branding?.logoAlt || 'Táta má právo'}
+          dangerouslySetInnerHTML={{ __html: customSvg }}
+          style={customStyle}
+        />
+      );
+    }
     return (
-      <div 
-        onClick={onClick}
-        className={`inline-flex items-center ${onClick ? 'cursor-pointer' : ''} ${className}`}
+      <div
+        className={customClassName}
         title={branding?.logoAlt || 'Táta má právo'}
         dangerouslySetInnerHTML={{ __html: customSvg }}
-        style={{ maxWidth: '100%', maxHeight: '48px' }}
+        style={customStyle}
       />
     );
   }
@@ -65,13 +79,11 @@ export const Logo: React.FC<LogoProps> = ({
   const titleColor = isWhite ? 'text-white' : 'text-slate-900';
   const subtitleColor = isWhite ? 'text-teal-400 font-semibold' : 'text-teal-700 font-bold';
 
-  return (
-    <div
-      onClick={onClick}
-      className={`inline-flex items-center ${selectedSize.gap} ${
-        onClick ? 'cursor-pointer select-none' : ''
-      } ${className}`}
-    >
+  const logoClassName = `inline-flex items-center ${selectedSize.gap} ${
+    onClick ? 'cursor-pointer select-none' : ''
+  } ${className}`;
+  const logoContent = (
+    <>
       <img src="/images/logo.webp" alt="" aria-hidden="true" className={`${selectedSize.icon} shrink-0 rounded-xl object-cover`} width={512} height={512} />
 
       {/* Typography */}
@@ -91,8 +103,23 @@ export const Logo: React.FC<LogoProps> = ({
           )}
         </div>
       )}
-    </div>
+    </>
   );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label="Táta má právo"
+        className={`${logoClassName} bg-transparent border-0 p-0 text-left`}
+      >
+        {logoContent}
+      </button>
+    );
+  }
+
+  return <div className={logoClassName}>{logoContent}</div>;
 };
 
 export default Logo;

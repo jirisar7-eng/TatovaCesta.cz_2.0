@@ -12,7 +12,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate }) => {
       <SeoHead
         title="O projektu • Táta má právo & tatovacesta.cz"
         description="Projekt Táta má právo nevzniká proto, aby stavěl otce proti matkám. Vzniká proto, že otec má být rodičem svého dítěte."
-        canonicalPath="/o-nas"
+        canonicalPath="/o-projektu"
       />
 
       {/* Hero Section */}

@@ -106,7 +106,7 @@ export const VolunteersPage: React.FC<{ onNavigate: (path: string) => void; form
         <SeoHead 
           title="Děkujeme za váš zájem | Táta má právo" 
           description="Pomozte nám budovat spravedlivější prostředí pro táty a jejich děti. Hledáme dobrovolníky z oblasti práva, psychologie, IT, obsahu i komunity."
-          canonicalPath="/o-projektu/dobrovolnici"
+          canonicalPath="/dobrovolnictvi"
         />
         <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto border border-emerald-100 shadow-sm">
           <CheckCircle2 className="w-8 h-8" />
@@ -132,7 +132,7 @@ export const VolunteersPage: React.FC<{ onNavigate: (path: string) => void; form
           <SeoHead 
             title="Hledáme dobrovolníky | Táta má právo" 
             description="Pomozte nám budovat spravedlivější prostředí pro táty a jejich děti. Hledáme dobrovolníky z oblasti práva, psychologie, IT, obsahu i komunity."
-            canonicalPath="/o-projektu/dobrovolnici"
+            canonicalPath="/dobrovolnictvi"
           />
 
       {/* Hero Section */}

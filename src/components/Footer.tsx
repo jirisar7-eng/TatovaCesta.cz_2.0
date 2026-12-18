@@ -44,7 +44,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
               </p>
               <div>
                 <button
-                  onClick={() => handleNav('/o-nas')}
+                  onClick={() => handleNav('/o-projektu')}
                   className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-750 text-blue-400 hover:text-blue-300 border border-slate-700/80 text-xs font-semibold transition-all shadow-sm cursor-pointer"
                 >
                   <Shield className="w-4 h-4 text-blue-400" />
@@ -139,7 +139,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
                   </button>
                 </li>
                 <li>
-                  <button onClick={() => handleNav('/agenda')} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
+                  <button onClick={() => handleNav('/kalendar')} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
                     <span>📅</span>
                     <span>Kalendář</span>
                   </button>
@@ -156,7 +156,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
                 <li>
                   <button onClick={() => handleNav('/podporte-nas')} className="hover:text-rose-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
                     <span>❤️</span>
-                    <span className="font-semibold text-rose-300 group-hover:text-rose-400">Podpořte nás & Vznik spolku</span>
+                    <span className="font-semibold text-rose-300 group-hover:text-rose-400">Podpořte nás & Vznik připravovaného spolku</span>
                   </button>
                 </li>
                 <li>
@@ -264,7 +264,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
           {/* 2. Badge / Button */}
           <div>
             <button
-              onClick={() => handleNav('/o-nas')}
+              onClick={() => handleNav('/o-projektu')}
               className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-750 text-blue-400 border border-slate-700/80 text-xs font-semibold cursor-pointer"
             >
               <Shield className="w-4 h-4 text-blue-400" />
@@ -304,7 +304,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
                 onClick={() => handleNav('/podporte-nas')}
                 className="col-span-2 p-2.5 rounded-lg bg-rose-900/30 border border-rose-800/30 hover:bg-rose-900/50 text-center text-rose-300 hover:text-rose-200 font-medium transition-colors cursor-pointer"
               >
-                ❤️ Podpořte nás & Vznik spolku
+                ❤️ Podpořte nás & Vznik připravovaného spolku
               </button>
               <button
                 onClick={() => handleNav('/pravni-poradna')}

@@ -68,6 +68,7 @@ export const CrisisCommunityPortal: React.FC<CrisisCommunityPortalProps> = ({ on
       phone: '116 123',
       telLink: 'tel:116123',
       badge: '24/7 ZDARMA',
+      nonstop: true,
       desc: 'Anonymní krizová intervence zdarma pro dospělé v akutním psychickém stresu, zmatku nebo náročné životní situaci.',
       source: 'Ministerstvo zdravotnictví ČR / Linka 116 123 (Ověřeno: 2026-09)',
       color: 'border-rose-200 bg-rose-50/60',
@@ -77,6 +78,7 @@ export const CrisisCommunityPortal: React.FC<CrisisCommunityPortalProps> = ({ on
       phone: '116 111',
       telLink: 'tel:116111',
       badge: '24/7 ZDARMA',
+      nonstop: true,
       desc: 'Bezplatná krizová linka pro děti, mládež a rodiče řešící závažné krizové situace týkající se dětí.',
       source: 'Z.s. Linka bezpečí (Ověřeno: 2026-09)',
       color: 'border-indigo-200 bg-indigo-50/60',
@@ -86,6 +88,7 @@ export const CrisisCommunityPortal: React.FC<CrisisCommunityPortalProps> = ({ on
       phone: '116 006',
       telLink: 'tel:116006',
       badge: '24/7 ZDARMA',
+      nonstop: true,
       desc: 'Odborná pomoc obětem trestných činů, domácího násilí, vyhrožování a bezdůvodného osočování.',
       source: 'Bílý kruh bezpečí, z.s. (Ověřeno: 2026-09)',
       color: 'border-amber-200 bg-amber-50/60',
@@ -95,6 +98,7 @@ export const CrisisCommunityPortal: React.FC<CrisisCommunityPortalProps> = ({ on
       phone: '+420 733 642 905',
       telLink: 'tel:+420733642905',
       badge: 'Psychologická pomoc',
+      nonstop: false,
       desc: 'Odborná psychologická krizová pomoc a poradenství zaměřené na muže v tísni a při rozpadu rodiny.',
       source: 'LOM z.s. (Ověřeno: 2026-09)',
       color: 'border-blue-200 bg-blue-50/60',
@@ -104,6 +108,7 @@ export const CrisisCommunityPortal: React.FC<CrisisCommunityPortalProps> = ({ on
       phone: '+420 222 580 697',
       telLink: 'tel:+420222580697',
       badge: '24/7 Provoz',
+      nonstop: true,
       desc: 'Odborná psychologická intervence a telefonická krizová pomoc v náročných životních okamžicích.',
       source: 'Centrum sociálních služeb Praha (Ověřeno: 2026-09)',
       color: 'border-slate-200 bg-slate-50/80',
@@ -184,6 +189,34 @@ export const CrisisCommunityPortal: React.FC<CrisisCommunityPortalProps> = ({ on
       actionText: 'Získat podporu',
     },
   ];
+
+  const nonstopHelplines = crisisHelplines.filter((line) => line.nonstop);
+  const otherHelplines = crisisHelplines.filter((line) => !line.nonstop);
+
+  const renderHelpline = (line: (typeof crisisHelplines)[number]) => (
+    <div
+      key={line.phone}
+      className={`p-6 rounded-2xl border shadow-xs flex flex-col justify-between space-y-4 ${line.color}`}
+    >
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="font-black text-sm text-slate-900">{line.name}</span>
+          <span className="px-2.5 py-0.5 rounded-full bg-white text-slate-800 text-[10px] font-black border border-slate-200">
+            {line.badge}
+          </span>
+        </div>
+        <p className="text-xs text-slate-700 leading-relaxed">{line.desc}</p>
+        <div className="pt-1 text-[11px] text-slate-500 italic">Zdroj: {line.source}</div>
+      </div>
+      <a
+        href={line.telLink}
+        className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer min-h-[44px]"
+      >
+        <PhoneCall className="w-4 h-4 text-emerald-400" />
+        <span>Volat {line.phone}</span>
+      </a>
+    </div>
+  );
 
   return (
     <div className="space-y-8 pb-16">
@@ -368,7 +401,7 @@ export const CrisisCommunityPortal: React.FC<CrisisCommunityPortalProps> = ({ on
             </span>
             <h2 className="text-2xl font-black text-slate-900 flex items-center gap-2">
               <PhoneCall className="w-6 h-6 text-indigo-600" />
-              <span>Nonstop Krizové linky psychické pomoci</span>
+              <span>Krizové linky psychické pomoci</span>
             </h2>
           </div>
 
@@ -381,38 +414,15 @@ export const CrisisCommunityPortal: React.FC<CrisisCommunityPortalProps> = ({ on
           </button>
         </div>
 
+        <h3 className="text-base font-black text-slate-900">Nonstop linky (24/7)</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {crisisHelplines.map((line, idx) => (
-            <div
-              key={idx}
-              className={`p-6 rounded-2xl border shadow-xs flex flex-col justify-between space-y-4 ${line.color}`}
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-black text-sm text-slate-900">{line.name}</span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-white text-slate-800 text-[10px] font-black border border-slate-200">
-                    {line.badge}
-                  </span>
-                </div>
+          {nonstopHelplines.map(renderHelpline)}
+        </div>
 
-                <p className="text-xs text-slate-700 leading-relaxed">
-                  {line.desc}
-                </p>
-
-                <div className="pt-1 text-[11px] text-slate-500 italic">
-                  Zdroj: {line.source}
-                </div>
-              </div>
-
-              <a
-                href={line.telLink}
-                className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer min-h-[44px]"
-              >
-                <PhoneCall className="w-4 h-4 text-emerald-400" />
-                <span>Volat {line.phone}</span>
-              </a>
-            </div>
-          ))}
+        <h3 className="text-base font-black text-slate-900 pt-2">Další linky pomoci (nejsou nonstop)</h3>
+        <p className="text-xs text-slate-600">U těchto linek ověřte provozní dobu u poskytovatele; nejsou dostupné nepřetržitě.</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {otherHelplines.map(renderHelpline)}
         </div>
       </div>
 
@@ -626,10 +636,11 @@ export const CrisisCommunityPortal: React.FC<CrisisCommunityPortalProps> = ({ on
           {portalCards.map((card) => {
             const Icon = card.icon;
             return (
-              <div
+              <button
+                type="button"
                 key={card.id}
                 onClick={() => onNavigate(card.path)}
-                className={`bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group ${card.borderColor}`}
+                className={`bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group text-left w-full ${card.borderColor}`}
               >
                 <div>
                   <div className="flex items-center justify-between mb-4">
@@ -654,7 +665,7 @@ export const CrisisCommunityPortal: React.FC<CrisisCommunityPortalProps> = ({ on
                   <span>{card.actionText}</span>
                   <ArrowRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>

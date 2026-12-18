@@ -45,7 +45,8 @@ const SITEMAP_SECTIONS: SitemapSection[] = [
       { path: '/sos-plan', title: 'SOS Krizový plán', description: 'Okamžitý algoritmus krok za krokem při náhlém odebrání dítěte či konfliktu.', badge: 'Krizové' },
       { path: '/krizova-pomoc', title: 'Rozcestník Krizové pomoci', description: 'Přehled krizových linek, psychologické a právní pomoci pro otce.', badge: '24/7' },
       { path: '/pravni-poradna', title: 'Bezplatná právní poradna', description: 'Orientace v základních právech a možnostech řešení rodinných sporů.' },
-      { path: '/memento', title: 'Memento pro otce', description: 'Důležitá mementa a zásady pro zachování klidu a důstojnosti v těžkých chvílích.' }
+      { path: '/memento', title: 'Memento pro otce', description: 'Důležitá mementa a zásady pro zachování klidu a důstojnosti v těžkých chvílích.' },
+      { path: '/zivotni-situace', title: 'Životní situace', description: 'Rozcestník podle životní situace: rozchod, bránění ve styku, soud i dohoda.' }
     ]
   },
   {
@@ -68,7 +69,8 @@ const SITEMAP_SECTIONS: SitemapSection[] = [
       { path: '/odvolani', title: 'Odvolání a opravné prostředky', description: 'Lhůty a náležitosti odvolání ke krajskému soudu a ústavní stížnosti.' },
       { path: '/mezinarodni-spory', title: 'Mezinárodní spory & ÚMPOD', description: 'Řešení mezinárodních únosů dětí a přeshraniční úpravy péče dle Haagské úmluvy.' },
       { path: '/zdravotni-pece', title: 'Zdravotní péče & Dokumentace', description: 'Právo na nahlížení do zdravotní dokumentace dítěte a výběr lékaře.' },
-      { path: '/skola', title: 'Školní záležitosti & Informace', description: 'Rodičovská práva ve škole: Bakaláři, třídní schůzky a změna školy.' }
+      { path: '/skola', title: 'Školní záležitosti & Informace', description: 'Rodičovská práva ve škole: Bakaláři, třídní schůzky a změna školy.' },
+      { path: '/spis', title: 'Nahlížení do spisu', description: 'Jak nahlížet do spisu Om na OSPOD a do soudního spisu, kopie a záznamy.' }
     ]
   },
   {
@@ -82,7 +84,8 @@ const SITEMAP_SECTIONS: SitemapSection[] = [
       { path: '/pece', title: 'Portál péče o dítě', description: 'Přehled modelů péče: střídavá, společná, výhradní s rozšířeným stykem.' },
       { path: '/coparent-hub', title: 'CoParent Spolurodičovský Hub', description: 'Metodika a nástroje pro efektivní komunikaci a koordinaci mezi rodiči.' },
       { path: '/psychologie', title: 'Psychologická podpora dětí i otců', description: 'Jak chránit psychiku dítěte během rozchodu a zvládat stres.' },
-      { path: '/kalendar', title: 'Procesní lhůtník & Kalendář', description: 'Sledování zákonných lhůt v opatrovnickém a soudním řízení.' }
+      { path: '/kalendar', title: 'Procesní lhůtník & Kalendář', description: 'Sledování zákonných lhůt v opatrovnickém a soudním řízení.' },
+      { path: '/komunikace-biff', title: 'BIFF komunikace', description: 'Stručná, věcná a pevná písemná komunikace s druhým rodičem bez eskalace.' }
     ]
   },
   {
@@ -95,7 +98,7 @@ const SITEMAP_SECTIONS: SitemapSection[] = [
       { path: '/ai-asistent', title: 'AI Právní Asistent', description: 'Odpovídá na otázky opatrovnického práva s citacemi zákonů a judikatury ÚS.', badge: 'AI Model' },
       { path: '/ai-pruvodce', title: 'AI Průvodce řízením', description: 'Interaktivní průvodce životní situací podle konkrétního stavu vašeho případu.' },
       { path: '/ai-formulare', title: 'AI Generátor formulářů a podání', description: 'Interaktivní tvorba návrhů k soudu a žádostí na OSPOD na míru.' },
-      { path: '/ai-simulator', title: 'AI Simulátor modelů péče', description: 'Modelování harmonogramů střídavé péče, logistiky a finančních nákladů.' },
+      { path: '/ai-simulator', title: 'AI Simulátor opatrovnických situací', description: 'Nácvik stresových situací (předávání dítěte, jednání na OSPOD, výslech u soudu) s AI vyhodnocením.' },
       { path: '/ai-case-manager', title: 'AI Case Manager & Rozbor spisu', description: 'Chytrá analýza dokumentů ze spisu Om a vyhledávání procesních vad.' }
     ]
   },
@@ -110,9 +113,10 @@ const SITEMAP_SECTIONS: SitemapSection[] = [
       { path: '/kvizy', title: 'Opatrovnické Kvízy & BIFF Trenažér', description: 'Interaktivní testy právních znalostí a trénink deeskalace zpráv.', badge: '5 kvízů' },
       { path: '/videoteka', title: 'Videotéka & Metodické záznamy', description: 'Odborné rozbory rozhovorů s psychology, advokáty a soudci s přepisy.', badge: 'Záznamy' },
       { path: '/studie', title: 'Vědecká knihovna studií', description: 'Recenzované vědecké studie o přespávání kojenců a střídavé péči (Warshak, Nielsen).' },
+      { path: '/studie/citova-vazba', title: 'Výzkumy citové vazby & přespávání', description: 'Přehled výzkumů citové vazby a přespávání malých dětí u obou rodičů.' },
       { path: '/wiki', title: 'Právní a opatrovnická Wiki', description: 'Srozumitelný výkladový slovník pojmů: kolizní opatrovník, petit, PAS, SJM...' },
       { path: '/state-statistics', title: 'Statistiky opatrovnických soudů v ČR', description: 'Oficiální data Ministerstva spravedlnosti o podílu střídavé péče a délce řízení.' },
-      { path: '/user-manual', title: 'Uživatelský manuál portálu', description: 'Kompletní návod k ovládání všech modulů a nástrojů portálu.' }
+      { path: '/user-manual', title: 'Uživatelský manuál portálu', description: 'Návod k ovládání hlavních modulů a nástrojů portálu.' }
     ]
   },
   {
@@ -125,7 +129,9 @@ const SITEMAP_SECTIONS: SitemapSection[] = [
       { path: '/pribehy', title: 'Příběhy & Kazuistiky z praxe', description: 'Anonymizované příběhy otců: střídavá péče u batolat, obrana proti křivým obviněním.', badge: 'Kazuistiky' },
       { path: '/clanky', title: 'Odborné články a rozbory', description: 'Metodické analýzy soudních rozhodnutí a doporučení pro rodiče.' },
       { path: '/novinky', title: 'Novinky a aktuality', description: 'Přehled legislativních změn a událostí v oblasti rodinného práva.' },
-      { path: '/faq', title: 'Časté dotazy (FAQ)', description: 'Odpovědi na nejčastější praktické otázky otců v opatrovnickém řízení.' }
+      { path: '/faq', title: 'Časté dotazy (FAQ)', description: 'Odpovědi na nejčastější praktické otázky otců v opatrovnickém řízení.' },
+      { path: '/forum', title: 'Komunitní fórum', description: 'Diskuze rodičů a sdílení zkušeností z opatrovnické praxe.' },
+      { path: '/podpora', title: 'Podpora a pomoc', description: 'Kde hledat pomoc a jak kontaktovat tým projektu.' }
     ]
   },
   {
@@ -142,21 +148,23 @@ const SITEMAP_SECTIONS: SitemapSection[] = [
   {
     id: 'projekt',
     title: 'O projektu & Spolupráce',
-    description: 'Mise spolku Táta má právo, dobrovolnictví, podpora a právní ochrana.',
+    description: 'Mise projektu Táta má právo (připravovaný spolek), dobrovolnictví, podpora a právní ochrana.',
     icon: Info,
     color: 'from-slate-500/20 to-slate-600/20 text-slate-700 border-slate-200',
     items: [
       { path: '/o-projektu', title: 'O projektu & Naše mise', description: 'Principy ochrany nejlepšího zájmu dítěte a rovnocenného rodičovství.' },
       { path: '/cesta-zakladatele', title: 'Cesta zakladatele', description: 'Osobní příběh vzniku iniciativy a cesta za spravedlivou péčí.' },
-      { path: '/dobrovolnici', title: 'Hledáme dobrovolníky', description: 'Možnosti zapojení do činnosti spolku a odborné pomoci rodičům.' },
+      { path: '/dobrovolnictvi', title: 'Hledáme dobrovolníky', description: 'Možnosti zapojení do činnosti projektu a odborné pomoci rodičům.' },
       { path: '/kodex-dobrovolnika', title: 'Etický kodex dobrovolníka', description: 'Zásady etického chování a neutrality při pomoci rodičům.' },
-      { path: '/dohoda-o-spolupraci', title: 'E-Dohoda o dobrovolnictví', description: 'Vzor a uzavření dobrovolnické smlouvy se spolkem.' },
+      { path: '/dohoda-o-spolupraci', title: 'E-Dohoda o dobrovolnictví', description: 'Vzor a uzavření dobrovolnické dohody s projektem.' },
       { path: '/podporte-nas', title: 'Podpořte projekt', description: 'Informace o transparentním účtu a možnostech finanční či materiální podpory.' },
       { path: '/partneri', title: 'Partneři a spolupracující organizace', description: 'Odborní partneři, krizová centra a spolupracující advokátní kanceláře.' },
       { path: '/kontakt', title: 'Kontaktní centrum', description: 'Oficiální kontakty na poradnu, e-mail a infolinku.' },
       { path: '/zasady-ochrany-osobnich-udaju', title: 'Zásady ochrany osobních údajů (GDPR)', description: 'Informace o bezpečnosti dat a ochraně soukromí uživatelů.' },
-      { path: '/pravni-dokumenty', title: 'Právní dokumenty spolku', description: 'Stanovy spolku, compliance a oficiální dokumentace.' },
-      { path: '/aktivita-portalu', title: 'Aktivita a stav portálu', description: 'Aktuální provozní stav a statistika využití veřejných nástrojů.' }
+      { path: '/pravni-dokumenty', title: 'Právní dokumenty projektu', description: 'Návrh stanov připravovaného spolku, compliance a oficiální dokumentace.' },
+      { path: '/aktivita-portalu', title: 'Aktivita a stav portálu', description: 'Aktuální provozní stav a statistika využití veřejných nástrojů.' },
+      { path: '/projekty', title: 'Projekty ekosystému Synthesis', description: 'Přehled souvisejících projektů a aplikací ekosystému Synthesis.' },
+      { path: '/sitemap', title: 'Mapa webu', description: 'Tento přehled hlavních veřejných stránek portálu.' }
     ]
   }
 ];
@@ -189,7 +197,7 @@ export const SitemapPage: React.FC<SitemapPageProps> = ({ onNavigate }) => {
     <div className="min-h-screen bg-slate-50 pb-20 space-y-8">
       <SeoHead
         title="Mapa webu (Sitemap) • Táta má právo"
-        description="Kompletní přehled všech veřejných stránek, průvodců, kalkulaček a AI nástrojů portálu Táta má právo."
+        description="Přehled hlavních veřejných stránek, průvodců, kalkulaček a AI nástrojů portálu Táta má právo."
         canonicalPath="/sitemap"
       />
 
@@ -201,10 +209,10 @@ export const SitemapPage: React.FC<SitemapPageProps> = ({ onNavigate }) => {
               <Map className="w-3.5 h-3.5 text-amber-400" /> Navigace Portálu
             </div>
             <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
-              Kompletní Mapa Webu (Sitemap)
+              Mapa Webu (Sitemap)
             </h1>
             <p className="text-slate-300 text-xs sm:text-sm mt-1 max-w-2xl leading-relaxed">
-              Přehledně uspořádaný adresář všech {totalPublicRoutes} veřejných stránek, právních průvodců, kalkulaček a vzdělávacích modulů.
+              Přehledně uspořádaný adresář {totalPublicRoutes} hlavních veřejných stránek, právních průvodců, kalkulaček a vzdělávacích modulů. Nejde o úplný výčet každé podstránky portálu.
             </p>
           </div>
 

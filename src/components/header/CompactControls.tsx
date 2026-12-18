@@ -122,7 +122,7 @@ export const CompactControls: React.FC<CompactControlsProps> = ({
                           className="w-full text-left px-4 py-2 hover:bg-slate-50 flex items-center gap-2 font-medium text-blue-700 cursor-pointer"
                         >
                           <Users className="w-4 h-4 text-blue-600" />
-                          <span>Team Center (Spolek)</span>
+                          <span>Team Center (projekt)</span>
                         </button>
                       )}
                       {isAuthorizedAdmin && (

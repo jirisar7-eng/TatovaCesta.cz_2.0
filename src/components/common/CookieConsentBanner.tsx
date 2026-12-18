@@ -190,7 +190,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({ forceO
                   />
                 </div>
                 <p className="text-[10px] text-slate-500 leading-relaxed mt-1">
-                  Umožňují zprostředkovat informace o komunitních akcích, webinářích a tiskových zprávách spolku.
+                  Umožňují zprostředkovat informace o komunitních akcích, webinářích a tiskových zprávách projektu.
                 </p>
               </div>
 

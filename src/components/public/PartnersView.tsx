@@ -60,7 +60,7 @@ export const PartnersView: React.FC = () => {
       <SeoHead
         title="Partneři a sponzoři • Táta má právo"
         description="Představujeme partnery a sponzory, díky kterým můžeme udržovat portál Táta má právo v chodu."
-        canonicalPath="/sponzori"
+        canonicalPath="/partneri"
       />
 
       <div className="text-center max-w-3xl mx-auto space-y-4">
