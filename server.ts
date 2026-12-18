@@ -76,6 +76,7 @@ import teamRoutes from './src/routes/teamRoutes';
 import projectControlRoutes from './src/routes/projectControlRoutes';
 import adminAiRoutes from './src/routes/adminAiRoutes';
 import orionGlobalRoutes from './src/routes/orionGlobalRoutes';
+import { cookieOptions, authRateLimiter, auditRateLimiter } from './src/routes/sharedServerHelpers';
 
 dotenv.config();
 
@@ -123,41 +124,6 @@ app.use((req, res, next) => {
 });
 
 app.use(parseAuthToken as any);
-
-// Session Cookie Options Helper - supports custom domain and secure options
-const cookieOptions = (role: string, customSameSite?: 'lax' | 'none' | 'strict') => {
-  const maxAge = (role === 'ADMIN' || role === 'SUPER_ADMIN')
-    ? 2 * 60 * 60 * 1000 // 2 hodiny
-    : 24 * 60 * 60 * 1000; // 24 hodin
-
-  return {
-    httpOnly: true,
-    secure: true,
-    sameSite: (customSameSite || (process.env.NODE_ENV === 'production' ? 'lax' : 'none')) as any,
-    domain: process.env.COOKIE_DOMAIN || undefined,
-    signed: true,
-    maxAge,
-    path: '/',
-  };
-};
-
-// Rate limiter for login/register (max. 5 attempts / 15 minutes)
-const authRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5,
-  message: { error: 'Neplatný e-mail nebo heslo.' },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-
-// Rate limiter for audit log (max. 60 requests per 15 minutes)
-const auditRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 60,
-  message: { error: 'Překročen limit pro zápis do audit logu.' },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
 
 // HEALTH CHECK ROUTE
 app.get('/api/health', async (_req, res) => {
