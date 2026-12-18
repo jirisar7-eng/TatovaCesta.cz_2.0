@@ -63,14 +63,6 @@ export class DeterministicJudgmentParserPart2 extends DeterministicJudgmentParse
   }
 
   protected static extractChild(text: string): ParseMatch<{ name: string; birthDate: string | null }> | null {
-    const childRegexes = [
-      /(?:nezl\.|nezletil(?:ého|ou|ý|á|é)?:?|péče\s+o\s+nezletil(?:ého|ou|é)?)\s+([A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž]+(?:\s+[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž]+)*)(?:[,\s]+nar(?:ozen[a-y]?)?(?:\s+dne)?\.?\s*([0-9]{1,2}\.\s*(?:[0-9]{1,2}\.|[a-záčďéěíňóřšťúůýž]+)\s*[0-9]{4}))?/gi,
-      /(?:zastupující\s+nezl\.|ve\s+věci\s+nezl\.)\s+([A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž]+(?:\s+[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž]+)*)/gi
-    ];
-
-    const invalidNames = ['dítě', 'dítěte', 'rodiče', 'rodičů', 'obou', 'všech', 'syna', 'dceru', 'nezletilého', 'nezletilou', 'nezletilé'];
-
-    for (const r of childRegexes) {
     return extractChildImpl(text);
   }
 
