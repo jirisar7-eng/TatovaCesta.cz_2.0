@@ -21,13 +21,11 @@ import { AdminSidebar } from './layout/AdminSidebar';
 import { TeamCenterSlot } from './layout/TeamCenterSlot';
 
 import { TextManager } from './TextManager';
-import { ThemeManager } from './ThemeManager';
 import { ModuleManager } from './ModuleManager';
-import { BrandingManager } from './BrandingManager';
+import { AppearanceManager, AuditManager } from './MergedManagers';
 import { CmsManager } from './CmsManager';
 import { UserManager } from './UserManager';
 import { ComplianceManager } from './ComplianceManager';
-import { AuditLogViewer } from './AuditLogViewer';
 import { SettingsManager } from './SettingsManager';
 import { GitHubPublisher } from './GitHubPublisher';
 import { MailcowManager } from './MailcowManager';
@@ -45,7 +43,6 @@ import { QADashboard } from './qa/QADashboard';
 import { AiContextManager } from './AiContextManager';
 import { EsbirkaAdminPanel } from './EsbirkaAdminPanel';
 import { StateAdminManager } from './StateAdminManager';
-import { AuditCenter } from './AuditCenter';
 import { AnalyticsManager } from './AnalyticsManager';
 import { ContentProjectCenter } from './ContentProjectCenter';
 import { UnifiedOperationsCenter } from './operations/UnifiedOperationsCenter';
@@ -391,9 +388,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onN
           {activeTab === 'templates' && <TemplateManager onNavigate={onNavigate} />}
           {activeTab === 'page-builder' && <AdminPageBuilder onNavigate={onNavigate} />}
           {activeTab === 'texts' && <TextManager />}
-          {activeTab === 'theme' && <ThemeManager />}
-          {activeTab === 'branding' && <BrandingManager />}
-          {activeTab === 'custom-modules' && <CustomModuleManager />}
+          {(activeTab === 'theme' || activeTab === 'branding') && <AppearanceManager initial={activeTab} />}
+                    {activeTab === 'custom-modules' && <CustomModuleManager />}
           {activeTab === 'cms' && <CmsManager onNavigate={onNavigate} />}
 
           {/* 👥 Uživatelé & Přístupy */}
@@ -424,9 +420,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onN
 
           {/* 📈 Analytika & Audit */}
           {activeTab === 'analytics' && <AnalyticsManager />}
-          {activeTab === 'audit' && <AuditLogViewer />}
-          {activeTab === 'audits' && <AuditCenter />}
-          {activeTab === 'compliance' && <ComplianceManager />}
+          {(activeTab === 'audit' || activeTab === 'audits') && <AuditManager initial={activeTab} />}
+                    {activeTab === 'compliance' && <ComplianceManager />}
           {activeTab === 'sponsors' && <PartnerManager />}
 
           {/* ⚙️ Systém & DevSecOps */}
