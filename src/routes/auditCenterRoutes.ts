@@ -126,11 +126,11 @@ router.get('/release-gate', requireAuth as any, requireRole('ADMIN') as any, asy
  */
 router.get('/findings', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { records, summary, warnings } = AuditRegistryEngine.loadRegistry();
+    const { records, currentFindings, summary, warnings } = AuditRegistryEngine.loadRegistry();
     const regressions = RegressionEngine.analyzeAuditTimeline(records);
 
     // Extract all findings across all audits
-    const allFindings = records.flatMap(r => r.findings);
+    const allFindings = currentFindings;
 
     res.json({
       success: true,

@@ -18,6 +18,7 @@ const ROOT_DIR = process.cwd();
 const DEFAULT_AUDIT_DIR = 'docs/audit';
 
 import { parseAuditContentImpl, extractFindingsImpl } from './auditRegistryParse';
+import { dedupeFindings } from './auditDedup';
 
 export class AuditRegistryEngine {
   static warnings: ParserWarning[] = [];
@@ -96,6 +97,8 @@ export class AuditRegistryEngine {
 
   public static loadRegistry(customDir: string = DEFAULT_AUDIT_DIR): {
     records: AuditRecord[];
+    /** Distinct findings, latest mention wins (records stay historical). */
+    currentFindings: AuditFinding[];
     summary: AuditRegistrySummary;
     warnings: ParserWarning[];
   } {
@@ -133,37 +136,41 @@ export class AuditRegistryEngine {
     }
 
     // Sort audits chronologically descending (newest first)
-    records.sort((a, b) => b.date.localeCompare(a.date));
+    records.sort((a, b) => (b.date || '').localeCompare(a.date || '')); // undated last
 
-    // Calculate registry summary
-    let totalFindings = 0;
-    const statusBreakdown = { pass: 0, passWithWarnings: 0, fail: 0, unknown: 0 };
+    // Summary counts distinct findings, not mentions: the archive holds
+    // hundreds of historical documents repeating the same findings, and
+    // summing mentions inflated open counts into the thousands.
+    const deduped = dedupeFindings(records);
+    const statusBreakdown = { pass: 0, passWithWarnings: 0, fail: 0, blocked: 0, unknown: 0 };
     const severityCounts = { p0: 0, p1: 0, p2: 0, p3: 0 };
     const trustBreakdown = { verified: 0, derived: 0, unknown: 0 };
 
     for (const rec of records) {
-      totalFindings += rec.findings.length;
-
       if (rec.status === 'PASS') statusBreakdown.pass++;
       else if (rec.status === 'PASS_WITH_WARNINGS') statusBreakdown.passWithWarnings++;
       else if (rec.status === 'FAIL') statusBreakdown.fail++;
+      else if (rec.status === 'BLOCKED') statusBreakdown.blocked++;
       else statusBreakdown.unknown++;
 
       if (rec.trustLevel === 'VERIFIED') trustBreakdown.verified++;
       else if (rec.trustLevel === 'DERIVED') trustBreakdown.derived++;
       else trustBreakdown.unknown++;
-
-      for (const f of rec.findings) {
-        if (f.severity === 'P0') severityCounts.p0++;
-        else if (f.severity === 'P1') severityCounts.p1++;
-        else if (f.severity === 'P2') severityCounts.p2++;
-        else if (f.severity === 'P3') severityCounts.p3++;
-      }
+    }
+    for (const f of deduped.open) {
+      if (f.severity === 'P0') severityCounts.p0++;
+      else if (f.severity === 'P1') severityCounts.p1++;
+      else if (f.severity === 'P2') severityCounts.p2++;
+      else if (f.severity === 'P3') severityCounts.p3++;
     }
 
     const summary: AuditRegistrySummary = {
       totalAudits: records.length,
-      totalFindings,
+      totalFindings: deduped.current.length,
+      openFindings: deduped.open.length,
+      historicalFindings: deduped.historical.length,
+      totalOccurrences: deduped.totalOccurrences,
+      duplicateOccurrences: deduped.duplicateOccurrences,
       statusBreakdown,
       severityCounts,
       trustBreakdown,
@@ -173,6 +180,7 @@ export class AuditRegistryEngine {
 
     return {
       records,
+      currentFindings: deduped.current,
       summary,
       warnings: [...this.warnings],
     };
@@ -337,8 +345,8 @@ export class AuditRegistryEngine {
     }
 
     // Fallback: in-memory parsed from Markdown
-    const { records } = this.loadRegistry();
-    let findings = records.flatMap(r => r.findings);
+    const { currentFindings } = this.loadRegistry();
+    let findings = currentFindings;
 
     if (filter?.status) findings = findings.filter(f => f.status === filter.status);
     if (filter?.severity) findings = findings.filter(f => f.severity === filter.severity);

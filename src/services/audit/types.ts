@@ -106,11 +106,20 @@ export interface ParserWarning {
 
 export interface AuditRegistrySummary {
   totalAudits: number;
+  /** Distinct findings after deduplication across the archive. */
   totalFindings: number;
+  /** Distinct findings currently open (latest mention wins). */
+  openFindings: number;
+  /** Distinct findings resolved/accepted in their latest mention. */
+  historicalFindings: number;
+  /** Raw mentions incl. duplicates, for transparency. */
+  totalOccurrences: number;
+  duplicateOccurrences: number;
   statusBreakdown: {
     pass: number;
     passWithWarnings: number;
     fail: number;
+    blocked: number;
     unknown: number;
   };
   severityCounts: {

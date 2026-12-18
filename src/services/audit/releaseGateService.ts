@@ -143,7 +143,7 @@ export class ReleaseGateService {
     };
 
     // 2. Load and index audits
-    const { records, summary } = AuditRegistryEngine.loadRegistry(customAuditDir);
+    const { records, currentFindings, summary } = AuditRegistryEngine.loadRegistry(customAuditDir);
     const regressions = RegressionEngine.analyzeAuditTimeline(records);
 
     // 3. Load Control Plane actions safely
@@ -158,7 +158,7 @@ export class ReleaseGateService {
     const warnings: string[] = [];
 
     // Collect all open findings
-    const allFindings = records.flatMap(r => r.findings);
+    const allFindings = currentFindings;
     const openFindings = allFindings.filter(f => f.status === 'OPEN' || f.status === 'IN_PROGRESS');
 
     const openP0Findings = openFindings.filter(f => f.severity === 'P0');

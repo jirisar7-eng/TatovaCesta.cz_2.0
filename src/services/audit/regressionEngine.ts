@@ -1,15 +1,13 @@
 import { AuditRecord, AuditFinding, RegressionFinding, FindingStatus, FindingSeverity } from './types';
+import { findingKey } from './auditDedup';
 
 export class RegressionEngine {
   /**
    * Generates a canonical lookup key for finding matching between audits.
    */
   public static getFindingKey(finding: AuditFinding): string {
-    if (finding.code && !finding.isDerivedCode) {
-      return finding.code.toUpperCase().trim();
-    }
-    // For derived codes, normalize title to form a deterministic key
-    return finding.title.toLowerCase().replace(/[^a-z0-9]/g, '_').slice(0, 60);
+    // Codes are recycled across unrelated audits; identity needs title too.
+    return findingKey(finding);
   }
 
   /**
@@ -143,24 +141,51 @@ export class RegressionEngine {
   }
 
   /**
-   * Analyzes an entire chronological array of audits (oldest to newest) to track complete lifecycle.
+   * True regressions across the archive: a finding that was FIXED or
+   * VERIFIED and later reappears OPEN. Comparing consecutive unrelated
+   * audit documents made every NEW/PERSISTENT/RESOLVED mention count as
+   * a "regression" (thousands of false positives); lifecycle is tracked
+   * per distinct finding instead, identical documents count once.
    */
   public static analyzeAuditTimeline(audits: AuditRecord[]): RegressionFinding[] {
-    if (!audits || audits.length <= 1) {
-      return [];
+    if (!audits || audits.length <= 1) return [];
+    const valid = (d?: string) => (d && /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10) : '');
+    const sorted = [...audits].sort(
+      (a, b) => valid(a.date).localeCompare(valid(b.date)) || a.filename.localeCompare(b.filename),
+    );
+    const seenDocs = new Set<string>();
+    const state = new Map<string, { finding: AuditFinding; auditId: string }>();
+    const regressions: RegressionFinding[] = [];
+
+    for (const rec of sorted) {
+      if (rec.sourceSha && seenDocs.has(rec.sourceSha)) continue;
+      if (rec.sourceSha) seenDocs.add(rec.sourceSha);
+      const inDoc = new Set<string>();
+      for (const f of rec.findings) {
+        const key = this.getFindingKey(f);
+        if (inDoc.has(key)) continue;
+        inDoc.add(key);
+        const prev = state.get(key);
+        const wasResolved = prev && (prev.finding.status === 'FIXED' || prev.finding.status === 'VERIFIED');
+        const isOpen = f.status === 'OPEN' || f.status === 'IN_PROGRESS';
+        if (prev && wasResolved && isOpen) {
+          regressions.push({
+            findingId: f.id,
+            code: f.code,
+            title: f.title,
+            previousSeverity: prev.finding.severity,
+            currentSeverity: f.severity,
+            previousStatus: prev.finding.status,
+            currentStatus: f.status,
+            changeType: 'REGRESSION',
+            previousAuditId: prev.auditId,
+            currentAuditId: rec.id,
+            explanation: `Regrese: Zjištění bylo v auditu ${prev.auditId} ve stavu ${prev.finding.status}, ale v ${rec.id} je znovu ${f.status}.`,
+          });
+        }
+        state.set(key, { finding: f, auditId: rec.id });
+      }
     }
-
-    // Sort ascending by date for chronological progression
-    const sorted = [...audits].sort((a, b) => a.date.localeCompare(b.date));
-    const allRegressions: RegressionFinding[] = [];
-
-    for (let i = 1; i < sorted.length; i++) {
-      const prev = sorted[i - 1];
-      const curr = sorted[i];
-      const stepRegressions = this.compareAudits(prev, curr);
-      allRegressions.push(...stepRegressions);
-    }
-
-    return allRegressions;
+    return regressions;
   }
 }

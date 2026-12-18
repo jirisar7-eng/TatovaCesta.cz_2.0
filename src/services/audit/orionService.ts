@@ -94,7 +94,7 @@ export class OrionService {
       const gateEvaluation = await ReleaseGateService.evaluateReleaseGate(undefined, customAuditDir);
       const health = gateEvaluation.health;
 
-      const allFindings = registry.records.flatMap(r => r.findings);
+      const allFindings = registry.currentFindings;
       let targetFindings = allFindings;
       if (request.targetCode) {
         targetFindings = targetFindings.filter(f => f.code.toUpperCase() === request.targetCode?.toUpperCase());
