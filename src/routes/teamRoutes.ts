@@ -538,10 +538,57 @@ router.get('/knowledge', requireAuth, requirePermission('team.knowledge.view'), 
       },
     ];
 
-    res.json(knowledgeItems);
+    // Položky přidané přes team.knowledge.edit jsou uložené v konfiguraci modulu
+    let stored: any[] = [];
+    try {
+      const mod = await prisma.module.findUnique({ where: { key: 'team_knowledge' } });
+      if (mod?.config) stored = JSON.parse(mod.config).items || [];
+    } catch {}
+    res.json([...knowledgeItems, ...stored]);
   } catch (error) {
     console.error('Error fetching knowledge items:', error);
     res.status(500).json({ error: 'Chyba při načítání znalostní báze' });
+  }
+});
+
+// Úprava znalostní báze: oprávnění team.knowledge.edit, uložení do konfigurace modulu
+async function saveKnowledgeItem(item: any) {
+  const mod = await prisma.module.findUnique({ where: { key: 'team_knowledge' } });
+  const items: any[] = mod?.config ? (JSON.parse(mod.config).items || []) : [];
+  const idx = items.findIndex((i: any) => i.id === item.id);
+  if (idx >= 0) items[idx] = item; else items.push(item);
+  await prisma.module.upsert({
+    where: { key: 'team_knowledge' },
+    update: { config: JSON.stringify({ items }) },
+    create: { key: 'team_knowledge', name: 'Týmová znalostní báze', public: false, config: JSON.stringify({ items }) },
+  });
+  return item;
+}
+
+router.post('/knowledge', requireAuth, requirePermission('team.knowledge.edit'), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { title, category, summary, content } = req.body || {};
+    if (!title || !content) return res.status(400).json({ error: 'Chybí titulek nebo obsah' });
+    const item = await saveKnowledgeItem({
+      id: 'k-' + Date.now().toString(36), title, category: category || 'Metodika',
+      summary: summary || '', content,
+    });
+    res.status(201).json(item);
+  } catch (error) {
+    console.error('Error creating knowledge item:', error);
+    res.status(500).json({ error: 'Chyba při ukládání znalostní báze' });
+  }
+});
+
+router.put('/knowledge/:id', requireAuth, requirePermission('team.knowledge.edit'), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { title, category, summary, content } = req.body || {};
+    if (!title || !content) return res.status(400).json({ error: 'Chybí titulek nebo obsah' });
+    const item = await saveKnowledgeItem({ id: req.params.id, title, category: category || 'Metodika', summary: summary || '', content });
+    res.json(item);
+  } catch (error) {
+    console.error('Error updating knowledge item:', error);
+    res.status(500).json({ error: 'Chyba při ukládání znalostní báze' });
   }
 });
 

@@ -362,6 +362,7 @@ export async function seedDatabaseIfEmpty() {
       { key: 'team.moderation.reviews', name: 'Moderace recenzí', category: 'MODERATION', description: 'Schvalování a správa uživatelských hodnocení' },
       { key: 'team.volunteers.view', name: 'Přehled dobrovolnické sítě', category: 'VOLUNTEERS', description: 'Zobrazení přihlášek dobrovolníků a ověření kodexů' },
       { key: 'team.knowledge.view', name: 'Čtení týmové znalostní báze', category: 'KNOWLEDGE', description: 'Přístup k interním metodickým postupům a krizovým manuálům' },
+      { key: 'team.knowledge.edit', name: 'Úprava týmové znalostní báze', category: 'KNOWLEDGE', description: 'Tvorba a aktualizace interních návodů a metodik' },
     ];
 
     for (const p of permissionsData) {
@@ -377,23 +378,23 @@ export async function seedDatabaseIfEmpty() {
       SUPER_ADMIN: [
         'users.manage', 'content.publish', 'legal.edit', 'system.logs', 'moderator.moderate', 'system.github.publish',
         'team.access', 'team.tickets.view_assigned', 'team.tickets.view_all', 'team.tickets.reply', 'team.tickets.assign', 'team.tickets.close',
-        'team.moderation.subjects', 'team.moderation.reviews', 'team.volunteers.view', 'team.knowledge.view'
+        'team.moderation.subjects', 'team.moderation.reviews', 'team.volunteers.view', 'team.knowledge.view', 'team.knowledge.edit'
       ],
       SYSTEM_ADMIN: [
         'users.manage', 'content.publish', 'legal.edit', 'system.logs',
         'team.access', 'team.tickets.view_assigned', 'team.tickets.view_all', 'team.tickets.reply', 'team.tickets.assign', 'team.tickets.close',
-        'team.moderation.subjects', 'team.moderation.reviews', 'team.volunteers.view', 'team.knowledge.view'
+        'team.moderation.subjects', 'team.moderation.reviews', 'team.volunteers.view', 'team.knowledge.view', 'team.knowledge.edit'
       ],
       ADMIN: [
         'users.manage', 'content.publish', 'legal.edit', 'system.logs', 'moderator.moderate',
         'team.access', 'team.tickets.view_assigned', 'team.tickets.view_all', 'team.tickets.reply', 'team.tickets.assign', 'team.tickets.close',
-        'team.moderation.subjects', 'team.moderation.reviews', 'team.volunteers.view', 'team.knowledge.view'
+        'team.moderation.subjects', 'team.moderation.reviews', 'team.volunteers.view', 'team.knowledge.view', 'team.knowledge.edit'
       ],
       CONTENT_MANAGER: [
-        'content.publish', 'team.access', 'team.knowledge.view'
+        'content.publish', 'team.access', 'team.knowledge.view', 'team.knowledge.edit'
       ],
       LEGAL_EDITOR: [
-        'legal.edit', 'content.publish', 'team.access', 'team.knowledge.view'
+        'legal.edit', 'content.publish', 'team.access', 'team.knowledge.view', 'team.knowledge.edit'
       ],
       MODERATOR: [
         'moderator.moderate', 'team.access', 'team.moderation.subjects', 'team.moderation.reviews', 'team.knowledge.view'
