@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import { requireAuth, requirePermission } from '../middleware/authMiddleware';
 import { prisma } from '../db/prisma';
 import { dbStore } from '../services/dbStore';
 import { ForumThread, ForumPost } from '../types';
@@ -277,5 +278,28 @@ const handleAddPost = async (req: Request, res: Response) => {
 
 router.post('/threads/:id/posts', handleAddPost);
 router.post('/threads/:id/replies', handleAddPost);
+
+// Moderace fóra: oprávnění moderator.moderate
+router.delete('/threads/:id', requireAuth, requirePermission('moderator.moderate'), async (req: Request, res: Response) => {
+  try {
+    await prisma.forumThread.delete({ where: { id: req.params.id } });
+    return res.json({ success: true });
+  } catch (error: any) {
+    const idx = dbStore.forumThreads.findIndex((t: any) => t.id === req.params.id);
+    if (idx >= 0) { dbStore.forumThreads.splice(idx, 1); return res.json({ success: true }); }
+    return res.status(404).json({ error: 'Vlákno nenalezeno' });
+  }
+});
+
+router.delete('/posts/:id', requireAuth, requirePermission('moderator.moderate'), async (req: Request, res: Response) => {
+  try {
+    await prisma.forumPost.delete({ where: { id: req.params.id } });
+    return res.json({ success: true });
+  } catch (error: any) {
+    const idx = dbStore.forumPosts.findIndex((p: any) => p.id === req.params.id);
+    if (idx >= 0) { dbStore.forumPosts.splice(idx, 1); return res.json({ success: true }); }
+    return res.status(404).json({ error: 'Příspěvek nenalezen' });
+  }
+});
 
 export default router;

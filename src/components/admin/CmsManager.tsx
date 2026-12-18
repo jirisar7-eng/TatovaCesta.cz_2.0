@@ -8,6 +8,7 @@ import { LegalGuideManager } from './LegalGuideManager';
 import { VideoManager } from './VideoManager';
 import { QuizManager } from './QuizManager';
 import { MementoManager } from './MementoManager';
+import { ForumManager } from './ForumManager';
 import {
   FileText,
   BookOpen,
@@ -55,6 +56,7 @@ export const CmsManager: React.FC<CmsManagerProps> = ({ onNavigate }) => {
     | 'videos'
     | 'quizzes'
     | 'memento'
+    | 'forum'
   >('dashboard');
 
   const [pages, setPages] = useState<Page[]>([]);
@@ -427,6 +429,15 @@ export const CmsManager: React.FC<CmsManagerProps> = ({ onNavigate }) => {
           >
             <AlertTriangle className="w-3.5 h-3.5" />
             Procesní chyby
+          </button>
+          <button
+            onClick={() => setActiveSubtab('forum')}
+            id="cms-subtab-forum"
+            className={`px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all ${
+              activeSubtab === 'forum' ? 'bg-indigo-600 text-white shadow-2xs font-extrabold' : 'hover:bg-slate-200'
+            }`}
+          >
+            Fórum a mentoring
           </button>
         </div>
       </div>
@@ -1366,6 +1377,8 @@ export const CmsManager: React.FC<CmsManagerProps> = ({ onNavigate }) => {
       {activeSubtab === 'quizzes' && <QuizManager />}
       {/* 13. MEMENTO SUBTAB */}
       {activeSubtab === 'memento' && <MementoManager />}
+      {/* 14. FORUM & MENTORING SUBTAB */}
+      {activeSubtab === 'forum' && <ForumManager />}
     </div>
   );
 };
