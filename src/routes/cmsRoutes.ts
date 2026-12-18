@@ -45,12 +45,13 @@ import { getPrismaClient, isPrismaAvailable, checkDatabaseReachable, markPrismaU
 import { parseAuthToken, requireAuth, requireRole, requirePermission, AuthenticatedRequest } from '../middleware/authMiddleware';
 import { sendHeartbeat, controlConfigured } from '../services/synthesisControlClient';
 import { cookieOptions, authRateLimiter, auditRateLimiter } from './sharedServerHelpers';
+import { filterPublished, isVisiblePublished } from '../utils/publishedVisibility';
 
 const router = express.Router();
 
-router.get('/api/cms/pages', async (_req, res) => {
+router.get('/api/cms/pages', async (req: any, res) => {
   const pages = await CmsService.getPages();
-  res.json(pages);
+  res.json(filterPublished(pages as any[], req.user));
 });
 
 // Agentní API: src/routes/agentApiRoutes.ts (montováno na /api)
@@ -70,7 +71,7 @@ router.get('/api/admin/content-export', requireAuth as any, requireRole('ADMIN')
 router.get('/api/cms/pages/slug/:slug', async (req, res) => {
   try {
     const page = await CmsService.getPageBySlug(req.params.slug);
-    if (!page) {
+    if (!isVisiblePublished(page as any, (req as any).user)) {
       return res.status(404).json({ error: 'Stránka nenalezena' });
     }
     res.json(page);
@@ -144,15 +145,15 @@ router.put('/api/cms/pages/:id/sections/reorder', requireAuth as any, requireRol
 });
 
 // Articles Routes
-router.get('/api/cms/articles', async (_req, res) => {
+router.get('/api/cms/articles', async (req: any, res) => {
   const articles = await CmsService.getArticles();
-  res.json(articles);
+  res.json(filterPublished(articles as any[], req.user));
 });
 
 router.get('/api/cms/articles/slug/:slug', async (req, res) => {
   try {
     const article = await CmsService.getArticleBySlug(req.params.slug);
-    if (!article) return res.status(404).json({ error: 'Článek nenalezen' });
+    if (!isVisiblePublished(article as any, (req as any).user)) return res.status(404).json({ error: 'Článek nenalezen' });
     res.json(article);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -220,9 +221,9 @@ router.delete('/api/cms/categories/:id', requireAuth as any, requireRole('ADMIN'
 });
 
 // FAQ Routes
-router.get('/api/cms/faqs', async (_req, res) => {
+router.get('/api/cms/faqs', async (req: any, res) => {
   const faqs = await CmsService.getFaqs();
-  res.json(faqs);
+  res.json(filterPublished(faqs as any[], req.user));
 });
 
 router.post('/api/cms/faqs', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {

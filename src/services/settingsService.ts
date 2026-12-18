@@ -38,7 +38,7 @@ export class SettingsService {
             userEmail: user?.email,
             action: 'SETTING_UPDATE',
             module: 'SETTINGS',
-            details: `Aktualizováno systémové nastavení '${key}' na '${value}'.`,
+            details: `Aktualizováno systémové nastavení '${key}'.`, // hodnota se do auditu nepíše (může být citlivá)
           },
         });
 
@@ -69,7 +69,7 @@ export class SettingsService {
       setting.updatedAt = new Date().toISOString();
     }
 
-    dbStore.logAudit('SETTING_UPDATE', 'SETTINGS', `Aktualizováno systémové nastavení '${key}' na '${value}'.`, user);
+    dbStore.logAudit('SETTING_UPDATE', 'SETTINGS', `Aktualizováno systémové nastavení '${key}'.`, user);
     return setting;
   }
 }

@@ -3,6 +3,7 @@ import { prisma } from '../db/prisma';
 import { dbStore } from '../services/dbStore';
 import { ensureAllModulePagesExist, convertAllPagesToPuck } from '../services/PageService';
 import { requireAuth, requireRole } from '../middleware/authMiddleware';
+import { filterPublished, isVisiblePublished } from '../utils/publishedVisibility';
 
 const router = Router();
 
@@ -44,7 +45,7 @@ router.post('/convert-all-to-puck', requireAuth as any, requireRole('ADMIN') as 
  * GET /api/pages
  * Vrátí seznam všech stránek z DB nebo z dbStore fallbacku.
  */
-router.get('/', async (_req: Request, res: Response) => {
+router.get('/', async (req: Request, res: Response) => {
   try {
     let pages = await prisma.page.findMany({
       orderBy: { updatedAt: 'desc' },
@@ -54,10 +55,10 @@ router.get('/', async (_req: Request, res: Response) => {
       pages = dbStore.pages as any[];
     }
 
-    return res.json(pages);
+    return res.json(filterPublished(pages as any[], (req as any).user));
   } catch (error: any) {
     console.warn('Prisma selhala, vracím stránky z dbStore:', error?.message);
-    return res.json(dbStore.pages);
+    return res.json(filterPublished(dbStore.pages as any[], (req as any).user));
   }
 });
 
@@ -93,7 +94,7 @@ router.get('/:slug', async (req: Request, res: Response) => {
       page = dbStore.pages.find((p) => lookupSlugs.includes(p.slug));
     }
 
-    if (!page) {
+    if (!isVisiblePublished(page as any, (req as any).user)) {
       return res.status(404).json({ error: 'Stránka nebyla nalezena.' });
     }
 

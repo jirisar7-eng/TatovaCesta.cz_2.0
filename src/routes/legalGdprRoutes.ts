@@ -397,7 +397,9 @@ router.post('/api/audit', auditRateLimiter, async (req: AuthenticatedRequest, re
 });
 
 // 8. SYSTEM SETTINGS
-router.get('/api/settings', async (_req, res) => {
+// Systémová nastavení nejsou veřejná (můžou obsahovat e-maily
+// schválených uživatelů i citlivé hodnoty) — jen ADMIN+.
+router.get('/api/settings', requireAuth as any, requireRole('ADMIN') as any, async (_req, res) => {
   const settings = await SettingsService.getSettings();
   res.json(settings);
 });

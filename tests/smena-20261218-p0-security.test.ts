@@ -111,3 +111,15 @@ test('pdf-file: žádný path traversal ven z uploads/', () => {
   assert.equal(isPdfBuffer(Buffer.from('%PDF-1.7')), true);
   assert.equal(isPdfBuffer(Buffer.from('<html>')), false);
 });
+
+import { filterPublished, isVisiblePublished } from '../src/utils/publishedVisibility';
+
+test('nepublikovaný obsah nevidí veřejnost, admin ano', () => {
+  const items = [{ id: '1', published: true }, { id: '2', published: false }, { id: '3' }];
+  assert.deepEqual(filterPublished(items, undefined).map((i) => i.id), ['1', '3']);
+  assert.deepEqual(filterPublished(items, { role: 'USER' }).map((i) => i.id), ['1', '3']);
+  assert.deepEqual(filterPublished(items, { role: 'ADMIN' }).map((i) => i.id), ['1', '2', '3']);
+  assert.equal(isVisiblePublished({ published: false }, undefined), false);
+  assert.equal(isVisiblePublished({ published: false }, { role: 'CONTENT_MANAGER' }), true);
+  assert.match(read('src/routes/legalGdprRoutes.ts'), /router\.get\('\/api\/settings', requireAuth/);
+});
