@@ -40,7 +40,7 @@ export const LegalGuideDynamicView: React.FC<LegalGuideDynamicViewProps> = ({
     let isMounted = true;
     setLoading(true);
 
-    apiFetch(`/api/cms/legal-guides/${slug}`)
+    apiFetch(`/api/cms/legal-guides/${encodeURIComponent(slug)}`)
       .then((res) => {
         if (res.ok) return res.json();
         return null;

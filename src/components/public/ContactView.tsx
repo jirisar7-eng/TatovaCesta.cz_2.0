@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { SeoHead } from './SeoHead';
+import { apiFetch } from '../../utils/apiClient';
 import { Mail, Phone, MapPin, Send, CheckCircle2, MessageSquare, Clock, HelpCircle } from 'lucide-react';
 
 interface ContactViewProps {
@@ -9,6 +10,8 @@ interface ContactViewProps {
 
 export const ContactView: React.FC<ContactViewProps> = ({ onNavigate, formOnly }) => {
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -17,14 +20,26 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate, formOnly }
     message: '',
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name || !formData.email || !formData.message) return;
-    setSubmitted(true);
-    setTimeout(() => {
-      setSubmitted(false);
+    if (!formData.name || !formData.email || !formData.message || sending) return;
+    setSending(true);
+    setSendError('');
+    try {
+      const res = await apiFetch('/api/system/contact-message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Zprávu se nepodařilo odeslat.');
+      setSubmitted(true);
       setFormData({ name: '', email: '', phone: '', subject: 'Opatrovnická poradna', message: '' });
-    }, 6000);
+    } catch (err: any) {
+      setSendError(err?.message || 'Zprávu se nepodařilo odeslat. Napište nám prosím e-mail na info@tatovacesta.cz.');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -125,9 +140,12 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate, formOnly }
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
                 <h3 className="text-xl font-bold text-slate-900 mb-1">Kontaktní formulář</h3>
-                <p className="text-xs text-slate-500">Vyplňte formulář a my se vám ozveme zpět do 24 hodin.</p>
+                <p className="text-xs text-slate-500">Vyplňte formulář a ozveme se vám zpět co nejdříve.</p>
               </div>
 
+              {sendError && (
+                <div role="alert" className="bg-rose-50 border border-rose-200 text-rose-800 text-sm rounded-xl px-4 py-3">{sendError}</div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">Vaše jméno a příjmení *</label>
@@ -153,6 +171,9 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate, formOnly }
                 </div>
               </div>
 
+              {sendError && (
+                <div role="alert" className="bg-rose-50 border border-rose-200 text-rose-800 text-sm rounded-xl px-4 py-3">{sendError}</div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">Telefonní číslo (nepovinné)</label>
@@ -194,6 +215,7 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate, formOnly }
 
               <button
                 type="submit"
+                disabled={sending}
                 className="w-full py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2 shadow-lg shadow-blue-600/30"
               >
                 <Send className="w-4 h-4" />

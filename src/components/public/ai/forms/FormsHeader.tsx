@@ -68,7 +68,7 @@ export const FormsHeader: React.FC<FormsHeaderProps> = ({ currentUser, handlePri
         </div>
         {onNavigate && (
           <button
-            onClick={() => onNavigate('/profil')}
+            onClick={() => onNavigate('/portal/profil')}
             className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer shrink-0"
           >
             Upravit v Profilu

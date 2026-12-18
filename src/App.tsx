@@ -41,7 +41,19 @@ const PATH_ALIASES: Record<string, string> = {
   '/dobrovolnici': '/dobrovolnictvi',
 };
 
-const resolveAlias = (path: string): string => PATH_ALIASES[path] ?? path;
+const normalizePath = (path: string): string => {
+  const lower = path.toLowerCase();
+  return lower.length > 1 ? lower.replace(/\/+$/, '') : lower;
+};
+
+const resolveAlias = (path: string): string => {
+  const [pathname, ...rest] = path.split(/(?=[?#])/);
+  const normalized = normalizePath(pathname);
+  return (PATH_ALIASES[normalized] ?? normalized) + rest.join('');
+};
+
+const hasSegmentPrefix = (path: string, prefix: string): boolean =>
+  path === prefix || path.startsWith(prefix + '/');
 
 type AppView = 'public' | 'private' | 'team' | 'admin' | 'login' | 'register';
 
@@ -52,9 +64,9 @@ function MainApp() {
     if (path === '/login') return 'login';
     if (path === '/registrace' || path === '/register') return 'register';
     if (path === '/logout') return 'public';
-    if (path.startsWith('/team') || path.startsWith('/spolek')) return 'team';
-    if (path.startsWith('/portal') || path.startsWith('/muj-pripad') || path.startsWith('/user-portal') || path.startsWith('/dashboard') || path.startsWith('/nastenka')) return 'private';
-    if (path.startsWith('/administrace') || path.startsWith('/admin') || path.startsWith('/experimenty')) return 'admin';
+    if (hasSegmentPrefix(path, '/team') || hasSegmentPrefix(path, '/spolek')) return 'team';
+    if (['/portal', '/muj-pripad', '/user-portal', '/dashboard', '/nastenka'].some((p) => hasSegmentPrefix(path, p))) return 'private';
+    if (['/administrace', '/admin', '/ai-admin', '/experimenty'].some((p) => hasSegmentPrefix(path, p))) return 'admin';
     return 'public';
   };
 
@@ -63,8 +75,9 @@ function MainApp() {
   const [activeComplianceDoc, setActiveComplianceDoc] = useState<string | null>(null);
 
   useEffect(() => {
-    if (PATH_ALIASES[window.location.pathname]) {
-      window.history.replaceState({}, '', PATH_ALIASES[window.location.pathname]);
+    const resolved = resolveAlias(window.location.pathname);
+    if (resolved !== window.location.pathname) {
+      window.history.replaceState({}, '', resolved + window.location.search + window.location.hash);
     }
     if (window.location.pathname === '/logout') {
       window.location.href = '/';

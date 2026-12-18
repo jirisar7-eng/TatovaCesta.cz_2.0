@@ -123,6 +123,15 @@ export const MENU_MODULE_PAGES: ModulePageDef[] = [
   { slug: 'sponzori', title: 'Partneři a sponzoři', description: 'Představujeme partnery a sponzory, díky kterým můžeme udržovat portál Táta má právo v chodu.', category: 'Systém' },
   { slug: 'kodex-dobrovolnika', title: 'Dobrovolnický kodex', description: 'Etická pravidla, zásady komunikace a odpovědného jednání dobrovolníků projektu Táta má právo / Synthesis OS.', category: 'Systém' },
   { slug: 'zasady-ochrany-osobnich-udaju', title: 'Zásady ochrany osobních údajů (GDPR)', description: 'Zásady zpracování a ochrany osobních údajů, správa souhlasů a práva subjektů údajů podle Nařízení (EU) 2016/679.', category: 'Systém' },
+  { slug: 'ospod-a-z/co-rict', title: 'Co říct na OSPOD', description: 'Vhodné věcné formulace zaměřené na zájem dítěte.', category: 'Opatrovnictví & Právo' },
+  { slug: 'dokumentace-a-dokazy/predavani', title: 'Dokumentace předávání dítěte', description: 'Jak evidovat předávání, zpoždění a průběh styku.', category: 'Opatrovnictví & Právo' },
+  { slug: 'dokumentace-a-dokazy/platby', title: 'Dokumentace plateb a výživného', description: 'Jak doložit úhrady a náklady na dítě.', category: 'Opatrovnictví & Právo' },
+  { slug: 'dokumentace-a-dokazy/skola-a-lekar', title: 'Škola a lékař v dokumentaci', description: 'Jak evidovat školní a zdravotní záležitosti dítěte.', category: 'Opatrovnictví & Právo' },
+  { slug: 'dokumentace-a-dokazy/udalosti', title: 'Evidence událostí', description: 'Jak zaznamenávat podstatné události věcně a ověřitelně.', category: 'Opatrovnictví & Právo' },
+  { slug: 'tvrzeni-druheho-rodice/otec-neplati-vyzivne', title: 'Tvrzení: „Otec neplatí výživné“', description: 'Jak doložit úhrady nákladů a plnění vyživovací povinnosti.', category: 'Opatrovnictví & Právo' },
+  { slug: 'tvrzeni-druheho-rodice/otec-manipuluje-dite', title: 'Tvrzení: „Otec manipuluje dítě“', description: 'Jak věcně reagovat na obvinění z manipulace.', category: 'Opatrovnictví & Právo' },
+  { slug: 'dite-v-konfliktu/co-rikat', title: 'Co dítěti říkat', description: 'Věku přiměřené formulace bez zatěžování dítěte sporem.', category: 'Opatrovnictví & Právo' },
+  { slug: 'dite-v-konfliktu/co-nerikat', title: 'Co dítěti neříkat', description: 'Věty, které dítě staví mezi rodiče.', category: 'Opatrovnictví & Právo' },
   { slug: 'home', title: 'Táta má právo • Hlavní strana', description: 'Hlavní veřejná stránka portálu Táta má právo.', category: 'Systém' },
 ];
 

@@ -166,7 +166,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
                   </button>
                 </li>
                 <li>
-                  <button onClick={() => handleCompliance('gdpr', '/ochrana-osobnich-udaju')} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
+                  <button onClick={() => handleCompliance('gdpr', '/zasady-ochrany-osobnich-udaju')} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
                     <span>🔐</span>
                     <span>Ochrana osobních údajů</span>
                   </button>
@@ -231,7 +231,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
                   Podmínky
                 </button>
                 <span>·</span>
-                <button onClick={() => handleCompliance('gdpr', '/ochrana-osobnich-udaju')} className="hover:text-slate-200 transition-colors cursor-pointer">
+                <button onClick={() => handleCompliance('gdpr', '/zasady-ochrany-osobnich-udaju')} className="hover:text-slate-200 transition-colors cursor-pointer">
                   Ochrana osobních údajů
                 </button>
                 <span>·</span>
@@ -352,7 +352,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
                 📜 Podmínky používání
               </button>
               <button
-                onClick={() => handleCompliance('gdpr', '/ochrana-osobnich-udaju')}
+                onClick={() => handleCompliance('gdpr', '/zasady-ochrany-osobnich-udaju')}
                 className="text-left hover:text-slate-200 transition-colors cursor-pointer"
               >
                 🔐 Ochrana osobních údajů

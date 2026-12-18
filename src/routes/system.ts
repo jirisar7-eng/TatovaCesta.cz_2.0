@@ -39,12 +39,48 @@ router.post('/support-interest', publicWriteRateLimiter as any, async (req: Requ
         }
       });
     } else {
-      console.warn('[Support Interest] Prisma není dostupná, formulář nebyl uložen do DB.'); // bez osobních údajů do logu
+      return res.status(503).json({ error: 'Formulář se teď nepodařilo uložit. Zkuste to prosím později, nebo nám napište e-mail.' });
     }
     
     res.json({ success: true, message: 'Děkujeme za Váš zájem! Ozveme se Vám co nejdříve.' });
   } catch (error: any) {
     console.error('[Support Interest] Chyba:', error);
+    res.status(500).json({ error: 'Chyba při zpracování požadavku.' });
+  }
+});
+
+/**
+ * POST /api/system/contact-message
+ * Kontaktní formulář z /kontakt. Úspěch jen po skutečném uložení do DB.
+ */
+router.post('/contact-message', publicWriteRateLimiter as any, async (req: Request, res: Response) => {
+  try {
+    const { name, email, phone, subject, message } = req.body || {};
+    const cleanName = typeof name === 'string' ? name.trim() : '';
+    const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const cleanMessage = typeof message === 'string' ? message.trim() : '';
+    if (!cleanName || cleanName.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || cleanEmail.length > 254 || !cleanMessage || cleanMessage.length > 5000) {
+      return res.status(400).json({ error: 'Jméno, platný e-mail a zpráva jsou povinné údaje.' });
+    }
+    if (!prisma) {
+      return res.status(503).json({ error: 'Zprávu se teď nepodařilo uložit. Napište nám prosím e-mail na info@tatovacesta.cz.' });
+    }
+    await (prisma as any).formSubmission.create({
+      data: {
+        formId: 'CONTACT_MESSAGE',
+        formName: 'Kontaktní formulář',
+        dataJson: JSON.stringify({
+          name: cleanName,
+          email: cleanEmail,
+          phone: typeof phone === 'string' ? phone.trim().slice(0, 32) : undefined,
+          subject: typeof subject === 'string' ? subject.trim().slice(0, 200) : undefined,
+          message: cleanMessage,
+        }),
+      },
+    });
+    res.json({ success: true, message: 'Zpráva byla uložena. Děkujeme, ozveme se co nejdříve.' });
+  } catch (error: any) {
+    console.error('[Contact Message] Chyba:', error?.message || 'neznámá');
     res.status(500).json({ error: 'Chyba při zpracování požadavku.' });
   }
 });

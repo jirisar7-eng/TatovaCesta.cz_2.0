@@ -20,7 +20,7 @@ export const PublicComplianceView: React.FC<PublicComplianceViewProps> = ({ slug
   const fetchDocument = async () => {
     try {
       setLoading(true);
-      const res = await apiFetch(`/api/compliance/docs/public/${slug}`);
+      const res = await apiFetch(`/api/compliance/docs/public/${encodeURIComponent(slug)}`);
       if (res.ok) {
         const data = await res.json();
         setDoc(data);

@@ -234,7 +234,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate }) => {
             Vstoupit do Poradny
           </button>
           <button
-            onClick={() => onNavigate('/komunita')}
+            onClick={() => onNavigate('/forum')}
             className="px-8 py-4 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl text-base transition-colors border border-white/20"
           >
             Připojit se ke Komunitě
