@@ -9,6 +9,34 @@ export const SubjektListSection: React.FC<{ c: SubjektManagerState }> = ({ c }) 
     statusFilter, setStatusFilter, verifiedFilter, setVerifiedFilter, fetchSubjekty, handleOpenCreate,
     handleOpenEdit, handleDelete, filteredSubjekty, handleOpenDetail,
   } = c;
+
+  // Probable duplicates / broken encoding are only flagged for manual
+  // review here; nothing is merged or deleted automatically.
+  const normalizeKey = (v?: string | null) =>
+    (v || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/�/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  const duplicateKeys = new Map<string, number>();
+  for (const s of subjekty) {
+    const key = `${normalizeKey(s.name)}|${normalizeKey(s.city)}`;
+    duplicateKeys.set(key, (duplicateKeys.get(key) || 0) + 1);
+    if (s.email) {
+      const emailKey = `email:${s.email.trim().toLowerCase()}`;
+      duplicateKeys.set(emailKey, (duplicateKeys.get(emailKey) || 0) + 1);
+    }
+  }
+  const isProbableDuplicate = (s: (typeof subjekty)[number]) =>
+    (duplicateKeys.get(`${normalizeKey(s.name)}|${normalizeKey(s.city)}`) || 0) > 1 ||
+    (!!s.email && (duplicateKeys.get(`email:${s.email.trim().toLowerCase()}`) || 0) > 1);
+  const hasBrokenEncoding = (s: (typeof subjekty)[number]) =>
+    [s.name, s.city, s.address, s.institution].some((v) => v?.includes('�'));
+  const duplicateCount = subjekty.filter(isProbableDuplicate).length;
+  const brokenEncodingCount = subjekty.filter(hasBrokenEncoding).length;
+
   return (
     <>
       {/* Top Header */}
@@ -116,7 +144,7 @@ export const SubjektListSection: React.FC<{ c: SubjektManagerState }> = ({ c }) 
                 verifiedFilter === 'VERIFIED' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Ověřeno ({subjekty.filter(s => s.verifiedProfile?.status === 'VERIFIED' && (!s.pendingSourcesCount || s.pendingSourcesCount === 0)).length})
+              Ověřené údaje ({subjekty.filter(s => s.verifiedProfile?.status === 'VERIFIED' && (!s.pendingSourcesCount || s.pendingSourcesCount === 0)).length})
             </button>
             <button
               onClick={() => setVerifiedFilter('PENDING_REVIEW')}
@@ -137,6 +165,19 @@ export const SubjektListSection: React.FC<{ c: SubjektManagerState }> = ({ c }) 
           </div>
         </div>
       </div>
+
+      {(duplicateCount > 0 || brokenEncodingCount > 0) && (
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>
+            K ruční kontrole: {duplicateCount} záznamů vypadá jako pravděpodobná duplicita
+            (stejný název + město nebo e-mail) a {brokenEncodingCount} záznamů obsahuje
+            poškozené kódování (�). Nic se nemaže ani neslučuje automaticky. Počítadlo
+            „Ověřené údaje“ znamená subjekt s ověřeným profilem údajů, ne pouhé schválení
+            registrace – proto může být nižší než počet schválených subjektů.
+          </span>
+        </div>
+      )}
 
       {/* Subjekty Table */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
@@ -167,6 +208,20 @@ export const SubjektListSection: React.FC<{ c: SubjektManagerState }> = ({ c }) 
                         {item.name}
                       </div>
                       {item.position && <div className="text-[11px] font-normal text-slate-500">{item.position}</div>}
+                      {(isProbableDuplicate(item) || hasBrokenEncoding(item)) && (
+                        <div className="flex gap-1 mt-1">
+                          {isProbableDuplicate(item) && (
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                              MOŽNÁ DUPLICITA
+                            </span>
+                          )}
+                          {hasBrokenEncoding(item) && (
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                              POŠKOZENÉ KÓDOVÁNÍ
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td className="px-5 py-3.5 font-medium">
                       <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-800 border border-slate-200">

@@ -86,7 +86,10 @@ export const ComplianceConsentsTab: React.FC<{ c: ComplianceState }> = ({ c }) =
                 ) : (
                   <tr>
                     <td colSpan={6} className="p-8 text-center text-slate-400">
-                      Žádné záznamy o souhlasech nenalezeny.
+                      Žádné záznamy o souhlasech nenalezeny. Souhlas se zapisuje při registraci
+                      a při potvrzení dokumentu přihlášeným uživatelem; nula znamená, že zatím
+                      žádný takový záznam v databázi není (historické registrace se zpětně
+                      nedoplňují).
                     </td>
                   </tr>
                 )}

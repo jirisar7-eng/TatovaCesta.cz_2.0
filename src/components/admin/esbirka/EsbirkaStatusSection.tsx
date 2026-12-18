@@ -54,6 +54,13 @@ export const EsbirkaStatusSection: React.FC<{ esbirka: EsbirkaAdminPanelState }>
                 )}
               </div>
 
+              {!loadingStatus && schedulerStatus?.disabledReason && (
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{schedulerStatus.disabledReason} Poslední kontrola níže vychází z uloženého auditního záznamu synchronizací.</span>
+                </div>
+              )}
+
               {loadingStatus ? (
                 <div className="space-y-4 animate-pulse">
                   <div className="h-4 bg-slate-100 rounded-md w-2/3"></div>

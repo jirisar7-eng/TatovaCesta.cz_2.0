@@ -11,7 +11,7 @@ export const TelemetryTab: React.FC<{ c: AiControlCenterState }> = ({ c }) => {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
               <h3 className="font-bold text-base text-slate-100">Naměřená Telemetrie a Spotřeba</h3>
-              <p className="text-xs text-slate-400">Přehled reálné spotřeby tokenů, latencí, chybovosti a kvót podle jednotlivých modelů</p>
+              <p className="text-xs text-slate-400">Spotřeba tokenů, latence a chybovost podle modelů. Počítá se jen od posledního startu serveru (data jsou v paměti); 0 znamená, že od startu nebylo zaznamenáno žádné volání přes tento server.</p>
             </div>
             <div className="flex items-center gap-2">
               <span className="px-3 py-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full text-xs font-bold">
@@ -106,7 +106,7 @@ export const TelemetryTab: React.FC<{ c: AiControlCenterState }> = ({ c }) => {
                               ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                               : 'bg-emerald-500/20 text-emerald-300'
                           }`}>
-                            {m.providerKey === 'gemini' ? 'NOT_AVAILABLE_THROUGH_CURRENT_API' : (tel?.quotaStatus || 'OK')}
+                            {m.providerKey === 'gemini' ? 'NOT_AVAILABLE_THROUGH_CURRENT_API' : (tel?.quotaStatus || 'BEZ DAT')}
                           </span>
                         </td>
                         <td className="p-3 text-right font-mono text-emerald-400 font-bold">

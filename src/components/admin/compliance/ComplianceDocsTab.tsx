@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check } from 'lucide-react';
+import { Check, AlertTriangle } from 'lucide-react';
 import type { ComplianceState } from './useComplianceManager';
 
 export const ComplianceDocsTab: React.FC<{ c: ComplianceState }> = ({ c }) => {
@@ -62,6 +62,24 @@ export const ComplianceDocsTab: React.FC<{ c: ComplianceState }> = ({ c }) => {
             </div>
           </div>
 
+          {docs.some(
+            (d) =>
+              d.content?.includes('[REQUIRES_ADMIN_INPUT]') ||
+              d.content?.includes('{{GENERATED_ID}}') ||
+              d.content?.includes('{{USER_')
+          ) && (
+            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>
+                Některé dokumenty (zejména GDPR a Podmínky) stále obsahují zástupný text
+                [REQUIRES_ADMIN_INPUT] místo reálných údajů provozovatele/správce. Tyto údaje
+                musí doplnit administrátor podle skutečnosti a dokument nechat odborně
+                zkontrolovat – systém je nesmí vymyslet. Do té doby dokument není kompletní,
+                i když je publikovaný.
+              </span>
+            </div>
+          )}
+
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
             <div className="p-4 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
               <div>
@@ -98,10 +116,33 @@ export const ComplianceDocsTab: React.FC<{ c: ComplianceState }> = ({ c }) => {
                       </td>
                       <td className="p-3.5 font-mono font-bold text-slate-800">v{doc.version}</td>
                       <td className="p-3.5">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1 w-fit">
-                          <Check className="w-3 h-3" />
-                          PUBLIKOVONO
-                        </span>
+                        {(() => {
+                          const hasPlaceholder =
+                            doc.content?.includes('[REQUIRES_ADMIN_INPUT]') ||
+                            doc.content?.includes('{{GENERATED_ID}}') ||
+                            doc.content?.includes('{{USER_');
+                          if (hasPlaceholder) {
+                            return (
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1 w-fit">
+                                <AlertTriangle className="w-3 h-3" />
+                                VYŽADUJE REÁLNÉ ÚDAJE
+                              </span>
+                            );
+                          }
+                          const published = !doc.status || doc.status === 'PUBLISHED';
+                          return (
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-bold border flex items-center gap-1 w-fit ${
+                                published
+                                  ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                  : 'bg-slate-100 text-slate-700 border-slate-200'
+                              }`}
+                            >
+                              <Check className="w-3 h-3" />
+                              {published ? 'PUBLIKOVÁNO' : doc.status}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="p-3.5 text-slate-500">{new Date(doc.effectiveDate).toLocaleDateString('cs-CZ')}</td>
                       <td className="p-3.5 text-right space-x-2">

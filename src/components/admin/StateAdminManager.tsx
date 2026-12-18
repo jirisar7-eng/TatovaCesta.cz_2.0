@@ -39,7 +39,7 @@ export interface StateAdminHealthResponse {
   status: 'HEALTHY' | 'DEGRADED' | 'UNAVAILABLE' | 'UNKNOWN';
   connectors: Record<string, ConnectorHealthInfo>;
   auditLogsCount: number;
-  lastCheckedAt: string;
+  lastCheckedAt: string | null;
 }
 
 export interface StateAdminAuditItem {

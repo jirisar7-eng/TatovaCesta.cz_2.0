@@ -25,6 +25,8 @@ export interface PriorityActTarget {
 export interface SchedulerStatus {
   isInitialized: boolean;
   isRunning: boolean;
+  apiKeyConfigured?: boolean;
+  disabledReason?: string | null;
   cronExpression: string;
   nextScheduledHoursUtc: string[];
   lastRunAt: string | null;

@@ -1,6 +1,7 @@
 import { apiFetch } from '../../utils/apiClient';
 import React, { useState, useEffect } from 'react';
 import { VisualSvgEditor } from './svg';
+import { DEFAULT_BRANDING_SVG } from '../../config/defaultBranding';
 import { Shield, Upload, History, Check, AlertTriangle, Image as ImageIcon, RotateCcw, Monitor, FileCode, CheckCircle2, Moon, Sun, Smartphone } from 'lucide-react';
 
 interface BrandingVersion {
@@ -201,6 +202,8 @@ export const BrandingManager: React.FC = () => {
   if (loading) return <div className="p-8 text-center text-slate-500 animate-pulse">Načítám branding manager...</div>;
 
   const currentSvgEditorVal = editorSection === 'primary' ? primarySvg : editorSection === 'dark' ? darkSvg : faviconSvg;
+  const usesDefaultSvg = !currentSvgEditorVal.trim();
+  const previewSvg = usesDefaultSvg ? DEFAULT_BRANDING_SVG[editorSection] : currentSvgEditorVal;
 
   return (
     <div className="space-y-6">
@@ -279,7 +282,15 @@ export const BrandingManager: React.FC = () => {
                     <button onClick={() => setEditorMode('code')} className={`px-3 py-1.5 text-xs font-bold rounded-md ${editorMode === 'code' ? 'bg-white shadow-sm text-blue-700' : 'text-slate-500 hover:text-slate-700'}`}>Kód</button>
                     <button onClick={() => setEditorMode('visual')} className={`px-3 py-1.5 text-xs font-bold rounded-md ${editorMode === 'visual' ? 'bg-white shadow-sm text-blue-700' : 'text-slate-500 hover:text-slate-700'}`}>Vizuální Editor</button>
                   </div>
-                  <button 
+                  {usesDefaultSvg && (
+                    <button
+                      onClick={() => handleSvgChange(DEFAULT_BRANDING_SVG[editorSection], editorSection)}
+                      className="text-xs font-bold text-blue-600 hover:underline bg-blue-50 px-2 py-1 rounded"
+                    >
+                      Načíst výchozí SVG do editoru
+                    </button>
+                  )}
+                  <button
                     onClick={() => validateSvg(currentSvgEditorVal)}
                     className="text-xs font-bold text-blue-600 hover:underline bg-blue-50 px-2 py-1 rounded"
                   >
@@ -331,21 +342,20 @@ export const BrandingManager: React.FC = () => {
                 <div className="space-y-4">
                   {/* Light Background Preview */}
                   <div className="bg-slate-50 border border-slate-200 rounded-xl p-8 flex items-center justify-center min-h-[160px]">
-                     {currentSvgEditorVal ? (
-                       <div className="max-w-[250px] max-h-[100px] object-contain flex items-center justify-center" dangerouslySetInnerHTML={{ __html: currentSvgEditorVal }} />
-                     ) : (
-                       <span className="text-slate-400 text-sm font-medium">Zatím nebylo zadáno SVG</span>
-                     )}
+                     <div className="max-w-[250px] max-h-[100px] object-contain flex items-center justify-center" dangerouslySetInnerHTML={{ __html: previewSvg }} />
                   </div>
                   
                   {/* Dark Background Preview */}
                   <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 flex items-center justify-center min-h-[160px]">
-                     {currentSvgEditorVal ? (
-                       <div className="max-w-[250px] max-h-[100px] object-contain flex items-center justify-center" dangerouslySetInnerHTML={{ __html: currentSvgEditorVal }} />
-                     ) : (
-                       <span className="text-slate-500 text-sm font-medium">Zatím nebylo zadáno SVG</span>
-                     )}
+                     <div className="max-w-[250px] max-h-[100px] object-contain flex items-center justify-center" dangerouslySetInnerHTML={{ __html: previewSvg }} />
                   </div>
+
+                  {usesDefaultSvg && (
+                    <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                      Pro tuto variantu není uložené vlastní SVG – web používá výchozí logo z kódu
+                      (náhled výše). Uložením vlastního SVG ho nahradíte; prázdné pole výchozí logo zachová.
+                    </p>
+                  )}
 
                   <div className="pt-4 border-t border-slate-100">
                     <label className="block text-sm font-semibold text-slate-700 mb-2">Alternativní text loga (SEO)</label>

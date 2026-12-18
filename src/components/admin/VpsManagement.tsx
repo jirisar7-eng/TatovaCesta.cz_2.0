@@ -34,7 +34,7 @@ export const VpsManagement: React.FC = () => {
   const [statusText, setStatusText] = useState<string>('');
   const [containers, setContainers] = useState<ContainerInfo[]>([]);
   const [selectedContainer, setSelectedContainer] = useState<string>('');
-  const [podmanApiUrl, setPodmanApiUrl] = useState<string>('');
+  const [isApiConfigured, setIsApiConfigured] = useState<boolean>(false);
   const [isApiConnected, setIsApiConnected] = useState<boolean>(false);
 
   const [loadingLogs, setLoadingLogs] = useState<boolean>(true);
@@ -63,9 +63,7 @@ export const VpsManagement: React.FC = () => {
         },
       });
       const data = await res.json();
-      if (data.podmanApiUrl) {
-        setPodmanApiUrl(data.podmanApiUrl);
-      }
+      setIsApiConfigured(!!data.configured);
       setIsApiConnected(!!data.success);
 
       if (data.status) {
@@ -111,10 +109,7 @@ export const VpsManagement: React.FC = () => {
       });
       const data = await res.json();
 
-      if (data.podmanApiUrl) {
-        setPodmanApiUrl(data.podmanApiUrl);
-      }
-
+      setIsApiConfigured(!!data.configured);
       if (data.logs) {
         setLogs(data.logs);
       } else if (!data.success) {
@@ -133,7 +128,7 @@ export const VpsManagement: React.FC = () => {
   };
 
   const handleUpdate = async () => {
-    if (!confirm('Opravdu chcete odeslat požadavek na restart/aktualizaci kontejneru přes Podman API?')) return;
+    if (!confirm('Opravdu chcete odeslat požadavek na restart kontejneru přes API kontejnerového runtime?')) return;
 
     setUpdating(true);
     try {
@@ -172,7 +167,7 @@ export const VpsManagement: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `vps_podman_logs_${new Date().toISOString().slice(0, 10)}.log`;
+    a.download = `vps_container_logs_${new Date().toISOString().slice(0, 10)}.log`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -217,22 +212,26 @@ export const VpsManagement: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-2xl font-black text-slate-900 tracking-tight">Správa VPS & Podman Logy</h2>
+            <h2 className="text-2xl font-black text-slate-900 tracking-tight">Správa VPS & logy kontejnerů</h2>
             {isApiConnected ? (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                Podman API Připojeno
+                API runtime připojeno
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                Podman API Nedostupné
+                API runtime nedostupné
               </span>
             )}
           </div>
           <p className="text-sm text-slate-500 mt-1 flex items-center gap-2">
             <Globe className="w-3.5 h-3.5 text-slate-400" />
-            Endpoint: <code className="bg-slate-100 px-1.5 py-0.5 rounded text-xs font-mono">{podmanApiUrl || 'https://10.211.2.130:9090'}</code>
+            {isApiConnected
+              ? 'Kontejnerový runtime odpovídá přes své REST API.'
+              : isApiConfigured
+                ? 'Rozhraní runtime je nakonfigurováno, ale momentálně neodpovídá.'
+                : 'Rozhraní pro správu kontejnerů není na serveru nakonfigurováno.'}
           </p>
         </div>
 
@@ -249,11 +248,11 @@ export const VpsManagement: React.FC = () => {
           </button>
           <button
             onClick={handleUpdate}
-            disabled={updating}
+            disabled={updating || !isApiConnected}
             className="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 shadow-md transition-colors disabled:opacity-50 cursor-pointer"
           >
             {updating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-            Restartovat kontejner (Podman API)
+            Restartovat kontejner
           </button>
         </div>
       </div>
@@ -263,11 +262,11 @@ export const VpsManagement: React.FC = () => {
         <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-amber-900 text-xs space-y-2">
           <div className="flex items-center gap-2 font-bold text-sm text-amber-800">
             <AlertTriangle className="w-4 h-4 text-amber-600" />
-            <span>Upozornění ke komunikaci s Podman / Docker API</span>
+            <span>Upozornění ke komunikaci s API kontejnerového runtime</span>
           </div>
           <p className="leading-relaxed">{error}</p>
-          <div className="bg-amber-100/70 p-2.5 rounded-xl text-[11px] font-mono text-amber-950">
-            Tip: Připojení lze nakonfigurovat na serveru pomocí proměnných <code>DOCKER_HOST</code> nebo <code>PODMAN_API_URL</code> (např. <code>https://10.211.2.130:9090</code> nebo <code>http://10.211.2.130:8080</code>). SSL certifikáty jsou ošetřeny přes rejection bypass.
+          <div className="bg-amber-100/70 p-2.5 rounded-xl text-[11px] text-amber-950">
+            Připojení nastavuje provozovatel na serveru (proměnné prostředí). Interní adresy ani cesty socketů se v administraci nezobrazují.
           </div>
         </div>
       )}
@@ -277,7 +276,7 @@ export const VpsManagement: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Server className="w-5 h-5 text-indigo-600" />
-            <h3 className="text-lg font-bold text-slate-900">Stav Podman / Docker kontejnerů</h3>
+            <h3 className="text-lg font-bold text-slate-900">Stav kontejnerů</h3>
             {loadingStatus && <Loader2 className="w-4 h-4 animate-spin text-slate-400 ml-2" />}
           </div>
 
@@ -310,7 +309,7 @@ export const VpsManagement: React.FC = () => {
         {/* CLI Table Output */}
         <div className="bg-slate-900 rounded-2xl p-4 overflow-x-auto shadow-inner">
           <pre className="text-xs text-green-400 font-mono whitespace-pre-wrap leading-relaxed">
-            {statusText || 'Načítám stav kontejnerů z Podman API...'}
+            {statusText || 'Načítám stav kontejnerů z API runtime...'}
           </pre>
         </div>
       </div>

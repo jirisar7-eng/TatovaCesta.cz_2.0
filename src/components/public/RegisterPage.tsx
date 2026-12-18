@@ -159,8 +159,8 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate }) => {
         : undefined;
 
       const consentsData = [
-        { docKey: 'terms_and_conditions', docVersion: '1.0.0', action: 'ACCEPTED' },
-        { docKey: 'privacy_policy', docVersion: '1.0.0', action: 'ACCEPTED' },
+        { docKey: 'terms', docVersion: '1.0.0', action: 'ACCEPTED' },
+        { docKey: 'gdpr', docVersion: '1.0.0', action: 'ACCEPTED' },
       ];
 
       await register(

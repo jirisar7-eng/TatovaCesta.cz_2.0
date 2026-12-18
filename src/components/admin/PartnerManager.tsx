@@ -22,12 +22,16 @@ export const PartnerManager: React.FC = () => {
   const fetchPartners = async () => {
     try {
       setLoading(true);
+      setError('');
       const res = await apiFetch('/api/admin/partners');
-      if (!res.ok) throw new Error('Nepodařilo se načíst partnery.');
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !Array.isArray(data)) {
+        throw new Error('Sponzory a partnery se nepodařilo načíst. Zkuste to prosím znovu.');
+      }
       setPartners(data);
-    } catch (err: any) {
-      setError(err.message || 'Chyba při načítání partnerů.');
+    } catch {
+      setPartners([]);
+      setError('Sponzory a partnery se nepodařilo načíst. Zkuste to prosím znovu.');
     } finally {
       setLoading(false);
     }
@@ -76,8 +80,8 @@ export const PartnerManager: React.FC = () => {
       });
 
       if (!res.ok) {
-        const d = await res.json();
-        throw new Error(d.error || 'Operace se nezdařila.');
+        const d = await res.json().catch(() => null);
+        throw new Error(d?.error || 'Operace se nezdařila. Zkuste to prosím znovu.');
       }
 
       await fetchPartners();
@@ -91,7 +95,10 @@ export const PartnerManager: React.FC = () => {
     if (!window.confirm('Opravdu chcete tohoto partnera smazat?')) return;
     try {
       const res = await apiFetch(`/api/admin/partners/${id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Nepodařilo se smazat partnera.');
+      if (!res.ok) {
+        const d = await res.json().catch(() => null);
+        throw new Error(d?.error || 'Partnera se nepodařilo smazat. Zkuste to prosím znovu.');
+      }
       await fetchPartners();
     } catch (err: any) {
       alert(err.message);
@@ -112,7 +119,14 @@ export const PartnerManager: React.FC = () => {
       </div>
 
       <div className="p-6">
-        {error && <div className="bg-rose-50 text-rose-700 p-4 rounded-xl text-sm mb-6 font-bold">{error}</div>}
+        {error && (
+          <div className="bg-rose-50 text-rose-700 p-4 rounded-xl text-sm mb-6 font-bold flex items-center justify-between gap-3">
+            <span>{error}</span>
+            <button type="button" onClick={fetchPartners} disabled={loading} className="shrink-0 px-3 py-1.5 bg-white border border-rose-200 rounded-lg text-xs font-bold hover:bg-rose-100 disabled:opacity-50">
+              {loading ? 'Načítám…' : 'Zkusit znovu'}
+            </button>
+          </div>
+        )}
         
         <form onSubmit={handleSubmit} className="bg-slate-50 p-6 rounded-2xl border border-slate-200 mb-8 space-y-4">
           <h3 className="font-bold text-slate-800 flex items-center gap-2 mb-4">
@@ -194,7 +208,7 @@ export const PartnerManager: React.FC = () => {
           </div>
           
           <div className="pt-2 flex gap-3">
-            <button type="submit" className="px-5 py-2.5 bg-blue-900 text-white rounded-xl text-sm font-bold hover:bg-blue-800 transition-colors">
+            <button type="submit" disabled={loading || !!error} className="px-5 py-2.5 bg-blue-900 text-white rounded-xl text-sm font-bold hover:bg-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
               {isEditing ? 'Uložit změny' : 'Vytvořit partnera'}
             </button>
             {isEditing && (
@@ -254,7 +268,7 @@ export const PartnerManager: React.FC = () => {
               </div>
             </div>
           ))}
-          {partners.length === 0 && !loading && (
+          {partners.length === 0 && !loading && !error && (
             <div className="text-center py-12 bg-slate-50 rounded-2xl border border-slate-200 border-dashed">
               <CheckCircle2 className="w-10 h-10 text-slate-300 mx-auto mb-3" />
               <h3 className="text-sm font-bold text-slate-600">Zatím nejsou vytvořeni žádní partneři</h3>

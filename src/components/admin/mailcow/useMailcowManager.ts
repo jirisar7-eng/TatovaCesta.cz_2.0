@@ -19,19 +19,13 @@ export interface HealthInfo {
   httpStatus?: number;
   latencyMs?: number;
   publicUrl: string;
-  internalUrl?: string;
   dnsHostname?: string;
-  resolvedPublicIp?: string;
-  internalTargetIp?: string;
   targetPort?: number;
   sniHostname?: string;
   tlsValidation?: boolean;
-  targetAddress: string;
   apiKeyConfigured: boolean;
-  apiKeyLength: number;
   mailboxesCount?: number;
   message: string;
-  errorDetails?: string;
 }
 
 export const useMailcowManager = (initialName = '') => {
@@ -182,9 +176,7 @@ export const useMailcowManager = (initialName = '') => {
         status: 'UNAVAILABLE',
         healthy: false,
         publicUrl: 'https://mail.tatovacesta.cz',
-        targetAddress: 'mail.tatovacesta.cz',
         apiKeyConfigured: false,
-        apiKeyLength: 0,
         message: e.message || 'Nepodařilo se odeslat diagnostický požadavek.',
       });
     } finally {

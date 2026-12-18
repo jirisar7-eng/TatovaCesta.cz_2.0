@@ -191,8 +191,8 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
         : undefined;
 
       const consents = [
-        { docKey: 'TERMS', docVersion: '1.0.0' },
-        { docKey: 'PRIVACY', docVersion: '1.0.0' },
+        { docKey: 'terms', docVersion: '1.0.0' },
+        { docKey: 'gdpr', docVersion: '1.0.0' },
       ];
 
       const success = await register(

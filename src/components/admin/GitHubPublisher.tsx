@@ -45,9 +45,7 @@ export const GitHubPublisher: React.FC = () => {
   const [loadingStatus, setLoadingStatus] = useState(false);
   const [commitMessage, setCommitMessage] = useState('');
   const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [showForceModal, setShowForceModal] = useState(false);
   const [pushing, setPushing] = useState(false);
-  const [forcePushing, setForcePushing] = useState(false);
   const [pushResult, setPushResult] = useState<{ success: boolean; message: string; timestamp?: string } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isGeneratingTitle, setIsGeneratingTitle] = useState(false);
@@ -87,7 +85,7 @@ export const GitHubPublisher: React.FC = () => {
       });
 
       if (res.status === 403) {
-        setErrorMsg('403 Forbidden: Přístup vyžaduje roli SUPER_ADMIN a oprávnění system.github.publish.');
+        setErrorMsg('K tomuto nástroji nemáte přístup.');
         setStatus(null);
         return;
       }
@@ -101,14 +99,14 @@ export const GitHubPublisher: React.FC = () => {
 
       if (!res.ok) {
         const errData = await res.json();
-        throw new Error(errData.error || 'Selhalo načítání stavu Git repozitáře.');
+        throw new Error('Stav publikování se nepodařilo načíst. Zkuste to prosím znovu.');
       }
 
       const data: GitStatusResponse = await res.json();
       
-      if ((data as any).status === 'GITHUB_TOKEN_MISSING' || data.hasToken === false) {
-        setErrorMsg('Na serveru není nakonfigurován GITHUB_TOKEN. Funkce publikování není dostupná.');
-        setStatus(null);
+      if ((data as any).status === 'NOT_CONFIGURED' || data.hasToken === false) {
+        setErrorMsg('Publikování na GitHub není na serveru nastavené. Akce jsou proto vypnuté.');
+        setStatus({ ...data, hasToken: false, clean: false, fileCount: 0, files: [] });
         return;
       }
 
@@ -118,7 +116,8 @@ export const GitHubPublisher: React.FC = () => {
         handleSuggestPushName();
       }
     } catch (err: any) {
-      setErrorMsg(err.message || 'Chyba při komunikaci se serverem.');
+      setErrorMsg('Stav publikování se nepodařilo načíst. Zkuste to prosím znovu.');
+      setStatus(null);
     } finally {
       setLoadingStatus(false);
     }
@@ -135,7 +134,10 @@ export const GitHubPublisher: React.FC = () => {
     }
   }, [currentUser]);
 
+  const canPublish = status?.hasToken === true && !loadingStatus && !pushing;
+
   const handleOpenConfirm = () => {
+    if (!canPublish || status?.clean || status?.secretRiskDetected || !commitMessage.trim()) return;
     setErrorMsg(null);
     setPushResult(null);
 
@@ -143,6 +145,7 @@ export const GitHubPublisher: React.FC = () => {
   };
 
   const handleExecutePush = async () => {
+    if (!canPublish) return;
     setShowConfirmModal(false);
     setPushing(true);
     setErrorMsg(null);
@@ -169,7 +172,7 @@ export const GitHubPublisher: React.FC = () => {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || 'Publikování na GitHub selhalo.');
+        throw new Error(data.error || 'Publikování na GitHub se nezdařilo. Zkuste to prosím později.');
       }
 
       setPushResult({
@@ -183,65 +186,10 @@ export const GitHubPublisher: React.FC = () => {
     } catch (err: any) {
       setPushResult({
         success: false,
-        message: err.message || 'Neočekávaná chyba při publikování.',
+        message: err.message || 'Publikování na GitHub se nezdařilo. Zkuste to prosím později.',
       });
     } finally {
       setPushing(false);
-    }
-  };
-
-  const handleOpenForceConfirm = () => {
-    setErrorMsg(null);
-    setPushResult(null);
-
-    setShowForceModal(true);
-  };
-
-  const handleExecuteForcePush = async () => {
-    setShowForceModal(false);
-    setForcePushing(true);
-    setErrorMsg(null);
-    setPushResult(null);
-
-    try {
-      const token = localStorage.getItem('tatovacesta_auth_token');
-      const res = await apiFetch('/api/admin/github/force-push', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          commitMessage: commitMessage.trim() || 'FORCE PUSH OVERWRITE',
-        }),
-      });
-
-      const contentType = res.headers.get('content-type');
-      if (contentType && !contentType.includes('application/json')) {
-        throw new Error('Backend API není v tomto prostředí dostupné. GitHub PUSH lze provést pouze z prostředí, kde je dostupný serverový backend.');
-      }
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || 'FORCE PUSH na GitHub selhal.');
-      }
-
-      setPushResult({
-        success: true,
-        message: data.message || 'FORCE PUSH na GitHub byl úspěšně proveden.',
-        timestamp: data.timestamp,
-      });
-
-      setCommitMessage('');
-      fetchStatus();
-    } catch (err: any) {
-      setPushResult({
-        success: false,
-        message: err.message || 'Neočekávaná chyba při spouštění FORCE PUSH.',
-      });
-    } finally {
-      setForcePushing(false);
     }
   };
 
@@ -264,7 +212,7 @@ export const GitHubPublisher: React.FC = () => {
         </div>
         <h3 className="text-xl font-black text-slate-900">GitHub Publisher — Přístup odepřen</h3>
         <p className="text-xs text-slate-600 max-w-lg mx-auto leading-relaxed">
-          Nástroj pro přímé publikování zdrojového kódu na GitHub je zpřístupněn <strong>výhradně pro účet s rolí SUPER_ADMIN</strong> (oprávnění <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-800 font-mono">system.github.publish</code>). Běžný uživatel ani standardní administrátor nemá přístup k tomuto modulu.
+          Nástroj pro přímé publikování zdrojového kódu na GitHub je zpřístupněn <strong>výhradně pro účet s rolí SUPER_ADMIN</strong>. Běžný uživatel ani standardní administrátor nemá přístup k tomuto modulu.
         </p>
         <div className="pt-2 text-xs text-slate-400 font-medium">
           Vaše aktuální role: <span className="font-bold text-slate-800 uppercase">{currentUser?.role || 'NEPŘIHLÁŠEN'}</span>
@@ -283,7 +231,6 @@ export const GitHubPublisher: React.FC = () => {
               <GitPullRequest className="w-3.5 h-3.5" />
               SYSTEM PUBLISHER
             </span>
-            <span className="text-xs text-slate-400 font-mono">system.github.publish</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
             GitHub Publisher
@@ -311,7 +258,7 @@ export const GitHubPublisher: React.FC = () => {
           </span>
           <div className="flex items-center gap-2 font-black text-slate-900 text-sm">
             <GitBranch className="w-4 h-4 text-blue-600" />
-            <span>{status?.repository || 'jirisar7-eng/dev3'}</span>
+            <span>{status?.repository || 'Neznámý'}</span>
           </div>
         </div>
 
@@ -321,7 +268,7 @@ export const GitHubPublisher: React.FC = () => {
           </span>
           <div className="flex items-center gap-2 font-black text-slate-900 text-sm">
             <GitCommit className="w-4 h-4 text-emerald-600" />
-            <span>{status?.branch || 'main'}</span>
+            <span>{status?.branch || 'Neznámá'}</span>
           </div>
         </div>
 
@@ -333,12 +280,12 @@ export const GitHubPublisher: React.FC = () => {
             {status?.hasToken ? (
               <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg flex items-center gap-1.5 font-bold">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>GITHUB_TOKEN aktivní</span>
+                <span>Přístup ke GitHubu je nastavený</span>
               </span>
             ) : (
               <span className="text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg flex items-center gap-1.5 font-bold">
                 <AlertTriangle className="w-4 h-4 text-amber-600" />
-                <span>GITHUB_TOKEN chybí</span>
+                <span>Přístup ke GitHubu není nastavený</span>
               </span>
             )}
           </div>
@@ -349,13 +296,9 @@ export const GitHubPublisher: React.FC = () => {
       <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex items-start gap-3 text-xs text-slate-600">
         <ShieldCheck className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" />
         <div className="space-y-1">
-          <span className="font-bold text-slate-800 block">Bezpečnostní záruky GitHub Publisher:</span>
-          <p>
-            • GitHub token je uložen výhradně v serverové proměnné <code className="bg-slate-200 px-1 py-0.5 rounded text-slate-900">GITHUB_TOKEN</code> a nikdy se neposílá do prohlížeče, neukládá do databáze ani nezapisuje do AuditLogu.
-          </p>
-          <p>
-            • Automatická ochrana secrets: Soubory <code className="bg-slate-200 px-1 py-0.5 rounded text-slate-900">.env</code>, <code className="bg-slate-200 px-1 py-0.5 rounded text-slate-900">node_modules</code>, <code className="bg-slate-200 px-1 py-0.5 rounded text-slate-900">dist</code>, <code className="bg-slate-200 px-1 py-0.5 rounded text-slate-900">secrets</code> a klíče jsou před PUSH přísně kontrolovány. Pokud by hrozil únik, PUSH bude okamžitě zastaven.
-          </p>
+          <span className="font-bold text-slate-800 block">Bezpečnost publikování:</span>
+          <p>Přístupové údaje ke GitHubu zůstávají jen na serveru a nikdy se neposílají do prohlížeče.</p>
+          <p>Před publikováním se kontrolují soubory s citlivými údaji; při riziku se publikování zastaví. Přepisování historie (force push) je z bezpečnostních důvodů vypnuté.</p>
         </div>
       </div>
 
@@ -412,7 +355,7 @@ export const GitHubPublisher: React.FC = () => {
                 : 'bg-amber-100 text-amber-800 border border-amber-300'
             }`}
           >
-            {status?.clean ? 'Pracovní strom čistý' : `${status?.fileCount || 0} změněných souborů`}
+            {!status ? 'Stav neznámý' : status.hasToken === false ? 'Publikování není nastavené' : status.clean ? 'Pracovní strom čistý' : `${status.fileCount || 0} změněných souborů`}
           </span>
         </div>
 
@@ -420,7 +363,7 @@ export const GitHubPublisher: React.FC = () => {
         {loadingStatus ? (
           <div className="py-12 text-center text-xs text-slate-400 space-y-2">
             <RefreshCw className="w-6 h-6 animate-spin mx-auto text-blue-900" />
-            <p>Provádím <code className="bg-slate-100 px-1 py-0.5 rounded font-mono">git status</code> na serveru...</p>
+            <p>Načítám stav změn…</p>
           </div>
         ) : status && status.files.length > 0 ? (
           <div className="border border-slate-200 rounded-2xl overflow-hidden bg-slate-50/50">
@@ -449,10 +392,22 @@ export const GitHubPublisher: React.FC = () => {
               ))}
             </div>
           </div>
+        ) : status?.hasToken === false ? (
+          <div className="p-8 text-center bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-800">
+            <AlertTriangle className="w-8 h-8 text-amber-600 mx-auto mb-2" />
+            <p className="font-bold text-sm">Publikování na GitHub není na serveru nastavené.</p>
+            <p className="text-[11px] mt-1">Stav změn proto nelze ověřit a publikační akce jsou vypnuté.</p>
+          </div>
+        ) : !status ? (
+          <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200 text-xs text-slate-600">
+            <AlertTriangle className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+            <p className="font-bold text-sm">Stav změn se nepodařilo načíst.</p>
+            <p className="text-[11px] mt-1">Publikační akce jsou vypnuté, dokud se stav úspěšně nenačte.</p>
+          </div>
         ) : (
           <div className="p-8 text-center bg-emerald-50 rounded-2xl border border-emerald-200 text-xs text-emerald-700">
             <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto mb-2" />
-            <p className="font-bold text-emerald-800 text-sm">Všechny změny jsou úspěšně synchronizovány s GitHubem.</p>
+            <p className="font-bold text-emerald-800 text-sm">Nejsou tu žádné nepublikované změny.</p>
             <p className="text-emerald-600 text-[11px] mt-1">
               Pracovní strom je čistý. Pro provedení nového push proveďte další změny v kódu.
             </p>
@@ -469,7 +424,7 @@ export const GitHubPublisher: React.FC = () => {
               <button
                 type="button"
                 onClick={handleSuggestPushName}
-                disabled={isGeneratingTitle || loadingStatus || !status || status.clean}
+                disabled={isGeneratingTitle || !canPublish || !status || status.clean}
                 className="text-xs font-bold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-3 py-1 rounded-lg flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Sparkles className={`w-3.5 h-3.5 text-blue-600 ${isGeneratingTitle ? 'animate-spin' : ''}`} />
@@ -480,7 +435,7 @@ export const GitHubPublisher: React.FC = () => {
               type="text"
               value={isGeneratingTitle ? 'AI generuje název...' : commitMessage}
               onChange={(e) => setCommitMessage(e.target.value)}
-              disabled={isGeneratingTitle}
+              disabled={isGeneratingTitle || !canPublish}
               placeholder={isGeneratingTitle ? 'AI generuje název...' : 'např. feat(admin): přihlašování přes MojeID'}
               className={`w-full px-4 py-3 rounded-xl border text-sm focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-hidden font-medium transition-all ${
                 isGeneratingTitle
@@ -498,26 +453,8 @@ export const GitHubPublisher: React.FC = () => {
 
             <div className="flex flex-wrap items-center gap-3">
               <button
-                onClick={handleOpenForceConfirm}
-                disabled={false}
-                className="py-3.5 px-5 rounded-xl bg-amber-500/10 text-amber-800 border border-amber-300 font-extrabold text-xs hover:bg-amber-500/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {forcePushing ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin text-amber-800" />
-                    <span>FORCE PUSH probíhá...</span>
-                  </>
-                ) : (
-                  <>
-                    <AlertTriangle className="w-4 h-4 text-amber-600" />
-                    <span>⚠️ FORCE PUSH — PŘEPSAT GITHUB</span>
-                  </>
-                )}
-              </button>
-
-              <button
                 onClick={handleOpenConfirm}
-                disabled={false}
+                disabled={!canPublish || !!status?.clean || !!status?.secretRiskDetected || !commitMessage.trim()}
                 className="py-3.5 px-6 rounded-xl bg-blue-900 text-white font-extrabold text-xs hover:bg-blue-800 transition-all shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {pushing ? (
@@ -560,7 +497,7 @@ export const GitHubPublisher: React.FC = () => {
                 <div>
                   <span className="font-extrabold block text-sm mb-0.5">Opravdu si přejete provést PUSH?</span>
                   <p>
-                    Tato akce automaticky provede <code className="bg-amber-100 px-1 py-0.5 rounded">git add .</code>, <code className="bg-amber-100 px-1 py-0.5 rounded">git commit</code> a <code className="bg-amber-100 px-1 py-0.5 rounded">git push</code> do repozitáře.
+                    Změny uvedené výše se odešlou do repozitáře jako nový commit.
                   </p>
                 </div>
               </div>
@@ -596,7 +533,8 @@ export const GitHubPublisher: React.FC = () => {
               </button>
               <button
                 onClick={handleExecutePush}
-                className="py-2.5 px-6 rounded-xl bg-emerald-700 text-white font-extrabold text-xs hover:bg-emerald-800 transition-all shadow-md flex items-center gap-2 cursor-pointer"
+                disabled={!canPublish}
+                className="py-2.5 px-6 rounded-xl bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold text-xs hover:bg-emerald-800 transition-all shadow-md flex items-center gap-2 cursor-pointer"
               >
                 <Send className="w-4 h-4" />
                 <span>Potvrdit PUSH na GitHub</span>
@@ -606,81 +544,6 @@ export const GitHubPublisher: React.FC = () => {
         </div>
       )}
 
-      {/* CONFIRMATION MODAL - FORCE PUSH */}
-      {showForceModal && (
-        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border-2 border-rose-300 space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-2 text-rose-900 font-extrabold text-lg">
-                <AlertTriangle className="w-6 h-6 text-rose-600" />
-                <span>FORCE PUSH — PŘEPSAT GITHUB</span>
-              </div>
-              <button
-                onClick={() => setShowForceModal(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-4 text-xs">
-              <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-900 space-y-2">
-                <span className="font-extrabold text-sm block text-rose-800">
-                  «⚠️ FORCE PUSH
-                  <br />
-                  Aktuální lokální stav přepíše vzdálenou větev main na GitHubu.
-                  <br />
-                  Historie vzdálené větve může být přepsána.
-                  <br />
-                  Chcete pokračovat?»
-                </span>
-                <p className="text-[11px] leading-relaxed text-rose-700">
-                  Bude proveden příkaz <code className="bg-rose-100 font-mono px-1.5 py-0.5 rounded font-bold">git push --force origin HEAD:main</code>.
-                </p>
-              </div>
-
-              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Repozitář:</span>
-                  <span className="font-bold text-slate-900">jirisar7-eng/dev3</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Cílová větev:</span>
-                  <span className="font-bold text-slate-900">main</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Oprávnění:</span>
-                  <span className="font-bold text-rose-800 font-mono text-[10px]">SUPER_ADMIN + system.github.force_publish</span>
-                </div>
-                {commitMessage.trim() && (
-                  <div className="pt-2 border-t border-slate-200">
-                    <span className="text-slate-500 block mb-1">Commit Message:</span>
-                    <span className="font-bold text-slate-900 bg-white p-2 rounded-xl border border-slate-200 block italic">
-                      "{commitMessage}"
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                onClick={() => setShowForceModal(false)}
-                className="py-2.5 px-5 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs hover:bg-slate-100 cursor-pointer"
-              >
-                Storno
-              </button>
-              <button
-                onClick={handleExecuteForcePush}
-                className="py-2.5 px-6 rounded-xl bg-rose-700 text-white font-extrabold text-xs hover:bg-rose-800 transition-all shadow-md flex items-center gap-2 cursor-pointer"
-              >
-                <AlertTriangle className="w-4 h-4 text-amber-300" />
-                <span>POTVRDIT FORCE PUSH</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

@@ -71,16 +71,6 @@ export const MailcowModals: React.FC<{ mailcow: MailcowState }> = ({ mailcow }) 
                     <span className="text-slate-500">DNS hostname:</span>
                     <span className="font-bold text-slate-800">{healthInfo.dnsHostname || 'mail.tatovacesta.cz'}</span>
                   </div>
-                  {healthInfo.resolvedPublicIp && (
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Resolved public IP:</span>
-                      <span className="text-slate-800">{healthInfo.resolvedPublicIp} (veřejné DNS)</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Internal target IP:</span>
-                    <span className="font-bold text-blue-700">{healthInfo.internalTargetIp || '172.22.1.14'}</span>
-                  </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">Target port:</span>
                     <span className="text-slate-800">{healthInfo.targetPort || 443}</span>
@@ -96,7 +86,7 @@ export const MailcowModals: React.FC<{ mailcow: MailcowState }> = ({ mailcow }) 
                   <div className="flex justify-between">
                     <span className="text-slate-500">API klíč:</span>
                     <span className={healthInfo.apiKeyConfigured ? 'text-emerald-700 font-bold' : 'text-red-700 font-bold'}>
-                      {healthInfo.apiKeyConfigured ? `Nakonfigurován (${healthInfo.apiKeyLength} znaků)` : 'NENÍ nakonfigurován'}
+                      {healthInfo.apiKeyConfigured ? 'Nakonfigurován' : 'NENÍ nakonfigurován'}
                     </span>
                   </div>
                   {healthInfo.latencyMs !== undefined && (
