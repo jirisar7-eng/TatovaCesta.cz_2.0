@@ -7,7 +7,8 @@ import { getPrismaClient, isPrismaAvailable } from '../db/prisma';
 export const AGENT_SCOPES = ['content:read', 'content:write', 'users:read'] as const;
 export type AgentScope = (typeof AGENT_SCOPES)[number];
 
-const WRITE_ROLES = ['EDITOR', 'ADMIN', 'SUPER_ADMIN'];
+// Kanonické role z enumu UserRoleType (EDITOR v enumu neexistuje, viz src/config/rbac.ts).
+const WRITE_ROLES = ['CONTENT_MANAGER', 'LEGAL_EDITOR', 'ADMIN', 'SUPER_ADMIN'];
 
 export function hashAgentToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');

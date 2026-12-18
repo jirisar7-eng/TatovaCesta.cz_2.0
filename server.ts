@@ -3734,6 +3734,30 @@ app.get('/api/agent/pages', requireAgent('content:read'), async (_req: any, res)
   res.json(await CmsService.getPages());
 });
 
+// Agentní zápis stránky (vlna H): scope content:write + průnik RBAC role
+// vynucuje requireAgent/agentCan, server rozhoduje. Slug se nemění, jen
+// povolená pole. Každá akce se audituje na konkrétního člověka.
+app.put('/api/agent/pages/:slug', requireAgent('content:write'), async (req: any, res) => {
+  try {
+    const slug = decodeURIComponent(req.params.slug);
+    const page = await CmsService.getPageBySlug(slug);
+    if (!page) return res.status(404).json({ error: 'Stránka nenalezena' });
+    const { title, content, published, seoTitle, seoDescription } = req.body || {};
+    const patch: any = {};
+    if (title !== undefined) patch.title = String(title);
+    if (content !== undefined) patch.content = typeof content === 'string' ? content : JSON.stringify(content);
+    if (published !== undefined) patch.published = Boolean(published);
+    if (seoTitle !== undefined) patch.seoTitle = String(seoTitle);
+    if (seoDescription !== undefined) patch.seoDescription = String(seoDescription);
+    if (Object.keys(patch).length === 0) return res.status(400).json({ error: 'Žádná povolená pole k úpravě.' });
+    const updated = await CmsService.updatePage(page.id, patch, req.agentAuth.user);
+    await auditAgentAction(req.agentAuth, 'CONTENT_WRITE', `PUT /api/agent/pages/${slug} pole: ${Object.keys(patch).join(', ')}`);
+    res.json(updated);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 // Export obsahu pro zálohu a přenos: stránky a články jako JSON (jen ADMIN).
 app.get('/api/admin/content-export', requireAuth as any, requireRole('ADMIN') as any, async (_req: AuthenticatedRequest, res) => {
   try {
