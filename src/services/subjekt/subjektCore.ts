@@ -1,0 +1,247 @@
+import { EntityType } from '@prisma/client';
+import { Subjekt, Review } from '../../types';
+import { prisma, isPrismaAvailable, getPrismaClient, markPrismaUnavailable } from '../../db/prisma';
+import { AresApiClient, AresVerifyResult } from '../ares';
+import { dbStore } from '../dbStore';
+
+export class SubjektServiceCore {
+  /**
+   * Najde soud podle jména (s podporou překlepů, diakritiky, velkých/malých písmen).
+   * Slouží pro AiFormsView jako Single Source of Truth přes Registr.
+   */
+  async findCourtByFuzzyName(courtName: string) {
+    if (!courtName || courtName.trim() === '') return null;
+
+    // Fallback if DB is not available
+    if (!isPrismaAvailable()) {
+      const { findCourtByName } = await import('../../data/soudyDataset');
+      return findCourtByName(courtName);
+    }
+
+    const prismaClient = getPrismaClient();
+    if (!prismaClient) return null;
+
+    const normalizeString = (str: string) => {
+      if (!str) return '';
+      return str.toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, ' ')
+        .replace(/ - /g, '-')
+        .trim();
+    };
+
+    const normalizedSearch = normalizeString(courtName);
+    const searchTrimmed = courtName.toLowerCase().trim();
+
+    // Načteme všechny soudy do paměti (je jich cca 108, bezpečné pro full-table scan a fuzzy match v JS)
+    const allCourts = await prismaClient.subjekt.findMany({
+      where: { type: 'SOUD', status: 'VERIFIED' }
+    });
+
+    let found = allCourts.find(s => s.name.toLowerCase().trim() === searchTrimmed);
+
+    if (!found) {
+      found = allCourts.find(s => normalizeString(s.name) === normalizedSearch);
+    }
+
+    if (!found && normalizedSearch.length > 4) {
+      found = allCourts.find(s => normalizeString(s.name).includes(normalizedSearch) || normalizedSearch.includes(normalizeString(s.name)));
+    }
+
+    if (found) {
+      return {
+        id: found.id,
+        name: found.name,
+        address: found.address || '',
+        city: found.city || '',
+        region: found.region || ''
+      };
+    }
+    return null;
+  }
+
+  /**
+   * Get filtered subjekty with optional type, region, or search term
+   */
+  async getSubjekty(params?: { type?: string; region?: string; kraj?: string; city?: string; search?: string; minRating?: number; status?: string; createdById?: string }) {
+    if (!isPrismaAvailable()) {
+      let list = [...dbStore.subjekty];
+
+      if (params?.status && params.status !== 'ALL') {
+        list = list.filter(item => item.status === params.status);
+      } else if (!params?.createdById && params?.status !== 'ALL') {
+        list = list.filter(item => item.status === 'VERIFIED');
+      }
+
+      if (params?.createdById) {
+        list = list.filter(item => (item as any).createdById === params.createdById);
+      }
+
+      if (params?.type && params.type !== 'ALL') {
+        list = list.filter(item => item.type === params.type);
+      }
+
+      const targetRegion = params?.region || params?.kraj;
+      if (targetRegion && targetRegion !== 'Všechny kraje' && targetRegion !== 'ALL') {
+        const trTrim = targetRegion.trim().toLowerCase();
+        list = list.filter(item => item.region?.toLowerCase().includes(trTrim));
+      }
+
+      if (params?.city) {
+        const cityLower = params.city.toLowerCase();
+        list = list.filter(item => item.city?.toLowerCase().includes(cityLower));
+      }
+
+      if (params?.minRating) {
+        list = list.filter(item => (item.avgRating || 0) >= Number(params.minRating));
+      }
+
+      if (params?.search) {
+        const searchLower = params.search.toLowerCase();
+        list = list.filter(item => 
+          item.name.toLowerCase().includes(searchLower) ||
+          item.city?.toLowerCase().includes(searchLower) ||
+          item.institution?.toLowerCase().includes(searchLower) ||
+          item.position?.toLowerCase().includes(searchLower)
+        );
+      }
+
+      list = list.map(item => {
+        const memProfile = dbStore.subjectVerifiedProfiles.find(p => p.subjektId === item.id) || null;
+        const pendingCount = dbStore.subjectInformationSources.filter(s => s.subjektId === item.id && s.status === 'PENDING_REVIEW').length;
+        return {
+          ...item,
+          verifiedProfile: memProfile,
+          pendingSourcesCount: pendingCount,
+        };
+      });
+
+      list.sort((a, b) => {
+        if ((b.avgRating || 0) !== (a.avgRating || 0)) {
+          return (b.avgRating || 0) - (a.avgRating || 0);
+        }
+        if ((b.reviewCount || 0) !== (a.reviewCount || 0)) {
+          return (b.reviewCount || 0) - (a.reviewCount || 0);
+        }
+        return a.name.localeCompare(b.name);
+      });
+
+      return list;
+    }
+
+    const whereClause: any = {};
+    if (params?.status && params.status !== 'ALL') {
+      whereClause.status = params.status;
+    } else if (!params?.createdById && params?.status !== 'ALL') {
+      whereClause.status = 'VERIFIED';
+    }
+    if (params?.createdById) {
+      whereClause.createdById = params.createdById;
+    }
+
+    if (params?.type && params.type !== 'ALL') {
+      whereClause.type = params.type as EntityType;
+    }
+    const targetRegion = params?.region || params?.kraj;
+    if (targetRegion && targetRegion !== 'Všechny kraje' && targetRegion !== 'ALL') {
+      whereClause.region = { contains: targetRegion.trim(), mode: 'insensitive' };
+    }
+    if (params?.city) {
+      whereClause.city = { contains: params.city, mode: 'insensitive' };
+    }
+    if (params?.minRating) {
+      whereClause.avgRating = { gte: Number(params.minRating) };
+    }
+    if (params?.search) {
+      whereClause.OR = [
+        { name: { contains: params.search, mode: 'insensitive' } },
+        { city: { contains: params.search, mode: 'insensitive' } },
+        { institution: { contains: params.search, mode: 'insensitive' } },
+        { position: { contains: params.search, mode: 'insensitive' } },
+      ];
+    }
+
+    try {
+      const subjekty = await prisma.subjekt.findMany({
+        where: whereClause,
+        include: {
+          reviews: {
+            where: { status: 'APPROVED', pracovnikId: null },
+            orderBy: { createdAt: 'desc' },
+          },
+          pracovnici: {
+            where: { status: 'APPROVED' },
+            include: {
+              reviews: {
+                where: { status: 'APPROVED' },
+                orderBy: { createdAt: 'desc' },
+              },
+            },
+            orderBy: { createdAt: 'desc' },
+          },
+          verifiedProfile: true,
+          informationSources: {
+            where: { status: 'PENDING_REVIEW' },
+            select: { id: true },
+          },
+        },
+        orderBy: [{ avgRating: 'desc' }, { reviewCount: 'desc' }, { name: 'asc' }],
+      });
+
+      return subjekty.map((item: any) => {
+        const pendingCount = item.informationSources ? item.informationSources.length : 0;
+        const { informationSources: _src, ...rest } = item;
+        return {
+          ...rest,
+          pendingSourcesCount: pendingCount,
+        };
+      });
+    } catch (error) {
+      markPrismaUnavailable(error);
+      return this.getSubjekty(params);
+    }
+  }
+
+  /**
+   * Get single Subjekt detail
+   */
+  async getSubjektById(id: string) {
+    if (!isPrismaAvailable()) {
+      const found = dbStore.subjekty.find(item => item.id === id);
+      if (!found) return null;
+      const memProfile = dbStore.subjectVerifiedProfiles.find(p => p.subjektId === id);
+      return {
+        ...found,
+        verifiedProfile: memProfile || null,
+      };
+    }
+
+    try {
+      const item = await prisma.subjekt.findUnique({
+        where: { id },
+        include: {
+          reviews: {
+            where: { status: 'APPROVED', pracovnikId: null },
+            orderBy: { createdAt: 'desc' },
+          },
+          pracovnici: {
+            where: { status: 'APPROVED' },
+            include: {
+              reviews: {
+                where: { status: 'APPROVED' },
+                orderBy: { createdAt: 'desc' },
+              },
+            },
+            orderBy: { createdAt: 'desc' },
+          },
+          verifiedProfile: true,
+        },
+      });
+      return item;
+    } catch (error) {
+      markPrismaUnavailable(error);
+      return this.getSubjektById(id);
+    }
+  }
+
+}
