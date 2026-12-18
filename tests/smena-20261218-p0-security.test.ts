@@ -57,3 +57,15 @@ test('OAuth popup: escapování a postMessage jen na vlastní origin', () => {
     assert.ok(!src.includes("endsWith('.run.app')"), f);
   }
 });
+
+import { resolveConsentTargetUserId } from '../src/utils/consentTarget';
+
+test('souhlas nelze zapsat za cizího uživatele', () => {
+  assert.equal(resolveConsentTargetUserId(undefined, 'cizi-id'), null);
+  assert.equal(resolveConsentTargetUserId({ id: 'ja', role: 'USER' }, 'cizi-id'), 'ja');
+  assert.equal(resolveConsentTargetUserId({ id: 'ja', role: 'USER' }, undefined), 'ja');
+  assert.equal(resolveConsentTargetUserId({ id: 'admin', role: 'ADMIN' }, 'cizi-id'), 'cizi-id');
+  assert.equal(resolveConsentTargetUserId({ id: 'super', role: 'SUPER_ADMIN' }, 'cizi-id'), 'cizi-id');
+  const legal = read('src/routes/legalGdprRoutes.ts');
+  assert.match(legal, /router\.post\('\/api\/legal\/accept', requireAuth/);
+});

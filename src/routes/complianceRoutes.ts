@@ -45,6 +45,7 @@ import { getPrismaClient, isPrismaAvailable, checkDatabaseReachable, markPrismaU
 import { parseAuthToken, requireAuth, requireRole, requirePermission, AuthenticatedRequest } from '../middleware/authMiddleware';
 import { sendHeartbeat, controlConfigured } from '../services/synthesisControlClient';
 import { cookieOptions, authRateLimiter, auditRateLimiter } from './sharedServerHelpers';
+import { resolveConsentTargetUserId } from '../utils/consentTarget';
 
 const router = express.Router();
 
@@ -212,7 +213,8 @@ router.post('/api/compliance/volunteer-agreement/sign', async (req: Authenticate
     const ip = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1';
 
     // Record consent in compliance service
-    const targetUserId = userId || req.user?.id || 'volunteer-guest';
+    // Host smí podepsat za sebe jako guest, nikdy za cizí userId.
+    const targetUserId = resolveConsentTargetUserId(req.user, userId) || 'volunteer-guest';
     const consent = await ComplianceService.recordConsent(
       targetUserId,
       'dohoda-o-spolupraci',
@@ -222,7 +224,7 @@ router.post('/api/compliance/volunteer-agreement/sign', async (req: Authenticate
       ip
     );
 
-    console.log(`[Volunteer Agreement Signed] ID: ${contractId}, User: ${volunteerName} (${email}), AuditHash: ${auditHash}`);
+    console.log(`[Volunteer Agreement Signed] ID: ${contractId}`); // bez osobních údajů do logu
 
     res.json({
       success: true,
@@ -241,7 +243,7 @@ router.post('/api/compliance/volunteer-codex/sign', async (req: AuthenticatedReq
   try {
     const { documentVersion, userId, signatureText, auditHash } = req.body;
     const ip = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1';
-    const targetUserId = (req.user?.role === 'ADMIN' && userId) ? userId : req.user?.id;
+    const targetUserId = resolveConsentTargetUserId(req.user, userId);
     if (!targetUserId) {
       return res.status(400).json({ error: 'Uživatel není přihlášen nebo chybí userId.' });
     }
@@ -277,7 +279,7 @@ router.post('/api/compliance/volunteer-codex/sign', async (req: AuthenticatedReq
       ip
     );
 
-    console.log(`[Volunteer Codex Signed] User: ${targetUserId}, Version: ${documentVersion || '1.0'}, Signature: ${signatureText}`);
+    console.log(`[Volunteer Codex Signed] Version: ${documentVersion || '1.0'}`); // bez podpisu do logu
 
     res.json({
       success: true,
@@ -494,7 +496,7 @@ router.get('/api/forms/submissions', requireAuth as any, requireRole('ADMIN') as
 router.post('/api/compliance/consent', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { userId, docKey, docVersion, status } = req.body;
-    const targetUserId = userId || req.user?.id;
+    const targetUserId = resolveConsentTargetUserId(req.user, userId);
     if (!targetUserId) {
       return res.status(400).json({ error: 'ID uživatele je povinné.' });
     }

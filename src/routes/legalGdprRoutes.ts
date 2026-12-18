@@ -45,6 +45,7 @@ import { getPrismaClient, isPrismaAvailable, checkDatabaseReachable, markPrismaU
 import { parseAuthToken, requireAuth, requireRole, requirePermission, AuthenticatedRequest } from '../middleware/authMiddleware';
 import { sendHeartbeat, controlConfigured } from '../services/synthesisControlClient';
 import { cookieOptions, authRateLimiter, auditRateLimiter } from './sharedServerHelpers';
+import { resolveConsentTargetUserId } from '../utils/consentTarget';
 
 const router = express.Router();
 
@@ -71,10 +72,10 @@ router.get('/api/legal/documents/:slug', async (req, res) => {
 });
 
 // 3. POST /api/legal/accept – Zaznamenání server-side souhlasu uživatele s konkrétní verzí
-router.post('/api/legal/accept', async (req: AuthenticatedRequest, res) => {
+router.post('/api/legal/accept', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { docKey, docVersion, status, userId } = req.body;
-    const targetUserId = userId || req.user?.id;
+    const targetUserId = resolveConsentTargetUserId(req.user, userId);
     if (!targetUserId) {
       return res.status(400).json({ error: 'Uživatel musí být přihlášen pro uložení souhlasu.' });
     }
@@ -98,8 +99,9 @@ router.post('/api/legal/accept', async (req: AuthenticatedRequest, res) => {
 // 4. POST /api/legal/cookie-consent – Uložení preferencí cookies
 router.post('/api/legal/cookie-consent', async (req: AuthenticatedRequest, res) => {
   try {
-    const { userId, sessionHash, essential, functional, analytics, marketing } = req.body;
-    const targetUserId = userId || req.user?.id || null;
+    const { sessionHash, essential, functional, analytics, marketing } = req.body;
+    // userId z těla se ignoruje — cookie souhlas patří přihlášenému, nebo nikomu.
+    const targetUserId = req.user?.id || null;
     const ip = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1';
 
     const consent = await ComplianceService.recordCookieConsent(targetUserId, sessionHash || null, {
