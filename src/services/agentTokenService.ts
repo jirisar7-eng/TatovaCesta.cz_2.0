@@ -53,3 +53,18 @@ export function agentCan(auth: { token: any; user: any }, scope: AgentScope): bo
   if (scope === 'users:read') return ['ADMIN', 'SUPER_ADMIN'].includes(auth.user.role);
   return true;
 }
+
+export async function auditAgentAction(auth: { token: any; user: any }, action: string, details: string) {
+  if (!isPrismaAvailable()) return;
+  try {
+    await (getPrismaClient() as any).auditLog.create({
+      data: {
+        userId: auth.user.id,
+        userEmail: auth.user.email,
+        action: 'AGENT_' + action,
+        module: 'AGENT_TOKEN',
+        details: `Token ${auth.token.id} (${auth.token.name}): ${details}`,
+      },
+    });
+  } catch {}
+}

@@ -31,7 +31,7 @@ import { sanitizeSvg } from './src/utils/svgSanitizer.ts';
 import { SettingsService } from './src/services/settingsService.ts';
 import { seedDatabaseIfEmpty, ensureSuperAdminAccount } from './src/services/seedService.ts';
 import { ensureAllModulePagesExist, convertAllPagesToPuck } from './src/services/PageService.ts';
-import { createAgentToken, revokeAgentToken, authenticateAgentToken, agentCan } from './src/services/agentTokenService';
+import { createAgentToken, revokeAgentToken, authenticateAgentToken, agentCan, auditAgentAction } from './src/services/agentTokenService';
 import { seedSystemTemplates } from './src/services/templateService';
 import { UserDataService } from './src/services/userDataService.ts';
 import { GithubPublisherService } from './src/services/githubPublisherService.ts';
@@ -3714,6 +3714,7 @@ const requireAgent = (scope: 'content:read' | 'content:write' | 'users:read') =>
   if (!auth) return res.status(401).json({ error: 'Neplatný agentní token.' });
   if (!agentCan(auth, scope)) return res.status(403).json({ error: 'Token nebo role uživatele toto oprávnění nemá.' });
   req.agentAuth = auth;
+  auditAgentAction(auth, scope.replace(':', '_').toUpperCase(), `${req.method} ${req.originalUrl}`).catch(() => {});
   next();
 };
 

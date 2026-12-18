@@ -217,7 +217,11 @@ export function requirePermission(permissionKey: string) {
         return next();
       }
 
-      if (prisma) {
+      if (!prisma) {
+        // Fail-closed: bez databáze nelze oprávnění ověřit, přístup se nepovoluje.
+        return res.status(503).json({ error: 'Oprávnění nelze ověřit, databáze je nedostupná.' });
+      }
+      {
         const hasPerm = await (prisma as any).rolePermission.findFirst({
           where: {
             role: {
