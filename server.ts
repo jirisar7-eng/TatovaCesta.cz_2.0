@@ -59,6 +59,8 @@ import forumRoutes from './src/routes/forumRoutes';
 import agentApiRoutes from './src/routes/agentApiRoutes';
 import seoRoutes from './src/routes/seoRoutes';
 import ecosystemRoutes from './src/routes/ecosystemRoutes';
+import controlIntegrationRoutes from './src/routes/controlIntegrationRoutes';
+import { getAppVersion, PROJECT_SLUG } from './src/config/appVersion';
 import customModuleRoutes from './src/routes/customModuleRoutes';
 import subjektRoutes from './src/routes/subjektRoutes';
 import caseRoutes from './src/routes/caseRoutes';
@@ -172,10 +174,11 @@ app.get('/api/health', async (_req, res) => {
   // a image patří do administrace, ne anonymnímu návštěvníkovi.
   res.json({
     status: dbStatus === 'connected' ? 'ok' : 'degraded',
+    project: PROJECT_SLUG,
     timestamp: new Date().toISOString(),
     database: dbStatus === 'connected' ? 'connected' : 'unavailable',
     release: {
-      version: process.env.RELEASE_VERSION || fileMetadata.version || '0.0.0',
+      version: getAppVersion(process.env, fileMetadata.version),
     },
   });
 });
@@ -213,6 +216,7 @@ app.use('/api/forum', forumRoutes);
 app.use('/api', agentApiRoutes);
 app.use('/', seoRoutes);
 app.use('/api/ecosystem', ecosystemRoutes);
+app.use(controlIntegrationRoutes);
 app.use('/api/custom-modules', customModuleRoutes);
 app.use('/api/subjekty', subjektRoutes);
 app.use('/api/cases', caseRoutes);
@@ -464,7 +468,7 @@ async function startServer() {
 
   // Synthesis Control heartbeat (příprava, výchozí vypnuté; bez env se nic nevolá)
   if (controlConfigured()) {
-    const beat = () => sendHeartbeat(process.env.RELEASE_VERSION || '2.0.1').catch(() => false);
+    const beat = () => sendHeartbeat(getAppVersion()).catch(() => false);
     beat();
     setInterval(beat, 5 * 60 * 1000).unref?.();
   }
