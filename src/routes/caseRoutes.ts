@@ -13,7 +13,8 @@ import { AuditService } from '../services/auditService';
 import { SubmissionDraftService } from '../services/submissionDraftService';
 import { requireOrionAuth } from '../middleware/orionAuthMiddleware';
 
-const upload = multer({ storage: multer.memoryStorage() });
+// Limit velikosti: bez něj šlo jedním požadavkem zaplnit paměť serveru.
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 1 } });
 import { registerCaseCareRoutes } from './caseCareRoutes';
 const router = Router();
 

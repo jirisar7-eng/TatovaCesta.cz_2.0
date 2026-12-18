@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { prisma } from '../db/prisma';
 import fs from 'fs';
 import path from 'path';
+import { publicWriteRateLimiter } from './sharedServerHelpers';
 
 const router = Router();
 
@@ -10,13 +11,18 @@ const router = Router();
  * POST /api/system/support-interest
  * Endpoint pro přijetí formuláře podpory a zájmu o členství
  */
-router.post('/support-interest', async (req: Request, res: Response) => {
+router.post('/support-interest', publicWriteRateLimiter as any, async (req: Request, res: Response) => {
   try {
-    const { name, email, phone, interestType, amountOrNote } = req.body;
-    
-    if (!name || !email) {
-      return res.status(400).json({ error: 'Jméno a e-mail jsou povinné údaje.' });
+    const { name, email, phone, interestType, amountOrNote } = req.body || {};
+
+    const cleanName = typeof name === 'string' ? name.trim() : '';
+    const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    if (!cleanName || cleanName.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || cleanEmail.length > 254) {
+      return res.status(400).json({ error: 'Jméno a platný e-mail jsou povinné údaje.' });
     }
+    const cleanPhone = typeof phone === 'string' ? phone.trim().slice(0, 32) : undefined;
+    const cleanInterest = typeof interestType === 'string' ? interestType.trim().slice(0, 100) : undefined;
+    const cleanNote = typeof amountOrNote === 'string' ? amountOrNote.trim().slice(0, 2000) : undefined;
     
     if (prisma) {
       await (prisma as any).formSubmission.create({
@@ -24,16 +30,16 @@ router.post('/support-interest', async (req: Request, res: Response) => {
           formId: 'SUPPORT_INTEREST',
           formName: 'Podpora a členství ve spolku',
           dataJson: JSON.stringify({
-            name,
-            email,
-            phone,
-            interestType,
-            amountOrNote
+            name: cleanName,
+            email: cleanEmail,
+            phone: cleanPhone,
+            interestType: cleanInterest,
+            amountOrNote: cleanNote
           })
         }
       });
     } else {
-      console.warn('[Support Interest] Prisma není dostupná, formulář nebyl uložen do DB:', req.body);
+      console.warn('[Support Interest] Prisma není dostupná, formulář nebyl uložen do DB.'); // bez osobních údajů do logu
     }
     
     res.json({ success: true, message: 'Děkujeme za Váš zájem! Ozveme se Vám co nejdříve.' });
@@ -58,7 +64,8 @@ router.post(['/webhook-deploy', '/deploy', '/', '/github'], (req: Request, res: 
 
     if (webhookSecret && webhookSecret.trim() !== '') {
       // 1. Ověření podle přímé hlavičky X-Webhook-Secret
-      if (headerSecret && headerSecret === webhookSecret) {
+      if (headerSecret && headerSecret.length === webhookSecret.length &&
+          crypto.timingSafeEqual(Buffer.from(headerSecret), Buffer.from(webhookSecret))) {
         isAuthenticated = true;
       }
 

@@ -3,6 +3,7 @@ import { requireAuth, requirePermission } from '../middleware/authMiddleware';
 import { prisma } from '../db/prisma';
 import { dbStore } from '../services/dbStore';
 import { ForumThread, ForumPost } from '../types';
+import { publicWriteRateLimiter } from './sharedServerHelpers';
 
 const router = Router();
 
@@ -25,6 +26,7 @@ router.get('/threads', async (req: Request, res: Response) => {
         },
       },
       orderBy: { createdAt: 'desc' },
+      take: 200,
     });
 
     // Transform parameters into consistent structure
@@ -135,15 +137,16 @@ router.get('/threads/:id', async (req: Request, res: Response) => {
  * POST /api/forum/threads
  * Založení nové diskuse v databázi.
  */
-router.post('/threads', async (req: Request, res: Response) => {
-  const { title, category, content, author } = req.body;
+router.post('/threads', publicWriteRateLimiter as any, async (req: Request, res: Response) => {
+  const { title, category, content, author } = req.body || {};
 
-  if (!title || !title.trim() || !content || !content.trim()) {
-    return res.status(400).json({ error: 'Název diskuse a obsah jsou povinné údaje.' });
+  if (typeof title !== 'string' || !title.trim() || title.length > 200 ||
+      typeof content !== 'string' || !content.trim() || content.length > 10000) {
+    return res.status(400).json({ error: 'Název diskuse (max 200 znaků) a obsah (max 10000 znaků) jsou povinné údaje.' });
   }
 
-  const threadCategory = category || 'care';
-  const threadAuthor = (author && author.trim()) ? author.trim() : 'Anonymní Otec';
+  const threadCategory = (typeof category === 'string' && /^[a-z-]{1,32}$/.test(category)) ? category : 'care';
+  const threadAuthor = (typeof author === 'string' && author.trim()) ? author.trim().slice(0, 80) : 'Anonymní Otec';
 
   try {
     const newDbThread = await prisma.forumThread.create({
@@ -201,14 +204,15 @@ router.post('/threads', async (req: Request, res: Response) => {
  */
 const handleAddPost = async (req: Request, res: Response) => {
   const { id } = req.params;
-  const { content, text, author } = req.body;
+  const { content, text, author } = req.body || {};
 
-  const postText = (content || text || '').trim();
-  if (!postText) {
-    return res.status(400).json({ error: 'Obsah odpovědi nemůže být prázdný.' });
+  const rawText = typeof content === 'string' ? content : (typeof text === 'string' ? text : '');
+  const postText = rawText.trim();
+  if (!postText || postText.length > 10000) {
+    return res.status(400).json({ error: 'Obsah odpovědi nemůže být prázdný a smí mít max 10000 znaků.' });
   }
 
-  const postAuthor = (author && author.trim()) ? author.trim() : 'Anonymní Otec';
+  const postAuthor = (typeof author === 'string' && author.trim()) ? author.trim().slice(0, 80) : 'Anonymní Otec';
 
   try {
     // Check if thread exists
@@ -276,8 +280,8 @@ const handleAddPost = async (req: Request, res: Response) => {
   }
 };
 
-router.post('/threads/:id/posts', handleAddPost);
-router.post('/threads/:id/replies', handleAddPost);
+router.post('/threads/:id/posts', publicWriteRateLimiter as any, handleAddPost);
+router.post('/threads/:id/replies', publicWriteRateLimiter as any, handleAddPost);
 
 // Moderace fóra: oprávnění moderator.moderate
 router.delete('/threads/:id', requireAuth, requirePermission('moderator.moderate'), async (req: Request, res: Response) => {

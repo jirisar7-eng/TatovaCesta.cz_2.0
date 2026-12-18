@@ -88,3 +88,13 @@ test('agentní API validace: role, status, klíče, boolean, platnost tokenu', (
   assert.equal(clampDaysValid(-5), 1);
   assert.equal(clampDaysValid('x'), 90);
 });
+
+test('veřejné zápisy mají rate-limit a limity, upload má strop', () => {
+  for (const f of ['src/routes/complianceRoutes.ts', 'src/routes/forumRoutes.ts', 'src/routes/system.ts']) {
+    assert.match(read(f), /publicWriteRateLimiter/, f);
+  }
+  for (const f of ['src/routes/coparentRoutes.ts', 'src/routes/caseRoutes.ts', 'src/routes/caseCareRoutes.ts']) {
+    assert.match(read(f), /limits: \{ fileSize:/, f);
+  }
+  assert.match(read('src/routes/system.ts'), /timingSafeEqual\(Buffer\.from\(headerSecret\)/);
+});

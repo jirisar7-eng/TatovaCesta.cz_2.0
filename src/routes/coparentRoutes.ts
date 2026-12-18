@@ -3,7 +3,8 @@ import { requireAuth } from '../middleware/authMiddleware';
 import { CoParentController } from '../controllers/coparentController';
 import multer from 'multer';
 
-const upload = multer({ storage: multer.memoryStorage() });
+// Limit velikosti: bez něj šlo jedním požadavkem zaplnit paměť serveru.
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 1 } });
 const router = Router();
 
 // Apply authentication to all CoParent routes
