@@ -187,6 +187,19 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
             </div>
           </div>
 
+          {/* Ekosystém Synthesis (vlna N) */}
+          <div className="pt-6 border-t border-slate-800 text-center space-y-2">
+            <p className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
+              Ekosystém Synthesis
+            </p>
+            <p className="text-sm text-slate-400">
+              Táta má právo zastřešuje projekty Synthesis včetně rodiny Sama.{' '}
+              <button onClick={() => handleNav('/projekty')} className="text-blue-400 hover:text-blue-300 font-semibold cursor-pointer">
+                Přehled projektů
+              </button>
+            </p>
+          </div>
+
           {/* Sponsors Attribution Block */}
           <div className="pt-6 border-t border-slate-800 text-center space-y-2">
             <p className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
@@ -316,6 +329,12 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
                 className="p-2.5 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-left text-slate-300 hover:text-white transition-colors cursor-pointer"
               >
                 📁 Dokumenty
+              </button>
+              <button
+                onClick={() => handleNav('/projekty')}
+                className="p-2.5 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-left text-slate-300 hover:text-white transition-colors cursor-pointer"
+              >
+                🧩 Projekty Synthesis
               </button>
             </div>
           </div>

@@ -29,6 +29,7 @@ export const ZivotniSituacePage: React.FC<Props> = ({ onNavigate }) => (
       <LinkCard title="Dítě je uprostřed konfliktu" description="Jak chránit dítě před dospělým sporem." path="/dite-v-konfliktu" onNavigate={onNavigate} />
       <LinkCard title="Druhý rodič o mně tvrdí nepravdy" description="Věcné reakce na častá tvrzení u soudu a OSPOD." path="/tvrzeni-druheho-rodice" onNavigate={onNavigate} />
       <LinkCard title="Potřebuji pomoc okamžitě" description="Krizové linky a okamžitá opora." path="/krizova-pomoc" onNavigate={onNavigate} />
+      <LinkCard title="Projekty pro děti a rodinu" description="Rodina Sama a další projekty ekosystému Synthesis." path="/projekty" onNavigate={onNavigate} />
     </div>
     <p className="text-sm text-slate-500 mt-8">
       Obsah webu je orientační a nenahrazuje právní poradenství. Odborná revize obsahu probíhá.
