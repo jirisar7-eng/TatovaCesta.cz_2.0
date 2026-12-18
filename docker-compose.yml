@@ -15,11 +15,9 @@ services:
       - CLAMAV_PORT=${CLAMAV_PORT:-3310}
       - MAILCOW_PUBLIC_URL=${MAILCOW_PUBLIC_URL:-https://mail.tatovacesta.cz}
       - MAILCOW_URL=${MAILCOW_URL:-https://mail.tatovacesta.cz}
-      - MAILCOW_INTERNAL_URL=${MAILCOW_INTERNAL_URL:-https://172.22.1.14}
-      - MAILCOW_INTERNAL_IP=${MAILCOW_INTERNAL_IP:-172.22.1.14}
+      - MAILCOW_INTERNAL_URL=${MAILCOW_INTERNAL_URL:-}
+      - MAILCOW_INTERNAL_IP=${MAILCOW_INTERNAL_IP:-}
       - MAILCOW_API_KEY=${MAILCOW_API_KEY:-}
-    extra_hosts:
-      - "mail.tatovacesta.cz:${MAILCOW_INTERNAL_IP:-172.22.1.14}"
     restart: always
     networks:
       default:

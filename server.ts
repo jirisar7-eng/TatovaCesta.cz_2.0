@@ -53,7 +53,7 @@ import newsRoutes from "./src/routes/newsRoutes";
 import helpRoutes from "./src/routes/helpRoutes";
 import supportTicketRoutes from "./src/routes/supportTicketRoutes";
 import systemRoutes from './src/routes/system';
-import partnerRoutes from './src/routes/partnerRoutes';
+import partnerRoutes, { adminPartnerRoutes } from './src/routes/partnerRoutes';
 import templateRoutes from './src/routes/templateRoutes';
 import forumRoutes from './src/routes/forumRoutes';
 import agentApiRoutes from './src/routes/agentApiRoutes';
@@ -213,6 +213,7 @@ app.use('/api/system', systemRoutes);
 // Direct alias routes for webhook deployment
 app.use(['/api/webhook/deploy', '/api/webhooks/github', '/api/webhook'], systemRoutes);
 app.use('/api/partners', partnerRoutes);
+app.use('/api/admin/partners', adminPartnerRoutes);
 app.use('/api/forum', forumRoutes);
 app.use('/api', agentApiRoutes);
 app.use('/', seoRoutes);

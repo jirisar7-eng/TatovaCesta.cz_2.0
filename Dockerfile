@@ -34,6 +34,11 @@ COPY --from=builder /app/tsconfig.json ./tsconfig.json
 COPY --from=builder /app/src ./src
 COPY --from=builder /app/server.ts ./server.ts
 COPY --from=builder /app/release-metadata.json* ./
+# Audit evidence for Audit Center (without these the registry is empty in prod)
+COPY --from=builder /app/audits ./audits
+COPY --from=builder /app/docs ./docs
+COPY --from=builder /app/audit*.md ./
+COPY --from=builder /app/AUDIT*.md ./
 
 EXPOSE 3000
 
