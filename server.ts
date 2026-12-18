@@ -30,6 +30,8 @@ import { BrandingService } from './src/services/brandingService.ts';
 import { sanitizeSvg } from './src/utils/svgSanitizer.ts';
 import { SettingsService } from './src/services/settingsService.ts';
 import { seedDatabaseIfEmpty, ensureSuperAdminAccount } from './src/services/seedService.ts';
+import { ensureAcademyContentSeed } from './src/services/academySeed.ts';
+import { aiModelRegistry } from './src/services/ai/aiModelRegistry.ts';
 import { ensureAllModulePagesExist, convertAllPagesToPuck } from './src/services/PageService.ts';
 import { createAgentToken, revokeAgentToken, authenticateAgentToken, agentCan, auditAgentAction } from './src/services/agentTokenService';
 import { seedSystemTemplates } from './src/services/templateService';
@@ -5625,6 +5627,8 @@ async function startServer() {
           try {
             await ComplianceService.ensureLegalPack20Drafts();
             console.log('[System] Legal Pack 2.0 pracovní drafty synchronizovány (DRAFT režim).');
+            await ensureAcademyContentSeed();
+            await aiModelRegistry.init();
           } catch (syncErr) {
             console.warn('[System] Upozornění při synchronizaci Legal Pack 2.0 draftů:', syncErr);
           }
