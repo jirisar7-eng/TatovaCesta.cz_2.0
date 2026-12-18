@@ -734,8 +734,8 @@ export const PublicPortal: React.FC<PublicPortalProps> = ({ currentPath, onNavig
                     <Phone className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px]">Infolinka</span>
-                    <strong className="text-slate-900">+420 800 123 456</strong>
+                    <span className="text-slate-400 block text-[10px]">Krizová pomoc</span>
+                    <strong className="text-slate-900">112 / 158 / 155</strong>
                   </div>
                 </div>
 

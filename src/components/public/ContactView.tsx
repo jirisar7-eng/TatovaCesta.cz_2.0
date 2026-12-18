@@ -74,8 +74,8 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate, formOnly }
                 <Phone className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-xs text-slate-400 block">Infolinka pro otce</span>
-                <strong className="text-slate-900 text-sm">+420 800 123 456</strong>
+                <span className="text-xs text-slate-400 block">Krizová pomoc</span>
+                <strong className="text-slate-900 text-sm">112 / 158 / 155</strong>
               </div>
             </div>
           </div>

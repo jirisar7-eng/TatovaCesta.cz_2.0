@@ -603,7 +603,7 @@ const defaultPageSections: PageSection[] = [
     pageId: 'pg-6',
     sectionKey: 'text',
     title: 'Kontaktní údaje a adresa',
-    content: 'E-mail: info@tatovacesta.cz\nInfolinka: +420 800 123 456 (Po-Pá 9:00 - 17:00)\nProvozuje z.s. Táta má právo, Praha\n\nNapište nám svůj příběh a naši dobrovolníci a právní poradci vás budou kontaktovat.',
+    content: 'E-mail: info@tatovacesta.cz\nV krizi volejte 112, 158 nebo 155.\nProvozuje Jiří Šár, fyzická osoba\n\nNapište nám svůj příběh a naši dobrovolníci a právní poradci vás budou kontaktovat.',
     order: 2,
     config: JSON.stringify({ highlight: false }),
   },
