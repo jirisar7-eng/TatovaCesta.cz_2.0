@@ -1,4 +1,4 @@
-import { test, describe, beforeEach, afterEach } from 'vitest';
+import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { AiService } from '../src/services/AiService.js';
 import express from 'express';

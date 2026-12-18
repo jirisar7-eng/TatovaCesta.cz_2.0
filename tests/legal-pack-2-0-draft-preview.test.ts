@@ -70,17 +70,22 @@ test('TMPR-20260910-LEGAL-021: Legal Pack 2.0 DEV3 Draft Preview Verification Su
     }
   });
 
-  // 5. Direct draft URL bez oprávnění (Protected endpoints in server.ts require requireRole('ADMIN'))
+  // 5. Direct draft URL bez oprávnění (Protected endpoints in complianceRoutes require requireRole('ADMIN'))
   await t.test('5. Admin draft preview route requires authentication and ADMIN role', () => {
-    const serverPath = path.join(process.cwd(), 'server.ts');
-    const serverCode = fs.readFileSync(serverPath, 'utf8');
+    const routesPath = path.join(process.cwd(), 'src/routes/complianceRoutes.ts');
+    const routesCode = fs.readFileSync(routesPath, 'utf8');
+    const serverCode = fs.readFileSync(path.join(process.cwd(), 'server.ts'), 'utf8');
 
     assert.ok(
-      serverCode.includes("app.get('/api/compliance/drafts', requireAuth as any, requireRole('ADMIN')"),
+      serverCode.includes('app.use(complianceRoutes)'),
+      'server.ts must mount complianceRoutes'
+    );
+    assert.ok(
+      routesCode.includes("router.get('/api/compliance/drafts', requireAuth as any, requireRole('ADMIN') as any"),
       'Draft listing must be guarded by requireAuth and requireRole("ADMIN")'
     );
     assert.ok(
-      serverCode.includes("app.get('/api/compliance/drafts/preview/:key', requireAuth as any, requireRole('ADMIN')"),
+      routesCode.includes("router.get('/api/compliance/drafts/preview/:key', requireAuth as any, requireRole('ADMIN') as any"),
       'Draft preview endpoint must be guarded by requireAuth and requireRole("ADMIN")'
     );
   });
