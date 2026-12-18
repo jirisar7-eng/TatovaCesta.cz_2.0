@@ -40,6 +40,7 @@ COPY --from=builder /app/docs ./docs
 COPY --from=builder /app/audit*.md ./
 COPY --from=builder /app/AUDIT*.md ./
 
+RUN chmod -R a+rX /app/dist
 EXPOSE 3000
 
 CMD ["npx", "tsx", "server.ts"]
