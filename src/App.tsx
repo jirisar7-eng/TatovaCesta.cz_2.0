@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { TextProvider } from './context/TextContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -14,9 +14,11 @@ import { RegisterPage } from './components/public/RegisterPage';
 import { BetaNoticeModal } from './components/public/BetaNoticeModal';
 import { ComplianceModal } from './components/public/ComplianceModal';
 
-import { UserDashboard } from './components/private/UserDashboard';
-import { AdminDashboard } from './components/admin/AdminDashboard';
-import { TeamCenterDashboard } from './components/team/TeamCenterDashboard';
+// Těžké plochy (administrace, tým, soukromý portál) se načítají lazy,
+// veřejný web je nepotřebuje v hlavním chunku.
+const UserDashboard = lazy(() => import('./components/private/UserDashboard').then(m => ({ default: m.UserDashboard })));
+const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
+const TeamCenterDashboard = lazy(() => import('./components/team/TeamCenterDashboard').then(m => ({ default: m.TeamCenterDashboard })));
 
 import SupportUsPage from './pages/SupportUsPage';
 import { PWAInstallPrompt } from './components/common/PWAInstallPrompt';
@@ -104,15 +106,17 @@ function MainApp() {
           <PublicPortal currentPath={currentPath} onNavigate={handleNavigate} />
         )}
 
-        {currentView === 'private' && (
-          <UserDashboard currentPath={currentPath} onNavigate={handleNavigate} />
-        )}
+        <Suspense fallback={<div className="p-10 text-center text-slate-500">Načítám…</div>}>
+          {currentView === 'private' && (
+            <UserDashboard currentPath={currentPath} onNavigate={handleNavigate} />
+          )}
 
-        {currentView === 'team' && (
-          <TeamCenterDashboard onNavigate={handleNavigate} />
-        )}
+          {currentView === 'team' && (
+            <TeamCenterDashboard onNavigate={handleNavigate} />
+          )}
 
-        {currentView === 'admin' && <AdminDashboard currentPath={currentPath} onNavigate={handleNavigate} />}
+          {currentView === 'admin' && <AdminDashboard currentPath={currentPath} onNavigate={handleNavigate} />}
+        </Suspense>
       </main>
 
       {/* Footer with Compliance Links */}
