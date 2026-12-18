@@ -179,9 +179,9 @@ export class InfrastructureAuditServicePart3 extends InfrastructureAuditServiceP
     const p3Count = allFindings.filter(f => f.severity === 'P3').length;
 
     let overallStatus: AuditStatusType = 'PASS';
-    if (p0Count > 0 || p1Count > 0 || postgresRes.status === 'FAIL' || healthRes.status === 'FAIL') {
+    if (p0Count > 0 || p1Count > 0 || postgresRes.status === 'FAIL' || healthRes.status === 'FAIL' || mailcowRes.status === 'FAIL') {
       overallStatus = 'FAIL';
-    } else if (p2Count > 0 || p3Count > 0 || caddyRes.status === 'PASS_WITH_WARNINGS' || dockerRes.status === 'PASS_WITH_WARNINGS') {
+    } else if (p2Count > 0 || p3Count > 0 || caddyRes.status === 'PASS_WITH_WARNINGS' || dockerRes.status === 'PASS_WITH_WARNINGS' || dockerRes.status === 'UNKNOWN') {
       overallStatus = 'PASS_WITH_WARNINGS';
     }
 

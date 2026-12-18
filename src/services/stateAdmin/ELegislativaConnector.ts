@@ -18,8 +18,17 @@ export class ELegislativaConnector {
   public static async getLegislativeBills(actCodeAffected: string = '89/2012'): Promise<ConnectorResult<LegislativeBillPayload>> {
     const apiKey = process.env.ESBIRKA_API_KEY || '';
 
-    // Strict Fail-Closed if API key missing: DO NOT call upstream without key
+    // Strict Fail-Closed if API key missing: DO NOT call upstream without key.
+    // The attempt is still audited so the hub shows DEGRADED + reason
+    // instead of UNKNOWN / "never queried".
     if (!apiKey) {
+      StateAdminApiClient.recordAuditLog(
+        'P4_E_LEGISLATIVA',
+        `${this.ESBIRKA_BASE}/dokumenty-sbirky`,
+        503,
+        false,
+        'Chybí přístupový klíč ESBIRKA_API_KEY v proměnných prostředí.'
+      );
       return {
         success: false,
         source: 'P4_E_LEGISLATIVA',

@@ -8,6 +8,19 @@ export interface ModelPricing {
   completionCostPerToken: number;
 }
 
+// Přítomnost klíče v prostředí rozhoduje, zda smí být nově registrovaný
+// provider/model rovnou aktivní. Hodnota klíče se nikam neukládá ani neloguje.
+const PROVIDER_ENV_KEYS: Record<string, string[]> = {
+  gemini: ['GEMINI_API_KEY', 'GEMINI_API_KEY_2'],
+  openai: ['OPENAI_API_KEY'],
+  grok: ['XAI_API_KEY', 'GROK_API_KEY'],
+  groq: ['GROQ_API_KEY'],
+  openrouter: ['OPENROUTER_API_KEY'],
+};
+
+export const isProviderConfigured = (providerKey: string): boolean =>
+  (PROVIDER_ENV_KEYS[providerKey] || []).some((name) => Boolean(process.env[name]?.trim()));
+
 export class AiModelRegistryService {
   private pricingCache: Map<string, ModelPricing> = new Map();
   private capabilitiesCache: Map<string, string[]> = new Map();
@@ -44,7 +57,7 @@ export class AiModelRegistryService {
         }
       }
     } catch (e) {
-      console.error("[AiModelRegistryService] Error refreshing cache", e);
+      console.error('[AiModelRegistryService] Error refreshing cache');
     }
   }
 
@@ -71,9 +84,15 @@ export class AiModelRegistryService {
         results.push(discovery);
 
         if (discovery.supported && discovery.models.length > 0) {
-          const providerRecord = await prisma.aiProvider.findUnique({
+          let providerRecord = await prisma.aiProvider.findUnique({
             where: { key: adapter.providerKey }
           });
+          if (!providerRecord) {
+            await this.seedInitialCatalog();
+            providerRecord = await prisma.aiProvider.findUnique({
+              where: { key: adapter.providerKey }
+            });
+          }
 
           if (!providerRecord) {
             console.warn(`[AiModelRegistryService] Provider '${adapter.providerKey}' not found in DB during discovery.`);
@@ -138,14 +157,14 @@ export class AiModelRegistryService {
           }
         }
       } catch (err: any) {
-        console.error(`[AiModelRegistryService] Discovery error for ${adapter.providerKey}:`, err);
+        console.error(`[AiModelRegistryService] Discovery error for ${adapter.providerKey}`);
         results.push({
           providerKey: adapter.providerKey,
           providerName: adapter.providerName,
           supported: false,
           models: [],
           source: 'NOT_AVAILABLE',
-          error: err.message
+          error: 'Zjišťování katalogu providera selhalo.'
         });
       }
     }
@@ -159,165 +178,206 @@ export class AiModelRegistryService {
     };
   }
 
-  public async seedInitialCatalog() {
-    try {
-      const providerCount = await prisma.aiProvider.count();
-      if (providerCount > 0) {
-        return; // Already seeded
+  /**
+   * Idempotentně doplní katalog providerů a modelů. Dříve se seedoval jen
+   * úplně prázdný registr (providerCount === 0), takže částečně zaplněný
+   * registr (nebo registr bez modelů) se nikdy neopravil a OpenAI v katalogu
+   * chyběl úplně, ačkoli pro něj existuje discovery adaptér.
+   * Existující záznamy se nemění (rozhodnutí administrátora má přednost).
+   * Nové záznamy jsou aktivní jen tehdy, když je pro providera nakonfigurován
+   * klíč v prostředí (fail-closed), jinak zůstávají vypnuté.
+   * Chybu databáze propaguje volajícímu — prázdný registr se nesmí tvářit jako OK.
+   */
+  public async seedInitialCatalog(): Promise<{
+    createdProviders: number;
+    createdModels: number;
+    totalProviders: number;
+    totalModels: number;
+  }> {
+    const catalogProviders = [
+      {
+        key: 'gemini',
+        name: 'Google Gemini',
+        adapterKey: 'gemini',
+        baseUrl: 'https://generativelanguage.googleapis.com',
+        documentationUrl: 'https://ai.google.dev/docs',
+        termsUrl: 'https://ai.google.dev/terms',
+        privacyUrl: 'https://policies.google.com/privacy',
+      },
+      {
+        key: 'openai',
+        name: 'OpenAI',
+        adapterKey: 'openai',
+        baseUrl: 'https://api.openai.com',
+        documentationUrl: 'https://platform.openai.com/docs',
+        termsUrl: 'https://openai.com/policies/terms-of-use',
+        privacyUrl: 'https://openai.com/policies/privacy-policy',
+      },
+      {
+        key: 'grok',
+        name: 'xAI Grok',
+        adapterKey: 'grok',
+        baseUrl: 'https://api.x.ai',
+        documentationUrl: 'https://docs.x.ai',
+      },
+      {
+        key: 'groq',
+        name: 'Groq',
+        adapterKey: 'groq',
+        baseUrl: 'https://api.groq.com',
+        documentationUrl: 'https://console.groq.com/docs',
+      },
+      {
+        key: 'openrouter',
+        name: 'OpenRouter',
+        adapterKey: 'openrouter',
+        baseUrl: 'https://openrouter.ai/api',
+        documentationUrl: 'https://openrouter.ai/docs',
+        termsUrl: 'https://openrouter.ai/terms',
+        privacyUrl: 'https://openrouter.ai/privacy',
+      },
+    ];
+
+    const catalogModels: Array<Record<string, any> & { providerKey: string }> = [
+      {
+        providerKey: 'gemini',
+        key: 'gemini-1.5-flash',
+        displayName: 'Gemini 1.5 Flash (Free Tier)',
+        modelName: 'gemini-1.5-flash',
+        lifecycleStatus: 'FREE_TIER',
+        freeTier: true,
+        inputPricePer1M: 0,
+        outputPricePer1M: 0,
+        currency: 'USD',
+        contextWindow: 1048576,
+        routingPriority: 10,
+        fallbackPriority: 10,
+        legalDataAllowed: false,
+        zeroDataRetention: false,
+        sourceUrl: 'https://ai.google.dev/pricing',
+      },
+      {
+        providerKey: 'gemini',
+        key: 'gemini-1.5-pro',
+        displayName: 'Gemini 1.5 Pro (Paid)',
+        modelName: 'gemini-1.5-pro',
+        lifecycleStatus: 'PAID',
+        freeTier: false,
+        inputPricePer1M: 1.25,
+        outputPricePer1M: 5.0,
+        currency: 'USD',
+        contextWindow: 2097152,
+        routingPriority: 20,
+        fallbackPriority: 5,
+        legalDataAllowed: false,
+        zeroDataRetention: false,
+        sourceUrl: 'https://ai.google.dev/pricing',
+      },
+      {
+        providerKey: 'grok',
+        key: 'grok-2',
+        displayName: 'Grok 2',
+        modelName: 'grok-2',
+        lifecycleStatus: 'PAID',
+        freeTier: false,
+        inputPricePer1M: 2.0,
+        outputPricePer1M: 10.0,
+        currency: 'USD',
+        contextWindow: 131072,
+        routingPriority: 15,
+        fallbackPriority: 15,
+        legalDataAllowed: false,
+        zeroDataRetention: false,
+        sourceUrl: 'https://x.ai/api/pricing',
+      },
+      {
+        providerKey: 'groq',
+        key: 'llama-3.3-70b-versatile',
+        displayName: 'Llama 3.3 70B (Groq)',
+        modelName: 'llama-3.3-70b-versatile',
+        lifecycleStatus: 'PAID',
+        freeTier: false,
+        inputPricePer1M: 0.59,
+        outputPricePer1M: 0.79,
+        currency: 'USD',
+        contextWindow: 128000,
+        routingPriority: 5,
+        fallbackPriority: 20,
+        legalDataAllowed: false,
+        zeroDataRetention: false,
+        sourceUrl: 'https://groq.com/pricing',
+      },
+      {
+        providerKey: 'openrouter',
+        key: 'openrouter-free',
+        displayName: 'OpenRouter Free Model Router',
+        modelName: 'openrouter/auto',
+        lifecycleStatus: 'FREE',
+        freeTier: true,
+        inputPricePer1M: 0,
+        outputPricePer1M: 0,
+        currency: 'USD',
+        routingPriority: 1,
+        fallbackPriority: 100,
+        legalDataAllowed: false,
+        zeroDataRetention: false,
+        sourceUrl: 'https://openrouter.ai/models?free=true',
+      },
+      // OpenAI modely se neseedují natvrdo: katalog se plní discovery adaptérem
+      // (modely vznikají vypnuté). Provider ale v registru musí existovat,
+      // jinak discovery nemá kam modely uložit.
+    ];
+
+    let createdProviders = 0;
+    let createdModels = 0;
+    const providerIds = new Map<string, string>();
+
+    for (const provider of catalogProviders) {
+      const existing = await prisma.aiProvider.findUnique({ where: { key: provider.key } });
+      if (existing) {
+        providerIds.set(provider.key, existing.id);
+        continue;
       }
-  
-      console.log('[AiModelRegistryService] Seeding initial AI Providers and Models...');
-  
-      // Google
-      const gemini = await prisma.aiProvider.create({
+      const created = await prisma.aiProvider.create({
         data: {
-          key: 'gemini',
-          name: 'Google Gemini',
-          adapterKey: 'gemini',
-          baseUrl: 'https://generativelanguage.googleapis.com',
-          documentationUrl: 'https://ai.google.dev/docs',
-          termsUrl: 'https://ai.google.dev/terms',
-          privacyUrl: 'https://policies.google.com/privacy'
-        }
+          ...provider,
+          enabled: isProviderConfigured(provider.key),
+          status: 'ACTIVE',
+        } as any,
       });
-  
-      // xAI / Grok
-      const grok = await prisma.aiProvider.create({
-        data: {
-          key: 'grok',
-          name: 'xAI Grok',
-          adapterKey: 'grok',
-          baseUrl: 'https://api.x.ai',
-          documentationUrl: 'https://docs.x.ai',
-        }
-      });
-  
-      // Groq
-      const groq = await prisma.aiProvider.create({
-        data: {
-          key: 'groq',
-          name: 'Groq',
-          adapterKey: 'groq',
-          baseUrl: 'https://api.groq.com',
-          documentationUrl: 'https://console.groq.com/docs',
-        }
-      });
-  
-      // OpenRouter
-      const openrouter = await prisma.aiProvider.create({
-        data: {
-          key: 'openrouter',
-          name: 'OpenRouter',
-          adapterKey: 'openrouter',
-          baseUrl: 'https://openrouter.ai/api',
-          documentationUrl: 'https://openrouter.ai/docs',
-          termsUrl: 'https://openrouter.ai/terms',
-          privacyUrl: 'https://openrouter.ai/privacy'
-        }
-      });
-  
-      // Models
-      const models = [
-        {
-          providerId: gemini.id,
-          key: 'gemini-1.5-flash',
-          displayName: 'Gemini 1.5 Flash (Free Tier)',
-          modelName: 'gemini-1.5-flash',
-          lifecycleStatus: 'FREE_TIER',
-          freeTier: true,
-          inputPricePer1M: 0,
-          outputPricePer1M: 0,
-          currency: 'USD',
-          contextWindow: 1048576,
-          routingPriority: 10,
-          fallbackPriority: 10,
-          legalDataAllowed: false,
-          zeroDataRetention: false,
-          verifiedAt: new Date(),
-          sourceUrl: 'https://ai.google.dev/pricing'
-        },
-        {
-          providerId: gemini.id,
-          key: 'gemini-1.5-pro',
-          displayName: 'Gemini 1.5 Pro (Paid)',
-          modelName: 'gemini-1.5-pro',
-          lifecycleStatus: 'PAID',
-          freeTier: false,
-          inputPricePer1M: 1.25,
-          outputPricePer1M: 5.00,
-          currency: 'USD',
-          contextWindow: 2097152,
-          routingPriority: 20,
-          fallbackPriority: 5,
-          legalDataAllowed: false,
-          zeroDataRetention: false,
-          verifiedAt: new Date(),
-          sourceUrl: 'https://ai.google.dev/pricing'
-        },
-        {
-          providerId: grok.id,
-          key: 'grok-2',
-          displayName: 'Grok 2',
-          modelName: 'grok-2',
-          lifecycleStatus: 'PAID',
-          freeTier: false,
-          inputPricePer1M: 2.0,
-          outputPricePer1M: 10.0,
-          currency: 'USD',
-          contextWindow: 131072,
-          routingPriority: 15,
-          fallbackPriority: 15,
-          legalDataAllowed: false,
-          zeroDataRetention: false,
-          verifiedAt: new Date(),
-          sourceUrl: 'https://x.ai/api/pricing'
-        },
-        {
-          providerId: groq.id,
-          key: 'llama-3.3-70b-versatile',
-          displayName: 'Llama 3.3 70B (Groq)',
-          modelName: 'llama-3.3-70b-versatile',
-          lifecycleStatus: 'PAID',
-          freeTier: false,
-          inputPricePer1M: 0.59,
-          outputPricePer1M: 0.79,
-          currency: 'USD',
-          contextWindow: 128000,
-          routingPriority: 5,
-          fallbackPriority: 20,
-          legalDataAllowed: false,
-          zeroDataRetention: false,
-          verifiedAt: new Date(),
-          sourceUrl: 'https://groq.com/pricing'
-        },
-        {
-          providerId: openrouter.id,
-          key: 'openrouter-free',
-          displayName: 'OpenRouter Free Model Router',
-          modelName: 'openrouter/auto',
-          lifecycleStatus: 'FREE',
-          freeTier: true,
-          inputPricePer1M: 0,
-          outputPricePer1M: 0,
-          currency: 'USD',
-          routingPriority: 1,
-          fallbackPriority: 100, // Best fallback
-          legalDataAllowed: false,
-          zeroDataRetention: false,
-          verifiedAt: new Date(),
-          sourceUrl: 'https://openrouter.ai/models?free=true'
-        }
-      ];
-  
-      for (const m of models) {
-        await prisma.aiModel.create({ data: m as any });
-      }
-  
-      console.log('[AiModelRegistryService] Initial AI Providers and Models seeded successfully.');
-      await this.refreshCache();
-    } catch (err) {
-      console.error("[AiModelRegistryService] Seed failed", err);
+      providerIds.set(provider.key, created.id);
+      createdProviders++;
     }
+
+    for (const model of catalogModels) {
+      const { providerKey, ...modelData } = model;
+      const providerId = providerIds.get(providerKey);
+      if (!providerId) continue;
+      const existing = await prisma.aiModel.findFirst({
+        where: { providerId, OR: [{ key: modelData.key }, { modelName: modelData.modelName }] },
+      });
+      if (existing) continue;
+      await prisma.aiModel.create({
+        data: {
+          ...modelData,
+          providerId,
+          enabled: isProviderConfigured(providerKey),
+          status: 'ACTIVE',
+          verifiedAt: new Date(),
+        } as any,
+      });
+      createdModels++;
+    }
+
+    const totalProviders = await prisma.aiProvider.count();
+    const totalModels = await prisma.aiModel.count();
+    if (createdProviders > 0 || createdModels > 0) {
+      console.log(
+        `[AiModelRegistryService] Katalog doplněn: +${createdProviders} providerů, +${createdModels} modelů (celkem ${totalProviders}/${totalModels}).`
+      );
+      await this.refreshCache();
+    }
+    return { createdProviders, createdModels, totalProviders, totalModels };
   }
 
   public async getRoute(request: { 
@@ -377,7 +437,7 @@ export class AiModelRegistryService {
         return this.getRoute({ ...request, preferredProviderKey: undefined });
       }
     } catch (err) {
-      console.error("[AiModelRegistryService] getRoute failed", err);
+      console.error('[AiModelRegistryService] getRoute failed');
     }
 
     return null;
@@ -427,7 +487,7 @@ export class AiModelRegistryService {
   
       return fallbacks;
     } catch (err) {
-      console.error("[AiModelRegistryService] getFallbacks failed", err);
+      console.error('[AiModelRegistryService] getFallbacks failed');
       return [];
     }
   }
@@ -490,8 +550,9 @@ export class AiModelRegistryService {
         };
       });
     } catch (err) {
-      console.error("[AiModelRegistryService] getProvidersOverview failed", err);
-      return [];
+      // Chyba databáze se nesmí tvářit jako prázdný registr (0 providerů).
+      console.error('[AiModelRegistryService] getProvidersOverview failed');
+      throw err;
     }
   }
 
@@ -573,8 +634,8 @@ export class AiModelRegistryService {
         };
       });
     } catch (err) {
-      console.error("[AiModelRegistryService] getModelsOverview failed", err);
-      return [];
+      console.error('[AiModelRegistryService] getModelsOverview failed');
+      throw err;
     }
   }
 
@@ -636,13 +697,8 @@ export class AiModelRegistryService {
         rejectedChain
       };
     } catch (err) {
-      console.error("[AiModelRegistryService] getRoutingTopology failed", err);
-      return {
-        requestParameters: request,
-        primary: null,
-        fallbacks: [],
-        rejectedChain: []
-      };
+      console.error('[AiModelRegistryService] getRoutingTopology failed');
+      throw err;
     }
   }
 
@@ -709,8 +765,18 @@ export class AiModelRegistryService {
       include: { models: true }
     });
 
+    if (providers.length === 0) {
+      return [{
+        target: 'registry',
+        status: 'FAILED' as const,
+        latencyMs: 0,
+        message: providerKey
+          ? `Provider '${providerKey}' v registru neexistuje.`
+          : 'AI registr je prázdný. Katalog se doplní při startu serveru nebo tlačítkem synchronizace.',
+      }];
+    }
+
     for (const p of providers) {
-      const start = Date.now();
       if (!p.enabled) {
         results.push({
           target: `provider:${p.key}`,
@@ -720,12 +786,22 @@ export class AiModelRegistryService {
         });
         continue;
       }
-
+      if (!isProviderConfigured(p.key)) {
+        results.push({
+          target: `provider:${p.key}`,
+          status: 'FAILED',
+          latencyMs: 0,
+          message: `Provider '${p.name}' je zapnutý, ale na serveru pro něj není nakonfigurován API klíč.`
+        });
+        continue;
+      }
+      // Health-check providera skutečně nevolá (žádné placené dotazy), proto
+      // nesmí hlásit OK ani vymyšlenou latenci — jen ověřenou konfiguraci.
       results.push({
         target: `provider:${p.key}`,
-        status: 'OK',
-        latencyMs: Date.now() - start + 12,
-        message: `Provider '${p.name}' v pořádku (${p.models.filter(m => m.enabled).length}/${p.models.length} modelů aktivních).`
+        status: 'DEGRADED',
+        latencyMs: 0,
+        message: `Provider '${p.name}': API klíč je nakonfigurován, spojení nebylo tímto testem ověřeno (${p.models.filter(m => m.enabled).length}/${p.models.length} modelů aktivních).`
       });
     }
 

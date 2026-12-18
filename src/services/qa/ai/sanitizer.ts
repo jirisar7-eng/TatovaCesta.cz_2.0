@@ -21,10 +21,16 @@ const CZECH_RC_REGEX = /\b\d{6}\/?\d{3,4}\b/g;
 // Email address pattern
 const EMAIL_REGEX = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
 
+// Přihlašovací údaje vložené v URL, např. postgres://user:heslo@host:5432/db
+const URL_CREDENTIALS_REGEX = /([a-zA-Z][a-zA-Z0-9+.-]*:\/\/)[^/\s:@]+:[^/\s@]+@/g;
+
 export function sanitizeText(text: string): string {
   if (!text) return text;
 
   let sanitized = text;
+
+  // 0. Redact credentials embedded in URLs (must run before the email rule)
+  sanitized = sanitized.replace(URL_CREDENTIALS_REGEX, '$1[REDACTED_CREDENTIALS]@');
 
   // 1. Redact JWT tokens
   sanitized = sanitized.replace(JWT_REGEX, '[REDACTED_JWT_TOKEN]');

@@ -9,6 +9,8 @@ import { AuditService } from '../services/auditService';
 
 const router = Router();
 
+const REGISTRY_UNAVAILABLE = 'AI registr je momentálně nedostupný. Zobrazené počty proto nejsou k dispozici.';
+
 // All routes require authentication and ADMIN or SUPER_ADMIN role
 router.use(requireAuth as any, requireRole('ADMIN') as any);
 
@@ -34,8 +36,8 @@ router.get('/overview', async (req: AuthenticatedRequest, res: Response) => {
       }
     });
   } catch (error: any) {
-    console.error('[Admin AI Routes] GET /overview error:', error);
-    res.status(500).json({ success: false, error: error.message || 'Chyba při načítání přehledu AI registrů.' });
+    console.error('[Admin AI Routes] GET /overview error');
+    res.status(503).json({ success: false, error: REGISTRY_UNAVAILABLE });
   }
 });
 
@@ -45,8 +47,8 @@ router.get('/providers', async (req: AuthenticatedRequest, res: Response) => {
     const providers = await aiModelRegistry.getProvidersOverview();
     res.json({ success: true, data: providers });
   } catch (error: any) {
-    console.error('[Admin AI Routes] GET /providers error:', error);
-    res.status(500).json({ success: false, error: error.message });
+    console.error('[Admin AI Routes] GET /providers error');
+    res.status(503).json({ success: false, error: REGISTRY_UNAVAILABLE });
   }
 });
 
@@ -56,8 +58,8 @@ router.get('/models', async (req: AuthenticatedRequest, res: Response) => {
     const models = await aiModelRegistry.getModelsOverview();
     res.json({ success: true, data: models });
   } catch (error: any) {
-    console.error('[Admin AI Routes] GET /models error:', error);
-    res.status(500).json({ success: false, error: error.message });
+    console.error('[Admin AI Routes] GET /models error');
+    res.status(503).json({ success: false, error: REGISTRY_UNAVAILABLE });
   }
 });
 
@@ -80,8 +82,8 @@ router.get('/routing', async (req: AuthenticatedRequest, res: Response) => {
 
     res.json({ success: true, data: topology });
   } catch (error: any) {
-    console.error('[Admin AI Routes] GET /routing error:', error);
-    res.status(500).json({ success: false, error: error.message });
+    console.error('[Admin AI Routes] GET /routing error');
+    res.status(503).json({ success: false, error: REGISTRY_UNAVAILABLE });
   }
 });
 
@@ -142,8 +144,11 @@ router.patch('/models/:id', async (req: AuthenticatedRequest, res: Response) => 
 // POST /api/admin/ai/refresh
 router.post('/refresh', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    await aiModelRegistry.seedInitialCatalog();
+    const seedResult = await aiModelRegistry.seedInitialCatalog();
     await aiModelRegistry.refreshCache();
+    if (seedResult.totalProviders === 0) {
+      return res.status(503).json({ success: false, error: REGISTRY_UNAVAILABLE });
+    }
 
     await AuditService.recordLog(
       'AI_REGISTRY_REFRESH',
@@ -158,8 +163,8 @@ router.post('/refresh', async (req: AuthenticatedRequest, res: Response) => {
 
     res.json({ success: true, message: 'Katalog AI modelů byl úspěšně synchronizován.', data: { providers, models } });
   } catch (error: any) {
-    console.error('[Admin AI Routes] POST /refresh error:', error);
-    res.status(500).json({ success: false, error: error.message });
+    console.error('[Admin AI Routes] POST /refresh error');
+    res.status(503).json({ success: false, error: REGISTRY_UNAVAILABLE });
   }
 });
 
@@ -179,8 +184,8 @@ router.post('/health-check', async (req: AuthenticatedRequest, res: Response) =>
 
     res.json({ success: true, data: results });
   } catch (error: any) {
-    console.error('[Admin AI Routes] POST /health-check error:', error);
-    res.status(500).json({ success: false, error: error.message });
+    console.error('[Admin AI Routes] POST /health-check error');
+    res.status(503).json({ success: false, error: REGISTRY_UNAVAILABLE });
   }
 });
 

@@ -99,6 +99,27 @@ export class InfrastructureAuditServicePart1 extends InfrastructureAuditServiceC
 
     try {
       const res = await this.callDockerApiReadOnly('/containers/json?all=true');
+      if (res.status !== 200 || !Array.isArray(res.data)) {
+        findings.push({
+          id: `infra-docker-unavailable-${Date.now()}`,
+          auditId: 'infra-audit-6e',
+          code: 'INFRA_CONTAINER_RUNTIME_UNAVAILABLE',
+          title: 'Rozhraní kontejnerového runtime neodpovědělo platným seznamem kontejnerů',
+          description: 'Stav kontejnerů nelze ověřit; audit proto nevydává kladný verdikt.',
+          severity: 'P2',
+          status: 'OPEN',
+          firstDetectedAt: new Date().toISOString(),
+          lastSeenAt: new Date().toISOString(),
+        });
+        return {
+          status: 'UNKNOWN',
+          containersCount: 0,
+          runningContainers: 0,
+          containers: [],
+          details: 'Rozhraní kontejnerového runtime je nedostupné nebo vrátilo neplatnou odpověď. Stav kontejnerů není ověřený.',
+          findings,
+        };
+      }
       if (res.status === 200 && Array.isArray(res.data)) {
         containersCount = res.data.length;
         for (const c of res.data) {
@@ -172,23 +193,26 @@ export class InfrastructureAuditServicePart1 extends InfrastructureAuditServiceC
         findings,
       };
     } catch (err: any) {
-      // Docker socket error (e.g. socket not available in current container environment)
+      // Socket/API runtime nedostupné (např. ENOENT): pravdivě UNKNOWN,
+      // žádný vymyšlený kontejner a žádná interní cesta v detailu.
+      findings.push({
+        id: `infra-docker-unavailable-${Date.now()}`,
+        auditId: 'infra-audit-6e',
+        code: 'INFRA_CONTAINER_RUNTIME_UNAVAILABLE',
+        title: 'Rozhraní kontejnerového runtime je nedostupné',
+        description: 'Stav kontejnerů nelze ověřit; audit proto nevydává kladný verdikt.',
+        severity: 'P2',
+        status: 'OPEN',
+        firstDetectedAt: new Date().toISOString(),
+        lastSeenAt: new Date().toISOString(),
+      });
       return {
-        status: 'PASS',
-        containersCount: 1,
-        runningContainers: 1,
-        containers: [
-          {
-            id: 'current',
-            name: 'tatovacesta_app',
-            image: 'node:20-alpine',
-            status: 'Up (Isolated Container)',
-            state: 'running',
-            restartCount: 0,
-          },
-        ],
-        details: sanitizeText(`Docker socket není přímo přístupný z tohoto prostředí (${err.message}). Běží v izolovaném kontejnerovém rozhraní.`),
-        findings: [],
+        status: 'UNKNOWN',
+        containersCount: 0,
+        runningContainers: 0,
+        containers: [],
+        details: 'Rozhraní kontejnerového runtime je nedostupné. Stav kontejnerů není ověřený.',
+        findings,
       };
     }
   }

@@ -51,7 +51,7 @@ const router = express.Router();
 router.get('/api/mailcow/health', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const health = await checkMailcowHealth();
-    return res.json({
+    return res.status(health.healthy ? 200 : 503).json({
       success: health.healthy,
       health,
     });
@@ -273,9 +273,9 @@ router.post('/api/volunteers', async (req, res) => {
 });
 
 // --- DNS MANAGEMENT ENDPOINTS (SUPER_ADMIN ONLY) ---
-router.get('/api/admin/dns', requireRole('SUPER_ADMIN'), getDns);
-router.post('/api/admin/dns', requireRole('SUPER_ADMIN'), addDns);
-router.delete('/api/admin/dns/:recordId', requireRole('SUPER_ADMIN'), deleteDns);
+router.get('/api/admin/dns', requireAuth as any, requireRole('SUPER_ADMIN'), getDns);
+router.post('/api/admin/dns', requireAuth as any, requireRole('SUPER_ADMIN'), addDns);
+router.delete('/api/admin/dns/:recordId', requireAuth as any, requireRole('SUPER_ADMIN'), deleteDns);
 
 // --- GITHUB PUBLISHER ENDPOINTS (SUPER_ADMIN ONLY, ADMIN supported in Dev/Preview) ---
 const requireGithubPublishAccess = (req: AuthenticatedRequest, res: any, next: any) => {
@@ -286,13 +286,30 @@ const requireGithubPublishAccess = (req: AuthenticatedRequest, res: any, next: a
   });
 };
 
+// Bez nastaveného přístupu ke GitHubu se žádná publikační akce nespustí (fail-closed).
+const requireGithubConfigured = (_req: AuthenticatedRequest, res: any, next: any) => {
+  if (!process.env.GITHUB_TOKEN) {
+    return res.status(503).json({ success: false, error: 'Publikování na GitHub není na serveru nastavené.' });
+  }
+  return next();
+};
+
 router.get('/api/admin/github/status', requireAuth as any, requireGithubPublishAccess as any, async (req: AuthenticatedRequest, res) => {
   try {
     // Dynamické načtení z .env pro jistotu aktuálnosti
     dotenv.config({ override: true });
     const token = process.env.GITHUB_TOKEN;
     if (!token) {
-      return res.json({ status: 'GITHUB_TOKEN_MISSING' });
+      return res.json({
+        status: 'NOT_CONFIGURED',
+        hasToken: false,
+        tokenConfigured: false,
+        clean: false,
+        fileCount: 0,
+        files: [],
+        secretRiskDetected: false,
+        forbiddenFiles: [],
+      });
     }
 
     let authenticated = false;
@@ -325,6 +342,7 @@ router.get('/api/admin/github/status', requireAuth as any, requireGithubPublishA
       repository,
       branch,
       tokenConfigured: true,
+      hasToken: true,
       clean: localStatus.clean,
       fileCount: localStatus.fileCount,
       files: localStatus.files,
@@ -334,17 +352,19 @@ router.get('/api/admin/github/status', requireAuth as any, requireGithubPublishA
       lastCommit: localStatus.lastCommit
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Chyba při zjišťování stavu Git repository.' });
+    console.error('[GitHub Publisher] Načtení stavu selhalo:', err?.message);
+    res.status(500).json({ error: 'Stav publikování se nepodařilo načíst. Zkuste to prosím později.' });
   }
 });
 
-router.post('/api/admin/github/push', requireAuth as any, requireGithubPublishAccess as any, async (req: AuthenticatedRequest, res) => {
+router.post('/api/admin/github/push', requireAuth as any, requireGithubPublishAccess as any, requireGithubConfigured as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { commitMessage } = req.body;
     const result = await GithubPublisherService.publishToGithub(req.user as any, commitMessage, req.ip);
     res.json(result);
   } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message || 'Chyba při publikování na GitHub.' });
+    console.error('[GitHub Publisher] Publikování selhalo:', err?.message);
+    res.status(500).json({ success: false, error: 'Publikování na GitHub se nezdařilo. Zkuste to prosím později.' });
   }
 });
 
@@ -354,63 +374,69 @@ router.post('/api/admin/github/force-push', requireAuth as any, requireGithubPub
   res.status(403).json({ success: false, error: 'Force-push je z bezpečnostních důvodů vypnutý. Použijte běžné publikování do větve.' });
 });
 
-router.get('/api/admin/git/suggest-push-name', requireAuth as any, requireGithubPublishAccess as any, async (_req: AuthenticatedRequest, res) => {
+router.get('/api/admin/git/suggest-push-name', requireAuth as any, requireGithubPublishAccess as any, requireGithubConfigured as any, async (_req: AuthenticatedRequest, res) => {
   try {
     const result = await GithubPublisherService.suggestPushName();
     res.json(result);
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Chyba při generování názvu pushe.' });
+    console.error('[GitHub Publisher] Generování názvu selhalo:', err?.message);
+    res.status(500).json({ error: 'Název se nepodařilo vygenerovat. Zkuste to prosím později.' });
   }
 });
 
-router.get('/api/admin/github/suggest-push-name', requireAuth as any, requireGithubPublishAccess as any, async (_req: AuthenticatedRequest, res) => {
+router.get('/api/admin/github/suggest-push-name', requireAuth as any, requireGithubPublishAccess as any, requireGithubConfigured as any, async (_req: AuthenticatedRequest, res) => {
   try {
     const result = await GithubPublisherService.suggestPushName();
     res.json(result);
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Chyba při generování názvu pushe.' });
+    console.error('[GitHub Publisher] Generování názvu selhalo:', err?.message);
+    res.status(500).json({ error: 'Název se nepodařilo vygenerovat. Zkuste to prosím později.' });
   }
 });
 
 // --- COPILOT CONTROL PLANE GITHUB ENDPOINTS ---
 
-router.post('/api/admin/github/copilot/branch', requireAuth as any, requireGithubPublishAccess as any, async (req: AuthenticatedRequest, res) => {
+router.post('/api/admin/github/copilot/branch', requireAuth as any, requireGithubPublishAccess as any, requireGithubConfigured as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { branchName } = req.body;
     const result = await GithubPublisherService.createCopilotBranch(req.user as any, branchName, req.ip);
     res.json(result);
   } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
+    console.error('[GitHub Publisher] Akce selhala:', err?.message);
+    res.status(500).json({ success: false, error: 'Akci se nepodařilo provést. Zkuste to prosím později.' });
   }
 });
 
-router.post('/api/admin/github/copilot/push', requireAuth as any, requireGithubPublishAccess as any, async (req: AuthenticatedRequest, res) => {
+router.post('/api/admin/github/copilot/push', requireAuth as any, requireGithubPublishAccess as any, requireGithubConfigured as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { branchName, commitMessage } = req.body;
     const result = await GithubPublisherService.publishCopilotBranch(req.user as any, branchName, commitMessage, req.ip);
     res.json(result);
   } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
+    console.error('[GitHub Publisher] Akce selhala:', err?.message);
+    res.status(500).json({ success: false, error: 'Akci se nepodařilo provést. Zkuste to prosím později.' });
   }
 });
 
-router.post('/api/admin/github/copilot/pr', requireAuth as any, requireGithubPublishAccess as any, async (req: AuthenticatedRequest, res) => {
+router.post('/api/admin/github/copilot/pr', requireAuth as any, requireGithubPublishAccess as any, requireGithubConfigured as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { branchName, title, body } = req.body;
     const result = await GithubPublisherService.createPullRequest(req.user as any, branchName, title, body, req.ip);
     res.json(result);
   } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
+    console.error('[GitHub Publisher] Akce selhala:', err?.message);
+    res.status(500).json({ success: false, error: 'Akci se nepodařilo provést. Zkuste to prosím později.' });
   }
 });
 
-router.get('/api/admin/github/copilot/ci-status', requireAuth as any, requireGithubPublishAccess as any, async (req: AuthenticatedRequest, res) => {
+router.get('/api/admin/github/copilot/ci-status', requireAuth as any, requireGithubPublishAccess as any, requireGithubConfigured as any, async (req: AuthenticatedRequest, res) => {
   try {
     const branchName = req.query.branchName as string;
     const result = await GithubPublisherService.getCiStatus(req.user as any, branchName, req.ip);
     res.json(result);
   } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
+    console.error('[GitHub Publisher] Akce selhala:', err?.message);
+    res.status(500).json({ success: false, error: 'Akci se nepodařilo provést. Zkuste to prosím později.' });
   }
 });
 

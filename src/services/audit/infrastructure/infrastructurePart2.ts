@@ -118,7 +118,7 @@ export class InfrastructureAuditServicePart2 extends InfrastructureAuditServiceP
       }
 
       return {
-        status: healthResult.healthy ? 'PASS' : 'PASS_WITH_WARNINGS',
+        status: healthResult.healthy ? 'PASS' : 'FAIL',
         accessible: healthResult.healthy,
         details: sanitizeText(`Mailcow status: ${healthResult.status} (${healthResult.message})`),
         findings,
@@ -129,7 +129,7 @@ export class InfrastructureAuditServicePart2 extends InfrastructureAuditServiceP
         auditId: 'infra-audit-6e',
         code: 'INFRA_MAILCOW_UNREACHABLE',
         title: 'Mailcow poštovní server nedostupný nebo vypršel časový limit',
-        description: sanitizeText(`Sonda Mailcow selhala: ${err.message}`),
+        description: 'Sonda Mailcow selhala. Poštovní server je nedostupný.',
         severity: 'P3',
         status: 'OPEN',
         firstDetectedAt: new Date().toISOString(),
@@ -137,9 +137,9 @@ export class InfrastructureAuditServicePart2 extends InfrastructureAuditServiceP
       });
 
       return {
-        status: 'PASS_WITH_WARNINGS',
+        status: 'FAIL',
         accessible: false,
-        details: sanitizeText(`Mailcow sonda selhala: ${err.message}. Izolovaný režim aktivní.`),
+        details: 'Mailcow sonda selhala. Poštovní server je nedostupný.',
         findings,
       };
     }

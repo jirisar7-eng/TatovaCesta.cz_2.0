@@ -66,6 +66,22 @@ export class AuditCenterService {
     scanDirectory('docs/audit');
     scanDirectory('docs');
 
+    // Root-level audit reports (audit-*.md / AUDIT_*.md). They were never
+    // scanned, so the registry missed them even where the files existed.
+    try {
+      for (const entry of fs.readdirSync(ROOT_DIR, { withFileTypes: true })) {
+        if (
+          entry.isFile() &&
+          entry.name.toLowerCase().endsWith('.md') &&
+          entry.name.toUpperCase().includes('AUDIT')
+        ) {
+          foundFiles.push(entry.name);
+        }
+      }
+    } catch {
+      // Root unreadable: registry stays truthfully empty.
+    }
+
     // Deduplicate relative paths
     return Array.from(new Set(foundFiles));
   }
@@ -236,23 +252,16 @@ export class AuditCenterService {
   private static detectStatus(content: string): AuditStatusType {
     const upperContent = content.toUpperCase();
 
-    // Check for explicit status markers or test results
-    if (
-      upperContent.includes('STAV: PASS') ||
-      upperContent.includes('VÝSLEDEK: PASS') ||
-      upperContent.includes('STATUS: PASS') ||
-      upperContent.includes('BUILD: PASS') ||
-      upperContent.includes('TESTS: PASS') ||
-      upperContent.includes('VŠECHNY TESTY PROŠLY') ||
-      upperContent.includes('100% PASS')
-    ) {
-      return 'PASS';
-    }
-
+    // Explicit status markers only, fail-closed order: a document that
+    // states both a partial PASS and a FAIL/BLOCKED verdict is not a PASS.
     if (
       upperContent.includes('STAV: FAIL') ||
       upperContent.includes('VÝSLEDEK: FAIL') ||
       upperContent.includes('STATUS: FAIL') ||
+      upperContent.includes('VERDIKT: FAIL') ||
+      upperContent.includes('STAV: BLOCKED') ||
+      upperContent.includes('STATUS: BLOCKED') ||
+      upperContent.includes('VERDIKT: BLOCKED') ||
       upperContent.includes('CRITICAL_FAILURE') ||
       upperContent.includes('STOP. NECOMMITUJ')
     ) {
@@ -260,6 +269,8 @@ export class AuditCenterService {
     }
 
     if (
+      upperContent.includes('PASS WITH WARNINGS') ||
+      upperContent.includes('PASS_WITH_WARNINGS') ||
       upperContent.includes('STAV: WARNING') ||
       upperContent.includes('VÝSLEDEK: WARNING') ||
       upperContent.includes('STATUS: WARNING') ||
@@ -268,6 +279,19 @@ export class AuditCenterService {
       upperContent.includes('UPOZORNĚNÍ')
     ) {
       return 'WARNING';
+    }
+
+    if (
+      upperContent.includes('STAV: PASS') ||
+      upperContent.includes('VÝSLEDEK: PASS') ||
+      upperContent.includes('STATUS: PASS') ||
+      upperContent.includes('VERDIKT: PASS') ||
+      upperContent.includes('BUILD: PASS') ||
+      upperContent.includes('TESTS: PASS') ||
+      upperContent.includes('VŠECHNY TESTY PROŠLY') ||
+      upperContent.includes('100% PASS')
+    ) {
+      return 'PASS';
     }
 
     if (upperContent.includes('STAV: INFO') || upperContent.includes('INFORMAČNÍ REPORT')) {
@@ -424,7 +448,8 @@ export class AuditCenterService {
       warningCount,
       failCount,
       unknownCount,
-      lastSyncedAt: lastSynced || new Date().toISOString(),
+      // Empty registry = never synced; do not fabricate "now".
+      lastSyncedAt: lastSynced || undefined,
     };
   }
 

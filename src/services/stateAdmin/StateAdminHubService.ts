@@ -34,7 +34,7 @@ export class StateAdminHubService {
       }
     >;
     auditLogsCount: number;
-    lastCheckedAt: string;
+    lastCheckedAt: string | null;
   }> {
     let audits = StateAdminApiClient.getAuditLogs();
     // Pravdivý stav: bez čerstvých dat (žádné volání nebo starší než hodina)
@@ -146,11 +146,11 @@ export class StateAdminHubService {
 
     if (statuses.every((s) => s === 'UNKNOWN')) {
       overallStatus = 'UNKNOWN';
-    } else if (statuses.some((s) => s === 'UNAVAILABLE')) {
+    } else if (statuses.some((s) => s !== 'HEALTHY')) {
+      // Any UNAVAILABLE / DEGRADED / never-queried connector means the hub
+      // as a whole is not healthy; do not mask UNKNOWN behind HEALTHY.
       overallStatus = 'DEGRADED';
-    } else if (statuses.some((s) => s === 'DEGRADED')) {
-      overallStatus = 'DEGRADED';
-    } else if (statuses.every((s) => s === 'HEALTHY')) {
+    } else {
       overallStatus = 'HEALTHY';
     }
 
@@ -158,7 +158,8 @@ export class StateAdminHubService {
       status: overallStatus,
       connectors,
       auditLogsCount: audits.length,
-      lastCheckedAt: new Date().toISOString(),
+      // Truthful: time of the newest recorded check, null if never queried.
+      lastCheckedAt: audits[0]?.timestamp ? new Date(audits[0].timestamp).toISOString() : null,
     };
   }
 
@@ -169,7 +170,7 @@ export class StateAdminHubService {
     status: 'HEALTHY' | 'DEGRADED' | 'UNAVAILABLE' | 'UNKNOWN';
     connectors: Record<string, any>;
     auditLogsCount: number;
-    lastCheckedAt: string;
+    lastCheckedAt: string | null;
   }> {
     // Run all connector queries with isolated try/catch so one failure never blocks others
     await Promise.allSettled([

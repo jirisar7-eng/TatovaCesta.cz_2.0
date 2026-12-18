@@ -31,8 +31,12 @@ export class ComplianceService {
     const map: Record<string, string> = {
       'podminky-uzivani': 'terms',
       'terms': 'terms',
+      // Aliases sent by registration forms; without them recordConsent
+      // failed with "Dokument neexistuje" and consents stayed at 0.
+      'terms_and_conditions': 'terms',
       'gdpr': 'gdpr',
       'privacy': 'gdpr',
+      'privacy_policy': 'gdpr',
       'cookies': 'cookies',
       'moje-pravni-dokumenty': 'legal',
       'legal_docs': 'legal',
@@ -47,7 +51,7 @@ export class ComplianceService {
       'ai_statement': 'ai_statement',
       'ai_disclaimer': 'ai_statement',
     };
-    return map[slugOrKey] || slugOrKey;
+    return map[slugOrKey] || map[slugOrKey?.toLowerCase()] || slugOrKey;
   }
 
   // 1. Get all documents summary for Compliance Center / Public listing

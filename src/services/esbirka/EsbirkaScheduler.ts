@@ -9,6 +9,8 @@ import { EsbirkaApiError } from './errors';
 export interface SchedulerStatus {
   isInitialized: boolean;
   isRunning: boolean;
+  apiKeyConfigured: boolean;
+  disabledReason: string | null;
   cronExpression: string;
   nextScheduledHoursUtc: string[];
   lastRunAt: Date | null;
@@ -63,9 +65,12 @@ export class EsbirkaScheduler {
     const schedule = customSchedule || process.env.ESBIRKA_CRON_SCHEDULE || this.DEFAULT_CRON_EXPRESSION;
     this.activeCronExpression = schedule;
 
-    // Check if scheduler is explicitly disabled via env OR in development when ESBIRKA_API_KEY is missing
-    if (process.env.ESBIRKA_SCHEDULER_ENABLED === 'false' || (!process.env.ESBIRKA_API_KEY && process.env.NODE_ENV !== 'production')) {
-      console.log('[EsbirkaScheduler] Scheduler disabled via configuration (ESBIRKA_SCHEDULER_ENABLED=false or missing ESBIRKA_API_KEY in dev).');
+    // Disabled when explicitly switched off OR when ESBIRKA_API_KEY is missing
+    // (in any environment): without the key every tick would only be skipped,
+    // so reporting an active cron would be untruthful. Setting the key
+    // requires a restart anyway, which re-runs start().
+    if (process.env.ESBIRKA_SCHEDULER_ENABLED === 'false' || !process.env.ESBIRKA_API_KEY?.trim()) {
+      console.log('[EsbirkaScheduler] Scheduler disabled via configuration (ESBIRKA_SCHEDULER_ENABLED=false or missing ESBIRKA_API_KEY).');
       this.isInitialized = true;
       this.isRunning = false;
       return;
@@ -136,6 +141,7 @@ export class EsbirkaScheduler {
         errorMessage: 'Scheduled run skipped: ESBIRKA_API_KEY is not configured.',
         initiatedBy: 'SYSTEM_CRON_SCHEDULER',
       });
+      this.lastRunAt = startedAt;
       return null;
     }
 
@@ -161,7 +167,7 @@ export class EsbirkaScheduler {
         initiatedBy: 'SYSTEM_CRON_SCHEDULER',
         quotaUsageIn24h: quotaStatus.usedToday,
       });
-
+      this.lastRunAt = startedAt;
       return null;
     }
 
@@ -257,23 +263,59 @@ export class EsbirkaScheduler {
     const quota = await EsbirkaQuotaGuard.getQuotaStatus();
     const nextActToSync = await EsbirkaLegalRepository.findNextPriorityActToSync(PRIORITY_LEGAL_ACTS).catch(() => null);
 
-    // Collect timestamps for priority acts
+    // Collect timestamps for priority acts (real DB value, never fabricated)
     const actsWithDetails: Array<PriorityActTarget & { lastSyncedAt?: Date | null }> = [];
     for (const act of PRIORITY_LEGAL_ACTS) {
       const details = await EsbirkaLegalRepository.findActByCode(act.actCode).catch(() => null);
       actsWithDetails.push({
         ...act,
-        lastSyncedAt: details?.sections ? new Date() : null, // will reflect DB state
+        lastSyncedAt: details?.lastSyncedAt ?? null,
       });
     }
 
+    // Last check survives restarts: newest persisted sync audit wins over
+    // the in-memory value (which resets on every deploy/restart).
+    const latestAudit = await EsbirkaLegalRepository.getLatestSyncAudit().catch(() => null);
+    const auditStartedAt = latestAudit?.startedAt ? new Date(latestAudit.startedAt) : null;
+    const lastRunAt =
+      auditStartedAt && (!this.lastRunAt || auditStartedAt.getTime() > this.lastRunAt.getTime())
+        ? auditStartedAt
+        : this.lastRunAt;
+    const lastRunResult =
+      this.lastRunResult ||
+      (latestAudit
+        ? ({
+            syncId: latestAudit.syncId,
+            actCode: latestAudit.actCode,
+            status: latestAudit.status,
+            startedAt: auditStartedAt as Date,
+            finishedAt: latestAudit.finishedAt ? new Date(latestAudit.finishedAt) : (auditStartedAt as Date),
+            durationMs: latestAudit.durationMs ?? 0,
+            recordsProcessed: latestAudit.recordsReceived ?? 0,
+            recordsCreated: latestAudit.recordsNew ?? 0,
+            recordsChanged: latestAudit.recordsChanged ?? 0,
+            recordsUnchanged: latestAudit.recordsUnchanged ?? 0,
+            quotaUsageIn24h: latestAudit.quotaUsageIn24h ?? 0,
+            httpStatus: latestAudit.httpStatus ?? null,
+          } as SyncResult)
+        : null);
+
+    const apiKeyConfigured = Boolean(process.env.ESBIRKA_API_KEY?.trim());
     return {
       isInitialized: this.isInitialized,
       isRunning: this.isRunning,
+      apiKeyConfigured,
+      disabledReason: this.isRunning
+        ? null
+        : process.env.ESBIRKA_SCHEDULER_ENABLED === 'false'
+          ? 'Plánovač je vypnutý konfigurací (ESBIRKA_SCHEDULER_ENABLED=false).'
+          : !apiKeyConfigured
+            ? 'Chybí přístupový klíč ESBIRKA_API_KEY – automatická synchronizace nemůže běžet.'
+            : 'Plánovač není spuštěný.',
       cronExpression: this.activeCronExpression,
       nextScheduledHoursUtc: ['03:00', '11:00', '19:00'],
-      lastRunAt: this.lastRunAt,
-      lastRunResult: this.lastRunResult,
+      lastRunAt,
+      lastRunResult,
       quota,
       lock,
       priorityActs: actsWithDetails,

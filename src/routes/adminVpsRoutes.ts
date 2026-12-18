@@ -14,15 +14,24 @@ const httpsAgent = new https.Agent({ rejectUnauthorized: !allowInsecureTls });
 const httpAgent = new http.Agent();
 
 /**
- * Vrátí konfigurovanou URL adresu nebo socket pro Podman / Docker REST API
+ * Vrátí konfigurovanou URL adresu nebo socket pro REST API kontejnerového
+ * runtime (Docker, případně Podman v Docker-kompatibilním režimu).
+ * Bez výslovné konfigurace vrací null: žádná natvrdo zadaná interní adresa
+ * a žádné tvrzení, který runtime na serveru běží — to bez odpovědi API nevíme.
  */
-function getPodmanApiUrl(): string {
-  let url = process.env.PODMAN_API_URL || process.env.DOCKER_HOST || 'https://10.211.2.130:9090';
+function getContainerApiUrl(): string | null {
+  let url = (process.env.PODMAN_API_URL || process.env.DOCKER_HOST || '').trim();
+  if (!url) return null;
   if (url.startsWith('tcp://')) {
     url = url.replace('tcp://', 'http://');
   }
   return url.replace(/\/+$/, '');
 }
+
+const NOT_CONFIGURED_MESSAGE =
+  'Rozhraní pro správu kontejnerů není na serveru nakonfigurováno. Stav kontejnerů proto nelze zobrazit.';
+const UNAVAILABLE_MESSAGE =
+  'Rozhraní pro správu kontejnerů je momentálně nedostupné. Stav kontejnerů nelze ověřit.';
 
 /**
  * Sanitizuje identifikátor kontejneru pro zamezení path traversal / injection
@@ -37,15 +46,16 @@ function sanitizeContainerId(input: string | null | undefined): string | null {
 }
 
 /**
- * Pomocná funkce pro odeslání HTTP/HTTPS požadavku na Podman/Docker REST API
+ * Pomocná funkce pro odeslání HTTP/HTTPS požadavku na REST API kontejnerového runtime
  */
-async function callPodmanApi(
+async function callContainerApi(
   path: string,
   method: string = 'GET',
   body: any = null,
   timeoutMs: number = 7000
 ): Promise<{ status: number; data: any; raw: string }> {
-  const baseUrl = getPodmanApiUrl();
+  const baseUrl = getContainerApiUrl();
+  if (!baseUrl) throw new Error('CONTAINER_API_NOT_CONFIGURED');
   const token = process.env.PODMAN_API_TOKEN || process.env.DOCKER_API_TOKEN;
 
   // Podpora Unix domain socket (např. unix:///var/run/docker.sock)
@@ -89,7 +99,7 @@ async function callPodmanApi(
       req.on('error', (err) => reject(err));
       req.on('timeout', () => {
         req.destroy();
-        reject(new Error(`Časový limit vypršel (${timeoutMs}ms) při volání socketu (${socketPath})`));
+        reject(new Error('CONTAINER_API_TIMEOUT'));
       });
 
       if (body) {
@@ -148,7 +158,7 @@ async function callPodmanApi(
 
     req.on('timeout', () => {
       req.destroy();
-      reject(new Error(`Časový limit vypršel (${timeoutMs}ms) při volání Podman API (${baseUrl})`));
+      reject(new Error('CONTAINER_API_TIMEOUT'));
     });
 
     if (body) {
@@ -163,7 +173,7 @@ async function callPodmanApi(
 }
 
 /**
- * Odstraní 8-bytové hlavičky multiplexovaného log streamu Dockeru/Podmanu
+ * Odstraní 8-bytové hlavičky multiplexovaného log streamu runtime
  */
 function cleanDockerLogsStream(rawBin: string): string {
   if (!rawBin) return '';
@@ -246,217 +256,209 @@ function formatContainersAsCliTable(containers: any[]): string {
 }
 
 /**
- * Načte seznam kontejnerů přes Podman / Docker API
+ * Načte seznam kontejnerů přes REST API runtime (Docker-kompatibilní endpointy)
  */
-async function fetchContainersList(): Promise<{ success: boolean; containers: any[]; error?: string }> {
+async function fetchContainersList(): Promise<{ success: boolean; containers: any[]; errorCode?: string }> {
+  if (!getContainerApiUrl()) {
+    return { success: false, containers: [], errorCode: 'NOT_CONFIGURED' };
+  }
   const apiPaths = [
     '/v1.41/containers/json?all=true',
     '/containers/json?all=true',
-    '/api/v1/podman/containers',
   ];
 
-  let lastError = 'Podman REST API neodpovídá.';
+  let lastErrorCode = 'UNAVAILABLE';
 
   for (const path of apiPaths) {
     try {
-      const res = await callPodmanApi(path, 'GET', null, 5000);
-      if (res.status >= 200 && res.status < 300) {
-        let list = res.data;
-        if (list && Array.isArray(list.containers)) {
-          list = list.containers;
-        }
-        if (Array.isArray(list)) {
-          return { success: true, containers: list };
-        }
+      const res = await callContainerApi(path, 'GET', null, 5000);
+      if (res.status >= 200 && res.status < 300 && Array.isArray(res.data)) {
+        return { success: true, containers: res.data };
       }
+      lastErrorCode = `HTTP_${res.status}`;
     } catch (err: any) {
-      lastError = err.message;
+      // Do odpovědi ani logu UI nepatří interní adresa/cesta socketu, jen kód.
+      lastErrorCode = err?.code || err?.message || 'UNAVAILABLE';
     }
   }
 
-  return { success: false, containers: [], error: lastError };
+  return { success: false, containers: [], errorCode: lastErrorCode };
 }
 
-// GET /api/admin/vps/status - Načte stav kontejnerů z Podman/Docker REST API
+// GET /api/admin/vps/status - Načte stav kontejnerů z REST API runtime
 router.get('/status', requireAuth, requireRole('SUPER_ADMIN'), async (req: Request, res: Response) => {
-  const apiUrl = getPodmanApiUrl();
-  try {
-    const result = await fetchContainersList();
-    if (result.success) {
-      const cliTable = formatContainersAsCliTable(result.containers);
-      return res.json({
-        success: true,
-        status: cliTable,
-        containers: result.containers,
-        podmanApiUrl: apiUrl,
-      });
-    } else {
-      return res.json({
-        success: false,
-        error: `Podman API (${apiUrl}) není dostupné: ${result.error}`,
-        status: `[CHYBA PŘIPOJENÍ]\nPodman / Docker REST API na adrese ${apiUrl} není dostupné.\nChyba: ${result.error}\n\nUjistěte se, že je Podman REST socket aktivní a proměnná DOCKER_HOST nebo PODMAN_API_URL ukazuje na správný endpoint.`,
-        containers: [],
-        podmanApiUrl: apiUrl,
-      });
-    }
-  } catch (error: any) {
-    return res.status(500).json({
-      success: false,
-      error: error.message,
-      status: `Chyba při volání Podman API (${apiUrl}): ${error.message}`,
-      containers: [],
-      podmanApiUrl: apiUrl,
+  const configured = Boolean(getContainerApiUrl());
+  const result = await fetchContainersList();
+  if (result.success) {
+    return res.json({
+      success: true,
+      configured,
+      status: formatContainersAsCliTable(result.containers),
+      containers: result.containers,
     });
   }
+  const message = configured ? UNAVAILABLE_MESSAGE : NOT_CONFIGURED_MESSAGE;
+  return res.status(503).json({
+    success: false,
+    configured,
+    error: message,
+    status: `[NEDOSTUPNÉ]\n${message}`,
+    containers: [],
+  });
 });
 
-// GET /api/admin/vps/logs - Načte logy kontejneru z Podman/Docker REST API
+// GET /api/admin/vps/logs - Načte logy kontejneru z REST API runtime
 router.get('/logs', requireAuth, requireRole('SUPER_ADMIN'), requirePermission('system.logs'), async (req: Request, res: Response) => {
-  const apiUrl = getPodmanApiUrl();
+  const configured = Boolean(getContainerApiUrl());
   const rawTail = parseInt(String(req.query.tail || '150'), 10);
   const tail = Math.min(Math.max(Number.isFinite(rawTail) ? rawTail : 150, 10), 1000);
   const requestedContainer = sanitizeContainerId(req.query.container as string);
 
-  try {
-    const listResult = await fetchContainersList();
-    if (!listResult.success || !listResult.containers.length) {
-      return res.json({
-        success: false,
-        error: `Podman REST API (${apiUrl}) není dostupné: ${listResult.error || 'Nenalezeny žádné kontejnery'}`,
-        logs: `[CHYBA PŘIPOJENÍ K LOGŮM]\nPodman / Docker REST API na adrese ${apiUrl} není dostupné.\nChyba: ${listResult.error || 'Nenalezeny žádné kontejnery'}\n\nZkontrolujte konfiguraci DOCKER_HOST / PODMAN_API_URL v prostředí serveru.`,
-        podmanApiUrl: apiUrl,
-      });
-    }
-
-    const containers = listResult.containers;
-    let targetContainer: any = null;
-
-    if (requestedContainer) {
-      targetContainer = containers.find((c: any) => {
-        const id = c.Id || c.id || c.ID || '';
-        const names = Array.isArray(c.Names) ? c.Names.join(' ') : String(c.Names || c.name || '');
-        return id.includes(requestedContainer) || names.includes(requestedContainer);
-      });
-    }
-
-    if (!targetContainer) {
-      // Hledáme prioritně kontejner 'app', 'dev3', 'tatovacesta'
-      targetContainer = containers.find((c: any) => {
-        const names = Array.isArray(c.Names) ? c.Names.join(' ') : String(c.Names || c.name || '');
-        return names.includes('app') || names.includes('dev3') || names.includes('tatovacesta');
-      }) || containers[0];
-    }
-
-    const rawContainerId = targetContainer.Id || targetContainer.id || targetContainer.ID;
-    const containerId = sanitizeContainerId(rawContainerId) || 'unknown';
-    const containerName = Array.isArray(targetContainer.Names)
-      ? targetContainer.Names[0]
-      : targetContainer.Names || targetContainer.name || containerId;
-
-    const logPaths = [
-      `/v1.41/containers/${encodeURIComponent(containerId)}/logs?stdout=true&stderr=true&tail=${tail}&timestamps=true`,
-      `/containers/${encodeURIComponent(containerId)}/logs?stdout=true&stderr=true&tail=${tail}&timestamps=true`,
-      `/api/v1/podman/containers/${encodeURIComponent(containerId)}/logs?tail=${tail}`,
-    ];
-
-    let rawLogText = '';
-    let logFetched = false;
-
-    for (const logPath of logPaths) {
-      try {
-        const res = await callPodmanApi(logPath, 'GET', null, 7000);
-        if (res.status >= 200 && res.status < 300) {
-          rawLogText = typeof res.data === 'string' ? res.raw : JSON.stringify(res.data);
-          logFetched = true;
-          break;
-        }
-      } catch (e) {
-        // Zkusíme další cestu
-      }
-    }
-
-    if (logFetched) {
-      const cleanLogs = cleanDockerLogsStream(rawLogText);
-      return res.json({
-        success: true,
-        logs: cleanLogs || '[Podman API nevrátilo žádné řádky logů]',
-        containerId,
-        containerName,
-        podmanApiUrl: apiUrl,
-      });
-    } else {
-      return res.json({
-        success: false,
-        error: `Nepodařilo se stáhnout logy pro kontejner ${containerName} z Podman API (${apiUrl}).`,
-        logs: `[CHYBA KONTROLE LOGŮ]\nNepodařilo se získat logy pro kontejner "${containerName}" (${containerId}) z API na ${apiUrl}.`,
-        podmanApiUrl: apiUrl,
-      });
-    }
-  } catch (error: any) {
-    return res.status(500).json({
+  const listResult = await fetchContainersList();
+  if (!listResult.success) {
+    const message = configured ? UNAVAILABLE_MESSAGE : NOT_CONFIGURED_MESSAGE;
+    return res.status(503).json({
       success: false,
-      error: error.message,
-      logs: `Chyba při stahování logů z Podman API: ${error.message}`,
-      podmanApiUrl: apiUrl,
+      configured,
+      error: message,
+      logs: `[NEDOSTUPNÉ]\n${message}`,
     });
   }
-});
+  if (!listResult.containers.length) {
+    return res.json({
+      success: false,
+      configured,
+      error: 'Runtime nevrátil žádné kontejnery.',
+      logs: 'Runtime nevrátil žádné kontejnery, logy proto nelze zobrazit.',
+    });
+  }
 
-// POST /api/admin/vps/update - Restartuje/aktualizuje kontejner přes Podman API
-router.post('/update', requireAuth, requireRole('SUPER_ADMIN'), async (req: Request, res: Response) => {
-  const apiUrl = getPodmanApiUrl();
-  try {
-    const listResult = await fetchContainersList();
-    if (!listResult.success || !listResult.containers.length) {
-      return res.status(503).json({
-        success: false,
-        error: `Podman REST API (${apiUrl}) není dostupné pro restart kontejneru: ${listResult.error}`,
-      });
-    }
+  const containers = listResult.containers;
+  let targetContainer: any = null;
 
-    const appContainer = listResult.containers.find((c: any) => {
+  if (requestedContainer) {
+    targetContainer = containers.find((c: any) => {
+      const id = c.Id || c.id || c.ID || '';
+      const names = Array.isArray(c.Names) ? c.Names.join(' ') : String(c.Names || c.name || '');
+      return id.includes(requestedContainer) || names.includes(requestedContainer);
+    });
+  }
+
+  if (!targetContainer) {
+    targetContainer = containers.find((c: any) => {
       const names = Array.isArray(c.Names) ? c.Names.join(' ') : String(c.Names || c.name || '');
       return names.includes('app') || names.includes('dev3') || names.includes('tatovacesta');
-    }) || listResult.containers[0];
+    }) || containers[0];
+  }
 
-    const rawContainerId = appContainer.Id || appContainer.id || appContainer.ID;
-    const containerId = sanitizeContainerId(rawContainerId);
-    if (!containerId) {
-      return res.status(400).json({
-        success: false,
-        error: 'Neplatný identifikátor kontejneru',
-      });
-    }
+  const rawContainerId = targetContainer.Id || targetContainer.id || targetContainer.ID;
+  const containerId = sanitizeContainerId(rawContainerId) || 'unknown';
+  const containerName = Array.isArray(targetContainer.Names)
+    ? targetContainer.Names[0]
+    : targetContainer.Names || targetContainer.name || containerId;
 
-    const containerName = Array.isArray(appContainer.Names) ? appContainer.Names[0] : appContainer.name || containerId;
+  const logPaths = [
+    `/v1.41/containers/${encodeURIComponent(containerId)}/logs?stdout=true&stderr=true&tail=${tail}&timestamps=true`,
+    `/containers/${encodeURIComponent(containerId)}/logs?stdout=true&stderr=true&tail=${tail}&timestamps=true`,
+  ];
 
-    // Požadavek na restart kontejneru
+  for (const logPath of logPaths) {
     try {
-      await callPodmanApi(`/v1.41/containers/${encodeURIComponent(containerId)}/restart`, 'POST', null, 10000);
+      const logRes = await callContainerApi(logPath, 'GET', null, 7000);
+      if (logRes.status >= 200 && logRes.status < 300) {
+        const rawLogText = typeof logRes.data === 'string' ? logRes.raw : JSON.stringify(logRes.data);
+        const cleanLogs = cleanDockerLogsStream(rawLogText);
+        return res.json({
+          success: true,
+          configured,
+          logs: cleanLogs || '[Runtime nevrátil žádné řádky logů]',
+          containerId,
+          containerName,
+        });
+      }
     } catch {
-      await callPodmanApi(`/containers/${encodeURIComponent(containerId)}/restart`, 'POST', null, 10000);
+      // Zkusíme další cestu; interní detaily chyby do odpovědi nepatří.
     }
+  }
 
-    // Zaznamenání do audit logu
-    await AuditService.recordLog(
-      'VPS_CONTAINER_RESTART',
-      'VPS',
-      `SuperAdmin restartoval kontejner ${containerName} (${containerId})`,
-      (req as any).user,
-      req.ip || '127.0.0.1'
-    );
+  return res.status(502).json({
+    success: false,
+    configured,
+    error: `Nepodařilo se stáhnout logy pro kontejner ${containerName}.`,
+    logs: `[NEDOSTUPNÉ]\nNepodařilo se získat logy pro kontejner "${containerName}".`,
+  });
+});
 
-    return res.json({
-      success: true,
-      message: `Příkaz k restartu kontejneru "${containerName}" byl úspěšně odeslán na Podman API (${apiUrl}).`,
-    });
-  } catch (error: any) {
-    return res.status(500).json({
+// POST /api/admin/vps/update - Restartuje kontejner přes REST API runtime
+router.post('/update', requireAuth, requireRole('SUPER_ADMIN'), async (req: Request, res: Response) => {
+  const configured = Boolean(getContainerApiUrl());
+  if (!configured) {
+    return res.status(503).json({ success: false, configured, error: NOT_CONFIGURED_MESSAGE });
+  }
+
+  const listResult = await fetchContainersList();
+  if (!listResult.success || !listResult.containers.length) {
+    return res.status(503).json({
       success: false,
-      error: `Chyba při komunikaci s Podman API (${apiUrl}): ${error.message}`,
+      configured,
+      error: listResult.success ? 'Runtime nevrátil žádné kontejnery.' : UNAVAILABLE_MESSAGE,
     });
   }
+
+  const appContainer = listResult.containers.find((c: any) => {
+    const names = Array.isArray(c.Names) ? c.Names.join(' ') : String(c.Names || c.name || '');
+    return names.includes('app') || names.includes('dev3') || names.includes('tatovacesta');
+  }) || listResult.containers[0];
+
+  const rawContainerId = appContainer.Id || appContainer.id || appContainer.ID;
+  const containerId = sanitizeContainerId(rawContainerId);
+  if (!containerId) {
+    return res.status(400).json({
+      success: false,
+      configured,
+      error: 'Neplatný identifikátor kontejneru',
+    });
+  }
+
+  const containerName = Array.isArray(appContainer.Names) ? appContainer.Names[0] : appContainer.name || containerId;
+
+  // Restart je úspěšný jen tehdy, když ho runtime potvrdí (2xx). Dříve se
+  // stav odpovědi ignoroval a UI hlásilo úspěch i při odmítnutí.
+  let restartStatus: number | null = null;
+  for (const restartPath of [
+    `/v1.41/containers/${encodeURIComponent(containerId)}/restart`,
+    `/containers/${encodeURIComponent(containerId)}/restart`,
+  ]) {
+    try {
+      const restartRes = await callContainerApi(restartPath, 'POST', null, 10000);
+      restartStatus = restartRes.status;
+      if (restartStatus >= 200 && restartStatus < 300) break;
+    } catch {
+      restartStatus = null;
+    }
+  }
+
+  if (restartStatus === null || restartStatus < 200 || restartStatus >= 300) {
+    return res.status(502).json({
+      success: false,
+      configured,
+      error: `Runtime restart kontejneru "${containerName}" nepotvrdil. Kontejner nebyl restartován.`,
+    });
+  }
+
+  await AuditService.recordLog(
+    'VPS_CONTAINER_RESTART',
+    'VPS',
+    `SuperAdmin restartoval kontejner ${containerName} (${containerId})`,
+    (req as any).user,
+    req.ip || '127.0.0.1'
+  );
+
+  return res.json({
+    success: true,
+    configured,
+    message: `Runtime potvrdil restart kontejneru "${containerName}".`,
+  });
 });
 
 export default router;
-

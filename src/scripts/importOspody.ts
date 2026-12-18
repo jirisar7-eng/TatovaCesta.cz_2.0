@@ -21,6 +21,25 @@ export interface OspodDatasetItem {
   flags: string[];
 }
 
+/** Diacritics/mojibake-insensitive key so a re-import matches the existing
+ *  row instead of creating a duplicate (e.g. after fixing broken encoding). */
+export function normalizeSubjektKey(value: string | null | undefined): string {
+  return (value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/�/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/** Consonant skeleton: matches a row whose name lost characters to broken
+ *  encoding (e.g. "Moravsk��" vs "Moravská") where the exact normalized
+ *  key still differs by the lost letter. */
+export function subjektSkeletonKey(value: string | null | undefined): string {
+  return normalizeSubjektKey(value).replace(/[aeiouy ]/g, '');
+}
+
 export function syncDbStoreWithOspodDataset(dataset: OspodDatasetItem[]) {
   const nonOspodSubjekty = dbStore.subjekty.filter((s) => s.type !== 'OSPOD');
 
@@ -40,7 +59,8 @@ export function syncDbStoreWithOspodDataset(dataset: OspodDatasetItem[]) {
       lng: item.lng,
       avgRating: 0.0,
       reviewCount: 0,
-      isVerified: true,
+      // Imported from a public listing, not verified by an admin/official source.
+      isVerified: false,
       status: 'VERIFIED' as const,
       createdAt: new Date('2026-08-22'),
       pracovnici: isPrelouc
@@ -102,17 +122,33 @@ export async function importOspody(datasetPath?: string) {
   try {
     const matchedIds = new Set<string>();
 
+    // Preload existing OSPOD rows for normalized (encoding-insensitive)
+    // matching; exact name matching alone created duplicates whenever a
+    // name contained broken encoding or different diacritics.
+    const existingOspods = await prisma.subjekt.findMany({
+      where: { type: 'OSPOD' },
+      select: { id: true, name: true, city: true, website: true },
+    });
+    const byNormalizedKey = new Map<string, (typeof existingOspods)[number]>();
+    for (const row of existingOspods) {
+      byNormalizedKey.set(`${normalizeSubjektKey(row.name)}|${normalizeSubjektKey(row.city)}`, row);
+      byNormalizedKey.set(
+        `skel:${subjektSkeletonKey(row.name)}|${normalizeSubjektKey(row.city)}`,
+        row
+      );
+      if (row.website) byNormalizedKey.set(`web:${row.website.trim().toLowerCase()}`, row);
+    }
+
     for (const item of dataset) {
-      const existing = await prisma.subjekt.findFirst({
-        where: {
-          type: 'OSPOD',
-          OR: [
-            { name: item.name, city: item.city },
-            { city: item.city, institution: item.rawName },
-            { name: item.name },
-          ],
-        },
-      });
+      const existing =
+        byNormalizedKey.get(`${normalizeSubjektKey(item.name)}|${normalizeSubjektKey(item.city)}`) ||
+        (item.officialWebsite
+          ? byNormalizedKey.get(`web:${item.officialWebsite.trim().toLowerCase()}`)
+          : undefined) ||
+        byNormalizedKey.get(
+          `skel:${subjektSkeletonKey(item.name)}|${normalizeSubjektKey(item.city)}`
+        ) ||
+        null;
 
       let savedId: string;
 
@@ -129,8 +165,8 @@ export async function importOspody(datasetPath?: string) {
             website: item.officialWebsite || existing.website || null,
             lat: item.lat,
             lng: item.lng,
-            isVerified: true,
-            status: 'VERIFIED',
+            // isVerified/status are admin decisions; import must not
+            // silently mark subjects as verified or re-approve them.
           },
         });
         updated++;
@@ -146,7 +182,7 @@ export async function importOspody(datasetPath?: string) {
             website: item.officialWebsite || null,
             lat: item.lat,
             lng: item.lng,
-            isVerified: true,
+            isVerified: false,
             status: 'VERIFIED',
           },
         });
@@ -205,15 +241,28 @@ export async function importOspody(datasetPath?: string) {
       select: { id: true, name: true, city: true },
     });
 
+    // Unmatched rows are only reported by default. Deleting registry data
+    // requires an explicit opt-in, so a re-import can never silently wipe
+    // production subjects (including user submissions or duplicates that
+    // still need manual review).
+    const deleteObsolete = process.env.IMPORT_OSPOD_DELETE_OBSOLETE === 'true';
     for (const ospod of allOspodsInDb) {
       if (!matchedIds.has(ospod.id)) {
         const matchesDataset = dataset.some(
-          (d) => d.name === ospod.name && d.city === ospod.city
+          (d) =>
+            normalizeSubjektKey(d.name) === normalizeSubjektKey(ospod.name) &&
+            normalizeSubjektKey(d.city) === normalizeSubjektKey(ospod.city)
         );
         if (!matchesDataset) {
-          console.log(`Removing obsolete demo OSPOD record: ${ospod.name} (${ospod.city}) [${ospod.id}]`);
-          await prisma.subjekt.delete({ where: { id: ospod.id } });
-          deletedDemo++;
+          if (deleteObsolete) {
+            console.log(`Removing obsolete demo OSPOD record: ${ospod.name} (${ospod.city}) [${ospod.id}]`);
+            await prisma.subjekt.delete({ where: { id: ospod.id } });
+            deletedDemo++;
+          } else {
+            console.warn(
+              `Unmatched OSPOD record kept for manual review (possible duplicate): ${ospod.name} (${ospod.city}) [${ospod.id}]`
+            );
+          }
         }
       }
     }

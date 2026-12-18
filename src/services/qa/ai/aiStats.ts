@@ -1,5 +1,6 @@
 import { AIStats, ProviderTelemetryStats, AICallRecord, ModelPricing } from './types';
 import { aiModelRegistry } from '../../ai/aiModelRegistry';
+import { aiTelemetryService } from '../../ai/aiTelemetryService';
 
 export function calculateEstimatedCost(
   model: string,
@@ -229,9 +230,31 @@ class AIStatsManager {
         stats.status = 'ACTIVE';
       }
 
+      // Telemetrie pro AI registr: aiTelemetryService dosud nikdo neplnil,
+      // takže záložka Telemetrie ukazovala trvale 0 i při běžících voláních.
+      // Zapisujeme jen agregáty volání, žádný obsah promptů/odpovědí.
+      aiTelemetryService.recordMetric({
+        correlationId: `call-${now}-${this.totalCalls}`,
+        providerKey: provider,
+        modelKey: model,
+        providerModelId: model,
+        requestCount: 1,
+        inputTokens: promptTokens ?? 0,
+        outputTokens: completionTokens ?? 0,
+        totalTokens: (promptTokens ?? 0) + (completionTokens ?? 0),
+        cachedTokens: null,
+        reasoningTokens: null,
+        latencyMs,
+        errorsCount: success ? 0 : 1,
+        retriesCount: 0,
+        fallbacksCount: isFallback ? 1 : 0,
+        estimatedCostUsd: costResult.cost ?? 0,
+        quotaType: 'API_QUOTA',
+        quotaStatus: 'OK',
+      });
     } catch (err) {
       // Non-blocking telemetry fallback
-      console.warn('[AIStatsManager] Telemetry recording failed silently:', err);
+      console.warn('[AIStatsManager] Telemetry recording failed silently');
     }
   }
 

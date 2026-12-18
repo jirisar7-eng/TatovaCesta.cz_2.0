@@ -5,6 +5,7 @@ import { requireAuth, requireRole, AuthenticatedRequest } from '../middleware/au
 import { PartnerType } from '../types';
 
 const router = Router();
+const adminRouter = Router();
 
 /**
  * GET /api/partners
@@ -30,16 +31,15 @@ router.get('/', async (_req: Request, res: Response) => {
  * GET /api/admin/partners
  * Administrační seznam všech sponzorů (i neaktivních).
  */
-router.get('/admin', requireAuth as any, requireRole('ADMIN') as any, async (_req: AuthenticatedRequest, res: Response) => {
+adminRouter.get('/', requireAuth as any, requireRole('ADMIN') as any, async (_req: AuthenticatedRequest, res: Response) => {
   try {
     const dbPartners = await prisma.partner.findMany({
       orderBy: { order: 'asc' },
     });
     return res.json(dbPartners);
   } catch (error: any) {
-    console.warn('[Partners Admin API Warning] Nelze načíst sponzory z DB, používám dbStore:', error?.message);
-    const fallbackPartners = [...dbStore.partners].sort((a: any, b: any) => (a.order || 0) - (b.order || 0));
-    return res.json(fallbackPartners);
+    console.error('[Partners Admin API] Načtení sponzorů z DB selhalo:', error?.message);
+    return res.status(503).json({ error: 'Sponzory a partnery se nepodařilo načíst. Zkuste to prosím později.' });
   }
 });
 
@@ -47,7 +47,7 @@ router.get('/admin', requireAuth as any, requireRole('ADMIN') as any, async (_re
  * POST /api/admin/partners
  * Vytvoření nového sponzora.
  */
-router.post('/admin', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res: Response) => {
+adminRouter.post('/', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res: Response) => {
   const { name, description, logoUrl, websiteUrl, type, order, isActive } = req.body;
 
   if (!name || !description) {
@@ -80,18 +80,8 @@ router.post('/admin', requireAuth as any, requireRole('ADMIN') as any, async (re
     dbStore.logAudit('PARTNER_CREATE', 'PARTNERS_MANAGER', `Vytvořen sponzor/partner: ${name}`, req.user);
     return res.status(201).json(newPartner);
   } catch (error: any) {
-    console.warn('[Partners Admin API Error] Chyba při zápisu do DB, ukládám pouze do in-memory dbStore:', error?.message);
-    
-    const localPartner = {
-      id: 'partner-' + Date.now(),
-      ...partnerData,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    dbStore.partners.push(localPartner as any);
-    
-    dbStore.logAudit('PARTNER_CREATE', 'PARTNERS_MANAGER', `Vytvořen sponzor/partner (Local only): ${name}`, req.user);
-    return res.status(201).json(localPartner);
+    console.error('[Partners Admin API] Vytvoření sponzora v DB selhalo:', error?.message);
+    return res.status(503).json({ error: 'Sponzora se nepodařilo uložit. Zkuste to prosím později.' });
   }
 });
 
@@ -99,7 +89,7 @@ router.post('/admin', requireAuth as any, requireRole('ADMIN') as any, async (re
  * PUT /api/admin/partners/:id
  * Aktualizace sponzora.
  */
-router.put('/admin/:id', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res: Response) => {
+adminRouter.put('/:id', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res: Response) => {
   const { id } = req.params;
   const { name, description, logoUrl, websiteUrl, type, order, isActive } = req.body;
 
@@ -138,22 +128,11 @@ router.put('/admin/:id', requireAuth as any, requireRole('ADMIN') as any, async 
     dbStore.logAudit('PARTNER_UPDATE', 'PARTNERS_MANAGER', `Aktualizován sponzor/partner: ${name}`, req.user);
     return res.json(updatedPartner);
   } catch (error: any) {
-    console.warn('[Partners Admin API Error] Chyba při úpravě v DB, upravuji v in-memory dbStore:', error?.message);
-    
-    const idx = dbStore.partners.findIndex((p: any) => p.id === id);
-    if (idx === -1) {
+    if (error?.code === 'P2025') {
       return res.status(404).json({ error: 'Sponzor nebyl nalezen.' });
     }
-
-    const localPartner = {
-      ...dbStore.partners[idx],
-      ...partnerData,
-      updatedAt: new Date().toISOString(),
-    };
-    dbStore.partners[idx] = localPartner as any;
-
-    dbStore.logAudit('PARTNER_UPDATE', 'PARTNERS_MANAGER', `Aktualizován sponzor/partner (Local only): ${name}`, req.user);
-    return res.json(localPartner);
+    console.error('[Partners Admin API] Úprava sponzora v DB selhala:', error?.message);
+    return res.status(503).json({ error: 'Změny sponzora se nepodařilo uložit. Zkuste to prosím později.' });
   }
 });
 
@@ -161,7 +140,7 @@ router.put('/admin/:id', requireAuth as any, requireRole('ADMIN') as any, async 
  * DELETE /api/admin/partners/:id
  * Smazání sponzora.
  */
-router.delete('/admin/:id', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res: Response) => {
+adminRouter.delete('/:id', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res: Response) => {
   const { id } = req.params;
 
   try {
@@ -175,18 +154,13 @@ router.delete('/admin/:id', requireAuth as any, requireRole('ADMIN') as any, asy
     dbStore.logAudit('PARTNER_DELETE', 'PARTNERS_MANAGER', `Odstraněn sponzor/partner: ${deleted.name}`, req.user);
     return res.json({ success: true, message: 'Sponzor byl úspěšně odstraněn.' });
   } catch (error: any) {
-    console.warn('[Partners Admin API Error] Chyba při smazání z DB, odstraňuji z in-memory dbStore:', error?.message);
-    
-    const target = dbStore.partners.find((p: any) => p.id === id);
-    if (!target) {
+    if (error?.code === 'P2025') {
       return res.status(404).json({ error: 'Sponzor nebyl nalezen.' });
     }
-
-    dbStore.partners = dbStore.partners.filter((p: any) => p.id !== id);
-
-    dbStore.logAudit('PARTNER_DELETE', 'PARTNERS_MANAGER', `Odstraněn sponzor/partner (Local only): ${target.name}`, req.user);
-    return res.json({ success: true, message: 'Sponzor byl úspěšně odstraněn (Local only).' });
+    console.error('[Partners Admin API] Smazání sponzora z DB selhalo:', error?.message);
+    return res.status(503).json({ error: 'Sponzora se nepodařilo smazat. Zkuste to prosím později.' });
   }
 });
 
+export { adminRouter as adminPartnerRoutes };
 export default router;

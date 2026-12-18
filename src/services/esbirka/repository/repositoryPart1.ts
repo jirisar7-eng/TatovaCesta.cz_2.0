@@ -284,6 +284,53 @@ export class EsbirkaLegalRepositoryPart1 extends EsbirkaLegalRepositoryCore {
   }
 
   /**
+   * Latest sync audit (any type/status) from DB, falling back to the
+   * in-memory mirror. Lets the scheduler report the real last check
+   * even after a process restart instead of "never".
+   */
+  public static async getLatestSyncAudit(): Promise<PersistSyncAuditParams | null> {
+    if (isPrismaAvailable()) {
+      try {
+        const audit = await prisma.legalSyncAudit.findFirst({
+          orderBy: { startedAt: 'desc' },
+        });
+        if (audit) {
+          return {
+            syncId: audit.id,
+            actCode: audit.actCode,
+            legalActId: audit.legalActId,
+            syncType: audit.syncType,
+            status: audit.status as any,
+            startedAt: audit.startedAt,
+            finishedAt: audit.finishedAt,
+            durationMs: audit.durationMs,
+            httpStatus: audit.httpStatus,
+            apiCallsCount: audit.apiCallsCount,
+            recordsReceived: audit.recordsReceived,
+            recordsNew: audit.recordsNew,
+            recordsChanged: audit.recordsChanged,
+            recordsUnchanged: audit.recordsUnchanged,
+            errorsCount: audit.errorsCount,
+            responseHash: audit.responseHash,
+            errorMessage: audit.errorMessage,
+            initiatedBy: audit.initiatedBy,
+            quotaUsageIn24h: audit.quotaUsageIn24h,
+          };
+        }
+      } catch (err: any) {
+        // Fallback to memory mirror below
+      }
+    }
+    let latest: PersistSyncAuditParams | null = null;
+    for (const audit of this.memorySyncAudits.values()) {
+      if (!latest || new Date(audit.startedAt).getTime() > new Date(latest.startedAt).getTime()) {
+        latest = audit;
+      }
+    }
+    return latest;
+  }
+
+  /**
    * Gets a sync audit log by syncId.
    */
   public static async getSyncAudit(syncId: string): Promise<PersistSyncAuditParams | null> {

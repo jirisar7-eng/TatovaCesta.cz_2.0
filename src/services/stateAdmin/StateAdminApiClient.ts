@@ -396,6 +396,21 @@ export class StateAdminApiClient {
     }
   }
 
+  /**
+   * Records an audit entry for fail-closed branches that never reach the
+   * upstream (e.g. missing API key), so health status is truthful
+   * (DEGRADED with reason) instead of UNKNOWN / "never queried".
+   */
+  public static recordAuditLog(
+    source: StateAdminSourceCategory,
+    endpoint: string,
+    httpStatus: number,
+    success: boolean,
+    errorMessage?: string
+  ): void {
+    this.recordAudit(source, endpoint, httpStatus, 0, success, 0, errorMessage);
+  }
+
   public static getAuditLogs(source?: StateAdminSourceCategory): StateAdminAuditLog[] {
     if (source) {
       return this.auditLogs.filter((a) => a.source === source);

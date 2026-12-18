@@ -1,6 +1,5 @@
 import https from 'https';
 import http from 'http';
-import dns from 'dns';
 import { URL } from 'url';
 
 export interface MailcowConfig {
@@ -10,7 +9,7 @@ export interface MailcowConfig {
   apiUrl: string;
   apiKey: string;
   effectiveHost: string;
-  effectiveTargetIp: string;
+  effectiveTargetIp?: string;
   effectivePort: number;
 }
 
@@ -33,19 +32,13 @@ export interface MailcowHealthResult {
   httpStatus?: number;
   latencyMs?: number;
   publicUrl: string;
-  internalUrl?: string;
   dnsHostname: string;
-  resolvedPublicIp?: string;
-  internalTargetIp: string;
   targetPort: number;
   sniHostname: string;
   tlsValidation: boolean;
-  targetAddress: string;
   apiKeyConfigured: boolean;
-  apiKeyLength: number;
   mailboxesCount?: number;
   message: string;
-  errorDetails?: string;
 }
 
 export const translateMailcowError = (msg: string | string[]): string => {
@@ -71,7 +64,8 @@ export const translateMailcowError = (msg: string | string[]): string => {
   if (lowercaseMsg.includes('mailbox_added') || lowercaseMsg.includes('success')) {
     return 'Operace proběhla úspěšně.';
   }
-  return raw;
+  // Neznámý text z upstreamu nepředáváme dál doslovně (může nést interní detaily).
+  return 'Mailcow API vrátilo chybu. Operaci se nepodařilo dokončit.';
 };
 
 /**
@@ -86,12 +80,16 @@ export const getMailcowConfig = (): MailcowConfig => {
 
   let internalIp = (process.env.MAILCOW_INTERNAL_IP || process.env.MAILCOW_IP || '').trim() || undefined;
 
-  let effectiveTargetIp = internalIp || '172.22.1.14';
+  // Interní cíl se používá jen tehdy, když ho provozovatel výslovně nastaví
+  // (MAILCOW_INTERNAL_IP / MAILCOW_INTERNAL_URL). Žádná natvrdo zadaná IP:
+  // adresa kontejneru na bridge síti se mění a zastaralá hodnota způsobovala
+  // ECONNREFUSED i při běžícím Mailcow. Bez nastavení se použije veřejné DNS.
+  let effectiveTargetIp: string | undefined = internalIp;
 
   if (cleanInternalUrl) {
     try {
       const parsedInternal = new URL(cleanInternalUrl);
-      // Check if hostname is an IPv4 address (e.g. 172.22.1.14)
+      // Check if hostname is an IPv4 address
       if (/^(\d{1,3}\.){3}\d{1,3}$/.test(parsedInternal.hostname)) {
         effectiveTargetIp = parsedInternal.hostname;
       }
@@ -133,13 +131,10 @@ export const safeLogMailcow = (
   statusCode?: number | string,
   extra?: { mailboxesCount?: number; errorMsg?: string; durationMs?: number }
 ) => {
-  const config = getMailcowConfig();
-  const targetInfo = `${config.effectiveHost} -> ${config.effectiveTargetIp}:${config.effectivePort}`;
-
-  let logLine = `[Mailcow] Request: ${endpoint} | Target: ${targetInfo} | Status: ${statusCode ?? 'N/A'}`;
+  let logLine = `[Mailcow] Request: ${endpoint} | Status: ${statusCode ?? 'N/A'}`;
   if (extra?.durationMs !== undefined) logLine += ` (${extra.durationMs}ms)`;
   if (extra?.mailboxesCount !== undefined) logLine += ` | Mailboxes loaded: ${extra.mailboxesCount}`;
-  if (extra?.errorMsg) logLine += ` | Network error: ${extra.errorMsg}`;
+  if (extra?.errorMsg) logLine += ` | Network error: ${extra.errorMsg.replace(/(\d{1,3}\.){3}\d{1,3}(:\d+)?/g, '[interní adresa]')}`;
 
   console.log(logLine);
 };
@@ -233,7 +228,7 @@ export const makeMailcowRequest = async (opts: HttpRequestOptions): Promise<Http
       timeout: timeoutMs,
     };
 
-    // If direct internal IP is configured (e.g. 172.22.1.14 on docker bridge),
+    // If a direct internal IP is explicitly configured,
     // map the DNS lookup to the internal IP while preserving standard strict TLS SNI & Cert validation.
     if (config.effectiveTargetIp && isHttps) {
       reqOptions.lookup = createTargetLookup(config.effectiveTargetIp);
@@ -274,8 +269,8 @@ export const makeMailcowRequest = async (opts: HttpRequestOptions): Promise<Http
         safeLogMailcow(opts.endpoint, 'TIMEOUT', { errorMsg: `Timeout po ${timeoutMs}ms`, durationMs });
         reject(new Error('Mailcow API neodpovědělo včas (vypršel časový limit spojení).'));
       } else {
-        safeLogMailcow(opts.endpoint, 'NET_ERROR', { errorMsg: err.message, durationMs });
-        reject(new Error(`Nepodařilo se připojit k Mailcow serveru (${err.message || 'Chyba sítě / DNS'}).`));
+        safeLogMailcow(opts.endpoint, 'NET_ERROR', { errorMsg: err.code || 'NET_ERROR', durationMs });
+        reject(new Error('Nepodařilo se připojit k Mailcow serveru. Služba je momentálně nedostupná.'));
       }
     });
 
@@ -475,33 +470,17 @@ export const updateMailcowPassword = async (email: string, password: string): Pr
  */
 export const checkMailcowHealth = async (): Promise<MailcowHealthResult> => {
   const config = getMailcowConfig();
-  const targetAddress = `${config.effectiveHost} -> ${config.effectiveTargetIp}:${config.effectivePort}`;
-
-  let resolvedPublicIp: string | undefined = undefined;
-  try {
-    const dnsRes = await dns.promises.lookup(config.effectiveHost).catch(() => null);
-    if (dnsRes && dnsRes.address) {
-      resolvedPublicIp = dnsRes.address;
-    }
-  } catch {
-    // DNS resolution failed or unavailable
-  }
 
   if (!config.apiKey) {
     return {
       status: 'MISCONFIGURED',
       healthy: false,
       publicUrl: config.publicUrl,
-      internalUrl: config.internalUrl,
       dnsHostname: config.effectiveHost,
-      resolvedPublicIp,
-      internalTargetIp: config.effectiveTargetIp,
       targetPort: config.effectivePort,
       sniHostname: config.effectiveHost,
       tlsValidation: true,
-      targetAddress,
       apiKeyConfigured: false,
-      apiKeyLength: 0,
       message: 'Chybí konfigurace MAILCOW_API_KEY v proměnných prostředí.',
     };
   }
@@ -520,16 +499,11 @@ export const checkMailcowHealth = async (): Promise<MailcowHealthResult> => {
         httpStatus: response.status,
         latencyMs: response.durationMs,
         publicUrl: config.publicUrl,
-        internalUrl: config.internalUrl,
         dnsHostname: config.effectiveHost,
-        resolvedPublicIp,
-        internalTargetIp: config.effectiveTargetIp,
         targetPort: config.effectivePort,
         sniHostname: config.effectiveHost,
         tlsValidation: true,
-        targetAddress,
         apiKeyConfigured: true,
-        apiKeyLength: config.apiKey.length,
         message: 'Mailcow API odmítlo autorizaci (neplatný nebo odmítnutý API klíč).',
       };
     }
@@ -545,16 +519,11 @@ export const checkMailcowHealth = async (): Promise<MailcowHealthResult> => {
         httpStatus: 200,
         latencyMs: response.durationMs,
         publicUrl: config.publicUrl,
-        internalUrl: config.internalUrl,
         dnsHostname: config.effectiveHost,
-        resolvedPublicIp,
-        internalTargetIp: config.effectiveTargetIp,
         targetPort: config.effectivePort,
         sniHostname: config.effectiveHost,
         tlsValidation: true,
-        targetAddress,
         apiKeyConfigured: true,
-        apiKeyLength: config.apiKey.length,
         mailboxesCount: count,
         message: `Mailcow API je plně dostupné (načteno ${count} schránek za ${response.durationMs}ms).`,
       };
@@ -566,16 +535,11 @@ export const checkMailcowHealth = async (): Promise<MailcowHealthResult> => {
       httpStatus: response.status,
       latencyMs: response.durationMs,
       publicUrl: config.publicUrl,
-      internalUrl: config.internalUrl,
       dnsHostname: config.effectiveHost,
-      resolvedPublicIp,
-      internalTargetIp: config.effectiveTargetIp,
       targetPort: config.effectivePort,
       sniHostname: config.effectiveHost,
       tlsValidation: true,
-      targetAddress,
       apiKeyConfigured: true,
-      apiKeyLength: config.apiKey.length,
       message: `Mailcow API vrátilo HTTP kód ${response.status}.`,
     };
   } catch (err: any) {
@@ -584,18 +548,12 @@ export const checkMailcowHealth = async (): Promise<MailcowHealthResult> => {
       status: isTimeout ? 'TIMEOUT' : 'UNAVAILABLE',
       healthy: false,
       publicUrl: config.publicUrl,
-      internalUrl: config.internalUrl,
       dnsHostname: config.effectiveHost,
-      resolvedPublicIp,
-      internalTargetIp: config.effectiveTargetIp,
       targetPort: config.effectivePort,
       sniHostname: config.effectiveHost,
       tlsValidation: true,
-      targetAddress,
       apiKeyConfigured: true,
-      apiKeyLength: config.apiKey.length,
       message: err.message || 'Nepodařilo se navázat spojení s Mailcow serverem.',
-      errorDetails: err.stack,
     };
   }
 };
