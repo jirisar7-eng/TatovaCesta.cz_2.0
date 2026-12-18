@@ -64,3 +64,30 @@ export async function sendHeartbeat(version: string): Promise<boolean> {
     return false;
   }
 }
+
+// Rozcestník projektů z Controlu (vlna N). Vrací null, když Control
+// není zapnutý nebo neodpoví — volající použije statický katalog.
+export interface ControlProject {
+  slug: string;
+  name?: string;
+  description?: string;
+  visible?: boolean;
+  url?: string;
+}
+
+export async function fetchProjectCatalog(): Promise<ControlProject[] | null> {
+  if (!controlConfigured()) return null;
+  const c = config();
+  try {
+    const res = await fetch(`${c.baseUrl.replace(/\/$/, '')}/api/projects`, {
+      headers: { Authorization: `Bearer ${c.apiKey}` },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return null;
+    const data: any = await res.json();
+    const list = Array.isArray(data) ? data : data?.projects;
+    return Array.isArray(list) ? list : null;
+  } catch {
+    return null;
+  }
+}
