@@ -32,6 +32,7 @@ export const GdprComplianceCenterPage: React.FC<GdprComplianceCenterPageProps> =
   const [consentLogged, setConsentLogged] = useState<boolean>(false);
   const [consentLoading, setConsentLoading] = useState<boolean>(false);
 
+  const [actionError, setActionError] = useState<string | null>(null);
   const [exportLoading, setExportLoading] = useState<boolean>(false);
   const [exportSuccess, setExportSuccess] = useState<string | null>(null);
 
@@ -45,6 +46,8 @@ export const GdprComplianceCenterPage: React.FC<GdprComplianceCenterPageProps> =
   const userId = currentUser?.id || 'guest_user';
 
   const handleLogConsent = async () => {
+    if (!currentUser) return;
+    setActionError(null);
     try {
       setConsentLoading(true);
       const res = await apiFetch('/api/gdpr/consent-log', {
@@ -58,16 +61,20 @@ export const GdprComplianceCenterPage: React.FC<GdprComplianceCenterPageProps> =
       });
       if (res.ok) {
         setConsentLogged(true);
+      } else {
+        setActionError('Souhlas se nepodařilo zaznamenat. Zkuste to prosím znovu.');
       }
     } catch (err) {
       console.error('Consent log error:', err);
-      setConsentLogged(true);
+      setActionError('Souhlas se nepodařilo zaznamenat. Zkuste to prosím znovu.');
     } finally {
       setConsentLoading(false);
     }
   };
 
   const handleExportData = async () => {
+    if (!currentUser) return;
+    setActionError(null);
     try {
       setExportLoading(true);
       const res = await apiFetch(`/api/gdpr/export-data?userId=${userId}`);
@@ -82,11 +89,11 @@ export const GdprComplianceCenterPage: React.FC<GdprComplianceCenterPageProps> =
         window.URL.revokeObjectURL(url);
         setExportSuccess('Data byla úspěšně stažena ve formátu JSON.');
       } else {
-        alert('Chyba při stahování dat.');
+        setActionError('Chyba při stahování dat. Zkuste to prosím znovu.');
       }
     } catch (err) {
       console.error('Export data error:', err);
-      alert('Chyba při exportu dat.');
+      setActionError('Chyba při exportu dat. Zkuste to prosím znovu.');
     } finally {
       setExportLoading(false);
     }
@@ -94,6 +101,8 @@ export const GdprComplianceCenterPage: React.FC<GdprComplianceCenterPageProps> =
 
   const handleDeletionRequest = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!currentUser) return;
+    setActionError(null);
     if (!window.confirm('Opravdu si přejete podat žádost o trvalý výmaz osobních údajů (Právo být zapomenut)? Tato akce je nevratná.')) {
       return;
     }
@@ -106,10 +115,12 @@ export const GdprComplianceCenterPage: React.FC<GdprComplianceCenterPageProps> =
       });
       if (res.ok) {
         setDeletionSubmitted(true);
+      } else {
+        setActionError('Žádost o výmaz se nepodařilo odeslat. Zkuste to prosím znovu.');
       }
     } catch (err) {
       console.error('Deletion request error:', err);
-      setDeletionSubmitted(true);
+      setActionError('Žádost o výmaz se nepodařilo odeslat. Zkuste to prosím znovu.');
     } finally {
       setDeletionLoading(false);
     }
@@ -150,7 +161,7 @@ export const GdprComplianceCenterPage: React.FC<GdprComplianceCenterPageProps> =
       <SeoHead
         title="GDPR Compliance Center (Release 0.5.1) • Táta má právo"
         description="Zásady ochrany osobních údajů, správa souhlasů, export dat a právo být zapomenut podle Nařízení (EU) 2016/679 (GDPR)."
-        canonicalPath="/gdpr"
+        canonicalPath="/zasady-ochrany-osobnich-udaju"
       />
 
       <div className="max-w-5xl mx-auto space-y-6">
@@ -225,6 +236,27 @@ export const GdprComplianceCenterPage: React.FC<GdprComplianceCenterPageProps> =
           </div>
         </div>
 
+        {!currentUser && (
+          <div className="bg-amber-50 border border-amber-200 text-amber-900 p-5 rounded-3xl text-sm font-semibold flex flex-col sm:flex-row sm:items-center gap-4">
+            <span className="flex items-center gap-2">
+              <Lock className="w-5 h-5 shrink-0" />
+              Zásady si můžete přečíst bez přihlášení. Export dat, žádost o výmaz a záznam souhlasu jsou dostupné po přihlášení.
+            </span>
+            <button
+              onClick={() => onNavigate?.('/login')}
+              className="px-5 py-2.5 bg-blue-900 text-white font-bold rounded-xl text-xs hover:bg-blue-950 transition-all self-start sm:self-auto shrink-0"
+            >
+              Přihlásit se
+            </button>
+          </div>
+        )}
+
+        {actionError && (
+          <div className="bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-2xl text-xs font-semibold">
+            {actionError}
+          </div>
+        )}
+
         {/* Tab 1: Policy 0.5.1 */}
         {activeTab === 'policy' && (
           <div className="bg-white rounded-3xl border border-slate-200 shadow-xl p-8 sm:p-12 space-y-8 text-slate-800 text-xs sm:text-sm leading-relaxed">
@@ -238,7 +270,15 @@ export const GdprComplianceCenterPage: React.FC<GdprComplianceCenterPageProps> =
                 </h2>
               </div>
               <div>
-                {!consentLogged ? (
+                {!currentUser ? (
+                  <button
+                    onClick={() => onNavigate?.('/login')}
+                    className="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-xs flex items-center gap-2 transition-all"
+                  >
+                    <Lock className="w-4 h-4" />
+                    <span>Přihlásit se pro záznam souhlasu</span>
+                  </button>
+                ) : !consentLogged ? (
                   <button
                     onClick={handleLogConsent}
                     disabled={consentLoading}
@@ -413,7 +453,7 @@ export const GdprComplianceCenterPage: React.FC<GdprComplianceCenterPageProps> =
               </p>
               <button
                 onClick={handleExportData}
-                disabled={exportLoading}
+                disabled={exportLoading || !currentUser}
                 className="px-6 py-3 bg-blue-900 text-white font-bold rounded-xl text-xs hover:bg-blue-950 transition-all flex items-center gap-2 shadow-md disabled:opacity-50"
               >
                 <Download className="w-4 h-4" />
@@ -469,7 +509,7 @@ export const GdprComplianceCenterPage: React.FC<GdprComplianceCenterPageProps> =
 
                 <button
                   type="submit"
-                  disabled={deletionLoading}
+                  disabled={deletionLoading || !currentUser}
                   className="px-6 py-3 bg-rose-700 text-white font-bold rounded-xl text-xs hover:bg-rose-800 transition-all flex items-center gap-2 shadow-md disabled:opacity-50"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -504,7 +544,7 @@ export const GdprComplianceCenterPage: React.FC<GdprComplianceCenterPageProps> =
               <p className="text-xs text-slate-500 italic py-6">Žádné evidované žádosti o výmaz.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="w-full min-w-[640px] text-left text-xs">
                   <thead className="bg-slate-100 text-slate-700 uppercase font-mono">
                     <tr>
                       <th className="p-3">Uživatel</th>

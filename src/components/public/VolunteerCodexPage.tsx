@@ -27,16 +27,15 @@ export const VolunteerCodexPage: React.FC<VolunteerCodexPageProps> = ({ onNaviga
   const [volunteerName, setVolunteerName] = useState<string>(
     currentUser?.name || currentUser?.email?.split('@')[0] || ''
   );
-  const [userId, setUserId] = useState<string>(
-    currentUser?.id || `usr_${typeof window !== 'undefined' && window.crypto?.randomUUID ? window.crypto.randomUUID().substring(0, 8) : Date.now().toString(36)}`
-  );
-  const [email, setEmail] = useState<string>(currentUser?.email || 'dobrovolnik@tatovacesta.cz');
+  const [userId, setUserId] = useState<string>(currentUser?.id || '');
+  const [email, setEmail] = useState<string>(currentUser?.email || '');
 
   const [agreed, setAgreed] = useState<boolean>(false);
   const [signatureText, setSignatureText] = useState<string>('');
   const [isSigned, setIsSigned] = useState<boolean>(false);
   const [signLoading, setSignLoading] = useState<boolean>(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [signError, setSignError] = useState<string | null>(null);
 
   const auditHash = `${documentId}_${userId}_${timestamp.replace(/[\s.:]/g, '')}`.toUpperCase();
 
@@ -60,7 +59,7 @@ export const VolunteerCodexPage: React.FC<VolunteerCodexPageProps> = ({ onNaviga
 
   // Check existing signed status
   useEffect(() => {
-    if (userId) {
+    if (currentUser && userId) {
       apiFetch(`/api/compliance/volunteer-codex/status/${userId}`)
         .then((res) => res.json())
         .then((data) => {
@@ -76,12 +75,17 @@ export const VolunteerCodexPage: React.FC<VolunteerCodexPageProps> = ({ onNaviga
 
   const handleSignCodex = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSignError(null);
+    if (!currentUser) {
+      setSignError('Pro podepsání kodexu se musíte přihlásit.');
+      return;
+    }
     if (!agreed) {
-      alert('Pro podepsání kodexu musíte zaškrtnout souhlas.');
+      setSignError('Pro podepsání kodexu musíte zaškrtnout souhlas.');
       return;
     }
     if (!signatureText.trim()) {
-      alert('Zadejte své jméno do pole pro elektronický podpis.');
+      setSignError('Zadejte své jméno do pole pro elektronický podpis.');
       return;
     }
 
@@ -101,14 +105,14 @@ export const VolunteerCodexPage: React.FC<VolunteerCodexPageProps> = ({ onNaviga
       if (res.ok) {
         setIsSigned(true);
         setSuccessMessage('Dobrovolnický kodex byl úspěšně elektronicky podepsán a uložen do databáze Synthesis OS.');
+      } else if (res.status === 401) {
+        setSignError('Pro podepsání kodexu se musíte přihlásit.');
       } else {
-        setIsSigned(true);
-        setSuccessMessage('Dobrovolnický kodex byl úspěšně akceptován v tomto zařízení.');
+        setSignError('Podpis se nepodařilo uložit. Zkuste to prosím znovu.');
       }
     } catch (err) {
       console.error('Sign codex error:', err);
-      setIsSigned(true);
-      setSuccessMessage('Dobrovolnický kodex byl úspěšně potvrzen.');
+      setSignError('Podpis se nepodařilo uložit. Zkuste to prosím znovu.');
     } finally {
       setSignLoading(false);
     }
@@ -383,6 +387,28 @@ export const VolunteerCodexPage: React.FC<VolunteerCodexPageProps> = ({ onNaviga
                   </div>
                 </div>
 
+                {!currentUser && (
+                  <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold flex flex-col sm:flex-row sm:items-center gap-3">
+                    <span className="flex items-center gap-2">
+                      <Lock className="w-4 h-4 shrink-0" />
+                      Kodex lze elektronicky podepsat jen po přihlášení.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate?.('/login')}
+                      className="px-4 py-2 bg-blue-900 text-white font-bold rounded-xl hover:bg-blue-950 transition-all self-start sm:self-auto"
+                    >
+                      Přihlásit se
+                    </button>
+                  </div>
+                )}
+
+                {signError && (
+                  <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
+                    {signError}
+                  </div>
+                )}
+
                 {successMessage && (
                   <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
@@ -428,7 +454,7 @@ export const VolunteerCodexPage: React.FC<VolunteerCodexPageProps> = ({ onNaviga
                     {!isSigned ? (
                       <button
                         type="submit"
-                        disabled={signLoading || !agreed}
+                        disabled={signLoading || !agreed || !currentUser}
                         className="w-full sm:w-auto px-6 py-3 bg-blue-900 text-white font-bold rounded-xl text-xs hover:bg-blue-950 transition-all flex items-center justify-center gap-2 shadow-md disabled:opacity-50"
                       >
                         <Lock className="w-3.5 h-3.5" />

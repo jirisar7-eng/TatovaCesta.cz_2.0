@@ -37,18 +37,31 @@ export const LegalDocsPage: React.FC<LegalDocsPageProps> = ({ onNavigate, initia
 
   // Fetch registered compliance documents from backend
   useEffect(() => {
-    apiFetch('/api/compliance/docs')
+    // Veřejná stránka čte jen veřejný endpoint publikovaných dokumentů,
+    // ne admin seznam /api/compliance/docs (ten vyžaduje roli ADMIN).
+    // Seznam nevrací obsah, proto se detail každého dokumentu dotáhne zvlášť.
+    apiFetch('/api/compliance/docs/public')
       .then(async (res) => {
         if (res.ok) {
           const data = await safeJsonResponse(res);
-          if (data) return data;
+          if (Array.isArray(data)) return data;
         }
         throw new Error('Chyba při načítání dokumentů');
       })
-      .then((data) => {
-        if (Array.isArray(data)) {
-          setDocs(data);
-        }
+      .then(async (list) => {
+        const details = await Promise.all(
+          list.map(async (doc: ComplianceDoc) => {
+            try {
+              const detailRes = await apiFetch(`/api/compliance/docs/public/${encodeURIComponent(doc.key)}`);
+              if (detailRes.ok) {
+                const detail = await safeJsonResponse(detailRes);
+                if (detail) return detail;
+              }
+            } catch { /* ponecháme záznam ze seznamu, obsah doplní statický fallback */ }
+            return doc;
+          })
+        );
+        setDocs(details);
       })
       .catch((err) => {
         console.warn('[LegalDocsPage] Nepodařilo se načíst dynamické dokumenty z DB, používám in-memory fallback:', err);
@@ -191,7 +204,7 @@ export const LegalDocsPage: React.FC<LegalDocsPageProps> = ({ onNavigate, initia
   };
 
   const handleRecordConsent = async () => {
-    if (!activeItem) return;
+    if (!activeItem || !currentUser) return;
     try {
       setConsentLoading(true);
       setMessage(null);
@@ -199,7 +212,7 @@ export const LegalDocsPage: React.FC<LegalDocsPageProps> = ({ onNavigate, initia
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          userId: currentUser?.id || 'guest-user',
+          userId: currentUser.id,
           docKey: activeItem.key,
           docVersion: displayVersion,
           status: 'ACCEPTED',

@@ -1,7 +1,7 @@
 import { apiFetch } from '../../../utils/apiClient';
 import React, { useState, useEffect } from 'react';
 import { SeoHead } from '../SeoHead';
-import { Newspaper, Calendar, ExternalLink, Search, Filter, Tag, ArrowRight } from 'lucide-react';
+import { Newspaper, Calendar, ExternalLink, Search, Filter, Tag } from 'lucide-react';
 
 interface NewsItem {
   id: string;
@@ -19,6 +19,7 @@ export const NewsHubView: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [newsData, setNewsData] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchNews = async () => {
@@ -26,10 +27,13 @@ export const NewsHubView: React.FC = () => {
         const response = await apiFetch('/api/news');
         if (response.ok) {
           const data = await response.json();
-          setNewsData(data);
+          setNewsData(Array.isArray(data) ? data : []);
+        } else {
+          setLoadError('Novinky se nepodařilo načíst. Zkuste to prosím znovu později.');
         }
       } catch (error) {
         console.error('Failed to fetch news', error);
+        setLoadError('Novinky se nepodařilo načíst. Zkuste to prosím znovu později.');
       } finally {
         setLoading(false);
       }
@@ -99,6 +103,18 @@ export const NewsHubView: React.FC = () => {
              <div className="text-center py-20 bg-white rounded-3xl border border-slate-200">
                <p className="text-slate-500 font-bold">Načítám novinky...</p>
              </div>
+          ) : loadError ? (
+            <div className="text-center py-20 bg-white rounded-3xl border border-rose-200">
+              <Newspaper className="w-12 h-12 text-rose-300 mx-auto mb-4" />
+              <h3 className="text-lg font-bold text-rose-800">Novinky se nepodařilo načíst</h3>
+              <p className="text-slate-500 text-sm mt-2">{loadError}</p>
+              <button
+                onClick={() => window.location.reload()}
+                className="mt-4 px-5 py-2.5 bg-blue-900 text-white font-bold text-xs rounded-xl hover:bg-blue-950 transition-colors"
+              >
+                Načíst znovu
+              </button>
+            </div>
           ) : filteredNews.length === 0 ? (
             <div className="text-center py-20 bg-white rounded-3xl border border-slate-200">
               <Newspaper className="w-12 h-12 text-slate-300 mx-auto mb-4" />
@@ -139,21 +155,17 @@ export const NewsHubView: React.FC = () => {
                 </p>
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-6 border-t border-slate-100">
                   <div className="flex flex-wrap gap-2">
-                    {news.tags.map(tag => (
+                    {(Array.isArray(news.tags) ? news.tags : []).map(tag => (
                       <span key={tag} className="flex items-center gap-1 text-[11px] font-medium text-slate-500 bg-slate-50 px-2 py-1 rounded-md border border-slate-100">
                         <Tag className="w-3 h-3 text-slate-400" />
                         {tag}
                       </span>
                     ))}
                   </div>
-                  {news.url ? (
+                  {news.url && (
                     <a href={news.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors bg-blue-50 hover:bg-blue-100 px-4 py-2 rounded-xl">
                       Přečíst celý článek <ExternalLink className="w-3.5 h-3.5" />
                     </a>
-                  ) : (
-                    <button className="flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors">
-                      Více informací <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
                   )}
                 </div>
               </article>

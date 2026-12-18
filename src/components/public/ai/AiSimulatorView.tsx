@@ -14,6 +14,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { SeoHead } from '../SeoHead';
+import { AiLoginNotice } from './AiLoginNotice';
 
 interface RoleplayMessage {
   id: string;
@@ -210,6 +211,8 @@ export const AiSimulatorView: React.FC<AiSimulatorViewProps> = ({ onNavigate }) 
         description="Nácvik stresových opatrovnických situací: předávání dětí, jednání na OSPODu a výslech u opatrovnického soudu s AI vyhodnocením emotivity."
         canonicalPath="/ai-simulator"
       />
+
+      <AiLoginNotice onNavigate={onNavigate} />
 
       {/* Header Banner */}
       <div className="bg-gradient-to-r from-indigo-950 via-slate-900 to-purple-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-indigo-800/40 relative overflow-hidden">

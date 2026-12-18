@@ -161,6 +161,7 @@ export function renderLegalAcademyRoutes(ctx: PortalRouteContext): React.ReactNo
 
   // 3b. Scientific Studies Route (/studie)
   if (slug === 'studie' || slug.startsWith('studie/')) {
+    const studySlug = slug.startsWith('studie/') ? slug.replace(/^studie\//, '') : undefined;
     const fallbackComponent = (
       <div className="space-y-4 pt-2">
         <SeoHead
@@ -168,7 +169,7 @@ export function renderLegalAcademyRoutes(ctx: PortalRouteContext): React.ReactNo
           description="Knihovna recenzovaných vědeckých studií o přespávání kojenců, střídavé péči a citové vazbě pro opatrovnické soudy a OSPOD."
           canonicalPath="/studie"
         />
-        <StudyLibraryPage />
+        <StudyLibraryPage initialSlug={studySlug} />
       </div>
     );
 

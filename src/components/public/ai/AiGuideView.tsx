@@ -14,6 +14,7 @@ import {
   BookOpen
 } from 'lucide-react';
 import { SeoHead } from '../SeoHead';
+import { AiLoginNotice } from './AiLoginNotice';
 
 interface ActionPlan {
   summary: string;
@@ -40,6 +41,7 @@ export const AiGuideView: React.FC<AiGuideViewProps> = ({ onNavigate }) => {
 
   // Generated Plan
   const [plan, setPlan] = useState<ActionPlan | null>(null);
+  const [planIsFallbackTemplate, setPlanIsFallbackTemplate] = useState(false);
   const [completedTasks, setCompletedTasks] = useState<Record<string, boolean>>({});
 
   const handleGeneratePlan = async () => {
@@ -57,7 +59,8 @@ export const AiGuideView: React.FC<AiGuideViewProps> = ({ onNavigate }) => {
       });
 
       const data = await res.json();
-      if (data.success && data.days1to7) {
+      if (res.ok && data.success && data.days1to7) {
+        setPlanIsFallbackTemplate(false);
         setPlan({
           summary: data.summary || 'Strategický plán stabilizace péče a právní přípravy.',
           days1to7: data.days1to7,
@@ -70,7 +73,8 @@ export const AiGuideView: React.FC<AiGuideViewProps> = ({ onNavigate }) => {
         throw new Error('Fallback needed');
       }
     } catch {
-      // Fallback action plan generator
+      // Záložní orientační šablona (není výstupem AI) – v UI se tak i označí.
+      setPlanIsFallbackTemplate(true);
       setPlan({
         summary: `Personalizovaná strategie pro situaci (${conflictStage}) u dítěte věku (${childAge}) zaměřená na cíl: ${primaryGoal}.`,
         days1to7: [
@@ -118,6 +122,8 @@ export const AiGuideView: React.FC<AiGuideViewProps> = ({ onNavigate }) => {
         description="Interaktivní AI průvodce pro tvorbu akčního plánu na 7–30 dní v opatrovnickém konfliktu podle věku dítěte a postoje OSPOD."
         canonicalPath="/ai-pruvodce"
       />
+
+      <AiLoginNotice onNavigate={onNavigate} />
 
       {/* Header Banner */}
       <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-indigo-800/40 relative overflow-hidden">
@@ -421,6 +427,17 @@ export const AiGuideView: React.FC<AiGuideViewProps> = ({ onNavigate }) => {
             </div>
           </div>
 
+          {plan && planIsFallbackTemplate && (
+            <div className="bg-amber-50 border border-amber-200 text-amber-900 p-5 rounded-3xl text-sm font-semibold flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+              <span>
+                AI plán se nepodařilo vygenerovat{/* např. bez přihlášení nebo při výpadku služby */}.
+                Níže je <strong>orientační šablona</strong> sestavená z vašich voleb – nejde o výstup umělé inteligence
+                ani o individuální právní radu. Pro AI plán se přihlaste a zkuste to znovu.
+              </span>
+            </div>
+          )}
+
           {/* Plan Summary Card */}
           {plan && (
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-8">
@@ -575,7 +592,7 @@ export const AiGuideView: React.FC<AiGuideViewProps> = ({ onNavigate }) => {
         <div className="bg-amber-50 rounded-2xl p-4 border border-amber-200 flex gap-3 text-xs text-amber-900">
           <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
           <p>
-            <strong>Právní upozornění:</strong> Vygenerovaný procesní plán (AI) slouží pouze jako orientační průvodce. 
+            <strong>Právní upozornění:</strong> Procesní plán (AI, případně orientační šablona) slouží pouze jako orientační průvodce. 
             Právní situace v rodinném právu je vždy vysoce individuální. Tento výstup není právní radou, 
             nenahrazuje odbornou pomoc advokáta a negarantuje výsledek u soudu. 
           </p>

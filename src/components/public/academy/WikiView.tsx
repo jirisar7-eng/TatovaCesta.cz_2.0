@@ -579,14 +579,19 @@ export const WikiView: React.FC<WikiViewProps> = ({ onNavigate }) => {
 
   const dynamicAlphabet = ['Vše', ...Array.from(new Set(terms.map((t) => t.firstLetter.toUpperCase()))).sort()];
 
+  // Hledání bez diakritiky: „stridava pece“ najde „Střídavá péče“ a naopak.
+  const normalizeText = (value: string) =>
+    value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
   const filteredTerms = terms.filter((t) => {
     const matchesLetter = selectedLetter === 'Vše' || t.firstLetter.toUpperCase() === selectedLetter.toUpperCase();
     const matchesCategory = selectedCategory === 'all' || t.category === selectedCategory;
+    const query = normalizeText(searchQuery.trim());
     const matchesQuery =
-      searchQuery.trim() === '' ||
-      t.term.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.definition.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (t.citation && t.citation.toLowerCase().includes(searchQuery.toLowerCase()));
+      query === '' ||
+      normalizeText(t.term).includes(query) ||
+      normalizeText(t.definition).includes(query) ||
+      (t.citation && normalizeText(t.citation).includes(query));
     return matchesLetter && matchesCategory && matchesQuery;
   });
 
@@ -701,6 +706,21 @@ export const WikiView: React.FC<WikiViewProps> = ({ onNavigate }) => {
       </div>
 
       {/* Terms Grid */}
+      {!loading && filteredTerms.length === 0 ? (
+        <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-3">
+          <BookMarked className="w-12 h-12 text-slate-300 mx-auto" />
+          <h2 className="font-extrabold text-slate-800 text-base">Žádný pojem jsme nenašli</h2>
+          <p className="text-xs text-slate-500">
+            Pro zadané hledání a filtry tu není žádný pojem. Zkuste jiný výraz nebo zrušte filtry.
+          </p>
+          <button
+            onClick={() => { setSearchQuery(''); setSelectedLetter('Vše'); setSelectedCategory('all'); }}
+            className="px-5 py-2.5 bg-blue-900 text-white font-bold text-xs rounded-xl hover:bg-blue-950 transition-colors cursor-pointer"
+          >
+            Zrušit hledání a filtry
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {filteredTerms.map((item) => (
           <div
@@ -769,6 +789,7 @@ export const WikiView: React.FC<WikiViewProps> = ({ onNavigate }) => {
           </div>
         ))}
       </div>
+      )}
     </div>
   );
 };

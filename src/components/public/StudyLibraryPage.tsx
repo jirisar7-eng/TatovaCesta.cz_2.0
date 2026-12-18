@@ -1,5 +1,5 @@
 import { apiFetch } from '../../utils/apiClient';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Study } from '../../types';
 import { SeoHead } from './SeoHead';
 import {
@@ -20,7 +20,13 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-export const StudyLibraryPage: React.FC = () => {
+// Menu a odkazy používají krátký slug /studie/citova-vazba, studie v katalogu
+// má slug citova-vazba-prehled – alias zajistí, že deep-link otevře její detail.
+const STUDY_SLUG_ALIASES: Record<string, string> = {
+  'citova-vazba': 'citova-vazba-prehled',
+};
+
+export const StudyLibraryPage: React.FC<{ initialSlug?: string }> = ({ initialSlug }) => {
   const [studies, setStudies] = useState<Study[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -54,6 +60,30 @@ export const StudyLibraryPage: React.FC = () => {
   useEffect(() => {
     fetchPublishedStudies();
   }, [search, selectedCategory]);
+
+  // Deep-link /studie/<slug>: po načtení katalogu otevři detail odpovídající studie.
+  // Když studie v seznamu není (filtr/stránkování), dotáhni ji podle slugu z API.
+  const openedDeepLinkRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!initialSlug || loading || openedDeepLinkRef.current === initialSlug) return;
+    openedDeepLinkRef.current = initialSlug;
+    const wantedSlug = STUDY_SLUG_ALIASES[initialSlug] || initialSlug;
+    const match = studies.find((s) => s.slug === wantedSlug || s.slug === initialSlug);
+    if (match) {
+      setSelectedStudy(match);
+      return;
+    }
+    let cancelled = false;
+    apiFetch(`/api/cms/studies/slug/${encodeURIComponent(wantedSlug)}`)
+      .then(async (res) => (res.ok ? res.json() : null))
+      .then((study) => {
+        if (!cancelled && study && study.slug) setSelectedStudy(study);
+      })
+      .catch(() => { /* neznámý slug: zůstane katalog bez otevřeného detailu */ });
+    return () => { cancelled = true; };
+    // Jen pro daný deep-link, ne při každé změně filtru.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialSlug, loading]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">

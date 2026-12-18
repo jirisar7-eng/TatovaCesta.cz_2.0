@@ -24,6 +24,7 @@ export const UserManualPage: React.FC<UserManualPageProps> = ({ onNavigate }) =>
   const [searchQuery, setSearchQuery] = useState('');
   const [helpData, setHelpData] = useState<HelpSection[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchHelpData = async () => {
@@ -31,10 +32,13 @@ export const UserManualPage: React.FC<UserManualPageProps> = ({ onNavigate }) =>
         const response = await apiFetch('/api/help');
         if (response.ok) {
           const data = await response.json();
-          setHelpData(data);
+          setHelpData(Array.isArray(data) ? data : []);
+        } else {
+          setLoadError('Manuál se nepodařilo načíst. Zkuste to prosím znovu později.');
         }
       } catch (error) {
         console.error('Failed to fetch help data', error);
+        setLoadError('Manuál se nepodařilo načíst. Zkuste to prosím znovu později.');
       } finally {
         setLoading(false);
       }
@@ -96,6 +100,20 @@ export const UserManualPage: React.FC<UserManualPageProps> = ({ onNavigate }) =>
           <div className="text-center py-20">
             <p className="text-slate-500 font-bold">Načítám manuál...</p>
           </div>
+        ) : loadError ? (
+          <div className="text-center py-20 bg-white rounded-3xl border border-rose-200">
+            <p className="text-rose-700 font-bold">{loadError}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="mt-4 px-5 py-2.5 bg-blue-900 text-white font-bold text-xs rounded-xl hover:bg-blue-950 transition-colors"
+            >
+              Načíst znovu
+            </button>
+          </div>
+        ) : filteredData.length === 0 ? (
+          <div className="text-center py-20 bg-white rounded-3xl border border-slate-200">
+            <p className="text-slate-500 font-bold">Pro hledaný výraz jsme v manuálu nic nenašli.</p>
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
             {filteredData.map(section => (
@@ -132,12 +150,17 @@ export const UserManualPage: React.FC<UserManualPageProps> = ({ onNavigate }) =>
                   ))}
                 </div>
                 
-                <div className="mt-6 pt-6 border-t border-slate-100">
-                  <a href="#" className="text-sm font-bold text-blue-600 hover:text-blue-800 transition-colors flex items-center gap-1">
-                    Zobrazit všechny články v této sekci
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </a>
-                </div>
+                {searchQuery && (
+                  <div className="mt-6 pt-6 border-t border-slate-100">
+                    <button
+                      onClick={() => setSearchQuery('')}
+                      className="text-sm font-bold text-blue-600 hover:text-blue-800 transition-colors flex items-center gap-1 cursor-pointer"
+                    >
+                      Zobrazit všechny články v této sekci
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -151,7 +174,7 @@ export const UserManualPage: React.FC<UserManualPageProps> = ({ onNavigate }) =>
             <p className="text-slate-300 mb-6 max-w-lg mx-auto">
               Náš tým podpory je připraven vám pomoci. Otevřete nový tiket a my se vám ozveme co nejdříve.
             </p>
-            <a href="/portal/podpora" className="inline-flex px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm rounded-xl transition-colors">
+            <a href="/podpora" className="inline-flex px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm rounded-xl transition-colors">
               Kontaktovat podporu
             </a>
           </div>

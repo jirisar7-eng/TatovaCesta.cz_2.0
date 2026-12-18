@@ -16,6 +16,7 @@ import {
   BookOpen
 } from 'lucide-react';
 import { SeoHead } from '../SeoHead';
+import { AiLoginNotice } from './AiLoginNotice';
 
 interface Message {
   id: string;
@@ -216,6 +217,8 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({ onNavigate }) 
         description="Inteligentní AI asistent s BIFF převodníkem zpráv, rozborem opatrovnických situací a judikaturou Ústavního soudu."
         canonicalPath="/ai-asistent"
       />
+
+      <AiLoginNotice onNavigate={onNavigate} />
 
       {/* Header Banner */}
       <div className="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-blue-800/40 relative overflow-hidden">

@@ -207,14 +207,17 @@ router.put('/api/compliance/versions/:versionId/deactivate', requireAuth as any,
   }
 });
 
-router.post('/api/compliance/volunteer-agreement/sign', async (req: AuthenticatedRequest, res) => {
+router.post('/api/compliance/volunteer-agreement/sign', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { contractId, timestamp, volunteerName, birthDate, address, email, userId, signatureText, auditHash } = req.body;
     const ip = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1';
 
     // Record consent in compliance service
-    // Host smí podepsat za sebe jako guest, nikdy za cizí userId.
-    const targetUserId = resolveConsentTargetUserId(req.user, userId) || 'volunteer-guest';
+    // Podpis vyžaduje přihlášení (requireAuth); podepsat lze jen za sebe.
+    const targetUserId = resolveConsentTargetUserId(req.user, userId);
+    if (!targetUserId) {
+      return res.status(401).json({ error: 'Pro podepsání dohody se musíte přihlásit.' });
+    }
     const consent = await ComplianceService.recordConsent(
       targetUserId,
       'dohoda-o-spolupraci',
@@ -239,13 +242,13 @@ router.post('/api/compliance/volunteer-agreement/sign', async (req: Authenticate
   }
 });
 
-router.post('/api/compliance/volunteer-codex/sign', async (req: AuthenticatedRequest, res) => {
+router.post('/api/compliance/volunteer-codex/sign', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { documentVersion, userId, signatureText, auditHash } = req.body;
     const ip = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1';
     const targetUserId = resolveConsentTargetUserId(req.user, userId);
     if (!targetUserId) {
-      return res.status(400).json({ error: 'Uživatel není přihlášen nebo chybí userId.' });
+      return res.status(401).json({ error: 'Pro podepsání kodexu se musíte přihlásit.' });
     }
 
     const prisma = getPrismaClient();

@@ -16,6 +16,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { SeoHead } from '../SeoHead';
+import { AiLoginNotice } from './AiLoginNotice';
 import { extractTextFromFile } from '../../../utils/documentParser';
 
 interface AnalysisResult {
@@ -157,6 +158,8 @@ ${analysis.counterArguments.map((a, i) => `${i + 1}. ${a}`).join('\n')}`;
         description="Rozbor opatrovnických spisů, zpráv OSPODu a vyjádření matky pomocí AI. Identifikace rozporů, tvrzení bez důkazů a návrh protiargumentů."
         canonicalPath="/ai-case-manager"
       />
+
+      <AiLoginNotice onNavigate={onNavigate} />
 
       {/* Header Banner */}
       <div className="bg-gradient-to-r from-blue-950 via-slate-900 to-indigo-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-blue-800/40 relative overflow-hidden">

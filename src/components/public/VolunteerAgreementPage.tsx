@@ -52,7 +52,7 @@ export const VolunteerAgreementPage: React.FC<VolunteerAgreementPageProps> = ({ 
           <AgreementPage5 agreement={agreement} />
         </div>
 
-        <SignatureForm agreement={agreement} />
+        <SignatureForm agreement={agreement} onNavigate={onNavigate} />
       </div>
     </div>
   );

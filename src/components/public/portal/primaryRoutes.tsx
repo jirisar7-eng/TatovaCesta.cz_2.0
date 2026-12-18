@@ -117,7 +117,7 @@ export function renderPrimaryRoutes(ctx: PortalRouteContext): React.ReactNode {
           description="Praktické články, rady a doporučení pro otce a rodiče v každodenních i náročných rodinných situacích."
           canonicalPath="/clanky"
         />
-        <ArticlesSection onNavigate={onNavigate} />
+        <ArticlesSection onNavigate={onNavigate} asPage />
       </div>
     );
 
@@ -164,7 +164,7 @@ export function renderPrimaryRoutes(ctx: PortalRouteContext): React.ReactNode {
           description="Odpovědi na nejčastější otázky otců ohledně střídavé péče, výživného, OSPOD a opatrovnických soudů."
           canonicalPath="/faq"
         />
-        <FaqSection />
+        <FaqSection asPage />
       </div>
     );
 

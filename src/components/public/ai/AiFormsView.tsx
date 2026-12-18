@@ -1,5 +1,6 @@
 import React from 'react';
 import { SeoHead } from '../SeoHead';
+import { AiLoginNotice } from './AiLoginNotice';
 import { useAiForms } from './forms/useAiForms';
 import { FormsHeader } from './forms/FormsHeader';
 import { TemplateSelection } from './forms/TemplateSelection';
@@ -35,6 +36,8 @@ export const AiFormsView: React.FC<AiFormsViewProps> = ({ onNavigate }) => {
         description="Generátor opatrovnických návrhů na střídavou péči, předběžných opatření a vyjádření pro OSPOD propojený s e-Sbírkou a vaším reálným profilem."
         canonicalPath="/ai-formulare"
       />
+
+      <AiLoginNotice onNavigate={onNavigate} />
 
       <FormsHeader currentUser={currentUser} handlePrintPdf={handlePrintPdf} onNavigate={onNavigate} />
 

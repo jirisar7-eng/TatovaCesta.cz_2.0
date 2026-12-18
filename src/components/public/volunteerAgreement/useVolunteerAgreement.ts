@@ -100,6 +100,7 @@ export const useVolunteerAgreement = () => {
   const [isSigned, setIsSigned] = useState<boolean>(false);
   const [signLoading, setSignLoading] = useState<boolean>(false);
   const [signSuccessMessage, setSignSuccessMessage] = useState<string | null>(null);
+  const [signError, setSignError] = useState<string | null>(null);
 
   // Digital fingerprint / audit hash preview
   const auditHash = `${contractId}_${userId}_${timestamp.replace(/\s+/g, '')}`.toUpperCase();
@@ -164,12 +165,17 @@ export const useVolunteerAgreement = () => {
 
   const handleSignAgreement = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSignError(null);
+    if (!user) {
+      setSignError('Pro podepsání dohody se musíte přihlásit.');
+      return;
+    }
     if (!readAllPages) {
-      alert('Prosím potvrďte, že jste si přečetl/a všechna ustanovení dohody.');
+      setSignError('Prosím potvrďte, že jste si přečetl/a všechna ustanovení dohody.');
       return;
     }
     if (!signatureText.trim()) {
-      alert('Prosím vložte svůj elektronický podpis (vaše jméno a příjmení).');
+      setSignError('Prosím vložte svůj elektronický podpis (vaše jméno a příjmení).');
       return;
     }
 
@@ -194,15 +200,14 @@ export const useVolunteerAgreement = () => {
       if (res.ok) {
         setIsSigned(true);
         setSignSuccessMessage(`Dohoda ID ${contractId} byla úspěšně elektronicky podepsána a uložena do databáze.`);
+      } else if (res.status === 401) {
+        setSignError('Pro podepsání dohody se musíte přihlásit.');
       } else {
-        // Fallback simulation
-        setIsSigned(true);
-        setSignSuccessMessage(`Dohoda ID ${contractId} byla úspěšně elektronicky akceptována v tomto prohlížeči.`);
+        setSignError('Podpis se nepodařilo uložit. Zkuste to prosím znovu.');
       }
     } catch (err) {
       console.error('Sign agreement error:', err);
-      setIsSigned(true);
-      setSignSuccessMessage(`Dohoda ID ${contractId} byla úspěšně schválena.`);
+      setSignError('Podpis se nepodařilo uložit. Zkuste to prosím znovu.');
     } finally {
       setSignLoading(false);
     }
@@ -234,6 +239,8 @@ export const useVolunteerAgreement = () => {
     isSigned,
     signLoading,
     signSuccessMessage,
+    signError,
+    isAuthenticated: !!user,
     auditHash,
     printRef,
     handleSignAgreement,

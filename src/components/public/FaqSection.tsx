@@ -3,15 +3,23 @@ import { Faq } from '../../types';
 import { HelpCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import { fetchCmsPublic } from '../../lib/cmsCache';
 
-export const FaqSection: React.FC = () => {
+export const FaqSection: React.FC<{ asPage?: boolean }> = ({ asPage = false }) => {
   const [faqs, setFaqs] = useState<Faq[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchCmsPublic('/api/cms/faqs')
-      .then((data) => { if (Array.isArray(data)) setFaqs(data); })
-      .catch((err) => console.error('Error fetching FAQs:', err));
+      .then((data) => { setFaqs(Array.isArray(data) ? data : []); })
+      .catch((err) => {
+        console.error('Error fetching FAQs:', err);
+        setLoadError('Časté dotazy se nepodařilo načíst. Zkuste to prosím znovu později.');
+      })
+      .finally(() => setLoading(false));
   }, []);
+
+  const Heading = asPage ? 'h1' : 'h2';
 
   return (
     <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -20,13 +28,27 @@ export const FaqSection: React.FC = () => {
           <HelpCircle className="w-3.5 h-3.5" />
           <span>Časté Dotazy (FAQ)</span>
         </div>
-        <h2 className="text-3xl font-extrabold text-[var(--color-heading,#0f172a)] tracking-tight">
+        <Heading className="text-3xl font-extrabold text-[var(--color-heading,#0f172a)] tracking-tight">
           Nejčastější otázky v opatrovnickém řízení
-        </h2>
+        </Heading>
       </div>
 
       <div className="max-w-3xl mx-auto space-y-4">
-        {faqs.map((faq) => {
+        {loading ? (
+          <p className="text-center text-slate-500 font-bold py-12">Načítám časté dotazy…</p>
+        ) : loadError ? (
+          <div className="text-center py-12 bg-white rounded-3xl border border-rose-200">
+            <p className="text-rose-700 font-bold">{loadError}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="mt-4 px-5 py-2.5 bg-blue-900 text-white font-bold text-xs rounded-xl hover:bg-blue-950 transition-colors"
+            >
+              Načíst znovu
+            </button>
+          </div>
+        ) : faqs.length === 0 ? (
+          <p className="text-center text-slate-500 font-bold py-12">Zatím tu nejsou žádné časté dotazy.</p>
+        ) : faqs.map((faq) => {
           const isOpen = openId === faq.id;
           return (
             <div

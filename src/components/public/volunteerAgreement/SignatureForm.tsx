@@ -2,8 +2,8 @@ import React from 'react';
 import { ShieldCheck, CheckCircle2, Lock } from 'lucide-react';
 import type { VolunteerAgreementState } from './useVolunteerAgreement';
 
-export const SignatureForm: React.FC<{ agreement: VolunteerAgreementState }> = ({ agreement }) => {
-  const { signSuccessMessage, handleSignAgreement, readAllPages, setReadAllPages, signatureText, setSignatureText, contractId, timestamp, signLoading, isSigned } = agreement;
+export const SignatureForm: React.FC<{ agreement: VolunteerAgreementState; onNavigate?: (path: string) => void }> = ({ agreement, onNavigate }) => {
+  const { signSuccessMessage, signError, isAuthenticated, handleSignAgreement, readAllPages, setReadAllPages, signatureText, setSignatureText, contractId, timestamp, signLoading, isSigned } = agreement;
 
   return (
     <>
@@ -20,6 +20,28 @@ export const SignatureForm: React.FC<{ agreement: VolunteerAgreementState }> = (
               </p>
             </div>
           </div>
+
+          {!isAuthenticated && (
+            <div className="bg-amber-900/60 border border-amber-500 text-amber-100 p-4 rounded-2xl text-xs font-semibold flex flex-col sm:flex-row sm:items-center gap-3">
+              <span className="flex items-center gap-2">
+                <Lock className="w-4 h-4 shrink-0" />
+                Dohodu lze elektronicky podepsat jen po přihlášení.
+              </span>
+              <button
+                type="button"
+                onClick={() => onNavigate?.('/login')}
+                className="px-4 py-2 bg-white text-blue-950 font-bold rounded-xl hover:bg-blue-50 transition-all self-start sm:self-auto"
+              >
+                Přihlásit se
+              </button>
+            </div>
+          )}
+
+          {signError && (
+            <div className="bg-rose-900/70 border border-rose-500 text-rose-100 p-4 rounded-2xl text-xs font-semibold">
+              {signError}
+            </div>
+          )}
 
           {signSuccessMessage && (
             <div className="bg-emerald-900/80 border border-emerald-500 text-emerald-100 p-4 rounded-2xl text-xs font-semibold flex items-center gap-3">
@@ -63,7 +85,7 @@ export const SignatureForm: React.FC<{ agreement: VolunteerAgreementState }> = (
 
               <button
                 type="submit"
-                disabled={signLoading || isSigned}
+                disabled={signLoading || isSigned || !isAuthenticated}
                 className={`w-full sm:w-auto px-6 py-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition-all ${
                   isSigned
                     ? 'bg-emerald-600 text-white cursor-default shadow-md'
