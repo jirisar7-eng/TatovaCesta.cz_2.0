@@ -4,7 +4,7 @@ import { getPrismaClient, isPrismaAvailable } from '../db/prisma';
 // Agentní přístup pro Muse dle RBAC (vlna D).
 // Token patří konkrétnímu uživateli, nikdy není sdílený. Server vynucuje
 // průnik scopes tokenu a role uživatele a každou akci audituje na člověka.
-export const AGENT_SCOPES = ['content:read', 'content:write', 'users:read'] as const;
+export const AGENT_SCOPES = ['content:read', 'content:write', 'users:read', 'users:write', 'forum:read', 'forum:write', 'tickets:read', 'tickets:write', 'settings:read', 'settings:write'] as const;
 export type AgentScope = (typeof AGENT_SCOPES)[number];
 
 // Kanonické role z enumu UserRoleType (EDITOR v enumu neexistuje, viz src/config/rbac.ts).
@@ -50,8 +50,11 @@ export async function authenticateAgentToken(token: string) {
 
 export function agentCan(auth: { token: any; user: any }, scope: AgentScope): boolean {
   if (!auth.token.scopes?.includes(scope)) return false;
-  if (scope === 'content:write') return WRITE_ROLES.includes(auth.user.role);
-  if (scope === 'users:read') return ['ADMIN', 'SUPER_ADMIN'].includes(auth.user.role);
+  const role = auth.user.role;
+  if (scope === 'content:write' || scope === 'forum:write') return [...WRITE_ROLES, 'MODERATOR'].includes(role);
+  if (scope === 'users:read' || scope === 'settings:read') return ['ADMIN', 'SUPER_ADMIN'].includes(role);
+  if (scope === 'users:write' || scope === 'settings:write') return role === 'SUPER_ADMIN';
+  if (scope === 'tickets:read' || scope === 'tickets:write') return ['VOLUNTEER', 'MODERATOR', 'ADMIN', 'SUPER_ADMIN'].includes(role);
   return true;
 }
 
