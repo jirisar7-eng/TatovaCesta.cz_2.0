@@ -90,9 +90,30 @@ test('PHASE 04C — TEAM CENTER & GRANULAR RBAC SUITE', async (t) => {
     assert.strictEqual(existsSync(caseRoutesPath), true, 'src/routes/caseRoutes.ts must exist');
     const caseRoutesContent = readFileSync(caseRoutesPath, 'utf8');
 
-    // Case access must be bound to authorizeCaseAccess (no broad team bypass)
-    assert.match(caseRoutesContent, /ClientCaseService\.authorizeCaseAccess/, 'Case operations must enforce strict authorizeCaseAccess per user');
+    // Po modularizaci vynucuje authorizeCaseAccess service vrstva
+    // (src/services/clientCase/*), ne přímo routy. Routy musí být za
+    // requireAuth a předávat přihlášeného uživatele do každé operace.
+    assert.match(caseRoutesContent, /router\.use\(requireAuth/, 'Case routes must require authentication');
     assert.match(caseRoutesContent, /ClientCaseService\.getCasesForUser/, 'Case listings must enforce getCasesForUser per user');
+    assert.match(caseRoutesContent, /registerCaseCareRoutes\(router\)/, 'Case care routes must be registered');
+
+    const careRoutesContent = readFileSync(join(process.cwd(), 'src/routes/caseCareRoutes.ts'), 'utf8');
+    assert.match(careRoutesContent, /ClientCaseService\.authorizeCaseAccess/, 'Case care operations must enforce strict authorizeCaseAccess per user');
+
+    // Každý modul service vrstvy, který sahá na data případu, musí
+    // autorizovat přístup vlastníka (žádný broad team bypass).
+    const serviceModules = [
+      'core.ts', 'childrenParticipants.ts', 'eventsTasks.ts',
+      'notesDocs.ts', 'careTimeline.ts', 'export.ts',
+    ];
+    for (const mod of serviceModules) {
+      const content = readFileSync(join(process.cwd(), 'src/services/clientCase', mod), 'utf8');
+      assert.match(content, /authorizeCaseAccess|getCaseById\(caseId, requestingUser\)/,
+        `${mod} must enforce authorizeCaseAccess per user`);
+    }
+    const coreContent = readFileSync(join(process.cwd(), 'src/services/clientCase/core.ts'), 'utf8');
+    assert.match(coreContent, /static async authorizeCaseAccess/, 'core must define authorizeCaseAccess');
+    assert.match(coreContent, /Přístup odepřen/, 'authorizeCaseAccess must deny non-owners');
   });
 
   await t.test('5. Hybrid UI & Navigation Contract (Header + AdminDashboard + App.tsx)', () => {
@@ -109,10 +130,17 @@ test('PHASE 04C — TEAM CENTER & GRANULAR RBAC SUITE', async (t) => {
     const headerContent = readFileSync(headerPath, 'utf8');
     const appContent = readFileSync(appPath, 'utf8');
     const teamSlotContent = readFileSync(teamSlotPath, 'utf8');
+    // Ovládací prvky hlavičky žijí po modularizaci v src/components/header/*;
+    // Header.tsx jim předává isAuthorizedTeam.
+    const standardControls = readFileSync(join(process.cwd(), 'src/components/header/StandardControls.tsx'), 'utf8');
+    const compactControls = readFileSync(join(process.cwd(), 'src/components/header/CompactControls.tsx'), 'utf8');
 
     assert.match(headerContent, /isAuthorizedTeam/, 'Header must define isAuthorizedTeam');
-    assert.match(headerContent, /header-layer-team-btn/, 'Header must render layer team button');
-    assert.match(headerContent, /header-user-dropdown-team/, 'Header must render team link in user dropdown');
+    assert.match(headerContent, /isAuthorizedTeam=\{isAuthorizedTeam\}/, 'Header must pass isAuthorizedTeam to controls');
+    assert.match(standardControls, /header-layer-team-btn/, 'StandardControls must render layer team button');
+    assert.match(standardControls, /header-user-dropdown-team/, 'StandardControls must render team link in user dropdown');
+    assert.match(standardControls, /isAuthorizedTeam &&/, 'Team button must be gated by isAuthorizedTeam');
+    assert.match(compactControls, /\/team/, 'CompactControls must link to /team for authorized team');
 
     assert.match(appContent, /currentView === 'team'/, 'App.tsx must route team view');
     assert.match(appContent, /<TeamCenterDashboard/, 'App.tsx must render TeamCenterDashboard');

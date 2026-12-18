@@ -45,12 +45,23 @@ test('DEVOPS RELEASE PARITY & PRODUCTION SAFETY REGRESSION SUITE (P0)', async (t
     }
   });
 
-  await t.test('5. server.ts health route must expose full release parity metadata block', () => {
+  await t.test('5. public health exposes only release version; full parity metadata stays server-side', () => {
+    // Bezpečnostní ztvrdnutí (5f1ba7c): anonymní /api/health nesmí prozradit
+    // gitSha, docker image ani digest. Plná release metadata dál vznikají
+    // při deployi do release-metadata.json (server-side), ne do veřejné odpovědi.
     const serverCode = fs.readFileSync(path.join(rootDir, 'server.ts'), 'utf8');
     assert.strictEqual(serverCode.includes('release: {'), true, 'server.ts must return a release metadata block');
     assert.strictEqual(serverCode.includes('version:'), true, 'release block must include version');
-    assert.strictEqual(serverCode.includes('gitSha:'), true, 'release block must include gitSha');
-    assert.strictEqual(serverCode.includes('dockerImage:'), true, 'release block must include dockerImage');
-    assert.strictEqual(serverCode.includes('dockerImageDigest:'), true, 'release block must include dockerImageDigest');
+    assert.strictEqual(serverCode.includes('gitSha:'), false, 'public health must NOT expose gitSha');
+    assert.strictEqual(serverCode.includes('dockerImage:'), false, 'public health must NOT expose dockerImage');
+    assert.strictEqual(serverCode.includes('dockerImageDigest:'), false, 'public health must NOT expose dockerImageDigest');
+
+    for (const target of ['deploy.sh', 'deploy-dev.sh', 'deploy-prod3.sh']) {
+      const content = fs.readFileSync(path.join(rootDir, target), 'utf8');
+      assert.strictEqual(content.includes('release-metadata.json'), true, `${target} must write release-metadata.json`);
+      assert.strictEqual(content.includes('gitSha'), true, `${target} metadata must include gitSha`);
+      assert.strictEqual(content.includes('dockerImage'), true, `${target} metadata must include dockerImage`);
+      assert.strictEqual(content.includes('dockerImageDigest'), true, `${target} metadata must include dockerImageDigest`);
+    }
   });
 });

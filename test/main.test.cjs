@@ -3,8 +3,13 @@ const assert = require('node:assert');
 const fs = require('fs');
 
 test('Static Analysis - AI Disclaimers', (t) => {
+  // Disclaimer žije po modularizaci v podkomponentě FormsDisclaimer;
+  // AiFormsView ji musí importovat i skutečně vykreslit.
   const aiForms = fs.readFileSync('src/components/public/ai/AiFormsView.tsx', 'utf8');
-  assert.ok(aiForms.includes('Právní upozornění:'), 'AiFormsView lacks disclaimer');
+  assert.ok(aiForms.includes("from './forms/FormsDisclaimer'"), 'AiFormsView must import FormsDisclaimer');
+  assert.ok(aiForms.includes('<FormsDisclaimer />'), 'AiFormsView must render FormsDisclaimer');
+  const formsDisclaimer = fs.readFileSync('src/components/public/ai/forms/FormsDisclaimer.tsx', 'utf8');
+  assert.ok(formsDisclaimer.includes('Právní upozornění:'), 'FormsDisclaimer lacks disclaimer');
 
   const aiAsst = fs.readFileSync('src/components/public/ai/AiAssistantView.tsx', 'utf8');
   assert.ok(aiAsst.includes('Právní upozornění:'), 'AiAssistantView lacks disclaimer');

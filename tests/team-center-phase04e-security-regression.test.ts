@@ -74,9 +74,15 @@ test('PHASE 04E — TEAM CENTER COMPREHENSIVE SECURITY REGRESSION & PRODUCTION R
     const headerContent = readFileSync(headerPath, 'utf8');
     const appContent = readFileSync(appPath, 'utf8');
     const teamSlotContent = readFileSync(teamSlotPath, 'utf8');
+    // Odkazy na /team žijí po modularizaci v src/components/header/* a
+    // musí být podmíněné isAuthorizedTeam (žádný odkaz pro běžné uživatele).
+    const standardControls = readFileSync(join(process.cwd(), 'src/components/header/StandardControls.tsx'), 'utf8');
+    const compactControls = readFileSync(join(process.cwd(), 'src/components/header/CompactControls.tsx'), 'utf8');
 
     assert.match(headerContent, /isAuthorizedTeam/, 'Header must check isAuthorizedTeam');
-    assert.match(headerContent, /\/team/, 'Header must link to /team');
+    assert.match(headerContent, /isAuthorizedTeam=\{isAuthorizedTeam\}/, 'Header must pass isAuthorizedTeam to controls');
+    assert.match(standardControls, /isAuthorizedTeam &&[\s\S]*?\/team/, 'StandardControls must link to /team only for authorized team');
+    assert.match(compactControls, /isAuthorizedTeam &&[\s\S]*?\/team/, 'CompactControls must link to /team only for authorized team');
     assert.match(appContent, /currentView === 'team'/, 'App.tsx must support team view');
     assert.match(teamSlotContent, /TeamCenterDashboard/, 'TeamCenterSlot must embed TeamCenterDashboard');
   });
