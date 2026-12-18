@@ -31,3 +31,29 @@ test('bezpečnostní hlavičky a health bez úniku detailů', () => {
   assert.ok(!server.includes('dockerImageDigest: process.env'), 'health nesmí vracet docker digest');
   assert.ok(!server.includes('dbStatus = `error:'), 'health nesmí vracet chybu DB');
 });
+
+import { safeLocalReturnUrl, escapeHtml, jsonForInlineScript } from '../src/utils/oauthPopupSecurity';
+
+test('OAuth returnUrl: jen lokální cesta, žádný open redirect', () => {
+  assert.equal(safeLocalReturnUrl('/portal'), '/portal');
+  assert.equal(safeLocalReturnUrl('/pravni-dokumenty?doc=x'), '/pravni-dokumenty?doc=x');
+  assert.equal(safeLocalReturnUrl('https://evil.example'), '/dashboard');
+  assert.equal(safeLocalReturnUrl('//evil.example'), '/dashboard');
+  assert.equal(safeLocalReturnUrl('javascript:alert(1)'), '/dashboard');
+  assert.equal(safeLocalReturnUrl('/\\evil.example'), '/dashboard');
+  assert.equal(safeLocalReturnUrl(undefined), '/dashboard');
+  assert.equal(safeLocalReturnUrl(42), '/dashboard');
+});
+
+test('OAuth popup: escapování a postMessage jen na vlastní origin', () => {
+  assert.equal(escapeHtml('<img src=x onerror="1">'), '&lt;img src=x onerror=&quot;1&quot;&gt;');
+  assert.ok(!jsonForInlineScript({ name: '</script><script>1' }).includes('</script>'));
+  const auth = read('src/routes/authRoutes.ts');
+  assert.ok(!auth.includes("postMessage(authData, '*')"));
+  assert.match(auth, /postMessage\(authData, window\.location\.origin\)/);
+  for (const f of ['src/context/AuthContext.tsx', 'src/components/public/LoginPage.tsx']) {
+    const src = read(f);
+    assert.match(src, /event\.origin !== window\.location\.origin/, f);
+    assert.ok(!src.includes("endsWith('.run.app')"), f);
+  }
+});

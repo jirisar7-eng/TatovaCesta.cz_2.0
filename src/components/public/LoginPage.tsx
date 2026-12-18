@@ -67,8 +67,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
     };
 
     const handleMessage = (event: MessageEvent) => {
-      const origin = event.origin;
-      if (!origin.endsWith('.run.app') && !origin.includes('localhost') && !origin.includes('127.0.0.1')) {
+      if (event.origin !== window.location.origin) {
         return;
       }
       if (event.data?.type === 'OAUTH_AUTH_RESULT' && event.data.success) {

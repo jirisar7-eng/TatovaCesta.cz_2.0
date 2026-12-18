@@ -417,8 +417,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
 
       const handleMessage = async (event: MessageEvent) => {
-        const origin = event.origin;
-        if (!origin.endsWith('.run.app') && !origin.includes('localhost') && !origin.includes('127.0.0.1')) {
+        // OAuth výsledek smí přijít jen z vlastního originu (popup na
+        // stejném webu). Dřívější allowlist *.run.app/localhost pouštěl
+        // cizí stránky a naopak odmítal vlastní produkční doménu.
+        if (event.origin !== window.location.origin) {
           return;
         }
 

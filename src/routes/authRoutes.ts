@@ -45,6 +45,7 @@ import { getPrismaClient, isPrismaAvailable, checkDatabaseReachable, markPrismaU
 import { parseAuthToken, requireAuth, requireRole, requirePermission, AuthenticatedRequest } from '../middleware/authMiddleware';
 import { sendHeartbeat, controlConfigured } from '../services/synthesisControlClient';
 import { cookieOptions, authRateLimiter, auditRateLimiter } from './sharedServerHelpers';
+import { safeLocalReturnUrl, escapeHtml, jsonForInlineScript } from '../utils/oauthPopupSecurity';
 
 const router = express.Router();
 
@@ -164,7 +165,7 @@ const respondWithPopupHtml = (res: any, data: any, customTargetUrl?: string) => 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
 
   // Determine dynamic target URL
-  let targetUrl = customTargetUrl || '/dashboard';
+  let targetUrl = safeLocalReturnUrl(customTargetUrl, '/dashboard');
   if (!data.success) {
     targetUrl = '/login';
   } else if (data.mfaRequired && data.mfaToken) {
@@ -172,7 +173,7 @@ const respondWithPopupHtml = (res: any, data: any, customTargetUrl?: string) => 
   }
 
   const isSuccess = Boolean(data.success);
-  const errorMessage = data.error || 'Nastala neočekávaná chyba při ověřování přihlášení.';
+  const errorMessage = escapeHtml(data.error || 'Nastala neočekávaná chyba při ověřování přihlášení.');
 
   return res.send(`<!DOCTYPE html>
 <html lang="cs">
@@ -214,14 +215,14 @@ const respondWithPopupHtml = (res: any, data: any, customTargetUrl?: string) => 
         }
       </p>
 
-      <a id="btn-continue-to-app" href="${targetUrl}" class="btn ${isSuccess ? 'btn-primary' : 'btn-danger'}">
+      <a id="btn-continue-to-app" href="${escapeHtml(targetUrl)}" class="btn ${isSuccess ? 'btn-primary' : 'btn-danger'}">
         ${isSuccess ? 'Pokračovat do aplikace' : 'Zpět na přihlášení'}
       </a>
     </div>
 
     <script>
-      const authData = ${JSON.stringify({ type: 'OAUTH_AUTH_RESULT', ...data })};
-      const redirectUrl = ${JSON.stringify(targetUrl)};
+      const authData = ${jsonForInlineScript({ type: 'OAUTH_AUTH_RESULT', ...data })};
+      const redirectUrl = ${jsonForInlineScript(targetUrl)};
 
       // 1. If auth token is present, store it safely in localStorage
       if (authData.token) {
@@ -236,7 +237,7 @@ const respondWithPopupHtml = (res: any, data: any, customTargetUrl?: string) => 
       let hasOpener = false;
       try {
         if (window.opener && !window.opener.closed) {
-          window.opener.postMessage(authData, '*');
+          window.opener.postMessage(authData, window.location.origin);
           hasOpener = true;
           window.close();
         }
@@ -263,7 +264,7 @@ router.get('/api/auth/google', async (req: AuthenticatedRequest, res) => {
     const origin = PasskeyService.getOrigin(req.headers.host || 'localhost:3000');
     const redirectUri = `${origin}/api/auth/google/callback`;
     const state = OAuthService.generateState();
-    const returnUrl = (req.query.returnUrl || req.query.redirect || '/dashboard') as string;
+    const returnUrl = safeLocalReturnUrl(req.query.returnUrl || req.query.redirect, '/dashboard');
 
     res.cookie('google_oauth_state', state, {
       httpOnly: true,
@@ -292,7 +293,7 @@ router.get('/api/auth/google/url', async (req: AuthenticatedRequest, res) => {
     const origin = PasskeyService.getOrigin(req.headers.host || 'localhost:3000');
     const redirectUri = `${origin}/api/auth/google/callback`;
     const state = OAuthService.generateState();
-    const returnUrl = (req.query.returnUrl || req.query.redirect || '/dashboard') as string;
+    const returnUrl = safeLocalReturnUrl(req.query.returnUrl || req.query.redirect, '/dashboard');
 
     res.cookie('google_oauth_state', state, {
       httpOnly: true,
@@ -321,7 +322,7 @@ router.get('/api/auth/microsoft', async (req: AuthenticatedRequest, res) => {
     const origin = PasskeyService.getOrigin(req.headers.host || 'localhost:3000');
     const redirectUri = `${origin}/api/auth/microsoft/callback`;
     const state = OAuthService.generateState();
-    const returnUrl = (req.query.returnUrl || req.query.redirect || '/dashboard') as string;
+    const returnUrl = safeLocalReturnUrl(req.query.returnUrl || req.query.redirect, '/dashboard');
 
     res.cookie('microsoft_oauth_state', state, {
       httpOnly: true,
@@ -350,7 +351,7 @@ router.get('/api/auth/microsoft/url', async (req: AuthenticatedRequest, res) => 
     const origin = PasskeyService.getOrigin(req.headers.host || 'localhost:3000');
     const redirectUri = `${origin}/api/auth/microsoft/callback`;
     const state = OAuthService.generateState();
-    const returnUrl = (req.query.returnUrl || req.query.redirect || '/dashboard') as string;
+    const returnUrl = safeLocalReturnUrl(req.query.returnUrl || req.query.redirect, '/dashboard');
 
     res.cookie('microsoft_oauth_state', state, {
       httpOnly: true,
@@ -375,7 +376,7 @@ router.get('/api/auth/microsoft/url', async (req: AuthenticatedRequest, res) => 
 });
 
 router.get(['/api/auth/google/callback', '/api/auth/callback/google'], async (req: AuthenticatedRequest, res) => {
-  const returnUrl = (req.signedCookies.oauth_return_url || req.query.returnUrl as string || '/portal');
+  const returnUrl = safeLocalReturnUrl(req.signedCookies.oauth_return_url || req.query.returnUrl, '/portal');
   res.clearCookie('oauth_return_url');
 
   try {
@@ -522,7 +523,7 @@ router.get(['/api/auth/google/callback', '/api/auth/callback/google'], async (re
 });
 
 router.get(['/api/auth/microsoft/callback', '/api/auth/callback/microsoft'], async (req: AuthenticatedRequest, res) => {
-  const returnUrl = (req.signedCookies.oauth_return_url || req.query.returnUrl as string || '/portal');
+  const returnUrl = safeLocalReturnUrl(req.signedCookies.oauth_return_url || req.query.returnUrl, '/portal');
   res.clearCookie('oauth_return_url');
 
   try {
