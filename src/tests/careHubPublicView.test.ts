@@ -5,6 +5,11 @@ import path from 'path';
 describe('Public CareHub /pece (MASTER-IMPLEMENT-MOJE-DITE-02C)', () => {
   const portalPath = path.resolve(__dirname, '../components/public/PublicPortal.tsx');
   const viewPath = path.resolve(__dirname, '../components/public/CareHubPublicLandingView.tsx');
+  const readView = () => {
+    const dir = path.resolve(__dirname, '../components/public/careHub');
+    const parts = fs.readdirSync(dir).map((f) => fs.readFileSync(path.join(dir, f), 'utf-8'));
+    return [fs.readFileSync(viewPath, 'utf-8'), ...parts].join('\n');
+  };
 
   it('1. Files exist', () => {
     expect(fs.existsSync(portalPath)).toBe(true);
@@ -26,7 +31,7 @@ describe('Public CareHub /pece (MASTER-IMPLEMENT-MOJE-DITE-02C)', () => {
   });
 
   it('3. CareHubPublicLandingView contains Hero, titles, subtitle and intro text', () => {
-    const viewContent = fs.readFileSync(viewPath, 'utf-8');
+    const viewContent = readView();
 
     expect(viewContent).toContain('Péče o novorozence a malé děti');
     expect(viewContent).toContain('Praktický průvodce péčí, předáváním dítěte a spoluprací rodičů');
@@ -34,7 +39,7 @@ describe('Public CareHub /pece (MASTER-IMPLEMENT-MOJE-DITE-02C)', () => {
   });
 
   it('4. CareHubPublicLandingView contains quick orientation navigation', () => {
-    const viewContent = fs.readFileSync(viewPath, 'utf-8');
+    const viewContent = readView();
 
     expect(viewContent).toContain('Rychlá orientace na stránce:');
     expect(viewContent).toContain('🛡 Bezpečí');
@@ -46,7 +51,7 @@ describe('Public CareHub /pece (MASTER-IMPLEMENT-MOJE-DITE-02C)', () => {
   });
 
   it('5. CareHubPublicLandingView contains newborn & infant methodology with passing info box', () => {
-    const viewContent = fs.readFileSync(viewPath, 'utf-8');
+    const viewContent = readView();
 
     expect(viewContent).toContain('Novorozenec: první týdny');
     expect(viewContent).toContain('Při předání malého dítěte si mohou rodiče předat:');
@@ -55,7 +60,7 @@ describe('Public CareHub /pece (MASTER-IMPLEMENT-MOJE-DITE-02C)', () => {
   });
 
   it('6. CareHubPublicLandingView contains non-dogmatic language, ethics disclaimer and general disclaimer', () => {
-    const viewContent = fs.readFileSync(viewPath, 'utf-8');
+    const viewContent = readView();
 
     expect(viewContent).toContain('Odborné a etické vymezení:');
     expect(viewContent).toContain('Tato stránka poskytuje obecné informační a vzdělávací informace');
@@ -65,7 +70,7 @@ describe('Public CareHub /pece (MASTER-IMPLEMENT-MOJE-DITE-02C)', () => {
   });
 
   it('7. CareHubPublicLandingView contains care models, parenting plan table and age groups', () => {
-    const viewContent = fs.readFileSync(viewPath, 'utf-8');
+    const viewContent = readView();
 
     expect(viewContent).toContain('7-7');
     expect(viewContent).toContain('2-2-3');
@@ -79,7 +84,7 @@ describe('Public CareHub /pece (MASTER-IMPLEMENT-MOJE-DITE-02C)', () => {
   });
 
   it('8. CareHubPublicLandingView contains interactive checklist with localStorage', () => {
-    const viewContent = fs.readFileSync(viewPath, 'utf-8');
+    const viewContent = readView();
 
     expect(viewContent).toContain('Praktický checklist předání dítěte');
     expect(viewContent).toContain('pece_public_checklist');
@@ -88,7 +93,7 @@ describe('Public CareHub /pece (MASTER-IMPLEMENT-MOJE-DITE-02C)', () => {
   });
 
   it('9. CareHubPublicLandingView contains expert consultation guide and verified sources', () => {
-    const viewContent = fs.readFileSync(viewPath, 'utf-8');
+    const viewContent = readView();
 
     expect(viewContent).toContain('Kdy řešit situaci s odborníkem');
     expect(viewContent).toContain('Použité zdroje a odborné reference');
@@ -100,7 +105,7 @@ describe('Public CareHub /pece (MASTER-IMPLEMENT-MOJE-DITE-02C)', () => {
   });
 
   it('10. CareHubPublicLandingView contains return link, print support and cross-links', () => {
-    const viewContent = fs.readFileSync(viewPath, 'utf-8');
+    const viewContent = readView();
 
     expect(viewContent).toContain('Zpět na Moje dítě');
     expect(viewContent).toContain('window.print()');
@@ -112,7 +117,7 @@ describe('Public CareHub /pece (MASTER-IMPLEMENT-MOJE-DITE-02C)', () => {
   });
 
   it('11. Security check: Public view does not import or use private Case models or PII', () => {
-    const viewContent = fs.readFileSync(viewPath, 'utf-8');
+    const viewContent = readView();
 
     expect(viewContent).not.toContain('UserCase');
     expect(viewContent).not.toContain('CaseChild');
@@ -124,7 +129,7 @@ describe('Public CareHub /pece (MASTER-IMPLEMENT-MOJE-DITE-02C)', () => {
   it('12. Routing check: App.tsx classifies /pece as public and CTA navigates to /portal/pece', () => {
     const appPath = path.resolve(__dirname, '../App.tsx');
     const appContent = fs.readFileSync(appPath, 'utf-8');
-    const viewContent = fs.readFileSync(viewPath, 'utf-8');
+    const viewContent = readView();
 
     // App.tsx must not classify /pece as private
     expect(appContent).not.toContain("path.startsWith('/pece')");
