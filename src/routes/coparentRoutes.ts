@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import { requireAuth } from '../middleware/authMiddleware';
 import { CoParentController } from '../controllers/coparentController';
 import multer from 'multer';
@@ -7,6 +8,23 @@ import multer from 'multer';
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 1 } });
 const router = Router();
 
+// Pozvánky: IP limit vedle limitu 5/hod na zvoucího v CoParentService.
+// Přijímání kódů limitujeme proti hádání kódu.
+const inviteCreateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Příliš mnoho pozvánek. Zkuste to prosím později.' },
+});
+const inviteAcceptLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Příliš mnoho pokusů o přijetí pozvánky. Zkuste to prosím později.' },
+});
+
 // Apply authentication to all CoParent routes
 router.use(requireAuth as any);
 
@@ -14,13 +32,14 @@ router.get('/space', CoParentController.getSpace);
 router.get('/dashboard', CoParentController.getDashboard);
 router.put('/conflict-mode', CoParentController.updateConflictMode);
 router.post('/requests', CoParentController.createRequest);
+router.put('/requests/status', CoParentController.updateRequestStatus);
 router.post('/messages', CoParentController.sendMessage);
 router.get('/export', CoParentController.exportAuditData);
 router.post('/expenses', CoParentController.createExpense);
 router.put('/expenses/status', CoParentController.updateExpenseStatus);
 router.post('/agreements', CoParentController.createAgreement);
-router.post('/invite/create', CoParentController.createInvite);
-router.post('/invite/accept', CoParentController.acceptInvite);
+router.post('/invite/create', inviteCreateLimiter as any, CoParentController.createInvite);
+router.post('/invite/accept', inviteAcceptLimiter as any, CoParentController.acceptInvite);
 router.get('/members', CoParentController.getMembers);
 router.post('/parse-judgment', upload.single('document') as any, CoParentController.parseJudgment);
 router.post('/apply-judgment', CoParentController.applyJudgmentSetup);

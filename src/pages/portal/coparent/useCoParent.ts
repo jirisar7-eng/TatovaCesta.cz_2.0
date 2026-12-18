@@ -95,7 +95,8 @@ export const useCoParent = () => {
           category: 'handover'
         })
       });
-      if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success !== false) {
         setNewHandover({
           date: new Date().toISOString().slice(0, 10),
           time: '16:00',
@@ -105,39 +106,33 @@ export const useCoParent = () => {
         });
         fetchHandoverLogs();
       } else {
-        const localEntry = {
-          id: `local_inc_${Date.now()}`,
-          title,
-          description,
-          date: `${newHandover.date}T${newHandover.time || '12:00'}:00`,
-          category: 'handover'
-        };
-        setHandoverLogs(prev => [localEntry, ...prev]);
-        setNewHandover({
-          date: new Date().toISOString().slice(0, 10),
-          time: '16:00',
-          location: '',
-          status: 'COMPLETED_OK',
-          note: ''
-        });
+        // Žádný falešný lokální záznam: když server neuložil, řekneme to.
+        alert(data.error || data.message || 'Záznam předání se nepodařilo uložit. Zkuste to prosím znovu.');
       }
     } catch (err: any) {
       console.error(err);
+      alert('Záznam předání se nepodařilo uložit (chyba spojení).');
     }
   };
 
   const handleDeleteHandoverLog = async (id: string) => {
     if (!confirm('Opravdu chcete smazat tento záznam předání?')) return;
     try {
-      await apiFetch(`/api/incidents/${id}`, {
+      const res = await apiFetch(`/api/incidents/${id}`, {
         method: 'DELETE',
         headers: getAuthHeaders(),
         credentials: 'include'
       });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error || data.message || 'Záznam se nepodařilo smazat.');
+        return;
+      }
+      setHandoverLogs(prev => prev.filter(item => item.id !== id));
     } catch (e) {
       console.error(e);
+      alert('Záznam se nepodařilo smazat (chyba spojení).');
     }
-    setHandoverLogs(prev => prev.filter(item => item.id !== id));
   };
 
   const handleSaveToCaseFile = async (title: string, category: string, content: string) => {
@@ -148,13 +143,14 @@ export const useCoParent = () => {
         credentials: 'include',
         body: JSON.stringify({ title, category, content })
       });
-      if (res.ok) {
-        setCaseFileNotice(`Úspěšně uloženo do Osobního spisu: "${title}"`);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success !== false) {
+        setCaseFileNotice(`Uloženo do Osobního spisu: "${title}"`);
       } else {
-        setCaseFileNotice(`Záznam připraven pro Osobní spis: "${title}"`);
+        setCaseFileNotice(`Nepodařilo se uložit do Osobního spisu: ${data.error || data.message || 'neznámá chyba'}`);
       }
     } catch (e) {
-      setCaseFileNotice(`Záznam připraven pro Osobní spis: "${title}"`);
+      setCaseFileNotice('Nepodařilo se uložit do Osobního spisu (chyba spojení).');
     }
     setTimeout(() => setCaseFileNotice(null), 4000);
   };
@@ -169,7 +165,7 @@ export const useCoParent = () => {
       });
       if (res.ok) {
         const data = await res.json();
-        setMembers(data);
+        setMembers(Array.isArray(data) ? data : (data.members || []));
       }
     } catch (e) {
       console.error(e);
@@ -193,7 +189,7 @@ export const useCoParent = () => {
         body: JSON.stringify({ spaceId: space.id, email: inviteEmail })
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Chyba při vytváření pozvánky.');
+      if (!res.ok) throw new Error(data.message || data.error || 'Chyba při vytváření pozvánky.');
       setInviteResult(data);
       setInviteEmail('');
     } catch (err: any) {
@@ -212,7 +208,7 @@ export const useCoParent = () => {
         body: JSON.stringify({ code: pairCodeInput.trim().toUpperCase() })
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Chyba při přijímání pozvánky.');
+      if (!res.ok) throw new Error(data.message || data.error || 'Chyba při přijímání pozvánky.');
       alert('Úspěšně propojeno se spolurodičovským prostorem!');
       setPairCodeInput('');
       fetchCoParentData();
@@ -274,7 +270,7 @@ export const useCoParent = () => {
         body: JSON.stringify({ spaceId: space.id, content: newMessage })
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Chyba při odesílání zprávy.');
+      if (!res.ok) throw new Error(data.message || data.error || 'Chyba při odesílání zprávy.');
       setNewMessage('');
       await fetchCoParentData();
     } catch (err: any) {
@@ -321,6 +317,57 @@ export const useCoParent = () => {
       });
       if (!res.ok) throw new Error('Chyba při vytváření žádosti.');
       setNewRequest({ type: 'SCHEDULE_CHANGE', details: '' });
+      await fetchCoParentData();
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
+
+  const handleExpenseStatus = async (expenseId: string, status: 'APPROVED' | 'REJECTED') => {
+    try {
+      const res = await apiFetch('/api/coparent/expenses/status', {
+        method: 'PUT',
+        headers: getAuthHeaders('application/json'),
+        credentials: 'include',
+        body: JSON.stringify({ expenseId, status })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || 'Chyba při rozhodování o výdaji.');
+      await fetchCoParentData();
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
+
+  const handleRequestStatus = async (requestId: string, status: 'APPROVED' | 'REJECTED') => {
+    try {
+      const res = await apiFetch('/api/coparent/requests/status', {
+        method: 'PUT',
+        headers: getAuthHeaders('application/json'),
+        credentials: 'include',
+        body: JSON.stringify({ requestId, status })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || 'Chyba při rozhodování o žádosti.');
+      await fetchCoParentData();
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
+
+  const handleCreateAgreement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newAgreement.title.trim() || !newAgreement.content.trim() || !space) return;
+    try {
+      const res = await apiFetch('/api/coparent/agreements', {
+        method: 'POST',
+        headers: getAuthHeaders('application/json'),
+        credentials: 'include',
+        body: JSON.stringify({ spaceId: space.id, title: newAgreement.title, content: newAgreement.content })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || 'Chyba při vytváření dohody.');
+      setNewAgreement({ title: '', content: '' });
       await fetchCoParentData();
     } catch (err: any) {
       alert(err.message);
@@ -394,7 +441,8 @@ export const useCoParent = () => {
     caseFileNotice, fetchHandoverLogs, handleCreateHandoverLog, handleDeleteHandoverLog,
     handleSaveToCaseFile, fetchMembers, handleCreateInvite, handleAcceptInvite,
     fetchCoParentData, handleConflictModeChange, handleSendMessage, handleCreateExpense,
-    handleCreateRequest, handleExportData, handleShowPrintAudit, tabs,
+    handleCreateRequest, handleExpenseStatus, handleRequestStatus, handleCreateAgreement,
+    handleExportData, handleShowPrintAudit, tabs,
     conflictMode,
   };
 };

@@ -34,7 +34,7 @@ export const AuditPrintView: React.FC<AuditPrintViewProps> = ({ auditData, onClo
     <div className="fixed inset-0 z-[100] bg-white flex flex-col overflow-hidden print:static print:z-auto print:bg-transparent print:overflow-visible">
       {/* Non-printable header controls */}
       <div className="bg-slate-900 text-white p-4 flex items-center justify-between print:hidden shadow-md">
-        <div className="font-bold">Generovaný Auditní Záznam (Náhled pro tisk)</div>
+        <div className="font-bold">Export záznamů prostoru (náhled pro tisk)</div>
         <div className="flex items-center gap-3">
           <button onClick={handlePrint} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer">
             <Printer className="w-4 h-4" /> Vytisknout / Uložit do PDF
@@ -53,31 +53,31 @@ export const AuditPrintView: React.FC<AuditPrintViewProps> = ({ auditData, onClo
         <div className="max-w-4xl mx-auto bg-white p-12 shadow-lg print:shadow-none print:p-0 print:max-w-full">
           <div className="border-b-4 border-slate-900 pb-6 mb-8 flex justify-between items-end">
             <div>
-              <h1 className="text-3xl font-extrabold text-slate-900">Oficiální Auditní Záznam</h1>
-              <p className="text-slate-500 mt-2">Spolurodičovský Hub (Vygenerováno systémem)</p>
+              <h1 className="text-3xl font-extrabold text-slate-900">Export záznamů spolurodičovského prostoru</h1>
+              <p className="text-slate-500 mt-2">Výpis záznamů uložených v aplikaci v době exportu. Nejde o úřední dokument.</p>
             </div>
             <div className="text-right">
               <p className="text-sm font-bold text-slate-900">Datum exportu:</p>
-              <p className="text-sm text-slate-600">{new Date(auditData.generatedAt || Date.now()).toLocaleString('cs-CZ')}</p>
+              <p className="text-sm text-slate-600">{auditData.generatedAt || auditData.exportedAt ? new Date(auditData.generatedAt || auditData.exportedAt).toLocaleString('cs-CZ') : 'Neuvedeno'}</p>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-8 mb-8">
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
               <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 mb-2">Informace o případu</h2>
-              <p className="text-lg font-bold text-slate-900">{auditData.spaceName || 'Spolurodičovský prostor'}</p>
-              <p className="text-sm text-slate-600">ID Prostoru: {auditData.spaceId}</p>
+              <p className="text-lg font-bold text-slate-900">{auditData.spaceName || auditData.spaceInfo?.title || 'Spolurodičovský prostor'}</p>
+              <p className="text-sm text-slate-600">ID prostoru: {auditData.spaceId || auditData.spaceInfo?.id || 'Neuvedeno'}</p>
             </div>
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
               <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 mb-2">Vygeneroval uživatel</h2>
-              <p className="text-lg font-bold text-slate-900">{auditData.requestedBy}</p>
+              <p className="text-lg font-bold text-slate-900">{auditData.requestedBy || 'Neuvedeno'}</p>
             </div>
           </div>
 
           <div className="mb-8">
-            <h2 className="text-xl font-bold text-slate-900 mb-4 border-b border-slate-200 pb-2">Přehled logů (Komunikace a Události)</h2>
+            <h2 className="text-xl font-bold text-slate-900 mb-4 border-b border-slate-200 pb-2">Auditní log prostoru</h2>
             {(!auditData.logs || auditData.logs.length === 0) ? (
-              <p className="text-slate-500 italic">Žádné logy nebyly nalezeny pro tento prostor.</p>
+              <p className="text-slate-500 italic">V auditním logu tohoto prostoru zatím nejsou žádné záznamy.</p>
             ) : (
               <div className="space-y-4">
                 {auditData.logs.map((log: any, idx: number) => (
@@ -87,7 +87,7 @@ export const AuditPrintView: React.FC<AuditPrintViewProps> = ({ auditData, onClo
                     </div>
                     <div>
                       <p className="text-sm font-bold text-slate-900">
-                        {log.action} <span className="text-slate-400 font-normal">({log.userEmail})</span>
+                        {log.action}{log.entity ? <span className="text-slate-400 font-normal"> ({log.entity})</span> : null}
                       </p>
                       {log.details && (
                         <p className="text-sm text-slate-700 mt-1 bg-slate-50 p-2 rounded border border-slate-100">
@@ -101,9 +101,22 @@ export const AuditPrintView: React.FC<AuditPrintViewProps> = ({ auditData, onClo
             )}
           </div>
 
-          <div className="mt-12 pt-8 border-t border-slate-300 text-center text-xs text-slate-400">
-            <p>Tento dokument byl strojově vygenerován a opatřen kryptografickým auditním otiskem (hash: {auditData.auditHash || 'N/A'}).</p>
-            <p>Slouží jako podklad pro OSPOD nebo soudní řízení.</p>
+          <div className="mt-12 pt-8 border-t border-slate-300 text-center text-xs text-slate-500 space-y-2">
+            <p>
+              Kontrolní součet obsahu exportu (SHA-256):{' '}
+              <span className="font-mono break-all">{auditData.auditHash || 'neuveden'}</span>
+            </p>
+            <p className="max-w-2xl mx-auto">
+              Součet se počítá z JSON exportu a umožňuje ověřit, že se stažený soubor později nezměnil.
+              Není to úřední pečeť, elektronický podpis ani důkaz, že záznamy na serveru nikdy nešly upravit.
+              Tento výpis můžete přiložit jako vlastní podklad; jeho váhu posoudí příslušný orgán.
+            </p>
+            <p>
+              Počty záznamů v exportu: členové {auditData.members?.length ?? 0}, děti {auditData.children?.length ?? 0},
+              události {auditData.events?.length ?? 0}, předání {auditData.handovers?.length ?? 0},
+              zprávy {auditData.messages?.length ?? 0}, dohody {auditData.agreements?.length ?? 0},
+              výdaje {auditData.expenses?.length ?? 0}, žádosti {auditData.requests?.length ?? 0}.
+            </p>
           </div>
         </div>
       </div>

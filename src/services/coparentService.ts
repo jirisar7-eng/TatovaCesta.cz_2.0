@@ -2,6 +2,68 @@ import { prisma, isPrismaAvailable } from '../lib/prisma';
 import { User } from '../types';
 import crypto from 'crypto';
 
+// CoParent P0/P1 (18. 12. 2026):
+// - každá operace nad prostorem ověřuje členství volajícího (owner nebo member),
+// - odpovědi nikdy neobsahují passwordHash / TOTP tajemství / OAuth ID,
+// - pozvánka nese roli a e-mail pozvaného; roli si přijímající nemůže zvolit sám,
+// - export má stabilní tvar a SHA-256 kontrolní součet obsahu (ne „úřední otisk“).
+
+export const COPARENT_ROLES = ['PARENT', 'FATHER', 'MOTHER', 'MEDIATOR', 'LAWYER'] as const;
+export const COPARENT_CONFLICT_MODES = ['COOPERATION', 'DISAGREEMENT', 'HIGH_CONFLICT'] as const;
+export const COPARENT_REQUEST_TYPES = ['SCHEDULE_CHANGE', 'EXPENSE_APPROVAL', 'AGREEMENT_MODIFICATION', 'OTHER'] as const;
+export const COPARENT_DECISIONS = ['APPROVED', 'REJECTED'] as const;
+
+// Veřejná projekce uživatele pro CoParent odpovědi. Nikdy sem nepřidávat
+// passwordHash, totpSecret, totpTempSecret, totpBackupCodes, googleId, microsoftId.
+export const PUBLIC_USER_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  avatar: true,
+} as const;
+
+const SENSITIVE_KEYS = new Set([
+  'passwordHash', 'password', 'totpSecret', 'totpTempSecret', 'totpBackupCodes',
+  'totpEnabled', 'googleId', 'microsoftId', 'tokenHash', 'secret',
+]);
+
+/** Hluboce odstraní citlivé klíče z libovolné struktury před odesláním klientovi. */
+export function stripSensitive<T>(value: T): T {
+  if (Array.isArray(value)) return value.map((v) => stripSensitive(v)) as T;
+  if (value && typeof value === 'object' && !(value instanceof Date)) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (SENSITIVE_KEYS.has(k)) continue;
+      out[k] = stripSensitive(v);
+    }
+    return out as T;
+  }
+  return value;
+}
+
+/** Stabilní JSON (seřazené klíče) pro kontrolní součet exportu. */
+export function stableStringify(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
+  if (value instanceof Date) return JSON.stringify(value.toISOString());
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, v]) => v !== undefined)
+    .sort(([a], [b]) => a.localeCompare(b));
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stableStringify(v)}`).join(',')}}`;
+}
+
+export function sha256Hex(text: string): string {
+  return crypto.createHash('sha256').update(text, 'utf8').digest('hex');
+}
+
+export class CoParentError extends Error {
+  statusCode: number;
+  constructor(message: string, statusCode = 400) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
+
 function getDelegate(p: any, ...names: string[]) {
   if (!p) return undefined;
   for (const n of names) {
@@ -16,284 +78,273 @@ function getDelegate(p: any, ...names: string[]) {
   return undefined;
 }
 
+function requireDb() {
+  const p = prisma;
+  if (!isPrismaAvailable() || !p) throw new CoParentError('Databáze není dostupná.', 503);
+  return p;
+}
+
+function delegate(p: any, name: string) {
+  const d = getDelegate(p, name);
+  if (!d) throw new CoParentError(`Prisma model ${name} není dostupný.`, 503);
+  return d;
+}
+
+async function audit(p: any, spaceId: string, userId: string, action: string, entity: string, entityId: string | null, details: string) {
+  const auditLogDelegate = getDelegate(p, 'coParentAuditLog');
+  if (!auditLogDelegate) return;
+  await auditLogDelegate.create({
+    data: { spaceId, userId, action, entity, entityId, details },
+  });
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 export class CoParentService {
   /**
-   * Get or create active CoParent space for user
+   * Ověří, že uživatel je vlastník nebo člen prostoru. Vrací prostor.
+   * Cizí prostor = 403 (existenci cizích prostorů neprozrazujeme jinak než zákazem).
    */
-  public static async getOrCreateSpace(user: User) {
-    const p = prisma;
-    if (!isPrismaAvailable() || !p) {
-      throw new Error('Databáze není dostupná.');
-    }
+  public static async assertMember(spaceId: string, userId: string) {
+    const p = requireDb();
+    if (!spaceId || typeof spaceId !== 'string') throw new CoParentError('Chybí spaceId.', 400);
+    const spaceDelegate = delegate(p, 'coParentSpace');
+    const space = await spaceDelegate.findUnique({ where: { id: spaceId } });
+    if (!space) throw new CoParentError('Spolurodičovský prostor nenalezen.', 404);
+    if (space.ownerId === userId) return space;
+    const memberDelegate = delegate(p, 'coParentMember');
+    const member = await memberDelegate.findFirst({ where: { spaceId, userId } });
+    if (!member) throw new CoParentError('Nejste členem tohoto spolurodičovského prostoru.', 403);
+    return space;
+  }
 
-    const spaceDelegate = getDelegate(p, 'coParentSpace', 'coparentSpace');
-    if (!spaceDelegate) throw new Error('Prisma model coParentSpace není dostupný.');
+  /** Get or create active CoParent space for user (bez vymyšlených dětí). */
+  public static async getOrCreateSpace(user: User) {
+    const p = requireDb();
+    const spaceDelegate = delegate(p, 'coParentSpace');
+    const include = {
+      members: { include: { user: { select: PUBLIC_USER_SELECT } } },
+      children: true,
+      documents: true,
+    };
 
     let space = await spaceDelegate.findFirst({
       where: {
         OR: [
           { ownerId: user.id },
-          { members: { some: { userId: user.id } } }
-        ]
+          { members: { some: { userId: user.id } } },
+        ],
       },
-      include: {
-        members: { include: { user: true } },
-        children: true,
-        documents: true
-      }
+      include,
     });
 
     if (!space) {
       space = await spaceDelegate.create({
         data: {
-          title: `Spolurodičovský prostor - ${user.name}`,
+          title: 'Spolurodičovský prostor',
           conflictMode: 'COOPERATION',
           ownerId: user.id,
-          members: {
-            create: [
-              { userId: user.id, role: 'PARENT' }
-            ]
-          },
-          children: {
-            create: [
-              { firstName: 'Dítě', lastName: user.name.split(' ').pop() || 'Nové' }
-            ]
-          }
+          members: { create: [{ userId: user.id, role: 'PARENT' }] },
         },
-        include: {
-          members: { include: { user: true } },
-          children: true,
-          documents: true
-        }
+        include,
       });
-
-      const auditLogDelegate = getDelegate(p, 'coParentAuditLog', 'coparentAuditLog');
-      if (auditLogDelegate) {
-        await auditLogDelegate.create({
-          data: {
-            spaceId: space.id,
-            userId: user.id,
-            action: 'SPACE_CREATED',
-            entity: 'CoParentSpace',
-            entityId: space.id,
-            details: `Vytvořen nový spolurodičovský prostor uživatelem ${user.email}`
-          }
-        });
-      }
+      await audit(p, space.id, user.id, 'SPACE_CREATED', 'CoParentSpace', space.id,
+        'Vytvořen nový spolurodičovský prostor.');
     }
 
-    return space;
+    return stripSensitive(space);
   }
 
-  /**
-   * Get Dashboard summary for CoParent space
-   */
+  /** Dashboard ze skutečných dat prostoru; jen pro člena. */
   public static async getDashboard(spaceId: string, userId: string) {
-    const p = prisma;
-    if (!isPrismaAvailable() || !p) throw new Error('Databáze není dostupná.');
-
-    const spaceDelegate = getDelegate(p, 'coParentSpace', 'coparentSpace');
-    if (!spaceDelegate) throw new Error('Prisma model coParentSpace není dostupný.');
+    const p = requireDb();
+    await CoParentService.assertMember(spaceId, userId);
+    const spaceDelegate = delegate(p, 'coParentSpace');
 
     const space = await spaceDelegate.findUnique({
       where: { id: spaceId },
       include: {
-        children: true,
-        members: { include: { user: true } },
-        handovers: { orderBy: { scheduledAt: 'asc' }, take: 5 },
-        expenses: { where: { status: 'PENDING' } },
-        requests: { where: { status: 'PENDING' }, orderBy: { createdAt: 'desc' } },
-        messages: { orderBy: { createdAt: 'desc' }, take: 10, include: { sender: true } },
-        agreements: true
-      }
+        children: { orderBy: { createdAt: 'asc' } },
+        members: { include: { user: { select: PUBLIC_USER_SELECT } }, orderBy: { createdAt: 'asc' } },
+        events: { orderBy: { startDate: 'asc' } },
+        handovers: { orderBy: { scheduledAt: 'asc' } },
+        expenses: { orderBy: { createdAt: 'desc' } },
+        requests: { orderBy: { createdAt: 'desc' } },
+        messages: {
+          orderBy: { createdAt: 'desc' },
+          take: 50,
+          include: { sender: { select: PUBLIC_USER_SELECT } },
+        },
+        agreements: { orderBy: { createdAt: 'desc' } },
+        documents: { orderBy: { createdAt: 'desc' } },
+        items: { orderBy: { createdAt: 'desc' } },
+        dailyUpdates: { orderBy: { date: 'desc' }, take: 50 },
+      },
     });
+    if (!space) throw new CoParentError('Spolurodičovský prostor nenalezen.', 404);
 
-    if (!space) throw new Error('Spolurodičovský prostor nenalezen.');
+    const now = new Date();
+    const upcomingHandovers = (space.handovers || []).filter(
+      (h: any) => new Date(h.scheduledAt) >= now && h.status === 'SCHEDULED',
+    );
+    const pendingExpenses = (space.expenses || []).filter((e: any) => e.status === 'PENDING');
+    const pendingRequests = (space.requests || []).filter((r: any) => r.status === 'PENDING');
 
-    return {
+    return stripSensitive({
       space: {
         id: space.id,
         title: space.title,
         conflictMode: space.conflictMode,
-        ownerId: space.ownerId
+        ownerId: space.ownerId,
+        createdAt: space.createdAt,
       },
       conflictMode: space.conflictMode,
       children: space.children || [],
       members: space.members || [],
-      upcomingHandovers: space.handovers || [],
-      pendingExpenses: space.expenses || [],
-      pendingRequests: space.requests || [],
+      events: space.events || [],
+      handovers: space.handovers || [],
+      upcomingHandovers,
+      expenses: space.expenses || [],
+      pendingExpenses,
+      requests: space.requests || [],
+      pendingRequests,
       recentMessages: space.messages || [],
-      agreementsCount: (space.agreements || []).length
-    };
+      agreements: space.agreements || [],
+      agreementsCount: (space.agreements || []).length,
+      documents: space.documents || [],
+      items: space.items || [],
+      dailyUpdates: space.dailyUpdates || [],
+    });
   }
 
-  /**
-   * Update conflict mode (COOPERATION, DISAGREEMENT, HIGH_CONFLICT)
-   */
   public static async updateConflictMode(spaceId: string, conflictMode: string, user: User) {
-    const p = prisma;
-    if (!isPrismaAvailable() || !p) throw new Error('Databáze není dostupná.');
-
-    const spaceDelegate = getDelegate(p, 'coParentSpace', 'coparentSpace');
-    if (!spaceDelegate) throw new Error('Prisma model coParentSpace není dostupný.');
-
+    const p = requireDb();
+    if (!(COPARENT_CONFLICT_MODES as readonly string[]).includes(conflictMode)) {
+      throw new CoParentError('Neplatný režim konfliktu.', 400);
+    }
+    await CoParentService.assertMember(spaceId, user.id);
+    const spaceDelegate = delegate(p, 'coParentSpace');
     const updated = await spaceDelegate.update({
       where: { id: spaceId },
-      data: { conflictMode }
+      data: { conflictMode },
     });
-
-    const auditLogDelegate = getDelegate(p, 'coParentAuditLog', 'coparentAuditLog');
-    if (auditLogDelegate) {
-      await auditLogDelegate.create({
-        data: {
-          spaceId,
-          userId: user.id,
-          action: 'CONFLICT_MODE_CHANGED',
-          entity: 'CoParentSpace',
-          entityId: spaceId,
-          details: `Režim konfliktu změněn na: ${conflictMode} uživatelem ${user.email}`
-        }
-      });
-    }
-
-    return updated;
+    await audit(p, spaceId, user.id, 'CONFLICT_MODE_CHANGED', 'CoParentSpace', spaceId,
+      `Režim konfliktu změněn na: ${conflictMode}.`);
+    return stripSensitive(updated);
   }
 
-  /**
-   * Create structured request
-   */
   public static async createRequest(spaceId: string, userId: string, type: string, details: string) {
-    const p = prisma;
-    if (!isPrismaAvailable() || !p) throw new Error('Databáze není dostupná.');
-
-    const requestDelegate = getDelegate(p, 'coParentRequest', 'coparentRequest');
-    if (!requestDelegate) throw new Error('Prisma model coParentRequest není dostupný.');
-
+    const p = requireDb();
+    if (!(COPARENT_REQUEST_TYPES as readonly string[]).includes(type)) {
+      throw new CoParentError('Neplatný typ žádosti.', 400);
+    }
+    if (!details?.trim() || details.length > 5000) {
+      throw new CoParentError('Detail žádosti je povinný (max. 5000 znaků).', 400);
+    }
+    await CoParentService.assertMember(spaceId, userId);
+    const requestDelegate = delegate(p, 'coParentRequest');
     const request = await requestDelegate.create({
-      data: {
-        spaceId,
-        requesterId: userId,
-        type,
-        details,
-        status: 'PENDING'
-      }
+      data: { spaceId, requesterId: userId, type, details: details.trim(), status: 'PENDING' },
     });
-
-    const auditLogDelegate = getDelegate(p, 'coParentAuditLog', 'coparentAuditLog');
-    if (auditLogDelegate) {
-      await auditLogDelegate.create({
-        data: {
-          spaceId,
-          userId,
-          action: 'REQUEST_CREATED',
-          entity: 'CoParentRequest',
-          entityId: request.id,
-          details: `Nová strukturovaná žádost [${type}]: ${details}`
-        }
-      });
-    }
-
-    return request;
+    await audit(p, spaceId, userId, 'REQUEST_CREATED', 'CoParentRequest', request.id,
+      `Nová strukturovaná žádost [${type}].`);
+    return stripSensitive(request);
   }
 
-  /**
-   * Send message
-   */
+  /** Schválení/zamítnutí žádosti — rozhoduje jiný člen než žadatel. */
+  public static async updateRequestStatus(requestId: string, userId: string, status: string) {
+    const p = requireDb();
+    if (!(COPARENT_DECISIONS as readonly string[]).includes(status)) {
+      throw new CoParentError('Neplatný stav žádosti.', 400);
+    }
+    const requestDelegate = delegate(p, 'coParentRequest');
+    const request = await requestDelegate.findUnique({ where: { id: requestId } });
+    if (!request) throw new CoParentError('Žádost nenalezena.', 404);
+    await CoParentService.assertMember(request.spaceId, userId);
+    if (request.status !== 'PENDING') {
+      throw new CoParentError('O této žádosti už bylo rozhodnuto.', 409);
+    }
+    if (request.requesterId === userId) {
+      throw new CoParentError('Vlastní žádost nemůžete schválit ani zamítnout; rozhoduje druhý člen prostoru.', 403);
+    }
+    const updated = await requestDelegate.update({ where: { id: requestId }, data: { status } });
+    await audit(p, request.spaceId, userId, `REQUEST_${status}`, 'CoParentRequest', requestId,
+      `Žádost byla ${status === 'APPROVED' ? 'schválena' : 'zamítnuta'}.`);
+    return stripSensitive(updated);
+  }
+
   public static async sendMessage(spaceId: string, userId: string, content: string) {
-    const p = prisma;
-    if (!isPrismaAvailable() || !p) throw new Error('Databáze není dostupná.');
-
-    const spaceDelegate = getDelegate(p, 'coParentSpace', 'coparentSpace');
-    if (!spaceDelegate) throw new Error('Prisma model coParentSpace není dostupný.');
-
-    const space = await spaceDelegate.findUnique({ where: { id: spaceId } });
-    if (!space) throw new Error('Prostor nenalezen.');
-
+    const p = requireDb();
+    if (!content?.trim() || content.length > 5000) {
+      throw new CoParentError('Zpráva je povinná (max. 5000 znaků).', 400);
+    }
+    const space = await CoParentService.assertMember(spaceId, userId);
     if (space.conflictMode === 'HIGH_CONFLICT') {
-      throw new Error('V režimu vysokého konfliktu (HIGH_CONFLICT) je přímý chat deaktivován. Použijte prosím strukturované žádosti.');
+      throw new CoParentError(
+        'V režimu vysokého konfliktu (HIGH_CONFLICT) je přímý chat deaktivován. Použijte prosím strukturované žádosti.',
+        403,
+      );
     }
-
-    const messageDelegate = getDelegate(p, 'coParentMessage', 'coparentMessage');
-    if (!messageDelegate) throw new Error('Prisma model coParentMessage není dostupný.');
-
+    const messageDelegate = delegate(p, 'coParentMessage');
     const message = await messageDelegate.create({
-      data: {
-        spaceId,
-        senderId: userId,
-        content,
-        isApproved: true
-      },
-      include: { sender: true }
+      data: { spaceId, senderId: userId, content: content.trim(), isApproved: true },
+      include: { sender: { select: PUBLIC_USER_SELECT } },
     });
-
-    const auditLogDelegate = getDelegate(p, 'coParentAuditLog', 'coparentAuditLog');
-    if (auditLogDelegate) {
-      await auditLogDelegate.create({
-        data: {
-          spaceId,
-          userId,
-          action: 'MESSAGE_SENT',
-          entity: 'CoParentMessage',
-          entityId: message.id,
-          details: `Odeslána zpráva v chatu.`
-        }
-      });
-    }
-
-    return message;
+    await audit(p, spaceId, userId, 'MESSAGE_SENT', 'CoParentMessage', message.id, 'Odeslána zpráva v chatu.');
+    return stripSensitive(message);
   }
 
   /**
-   * Export audit data for legal / mediation
+   * Export záznamů prostoru. Tvar je stabilní a odpovídá tiskovému náhledu
+   * (spaceId/spaceName/generatedAt/requestedBy/logs) i původnímu JSON exportu.
+   * auditHash = SHA-256 kanonického JSONu obsahu bez samotného hashe; slouží
+   * k ověření, že se soubor po stažení nezměnil. Není to úřední pečeť ani
+   * důkaz neměnnosti záznamů na serveru.
    */
   public static async exportAuditData(spaceId: string, userId: string) {
-    const p = prisma;
-    if (!isPrismaAvailable() || !p) throw new Error('Databáze není dostupná.');
-
-    const spaceDelegate = getDelegate(p, 'coParentSpace', 'coparentSpace');
-    if (!spaceDelegate) throw new Error('Prisma model coParentSpace není dostupný.');
+    const p = requireDb();
+    await CoParentService.assertMember(spaceId, userId);
+    const spaceDelegate = delegate(p, 'coParentSpace');
 
     const space = await spaceDelegate.findUnique({
       where: { id: spaceId },
       include: {
-        members: { include: { user: true } },
+        members: { include: { user: { select: PUBLIC_USER_SELECT } } },
         children: true,
-        events: true,
-        handovers: true,
-        messages: true,
+        events: { orderBy: { startDate: 'asc' } },
+        handovers: { orderBy: { scheduledAt: 'asc' } },
+        messages: { orderBy: { createdAt: 'asc' }, include: { sender: { select: PUBLIC_USER_SELECT } } },
         agreements: true,
         expenses: true,
         dailyUpdates: true,
         requests: true,
-        auditLogs: { orderBy: { createdAt: 'desc' } }
-      }
+        documents: true,
+        items: true,
+        auditLogs: { orderBy: { createdAt: 'asc' } },
+      },
     });
+    if (!space) throw new CoParentError('Prostor nenalezen.', 404);
 
-    if (!space) throw new Error('Prostor nenalezen.');
+    const requester = (space.members || []).find((m: any) => m.userId === userId)?.user;
+    // Staré auditní detaily mohly obsahovat kód pozvánky — v exportu ho maskujeme.
+    const maskInviteCodes = (text: string) => String(text || '').replace(/CP-[A-Z0-9]{4,}/g, 'CP-•••');
+    const auditLogs = (space.auditLogs || []).map((log: any) => ({
+      ...log,
+      details: maskInviteCodes(log.details),
+    }));
 
-    const auditLogDelegate = getDelegate(p, 'coParentAuditLog', 'coparentAuditLog');
-    if (auditLogDelegate) {
-      await auditLogDelegate.create({
-        data: {
-          spaceId,
-          userId,
-          action: 'AUDIT_DATA_EXPORTED',
-          entity: 'CoParentSpace',
-          entityId: spaceId,
-          details: `Exportován kompletní auditní záznam pro právní / mediační účely.`
-        }
-      });
-    }
-
-    return {
-      exportVersion: '1.0.0',
+    const payload = stripSensitive({
+      exportVersion: '2.0.0',
       exportedAt: new Date().toISOString(),
+      generatedAt: new Date().toISOString(),
+      spaceId: space.id,
+      spaceName: space.title,
+      requestedBy: requester ? `${requester.name} (${requester.email})` : userId,
       spaceInfo: {
         id: space.id,
         title: space.title,
         conflictMode: space.conflictMode,
-        createdAt: space.createdAt
+        createdAt: space.createdAt,
       },
       members: space.members,
       children: space.children,
@@ -304,331 +355,272 @@ export class CoParentService {
       expenses: space.expenses,
       dailyUpdates: space.dailyUpdates,
       requests: space.requests,
-      auditLogs: space.auditLogs
-    };
+      documents: space.documents,
+      items: space.items,
+      auditLogs,
+      logs: auditLogs,
+      hashNote:
+        'auditHash je SHA-256 kontrolní součet kanonického JSONu tohoto exportu (bez pole auditHash). ' +
+        'Umožňuje ověřit, že se stažený soubor později nezměnil. Není to úřední pečeť, elektronický podpis ' +
+        'ani důkaz, že záznamy na serveru nikdy nešly upravit.',
+    });
+
+    const auditHash = sha256Hex(stableStringify(payload));
+
+    await audit(p, spaceId, userId, 'AUDIT_DATA_EXPORTED', 'CoParentSpace', spaceId,
+      'Exportovány záznamy spolurodičovského prostoru.');
+
+    return { ...payload, auditHash };
   }
 
-  /**
-   * Add Expense
-   */
   public static async createExpense(spaceId: string, userId: string, data: any) {
-    const p = prisma;
-    if (!isPrismaAvailable() || !p) throw new Error('Databáze není dostupná.');
-
-    const expenseDelegate = getDelegate(p, 'coParentExpense', 'coparentExpense');
-    if (!expenseDelegate) throw new Error('Prisma model coParentExpense není dostupný.');
-
+    const p = requireDb();
+    const amount = Number(data?.amount);
+    if (!data?.title?.trim() || !Number.isFinite(amount) || amount <= 0 || amount > 10_000_000) {
+      throw new CoParentError('Výdaj musí mít název a kladnou částku.', 400);
+    }
+    const currency = String(data.currency || 'CZK').toUpperCase();
+    if (!/^[A-Z]{3}$/.test(currency)) throw new CoParentError('Neplatná měna.', 400);
+    await CoParentService.assertMember(spaceId, userId);
+    const expenseDelegate = delegate(p, 'coParentExpense');
     const expense = await expenseDelegate.create({
       data: {
         spaceId,
         createdBy: userId,
-        title: data.title,
-        amount: parseFloat(data.amount),
-        currency: data.currency || 'CZK',
-        category: data.category || 'GENERAL',
-        receiptUrl: data.receiptUrl,
-        status: 'PENDING'
-      }
+        title: String(data.title).trim().slice(0, 300),
+        amount,
+        currency,
+        category: String(data.category || 'GENERAL').slice(0, 50),
+        receiptUrl: data.receiptUrl ? String(data.receiptUrl).slice(0, 2000) : null,
+        status: 'PENDING',
+      },
     });
-
-    const auditLogDelegate = getDelegate(p, 'coParentAuditLog', 'coparentAuditLog');
-    if (auditLogDelegate) {
-      await auditLogDelegate.create({
-        data: {
-          spaceId,
-          userId,
-          action: 'EXPENSE_CREATED',
-          entity: 'CoParentExpense',
-          entityId: expense.id,
-          details: `Přidán nový výdaj: ${expense.title} (${expense.amount} ${expense.currency})`
-        }
-      });
-    }
-
-    return expense;
+    await audit(p, spaceId, userId, 'EXPENSE_CREATED', 'CoParentExpense', expense.id,
+      `Přidán nový výdaj: ${expense.title} (${expense.amount} ${expense.currency}).`);
+    return stripSensitive(expense);
   }
 
-  /**
-   * Update Expense Status (Approve / Reject)
-   */
+  /** Schválení/zamítnutí výdaje — rozhoduje jiný člen než autor výdaje. */
   public static async updateExpenseStatus(expenseId: string, userId: string, status: string) {
-    const p = prisma;
-    if (!isPrismaAvailable() || !p) throw new Error('Databáze není dostupná.');
-
-    const expenseDelegate = getDelegate(p, 'coParentExpense', 'coparentExpense');
-    if (!expenseDelegate) throw new Error('Prisma model coParentExpense není dostupný.');
-
-    const expense = await expenseDelegate.findUnique({ where: { id: expenseId } });
-    if (!expense) throw new Error('Výdaj nenalezen.');
-
-    const updated = await expenseDelegate.update({
-      where: { id: expenseId },
-      data: { status }
-    });
-
-    const auditLogDelegate = getDelegate(p, 'coParentAuditLog', 'coparentAuditLog');
-    if (auditLogDelegate) {
-      await auditLogDelegate.create({
-        data: {
-          spaceId: expense.spaceId,
-          userId,
-          action: `EXPENSE_${status}`,
-          entity: 'CoParentExpense',
-          entityId: expenseId,
-          details: `Výdaj "${expense.title}" byl ${status === 'APPROVED' ? 'schválen' : 'zamítnut'}.`
-        }
-      });
+    const p = requireDb();
+    if (!(COPARENT_DECISIONS as readonly string[]).includes(status)) {
+      throw new CoParentError('Neplatný stav výdaje.', 400);
     }
-
-    return updated;
+    const expenseDelegate = delegate(p, 'coParentExpense');
+    const expense = await expenseDelegate.findUnique({ where: { id: expenseId } });
+    if (!expense) throw new CoParentError('Výdaj nenalezen.', 404);
+    await CoParentService.assertMember(expense.spaceId, userId);
+    if (expense.status !== 'PENDING') {
+      throw new CoParentError('O tomto výdaji už bylo rozhodnuto.', 409);
+    }
+    if (expense.createdBy === userId) {
+      throw new CoParentError('Vlastní výdaj nemůžete schválit ani zamítnout; rozhoduje druhý člen prostoru.', 403);
+    }
+    const updated = await expenseDelegate.update({ where: { id: expenseId }, data: { status } });
+    await audit(p, expense.spaceId, userId, `EXPENSE_${status}`, 'CoParentExpense', expenseId,
+      `Výdaj "${expense.title}" byl ${status === 'APPROVED' ? 'schválen' : 'zamítnut'}.`);
+    return stripSensitive(updated);
   }
 
-  /**
-   * Create Agreement
-   */
   public static async createAgreement(spaceId: string, userId: string, data: any) {
-    const p = prisma;
-    if (!isPrismaAvailable() || !p) throw new Error('Databáze není dostupná.');
-
-    const agreementDelegate = getDelegate(p, 'coParentAgreement', 'coparentAgreement');
-    if (!agreementDelegate) throw new Error('Prisma model coParentAgreement není dostupný.');
-
+    const p = requireDb();
+    if (!data?.title?.trim() || !data?.content?.trim() || data.content.length > 20000) {
+      throw new CoParentError('Dohoda musí mít název a obsah (max. 20000 znaků).', 400);
+    }
+    await CoParentService.assertMember(spaceId, userId);
+    const agreementDelegate = delegate(p, 'coParentAgreement');
     const agreement = await agreementDelegate.create({
       data: {
         spaceId,
-        title: data.title,
-        content: data.content,
-        status: 'PROPOSED'
-      }
+        title: String(data.title).trim().slice(0, 300),
+        content: String(data.content).trim(),
+        status: 'PROPOSED',
+      },
     });
-
-    const auditLogDelegate = getDelegate(p, 'coParentAuditLog', 'coparentAuditLog');
-    if (auditLogDelegate) {
-      await auditLogDelegate.create({
-        data: {
-          spaceId,
-          userId,
-          action: 'AGREEMENT_CREATED',
-          entity: 'CoParentAgreement',
-          entityId: agreement.id,
-          details: `Navržena nová dohoda: ${agreement.title}`
-        }
-      });
-    }
-
-    return agreement;
+    await audit(p, spaceId, userId, 'AGREEMENT_CREATED', 'CoParentAgreement', agreement.id,
+      `Navržena nová dohoda: ${agreement.title}.`);
+    return stripSensitive(agreement);
   }
 
   /**
-   * Create Invitation
+   * Pozvánka: roli určuje zvoucí (allowlist), e-mail pozvaného se při přijetí
+   * ověřuje proti účtu. Limit 5 pozvánek / hodinu na zvoucího (vedle IP limitu
+   * na routě). Kód se do audit logu nezapisuje.
    */
-  public static async createInvite(spaceId: string, userId: string, email: string) {
-    const p = prisma;
-    if (!isPrismaAvailable() || !p) throw new Error('Databáze není dostupná.');
+  public static async createInvite(spaceId: string, userId: string, email: string, role: string = 'PARENT') {
+    const p = requireDb();
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    if (!EMAIL_RE.test(normalizedEmail)) {
+      throw new CoParentError('Zadejte platný e-mail pozvaného rodiče.', 400);
+    }
+    if (!(COPARENT_ROLES as readonly string[]).includes(role)) {
+      throw new CoParentError('Neplatná role pozvaného.', 400);
+    }
+    await CoParentService.assertMember(spaceId, userId);
+    const inviteDelegate = delegate(p, 'coParentInvite');
 
-    const randomStr = crypto.randomBytes(4).toString('hex').toUpperCase();
-    const code = `CP-${randomStr}`;
-    const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000); // 48 hours
+    const hourAgo = new Date(Date.now() - 60 * 60 * 1000);
+    const recentCount = await inviteDelegate.count({
+      where: { invitedBy: userId, createdAt: { gte: hourAgo } },
+    });
+    if (recentCount >= 5) {
+      throw new CoParentError('Překročen limit pozvánek (5 za hodinu). Zkuste to prosím později.', 429);
+    }
 
-    const inviteDelegate = getDelegate(p, 'coParentInvite', 'coparentInvite');
-    if (!inviteDelegate) throw new Error('Prisma model coParentInvite není dostupný.');
+    // Předchozí čekající pozvánky pro stejný e-mail a prostor zneplatníme,
+    // aby platil vždy jen nejnovější kód.
+    await inviteDelegate.updateMany({
+      where: { spaceId, email: normalizedEmail, status: 'PENDING' },
+      data: { status: 'REVOKED' },
+    });
 
+    const code = `CP-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
+    const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
     const invite = await inviteDelegate.create({
       data: {
         spaceId,
         invitedBy: userId,
-        email,
+        email: normalizedEmail,
+        role,
         code,
         status: 'PENDING',
-        expiresAt
-      }
+        expiresAt,
+      },
     });
-
-    const auditLogDelegate = getDelegate(p, 'coParentAuditLog', 'coparentAuditLog');
-    if (auditLogDelegate) {
-      await auditLogDelegate.create({
-        data: {
-          spaceId,
-          userId,
-          action: 'INVITE_CREATED',
-          entity: 'CoParentInvite',
-          entityId: invite.id,
-          details: `Vytvořena pozvánka pro email ${email} s kódem ${code}`
-        }
-      });
-    }
-
-    return invite;
+    await audit(p, spaceId, userId, 'INVITE_CREATED', 'CoParentInvite', invite.id,
+      `Vytvořena pozvánka pro ${normalizedEmail} s rolí ${role}.`);
+    return stripSensitive(invite);
   }
 
   /**
-   * Accept Invitation
+   * Přijetí pozvánky: roli určuje pozvánka (ne klient), e-mail účtu musí
+   * odpovídat e-mailu pozvánky.
    */
-  public static async acceptInvite(code: string, user: User, role: string = 'PARENT') {
-    const p = prisma;
-    if (!isPrismaAvailable() || !p) throw new Error('Databáze není dostupná.');
+  public static async acceptInvite(code: string, user: User) {
+    const p = requireDb();
+    const normalizedCode = String(code || '').trim().toUpperCase();
+    if (!/^CP-[A-Z0-9]{8,}$/.test(normalizedCode)) {
+      throw new CoParentError('Neplatný formát kódu pozvánky.', 400);
+    }
+    const inviteDelegate = delegate(p, 'coParentInvite');
+    const invite = await inviteDelegate.findUnique({ where: { code: normalizedCode } });
 
-    const inviteDelegate = getDelegate(p, 'coParentInvite', 'coparentInvite');
-    if (!inviteDelegate) throw new Error('Prisma model coParentInvite není dostupný.');
-
-    const invite = await inviteDelegate.findUnique({
-      where: { code }
-    });
-
-    if (!invite) throw new Error('Pozvánka s tímto kódém nebyla nalezena.');
-    if (invite.status !== 'PENDING') throw new Error('Tato pozvánka již byla využita nebo vypršela.');
+    if (!invite) throw new CoParentError('Pozvánka s tímto kódem nebyla nalezena.', 404);
+    if (invite.status !== 'PENDING') {
+      throw new CoParentError('Tato pozvánka již byla využita, zneplatněna nebo vypršela.', 409);
+    }
     if (new Date() > new Date(invite.expiresAt)) {
-      await inviteDelegate.update({
-        where: { id: invite.id },
-        data: { status: 'EXPIRED' }
-      });
-      throw new Error('Platnost pozvánky vypršela (48h).');
+      await inviteDelegate.update({ where: { id: invite.id }, data: { status: 'EXPIRED' } });
+      throw new CoParentError('Platnost pozvánky vypršela (48 h).', 410);
+    }
+    if (!invite.spaceId) throw new CoParentError('Pozvánka není přiřazena k žádnému prostoru.', 409);
+    if (String(user.email || '').trim().toLowerCase() !== String(invite.email).trim().toLowerCase()) {
+      throw new CoParentError(
+        'Pozvánka byla vytvořena pro jiný e-mail. Přihlaste se účtem s e-mailem, na který pozvánka zní.',
+        403,
+      );
     }
 
-    const spaceDelegate = getDelegate(p, 'coParentSpace', 'coparentSpace');
-    if (!spaceDelegate) throw new Error('Prisma model coParentSpace není dostupný.');
+    const spaceDelegate = delegate(p, 'coParentSpace');
     const spaceExists = await spaceDelegate.findUnique({ where: { id: invite.spaceId } });
     if (!spaceExists) {
-      throw new Error('Pracovní prostor (spaceId) přidružený k této pozvánce neexistuje nebo byl smazán.');
+      throw new CoParentError('Pracovní prostor přidružený k této pozvánce neexistuje nebo byl smazán.', 404);
     }
 
-    const memberDelegate = getDelegate(p, 'coParentMember', 'coparentMember');
-    if (!memberDelegate) throw new Error('Prisma model coParentMember není dostupný.');
-
+    const role = (COPARENT_ROLES as readonly string[]).includes(invite.role) ? invite.role : 'PARENT';
+    const memberDelegate = delegate(p, 'coParentMember');
     const existingMember = await memberDelegate.findFirst({
-      where: { spaceId: invite.spaceId, userId: user.id }
+      where: { spaceId: invite.spaceId, userId: user.id },
     });
-
     if (!existingMember) {
       await memberDelegate.create({
-        data: {
-          spaceId: invite.spaceId,
-          userId: user.id,
-          role: role || 'PARENT'
-        }
+        data: { spaceId: invite.spaceId, userId: user.id, role },
       });
     }
 
-    await inviteDelegate.update({
-      where: { id: invite.id },
-      data: { status: 'ACCEPTED' }
-    });
+    await inviteDelegate.update({ where: { id: invite.id }, data: { status: 'ACCEPTED' } });
+    await audit(p, invite.spaceId, user.id, 'INVITE_ACCEPTED', 'CoParentInvite', invite.id,
+      `Uživatel přijal pozvánku a připojil se do prostoru s rolí ${role}.`);
 
-    const auditLogDelegate = getDelegate(p, 'coParentAuditLog', 'coparentAuditLog');
-    if (auditLogDelegate) {
-      await auditLogDelegate.create({
-        data: {
-          spaceId: invite.spaceId,
-          userId: user.id,
-          action: 'INVITE_ACCEPTED',
-          entity: 'CoParentInvite',
-          entityId: invite.id,
-          details: `Uživatel ${user.email} přijal pozvánku ${code} a připojil se do prostoru.`
-        }
-      });
-    }
-
-    return { success: true, spaceId: invite.spaceId };
+    return { success: true, spaceId: invite.spaceId, role };
   }
 
-  /**
-   * Get Members of Space
-   */
-  public static async getMembers(spaceId: string) {
-    const p = prisma;
-    if (!isPrismaAvailable() || !p) throw new Error('Databáze není dostupná.');
-
-    const memberDelegate = getDelegate(p, 'coParentMember', 'coparentMember');
-    if (!memberDelegate) throw new Error('Prisma model coParentMember není dostupný.');
-
+  public static async getMembers(spaceId: string, userId: string) {
+    const p = requireDb();
+    await CoParentService.assertMember(spaceId, userId);
+    const memberDelegate = delegate(p, 'coParentMember');
     const members = await memberDelegate.findMany({
       where: { spaceId },
-      include: { user: true }
+      include: { user: { select: PUBLIC_USER_SELECT } },
+      orderBy: { createdAt: 'asc' },
     });
-
-    return members;
+    return stripSensitive(members);
   }
 
-  /**
-   * Apply AI Extracted Judgment Setup
-   */
+  /** Apply AI Extracted Judgment Setup — jen pro člena prostoru. */
   public static async applyJudgmentSetup(spaceId: string, userId: string, data: any) {
-    const p = prisma;
-    if (!isPrismaAvailable() || !p) throw new Error('Databáze není dostupná.');
+    const p = requireDb();
+    await CoParentService.assertMember(spaceId, userId);
 
     const nameParts = (data.childName || 'Dítě Novák').trim().split(' ');
     const firstName = nameParts[0] || 'Dítě';
     const lastName = nameParts.slice(1).join(' ') || 'Nováková';
 
-    // 1. Create or update child
-    const childDelegate = getDelegate(p, 'coParentChild', 'coparentChild');
-    let child;
-    if (childDelegate) {
-      child = await childDelegate.create({
-        data: {
-          spaceId,
-          firstName,
-          lastName,
-          birthDate: data.childBirthDate || null,
-          notes: `Režim péče: ${data.custodyType}, Rozvrh: ${data.scheduleType}. Prázdniny: ${data.holidaysRule || 'Neuvedeno'}`
-        }
-      });
-    }
+    const childDelegate = delegate(p, 'coParentChild');
+    const child = await childDelegate.create({
+      data: {
+        spaceId,
+        firstName,
+        lastName,
+        birthDate: data.childBirthDate || null,
+        notes: `Režim péče: ${data.custodyType}, Rozvrh: ${data.scheduleType}. Prázdniny: ${data.holidaysRule || 'Neuvedeno'}`,
+      },
+    });
 
-    // 2. Generate handover
-    const handoverDelegate = getDelegate(p, 'coParentHandover', 'coparentHandover');
+    const handoverDelegate = delegate(p, 'coParentHandover');
     const now = new Date();
-    let handover;
-    if (handoverDelegate) {
-      handover = await handoverDelegate.create({
-        data: {
-          spaceId,
-          scheduledAt: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000), // 3 days later
-          location: data.handoverLocation || 'Předávací místo / Bydliště',
-          status: 'SCHEDULED',
-          notes: `Čas předání dle rozsudku: ${data.handoverTime} (${data.handoverDay})`
-        }
-      });
-    }
+    const handover = await handoverDelegate.create({
+      data: {
+        spaceId,
+        scheduledAt: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000),
+        location: data.handoverLocation || 'Předávací místo / Bydliště',
+        status: 'SCHEDULED',
+        notes: `Čas předání dle rozsudku: ${data.handoverTime} (${data.handoverDay})`,
+      },
+    });
 
-    // 3. Create Alimony expense rule
-    const expenseDelegate = getDelegate(p, 'coParentExpense', 'coparentExpense');
-    if (data.alimonyAmount && data.alimonyAmount > 0 && expenseDelegate) {
+    const expenseDelegate = delegate(p, 'coParentExpense');
+    if (data.alimonyAmount && data.alimonyAmount > 0) {
       await expenseDelegate.create({
         data: {
           spaceId,
           title: `Měsíční výživné na ${firstName} (${data.alimonyDueDate}. den v měsíci)`,
           amount: Number(data.alimonyAmount),
           currency: 'CZK',
-          category: 'ALIMONY' as any,
+          category: 'ALIMONY',
           status: 'APPROVED',
-          createdBy: userId
-        }
+          createdBy: userId,
+        },
       });
     }
 
-    // 4. Create Agreement summary
     let contentStr = `Typ péče: ${data.custodyType}\nRozvrh: ${data.scheduleType}\nPředání: ${data.handoverDay || 'Neuvedeno'} v ${data.handoverTime || 'Neuvedeno'}\nMísto: ${data.handoverLocation || 'Neuvedeno'}\nVýživné: ${data.alimonyAmount || 0} Kč (splatné ${data.alimonyDueDate}.)\nPravidla pro prázdniny: ${data.holidaysRule || 'Není určeno'}`;
-    
     if (data.scheduleType === 'EVEN_ODD_WEEKS') {
       contentStr += `\nSudý týden: ${data.evenWeek?.summary || 'Neuvedeno'}\nLichý týden: ${data.oddWeek?.summary || 'Neuvedeno'}\nČas od-do: ${data.handoverStartTime} - ${data.handoverEndTime}`;
     }
 
-    const agreementDelegate = getDelegate(p, 'coParentAgreement', 'coparentAgreement');
-    if (agreementDelegate) {
-      await agreementDelegate.create({
-        data: {
-          spaceId,
-          title: `Soudní rozsudek / Dohoda o péči - ${firstName} ${lastName}`,
-          content: contentStr,
-          status: 'ACCEPTED'
-        }
-      });
-    }
+    const agreementDelegate = delegate(p, 'coParentAgreement');
+    await agreementDelegate.create({
+      data: {
+        spaceId,
+        title: `Soudní rozsudek / Dohoda o péči - ${firstName} ${lastName}`,
+        content: contentStr,
+        status: 'ACCEPTED',
+      },
+    });
 
-    // 4b. Generate Events for EVEN_ODD_WEEKS (Next 60 days)
-    const eventDelegate = getDelegate(p, 'coParentEvent', 'coparentEvent');
-    if (data.scheduleType === 'EVEN_ODD_WEEKS' && (data.evenWeek?.days || data.oddWeek?.days) && eventDelegate) {
+    const eventDelegate = delegate(p, 'coParentEvent');
+    if (data.scheduleType === 'EVEN_ODD_WEEKS' && (data.evenWeek?.days || data.oddWeek?.days)) {
       const getWeekNumber = (d: Date) => {
         const date = new Date(d.getTime());
         date.setHours(0, 0, 0, 0);
@@ -636,35 +628,31 @@ export class CoParentService {
         const week1 = new Date(date.getFullYear(), 0, 4);
         return 1 + Math.round(((date.getTime() - week1.getTime()) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
       };
-      
-      const dayNamesCZ = ["neděle", "pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota"];
-      
+      const dayNamesCZ = ['neděle', 'pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota'];
+
       for (let i = 0; i < 60; i++) {
         const curDate = new Date(now.getTime() + i * 24 * 60 * 60 * 1000);
         const weekNum = getWeekNumber(curDate);
         const isEven = weekNum % 2 === 0;
         const dayName = dayNamesCZ[curDate.getDay()];
-        
+
         let shouldHaveCare = false;
-        
         if (isEven && data.evenWeek?.days && Array.isArray(data.evenWeek.days)) {
           shouldHaveCare = data.evenWeek.days.some((d: string) => d.toLowerCase() === dayName);
         } else if (!isEven && data.oddWeek?.days && Array.isArray(data.oddWeek.days)) {
           shouldHaveCare = data.oddWeek.days.some((d: string) => d.toLowerCase() === dayName);
         }
-        
+
         if (shouldHaveCare) {
           const startTime = data.handoverStartTime || '08:00';
           const endTime = data.handoverEndTime || '18:00';
-          
           const startDate = new Date(curDate);
           const [sh, sm] = startTime.split(':');
           startDate.setHours(parseInt(sh || '8', 10), parseInt(sm || '0', 10), 0, 0);
-          
           const endDate = new Date(curDate);
           const [eh, em] = endTime.split(':');
           endDate.setHours(parseInt(eh || '18', 10), parseInt(em || '0', 10), 0, 0);
-          
+
           await eventDelegate.create({
             data: {
               spaceId,
@@ -672,28 +660,16 @@ export class CoParentService {
               description: isEven ? data.evenWeek?.summary : data.oddWeek?.summary,
               startDate,
               endDate,
-              category: 'CARE'
-            }
+              category: 'CARE',
+            },
           });
         }
       }
     }
 
-    // 5. Audit Log
-    const auditLogDelegate = getDelegate(p, 'coParentAuditLog', 'coparentAuditLog');
-    if (auditLogDelegate) {
-      await auditLogDelegate.create({
-        data: {
-          spaceId,
-          userId,
-          action: 'JUDGMENT_IMPORTED',
-          entity: 'CoParentChild',
-          entityId: child?.id || 'NO_CHILD_ID',
-          details: `Úspěšně importován rozsudek / dohoda pro dítě ${firstName} ${lastName} (AI Extractor).`
-        }
-      });
-    }
+    await audit(p, spaceId, userId, 'JUDGMENT_IMPORTED', 'CoParentChild', child?.id || null,
+      `Importován rozsudek / dohoda pro dítě ${firstName} ${lastName} (AI Extractor).`);
 
-    return { success: true, child, handover };
+    return stripSensitive({ success: true, child, handover });
   }
 }

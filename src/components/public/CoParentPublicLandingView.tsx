@@ -34,7 +34,7 @@ export const CoParentPublicLandingView: React.FC<CoParentPublicLandingViewProps>
     }
   };
 
-  const sampleCourtProposal = `„Rodiče se dohodli, že veškerou písemnou komunikaci týkající se dítěte (včetně informací o zdravotním stavu, školních výsledcích, plánovaných lékařských vyšetřeních, změnách v harmonogramu styku a schvalování mimořádných výdajů) budou vést výhradně prostřednictvím specializované digitální platformy pro spolurodiče s neměnnou auditní stopou a archivací záznamů. V naléhavých situacích ohrožujících zdraví či život dítěte je možný telefonický kontakt s následným písemným záznamem do aplikace.“`;
+  const sampleCourtProposal = `„Rodiče se dohodli, že veškerou písemnou komunikaci týkající se dítěte (včetně informací o zdravotním stavu, školních výsledcích, plánovaných lékařských vyšetřeních, změnách v harmonogramu styku a schvalování mimořádných výdajů) budou vést výhradně prostřednictvím digitální platformy pro spolurodiče s evidencí záznamů. V naléhavých situacích ohrožujících zdraví či život dítěte je možný telefonický kontakt s následným písemným záznamem do aplikace.“`;
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(sampleCourtProposal);
@@ -45,19 +45,19 @@ export const CoParentPublicLandingView: React.FC<CoParentPublicLandingViewProps>
   const faqs = [
     {
       q: 'Uznávají české opatrovnické soudy a OSPOD komunikaci z aplikace?',
-      a: 'Ano. Export z aplikace je opatřen kryptografickým otiskem (časovým razítkem a hashem integrity), což vylučuje možnost dodatečné editace nebo mazání zpráv. Soudy i OSPOD takový přehled preferují před chaotickými a vytrženými screenshoty z WhatsAppu či SMS.'
+      a: 'Export z aplikace si můžete přiložit jako vlastní podklad; o jeho váze rozhoduje vždy konkrétní soud nebo OSPOD. Export obsahuje SHA-256 kontrolní součet svého obsahu, podle kterého poznáte, jestli se stažený soubor později změnil — není to úřední pečeť ani důkaz, že záznamy na serveru nikdy nešly upravit. Přehledný chronologický výpis bývá čitelnější než jednotlivé screenshoty.'
     },
     {
       q: 'Co dělat, pokud druhý rodič odmítá aplikaci používat?',
-      a: 'Doporučujeme podat návrh soudu nebo OSPODu na úpravu formy komunikace s odkazem na ochranu dítěte před rodičovským konfliktem. Pokud druhý rodič odmítne, můžete do aplikace zaznamenávat jednostranné nabídky, informace o dítěti a výdaje, což u soudu prokazuje vaši snahu o konstruktivní spolupráci.'
+      a: 'Doporučujeme podat návrh soudu nebo OSPODu na úpravu formy komunikace s odkazem na ochranu dítěte před rodičovským konfliktem. Pokud druhý rodič odmítne, můžete do aplikace zaznamenávat jednostranné nabídky, informace o dítěti a výdaje, které můžete soudu předložit jako doklad své snahy o konstruktivní spolupráci; jak je posoudí, je na soudu.'
     },
     {
       q: 'Jak funguje schvalování mimořádných výdajů na dítě?',
-      a: 'Jeden rodič zadá výdaj (např. rovnátka nebo lyžařský výcvik), přiloží doklad/cenovou nabídku a určí navrhovaný podíl. Druhý rodič obdrží notifikaci a má možnost výdaj odsouhlasit nebo navrhnout úpravu. Vše je jasně archivováno pro případné soudní vypořádání.'
+      a: 'Jeden rodič zadá výdaj (např. rovnátka nebo lyžařský výcvik). Druhý člen prostoru ho v aplikaci schválí, nebo zamítne; vlastní výdaj si autor schválit nemůže. Záznam o rozhodnutí zůstává v prostoru a v exportu.'
     },
     {
       q: 'Je používání CoParent Hubu bezplatné?',
-      a: 'Základní verze pro komunikaci, kalendář, sdílení výdajů a export pro soud je v rámci projektu Táta má právo poskytována zdarma jako veřejná služba pro podporu rodin.'
+      a: 'Základní funkce CoParent Hubu (komunikace, kalendář, výdaje, export záznamů) jsou v rámci projektu Táta má právo k dispozici bezplatně.'
     }
   ];
 
@@ -65,7 +65,7 @@ export const CoParentPublicLandingView: React.FC<CoParentPublicLandingViewProps>
     <div className="space-y-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-in fade-in duration-300">
       <SeoHead
         title="CoParent Hub • Bezkonfliktní spolurodičovství & Komunikace • Táta má právo"
-        description="Profesionální nástroj a metodika pro bezkonfliktní spolurodičovství po rozchodu. Zásady BIFF komunikace, auditní soudní export zpráv, sdílení výdajů na dítě a vzorové dohody pro soud."
+        description="Nástroj pro spolurodičovství po rozchodu: věcná komunikace podle zásad BIFF, kalendář, sdílení výdajů na dítě, dohody a export záznamů prostoru."
         canonicalPath="/coparent"
       />
 
@@ -80,9 +80,9 @@ export const CoParentPublicLandingView: React.FC<CoParentPublicLandingViewProps>
             CoParent Hub: Bezpečná komunikace a spolupráce rodičů
           </h1>
           <p className="text-base sm:text-lg text-slate-300 leading-relaxed">
-            Rozchodem partnerství rodičovství nekončí. CoParent Hub chrání děti před konflikty rodičů, 
-            vede komunikaci k věcnosti (metodika BIFF), transparentně eviduje výdaje na dítě a 
-            vytváří nezpochybnitelnou auditní stopu pro soud a OSPOD.
+            Rozchodem partnerství rodičovství nekončí. CoParent Hub pomáhá držet komunikaci
+            věcnou (zásady BIFF), eviduje výdaje na dítě, dohody a předání na jednom místě
+            a umožňuje si záznamy prostoru stáhnout jako export.
           </p>
           <div className="flex flex-wrap gap-4 pt-2">
             <button
@@ -111,8 +111,8 @@ export const CoParentPublicLandingView: React.FC<CoParentPublicLandingViewProps>
           </div>
           <h3 className="text-lg font-bold text-slate-900">1. Věcná komunikace (BIFF)</h3>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Metodika mezinárodně uznávaná soudy: zprávy jsou krátké, informativní, věcné a bez emocí. 
-            AI asistent pomáhá před odesláním odfiltrovat toxické či útočné formulace.
+            Doporučený styl psaní: krátce, věcně, zdvořile a pevně. Aplikace zprávy automaticky
+            nekontroluje ani nepřepisuje — formulace si hlídáte sami.
           </p>
         </div>
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-3">
@@ -122,17 +122,17 @@ export const CoParentPublicLandingView: React.FC<CoParentPublicLandingViewProps>
           <h3 className="text-lg font-bold text-slate-900">2. Transparentní výdaje</h3>
           <p className="text-sm text-slate-600 leading-relaxed">
             Konec dohadování o účtenkách. Evidence školních výdajů, kroužků a léků s možností 
-            schválení druhým rodičem před nákupem a okamžitým přehledem o vyrovnání.
+            schválení nebo zamítnutí druhým členem prostoru.
           </p>
         </div>
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-3">
           <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
             <FileSpreadsheet className="w-6 h-6" />
           </div>
-          <h3 className="text-lg font-bold text-slate-900">3. Certifikovaný auditní export</h3>
+          <h3 className="text-lg font-bold text-slate-900">3. Export záznamů prostoru</h3>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Zprávy nelze mazat ani dodatečně upravovat. Jedním kliknutím vytvoříte kompletní 
-            chronologickou zprávu pro soud a OSPOD s časovými razítky doručení a přečtení.
+            Záznamy prostoru si stáhnete jako JSON nebo náhled pro tisk, včetně SHA-256
+            kontrolního součtu obsahu exportu. Nejde o úřední ani certifikovaný dokument.
           </p>
         </div>
       </div>
@@ -145,8 +145,9 @@ export const CoParentPublicLandingView: React.FC<CoParentPublicLandingViewProps>
             Metodika BIFF v každodenní praxi
           </h2>
           <p className="text-sm sm:text-base text-slate-600 max-w-3xl">
-            BIFF je zlatý standard komunikace s vysoce konfliktními osobami vyvinutý High Conflict Institute. 
-            Podívejte se na rozdíl mezi běžnou emoční reakcí a konstruktivní BIFF zprávou:
+            BIFF (Brief, Informative, Friendly, Firm) je komunikační metoda High Conflict Institute
+            pro jednání s vysoce konfliktními osobami. Podívejte se na rozdíl mezi emoční reakcí
+            a věcnou zprávou v tomto stylu:
           </p>
         </div>
 

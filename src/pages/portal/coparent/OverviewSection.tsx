@@ -17,7 +17,7 @@ export const OverviewSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
               </div>
               <div>
                 <h3 className="text-base font-bold">Automatické nastavení z rozsudku nebo dohody</h3>
-                <p className="text-xs text-indigo-200 mt-0.5">Nahrajte PDF či text rozsudku a AI za vás nastaví kalendář, předání i výživné.</p>
+                <p className="text-xs text-indigo-200 mt-0.5">Nahrajte PDF či text rozsudku; nástroj z něj zkusí vytěžit údaje a po vašem potvrzení je uloží do prostoru. Výsledek vždy zkontrolujte.</p>
               </div>
             </div>
             <button
@@ -47,9 +47,17 @@ export const OverviewSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
                   <Home className="w-6 h-6" />
                 </div>
                 <div>
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Kdo má dítě dnes</div>
-                  <div className="text-lg font-extrabold text-slate-900 mt-1">Střídavá péče (U matky)</div>
-                  <p className="text-xs text-slate-600 mt-1">Dle schváleného harmonogramu.</p>
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Děti v prostoru</div>
+                  <div className="text-lg font-extrabold text-slate-900 mt-1">
+                    {dashboard?.children?.length
+                      ? dashboard.children.map((c: any) => `${c.firstName} ${c.lastName}`).join(', ')
+                      : 'Zatím žádné dítě'}
+                  </div>
+                  <p className="text-xs text-slate-600 mt-1">
+                    {dashboard?.children?.length
+                      ? 'Podle záznamů v tomto prostoru.'
+                      : 'Dítě přidáte importem rozsudku/dohody; bez záznamu nic nezobrazujeme.'}
+                  </p>
                 </div>
               </div>
 
@@ -58,12 +66,23 @@ export const OverviewSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
                   <Clock className="w-6 h-6" />
                 </div>
                 <div>
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Nejbližší předání</div>
-                  <div className="text-lg font-extrabold text-slate-900 mt-1">Zítra v 16:00</div>
-                  <p className="text-xs text-slate-600 mt-1 flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                    ZŠ Karla Čapka, hlavní vchod
-                  </p>
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Nejbližší naplánované předání</div>
+                  {dashboard?.upcomingHandovers?.length ? (
+                    <>
+                      <div className="text-lg font-extrabold text-slate-900 mt-1">
+                        {new Date(dashboard.upcomingHandovers[0].scheduledAt).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      </div>
+                      <p className="text-xs text-slate-600 mt-1 flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                        {dashboard.upcomingHandovers[0].location || 'Místo není uvedené'}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="text-lg font-extrabold text-slate-900 mt-1">Žádné naplánované</div>
+                      <p className="text-xs text-slate-600 mt-1">V prostoru není žádné budoucí předání se stavem „naplánováno“.</p>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -72,9 +91,17 @@ export const OverviewSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
                   <DollarSign className="w-6 h-6" />
                 </div>
                 <div>
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Bilance výdajů</div>
-                  <div className="text-lg font-extrabold text-slate-900 mt-1">1 450 CZK k úhradě</div>
-                  <p className="text-xs text-slate-600 mt-1">Čeká na schválení druhou stranou.</p>
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Výdaje čekající na schválení</div>
+                  <div className="text-lg font-extrabold text-slate-900 mt-1">
+                    {dashboard?.pendingExpenses?.length
+                      ? `${dashboard.pendingExpenses.reduce((sum: number, e: any) => sum + (Number(e.amount) || 0), 0).toLocaleString('cs-CZ')} ${dashboard.pendingExpenses[0].currency || 'CZK'}`
+                      : 'Žádné'}
+                  </div>
+                  <p className="text-xs text-slate-600 mt-1">
+                    {dashboard?.pendingExpenses?.length
+                      ? `${dashboard.pendingExpenses.length} výdaj(ů) čeká na rozhodnutí druhého člena.`
+                      : 'Žádný výdaj nečeká na schválení.'}
+                  </p>
                 </div>
               </div>
             </div>

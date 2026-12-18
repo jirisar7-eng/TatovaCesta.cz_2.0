@@ -1,219 +1,178 @@
-import { getClearCookieOptions } from '../utils/cookieUtils';
 import express from 'express';
-import dotenv from 'dotenv';
-import cookieParser from 'cookie-parser';
-import rateLimit from 'express-rate-limit';
-import path from 'path';
-import fs from 'fs';
-import { fileURLToPath } from 'url';
-import crypto from 'crypto';
-import bcrypt from 'bcryptjs';
-import { verify } from '@node-rs/argon2';
-import { sendWelcomeEmail, sendPasswordResetEmail, sendAccountDeletedEmail, sendQuickCreateEmail } from '../services/emailService.ts';
-import { getMailcowMailboxes, createMailcowMailbox, deleteMailcowMailbox, updateMailcowPassword, checkMailcowHealth, getMailcowDomains } from '../services/mailcowService.ts';
-import { AuthService } from '../services/authService.ts';
-import { TextService } from '../services/textService.ts';
-import { ThemeService } from '../services/themeService.ts';
-import { ModuleService } from '../services/moduleService.ts';
-import { CmsService } from '../services/cmsService.ts';
-import { StudyService } from '../services/studyService.ts';
-import { MinioStorageService } from '../services/minioStorageService.ts';
-import { ClamAvService } from '../services/clamAvService.ts';
-import { ComplianceService } from '../services/complianceService.ts';
-import { AuditService } from '../services/auditService.ts';
-import { BrandingService } from '../services/brandingService.ts';
-import { sanitizeSvg } from '../utils/svgSanitizer.ts';
-import { SettingsService } from '../services/settingsService.ts';
-import { seedDatabaseIfEmpty, ensureSuperAdminAccount } from '../services/seedService.ts';
-import { ensureAcademyContentSeed } from '../services/academySeed.ts';
-import { aiModelRegistry } from '../services/ai/aiModelRegistry.ts';
-import { ensureAllModulePagesExist, convertAllPagesToPuck } from '../services/PageService.ts';
-import { seedSystemTemplates } from '../services/templateService';
-import { UserDataService } from '../services/userDataService.ts';
-import { GithubPublisherService } from '../services/githubPublisherService.ts';
-import { EsbirkaService } from '../services/EsbirkaService.ts';
-import { EsbirkaScheduler } from '../services/esbirka/EsbirkaScheduler.ts';
-import { EsbirkaLegalRepository } from '../services/esbirka/EsbirkaLegalRepository.ts';
-import { subjektService } from '../services/subjektService.ts';
-import { dbStore } from '../services/dbStore.ts';
-import { StateAdminHubService } from '../services/stateAdmin/StateAdminHubService.ts';
-import { OAuthService } from '../services/oauthService.ts';
-import { PasskeyService } from '../services/passkeyService.ts';
-import { TotpService } from '../services/totpService.ts';
-import { getDns, addDns, deleteDns } from '../controllers/dnsController.ts';
-import { getPrismaClient, isPrismaAvailable, checkDatabaseReachable, markPrismaUnavailable, prisma, waitForDatabase } from '../db/prisma';
-import { parseAuthToken, requireAuth, requireRole, requirePermission, AuthenticatedRequest } from '../middleware/authMiddleware';
-import { sendHeartbeat, controlConfigured } from '../services/synthesisControlClient';
-import { cookieOptions, authRateLimiter, auditRateLimiter } from './sharedServerHelpers';
+import { isPrismaAvailable, prisma } from '../db/prisma';
+import { requireAuth, AuthenticatedRequest } from '../middleware/authMiddleware';
+
+// Deník předávání (/api/incidents) a osobní spis (/api/case-files).
+// CoParent P0 (18. 12. 2026): modely IncidentRecord a CaseFile existují
+// v prisma/schema.prisma + migraci 20261218_coparent_p0_p1. Žádné falešné
+// 201 — když model/DB chybí, vracíme 503 a nic nepředstíráme.
 
 const router = express.Router();
 
+const INCIDENT_CATEGORIES = ['handover', 'incident', 'note'] as const;
+const CASE_FILE_CATEGORIES = ['agreement', 'communication', 'biff_communication', 'document', 'other'] as const;
+
+function delegateOr503(res: express.Response, name: 'incidentRecord' | 'caseFile') {
+  const p = prisma as any;
+  if (!isPrismaAvailable() || !p) {
+    res.status(503).json({ success: false, error: 'Databáze není dostupná. Záznam nebyl uložen.' });
+    return null;
+  }
+  const d = p[name];
+  if (!d) {
+    res.status(503).json({
+      success: false,
+      error: `Model ${name} není dostupný (chybí migrace?). Záznam nebyl uložen.`,
+    });
+    return null;
+  }
+  return d;
+}
+
 router.get('/api/incidents', requireAuth as any, async (req: AuthenticatedRequest, res: express.Response) => {
   try {
-    const p = prisma;
-    if (!isPrismaAvailable() || !p) {
-      return res.status(503).json({ error: 'Databáze není dostupná.' });
-    }
+    const incidentDelegate = delegateOr503(res, 'incidentRecord');
+    if (!incidentDelegate) return;
     const userId = (req.user as any).id;
     const category = req.query.category as string | undefined;
-
-    const incidentDelegate = (p as any).incidentRecord || (p as any).IncidentRecord;
-    if (incidentDelegate) {
-      const whereClause: any = { userId };
-      if (category) whereClause.category = category;
-      const incidents = await incidentDelegate.findMany({
-        where: whereClause,
-        orderBy: { date: 'desc' }
-      });
-      return res.json({ success: true, data: incidents });
-    }
-
-    res.json({ success: true, data: [] });
+    const whereClause: any = { userId };
+    if (category) whereClause.category = category;
+    const incidents = await incidentDelegate.findMany({
+      where: whereClause,
+      orderBy: { date: 'desc' },
+    });
+    return res.json({ success: true, data: incidents });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Chyba při načítání incidentů.' });
+    console.error('[incidents GET error]:', err);
+    res.status(500).json({ success: false, error: 'Chyba při načítání záznamů.' });
   }
 });
 
 router.post('/api/incidents', requireAuth as any, async (req: AuthenticatedRequest, res: express.Response) => {
   try {
-    const p = prisma;
-    if (!isPrismaAvailable() || !p) {
-      return res.status(503).json({ error: 'Databáze není dostupná.' });
-    }
+    const incidentDelegate = delegateOr503(res, 'incidentRecord');
+    if (!incidentDelegate) return;
     const userId = (req.user as any).id;
-    const { title, description, date, category } = req.body;
+    const { title, description, date, category } = req.body || {};
 
-    const incidentDelegate = (p as any).incidentRecord || (p as any).IncidentRecord;
-    if (incidentDelegate) {
-      const created = await incidentDelegate.create({
-        data: {
-          userId,
-          title: title || 'Předání dítěte',
-          description: description || '',
-          date: date ? new Date(date) : new Date(),
-          category: category || 'handover',
-        }
-      });
-      return res.status(201).json({ success: true, data: created });
+    if (!title?.trim()) {
+      return res.status(400).json({ success: false, error: 'Chybí název záznamu.' });
+    }
+    const cat = category || 'handover';
+    if (!(INCIDENT_CATEGORIES as readonly string[]).includes(cat)) {
+      return res.status(400).json({ success: false, error: 'Neplatná kategorie záznamu.' });
+    }
+    const parsedDate = date ? new Date(date) : new Date();
+    if (Number.isNaN(parsedDate.getTime())) {
+      return res.status(400).json({ success: false, error: 'Neplatné datum záznamu.' });
+    }
+    if (description && String(description).length > 10000) {
+      return res.status(400).json({ success: false, error: 'Popis je příliš dlouhý (max. 10000 znaků).' });
     }
 
-    res.status(201).json({ success: true, data: { id: `inc_${Date.now()}`, userId, title, description, category, date: new Date() } });
+    const created = await incidentDelegate.create({
+      data: {
+        userId,
+        title: String(title).trim().slice(0, 300),
+        description: description ? String(description) : '',
+        date: parsedDate,
+        category: cat,
+      },
+    });
+    return res.status(201).json({ success: true, data: created });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Chyba při vytváření záznamu.' });
+    console.error('[incidents POST error]:', err);
+    res.status(500).json({ success: false, error: 'Záznam se nepodařilo uložit.' });
   }
 });
 
 router.delete('/api/incidents/:id', requireAuth as any, async (req: AuthenticatedRequest, res: express.Response) => {
   try {
-    const p = prisma;
-    if (!isPrismaAvailable() || !p) {
-      return res.status(503).json({ error: 'Databáze není dostupná.' });
-    }
+    const incidentDelegate = delegateOr503(res, 'incidentRecord');
+    if (!incidentDelegate) return;
     const userId = (req.user as any).id;
     const { id } = req.params;
-
-    const incidentDelegate = (p as any).incidentRecord || (p as any).IncidentRecord;
-    if (incidentDelegate) {
-      const existing = await incidentDelegate.findFirst({
-        where: { id, userId }
-      });
-      if (!existing) {
-        return res.status(404).json({ error: 'Záznam nebyl nalezen nebo k němu nemáte přístup.' });
-      }
-      await incidentDelegate.delete({ where: { id } });
-      return res.json({ success: true });
+    const existing = await incidentDelegate.findFirst({ where: { id, userId } });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: 'Záznam nebyl nalezen nebo k němu nemáte přístup.' });
     }
-
-    res.json({ success: true });
+    await incidentDelegate.delete({ where: { id } });
+    return res.json({ success: true });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Chyba při mazání záznamu.' });
+    console.error('[incidents DELETE error]:', err);
+    res.status(500).json({ success: false, error: 'Záznam se nepodařilo smazat.' });
   }
 });
 
 // --- CASE FILES (OSOBNÍ SPIS) ENDPOINTS ---
 router.get('/api/case-files', requireAuth as any, async (req: AuthenticatedRequest, res: express.Response) => {
   try {
-    const p = prisma;
-    if (!isPrismaAvailable() || !p) {
-      return res.status(503).json({ error: 'Databáze není dostupná.' });
-    }
+    const caseFileDelegate = delegateOr503(res, 'caseFile');
+    if (!caseFileDelegate) return;
     const userId = (req.user as any).id;
     const category = req.query.category as string | undefined;
-
-    const caseFileDelegate = (p as any).caseFile || (p as any).CaseFile;
-    if (caseFileDelegate) {
-      const whereClause: any = { userId };
-      if (category) whereClause.category = category;
-      const files = await caseFileDelegate.findMany({
-        where: whereClause,
-        orderBy: { createdAt: 'desc' }
-      });
-      return res.json({ success: true, data: files });
-    }
-
-    res.json({ success: true, data: [] });
+    const whereClause: any = { userId };
+    if (category) whereClause.category = category;
+    const files = await caseFileDelegate.findMany({
+      where: whereClause,
+      orderBy: { createdAt: 'desc' },
+    });
+    return res.json({ success: true, data: files });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Chyba při načítání spisu.' });
+    console.error('[case-files GET error]:', err);
+    res.status(500).json({ success: false, error: 'Chyba při načítání spisu.' });
   }
 });
 
 router.post('/api/case-files', requireAuth as any, async (req: AuthenticatedRequest, res: express.Response) => {
   try {
-    const p = prisma;
-    if (!isPrismaAvailable() || !p) {
-      return res.status(503).json({ error: 'Databáze není dostupná.' });
-    }
+    const caseFileDelegate = delegateOr503(res, 'caseFile');
+    if (!caseFileDelegate) return;
     const userId = (req.user as any).id;
-    const { title, category, content, fileUrl } = req.body;
+    const { title, category, content, fileUrl } = req.body || {};
 
-    if (!title || (!content && !fileUrl)) {
-      return res.status(400).json({ error: 'Chybí název nebo obsah spisu.' });
+    if (!title?.trim() || (!content?.trim() && !fileUrl)) {
+      return res.status(400).json({ success: false, error: 'Chybí název nebo obsah spisu.' });
+    }
+    const cat = category || 'agreement';
+    if (!(CASE_FILE_CATEGORIES as readonly string[]).includes(cat)) {
+      return res.status(400).json({ success: false, error: 'Neplatná kategorie spisu.' });
+    }
+    if (content && String(content).length > 50000) {
+      return res.status(400).json({ success: false, error: 'Obsah je příliš dlouhý (max. 50000 znaků).' });
     }
 
-    const caseFileDelegate = (p as any).caseFile || (p as any).CaseFile;
-    if (caseFileDelegate) {
-      const created = await caseFileDelegate.create({
-        data: {
-          userId,
-          title,
-          category: category || 'agreement',
-          content: content || '',
-          fileUrl: fileUrl || null
-        }
-      });
-      return res.status(201).json({ success: true, data: created });
-    }
-
-    res.status(201).json({ success: true, data: { id: `cf_${Date.now()}`, userId, title, category, content, createdAt: new Date() } });
+    const created = await caseFileDelegate.create({
+      data: {
+        userId,
+        title: String(title).trim().slice(0, 300),
+        category: cat === 'biff_communication' ? 'communication' : cat,
+        content: content ? String(content) : '',
+        fileUrl: fileUrl ? String(fileUrl).slice(0, 2000) : null,
+      },
+    });
+    return res.status(201).json({ success: true, data: created });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Chyba při uložení do spisu.' });
+    console.error('[case-files POST error]:', err);
+    res.status(500).json({ success: false, error: 'Záznam se nepodařilo uložit do spisu.' });
   }
 });
 
 router.delete('/api/case-files/:id', requireAuth as any, async (req: AuthenticatedRequest, res: express.Response) => {
   try {
-    const p = prisma;
-    if (!isPrismaAvailable() || !p) {
-      return res.status(503).json({ error: 'Databáze není dostupná.' });
-    }
+    const caseFileDelegate = delegateOr503(res, 'caseFile');
+    if (!caseFileDelegate) return;
     const userId = (req.user as any).id;
     const { id } = req.params;
-
-    const caseFileDelegate = (p as any).caseFile || (p as any).CaseFile;
-    if (caseFileDelegate) {
-      const existing = await caseFileDelegate.findFirst({
-        where: { id, userId }
-      });
-      if (!existing) {
-        return res.status(404).json({ error: 'Záznam nebyl nalezen nebo k němu nemáte přístup.' });
-      }
-      await caseFileDelegate.delete({ where: { id } });
-      return res.json({ success: true });
+    const existing = await caseFileDelegate.findFirst({ where: { id, userId } });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: 'Záznam nebyl nalezen nebo k němu nemáte přístup.' });
     }
-
-    res.json({ success: true });
+    await caseFileDelegate.delete({ where: { id } });
+    return res.json({ success: true });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Chyba při mazání ze spisu.' });
+    console.error('[case-files DELETE error]:', err);
+    res.status(500).json({ success: false, error: 'Záznam se nepodařilo smazat ze spisu.' });
   }
 });
 

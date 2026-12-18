@@ -3,7 +3,7 @@ import { Handshake, MessageSquare, Folder, Send, ShieldAlert, CheckCircle } from
 import type { CoParentState } from './useCoParent';
 
 export const AgreementsMessagesSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
-  const { activeTab, space, dashboard, newMessage, setNewMessage, caseFileNotice, handleSaveToCaseFile, handleSendMessage, conflictMode } = cp;
+  const { activeTab, dashboard, newMessage, setNewMessage, newAgreement, setNewAgreement, caseFileNotice, handleSaveToCaseFile, handleSendMessage, handleCreateAgreement, conflictMode } = cp;
   return (
     <>
       {/* TAB 4: AGREEMENTS */}
@@ -23,18 +23,21 @@ export const AgreementsMessagesSection: React.FC<{ cp: CoParentState }> = ({ cp 
           </div>
 
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
-            Dohody vytvořené v CoParent Hubu slouží jako strukturovaný rámec pro oba rodiče. Platné i navržené dohody můžete jedním kliknutím uložit přímo do Osobního spisu pro právní potřeby nebo OSPOD.
+            Dohody vytvořené v CoParent Hubu slouží jako strukturovaný rámec pro oba rodiče. Dohody uložené v prostoru můžete uložit i do svého Osobního spisu. Uložení v aplikaci z dohody nedělá soudně schválený dokument.
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {dashboard?.space?.agreements && dashboard.space.agreements.length > 0 ? (
-              dashboard.space.agreements.map((agr: any) => (
+          {dashboard?.agreements?.length ? (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {dashboard.agreements.map((agr: any) => (
                 <div key={agr.id} className="p-5 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col justify-between space-y-4">
                   <div>
                     <h3 className="font-bold text-slate-900 text-sm">{agr.title}</h3>
                     <p className="text-xs text-slate-600 mt-1 whitespace-pre-wrap">{agr.content}</p>
                     <span className="inline-block mt-3 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-xs font-bold">
-                      {agr.status === 'ACCEPTED' ? 'Platná dohoda' : 'Navržená dohoda'}
+                      {agr.status === 'ACCEPTED' ? 'Přijatá dohoda' : agr.status === 'REJECTED' ? 'Zamítnutá dohoda' : 'Navržená dohoda'}
+                    </span>
+                    <span className="block mt-1 text-[11px] text-slate-400">
+                      Vytvořeno {new Date(agr.createdAt).toLocaleString('cs-CZ')}
                     </span>
                   </div>
                   <button
@@ -45,24 +48,38 @@ export const AgreementsMessagesSection: React.FC<{ cp: CoParentState }> = ({ cp 
                     Uložit do mého spisu
                   </button>
                 </div>
-              ))
-            ) : (
-              <div className="p-5 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col justify-between space-y-4">
-                <div>
-                  <h3 className="font-bold text-slate-900 text-sm">Harmonogram střídavé péče (Příklad dohody)</h3>
-                  <p className="text-xs text-slate-600 mt-1">Předání probíhá každé sudé pondělí v 16:00 na určeném místě u školy.</p>
-                  <span className="inline-block mt-3 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-xs font-bold">Doporučený vzor</span>
-                </div>
-                <button
-                  onClick={() => handleSaveToCaseFile('Harmonogram střídavé péče a dohoda o předávání', 'agreement', 'Předání probíhá každé sudé pondělí v 16:00 na určeném místě u školy.')}
-                  className="w-full px-4 py-2.5 bg-blue-900 hover:bg-blue-950 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <Folder className="w-4 h-4" />
-                  Uložit do mého spisu
-                </button>
-              </div>
-            )}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200">
+              <p className="text-sm font-bold text-slate-800">Zatím tu není žádná dohoda</p>
+              <p className="text-xs text-slate-500 mt-1">Navrhněte první dohodu formulářem níže, nebo ji vytvořte importem rozsudku z přehledu.</p>
+            </div>
+          )}
+
+          <form onSubmit={handleCreateAgreement} className="space-y-3 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Navrhnout novou dohodu</h3>
+            <input
+              type="text"
+              placeholder="Název dohody"
+              value={newAgreement.title}
+              onChange={(e) => setNewAgreement({ ...newAgreement, title: e.target.value })}
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white"
+              required
+            />
+            <textarea
+              rows={4}
+              placeholder="Obsah dohody (věcně a konkrétně: co, kdy, kde)"
+              value={newAgreement.content}
+              onChange={(e) => setNewAgreement({ ...newAgreement, content: e.target.value })}
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white"
+              required
+            />
+            <button type="submit" className="px-4 py-2 bg-blue-900 text-white rounded-xl text-xs font-bold cursor-pointer">
+              Uložit návrh dohody
+            </button>
+            <p className="text-[11px] text-slate-500">Návrh se uloží se stavem „navržená“. Nejde o soudně schválenou dohodu.</p>
+          </form>
         </div>
       )}
 
@@ -72,7 +89,7 @@ export const AgreementsMessagesSection: React.FC<{ cp: CoParentState }> = ({ cp 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
               <MessageSquare className="w-5 h-5 text-blue-900" />
-              Auditní komunikace (Chat & BIFF zprávy)
+              Komunikace rodičů
             </h2>
             {caseFileNotice && (
               <div className="px-3 py-1.5 bg-emerald-100 text-emerald-900 text-xs font-bold rounded-xl flex items-center gap-1.5 animate-fade-in">
@@ -87,7 +104,15 @@ export const AgreementsMessagesSection: React.FC<{ cp: CoParentState }> = ({ cp 
               V režimu Vysoký konflikt (HIGH_CONFLICT) je přímý chat deaktivován. Použijte záložku Žádosti.
             </div>
           )}
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+            Zprávy se ukládají tak, jak je napíšete — aplikace je automaticky nekontroluje,
+            nepřepisuje ani nehodnotí podle metody BIFF. BIFF (stručně, věcně, zdvořile, pevně)
+            je jen doporučený styl psaní, který si hlídáte sami.
+          </div>
           <div className="space-y-4 max-h-96 overflow-y-auto p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            {!dashboard?.recentMessages?.length && (
+              <p className="text-xs text-slate-500 py-4 text-center">Zatím tu nejsou žádné zprávy.</p>
+            )}
             {dashboard?.recentMessages?.map((msg: any) => (
               <div key={msg.id} className="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-start justify-between gap-3">
                 <div className="flex-1">
@@ -98,7 +123,7 @@ export const AgreementsMessagesSection: React.FC<{ cp: CoParentState }> = ({ cp 
                   <p className="text-xs text-slate-800">{msg.content}</p>
                 </div>
                 <button
-                  onClick={() => handleSaveToCaseFile(`BIFF Zpráva (${new Date(msg.createdAt).toLocaleDateString()})`, 'biff_communication', msg.content)}
+                  onClick={() => handleSaveToCaseFile(`Zpráva (${new Date(msg.createdAt).toLocaleDateString('cs-CZ')})`, 'communication', msg.content)}
                   title="Uložit komunikaci do mého spisu"
                   className="p-2 text-slate-400 hover:text-blue-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer shrink-0"
                 >
@@ -113,7 +138,7 @@ export const AgreementsMessagesSection: React.FC<{ cp: CoParentState }> = ({ cp 
                 type="text"
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value)}
-                placeholder="Napište zprávu druhému rodiči (záznam je auditován)..."
+                placeholder="Napište věcnou zprávu druhému rodiči..."
                 className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-900"
               />
               <button type="submit" className="px-6 py-2.5 bg-blue-900 text-white rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer">

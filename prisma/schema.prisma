@@ -81,6 +81,8 @@ model User {
   coparentMemberships      CoParentMember[]
   coparentMessages         CoParentMessage[]
   coparentRequests         CoParentRequest[]
+  incidentRecords          IncidentRecord[]
+  caseFiles                CaseFile[]
   passkeys                 Passkey[]
   createdSubjekts          Subjekt[]                  @relation("SubjektCreatedBy")
   verifiedSubjekts         Subjekt[]                  @relation("SubjektVerifiedBy")
@@ -1729,13 +1731,47 @@ model CoParentInvite {
   space     CoParentSpace? @relation(fields: [spaceId], references: [id], onDelete: SetNull)
   invitedBy String
   email     String
+  // Roli určuje zvoucí při vytvoření pozvánky; přijímající si ji nemůže zvolit.
+  role      String         @default("PARENT") // "PARENT", "FATHER", "MOTHER", "MEDIATOR", "LAWYER"
   code      String         @unique
-  status    String         @default("PENDING") // "PENDING", "ACCEPTED", "EXPIRED"
+  status    String         @default("PENDING") // "PENDING", "ACCEPTED", "EXPIRED", "REVOKED"
   expiresAt DateTime
   createdAt DateTime       @default(now())
 
   @@index([spaceId])
   @@index([code])
+  @@index([invitedBy, createdAt])
+}
+
+// Deník předávání / incidenty uživatele (dřív endpoint vracel falešné 201
+// bez uložení, protože model neexistoval — CoParent P0 18. 12. 2026).
+model IncidentRecord {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  description String   @default("") @db.Text
+  date        DateTime @default(now())
+  category    String   @default("handover") // "handover", "incident", "note"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, category, date])
+}
+
+// Osobní spis uživatele (uložené dohody/zprávy z CoParent Hubu).
+model CaseFile {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  category  String   @default("agreement") // "agreement", "communication", "document", "other"
+  content   String   @default("") @db.Text
+  fileUrl   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, category, createdAt])
 }
 
 // ------------------------------------------------------

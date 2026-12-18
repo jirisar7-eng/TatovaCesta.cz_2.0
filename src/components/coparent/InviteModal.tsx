@@ -18,6 +18,7 @@ export const InviteModal: React.FC<InviteModalProps> = ({
   onSuccess,
 }) => {
   const [email, setEmail] = useState('');
+  const [role, setRole] = useState('PARENT');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [inviteCode, setInviteCode] = useState<string | null>(null);
@@ -58,7 +59,7 @@ export const InviteModal: React.FC<InviteModalProps> = ({
         method: 'POST',
         headers,
         credentials: 'include',
-        body: JSON.stringify({ spaceId: spaceId || undefined, email: email.trim() })
+        body: JSON.stringify({ spaceId: spaceId || undefined, email: email.trim(), role })
       });
 
       const data = await res.json();
@@ -67,7 +68,10 @@ export const InviteModal: React.FC<InviteModalProps> = ({
         throw new Error(data.message || data.error || 'Nepodařilo se vygenerovat kód.');
       }
 
-      const generatedCode = data.code || (data.data && data.data.code) || 'CP-849201';
+      const generatedCode = data.code || (data.data && data.data.code);
+      if (!generatedCode) {
+        throw new Error('Server nevrátil kód pozvánky. Pozvánka nebyla vytvořena, zkuste to prosím znovu.');
+      }
       setInviteCode(generatedCode);
       setStep('SUCCESS');
 
@@ -123,7 +127,7 @@ export const InviteModal: React.FC<InviteModalProps> = ({
 
         {/* Description */}
         <p className="text-xs text-slate-600">
-          Vygenerujte párovací kód a pozvánku pro druhého rodiče. Platnost kódu je 48 hodin.
+          Vygenerujte kód pozvánky pro druhého rodiče a předejte mu ho sami — e-mail se automaticky neodesílá. E-mail slouží k ověření, že pozvánku přijímá pozvaná osoba. Platnost kódu je 48 hodin.
         </p>
 
         {/* STEP 1: FORM */}
@@ -142,6 +146,25 @@ export const InviteModal: React.FC<InviteModalProps> = ({
                 disabled={loading}
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-900 disabled:bg-slate-50"
               />
+            </div>
+
+            <div>
+              <label className="block text-2xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                Role pozvaného v prostoru
+              </label>
+              <select
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                disabled={loading}
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-900 disabled:bg-slate-50"
+              >
+                <option value="PARENT">Rodič</option>
+                <option value="FATHER">Otec</option>
+                <option value="MOTHER">Matka</option>
+                <option value="MEDIATOR">Mediátor</option>
+                <option value="LAWYER">Advokát / právní zástupce</option>
+              </select>
+              <p className="text-[11px] text-slate-500 mt-1">Roli určujete vy; pozvaný si ji při přijetí nemůže změnit.</p>
             </div>
 
             {/* Error Banner */}
@@ -181,7 +204,7 @@ export const InviteModal: React.FC<InviteModalProps> = ({
 
             {/* Info text */}
             <p className="text-xs text-slate-600 font-medium">
-              Tento kód předejte druhému rodiči. Platnost je 48 hodin.
+              Tento kód předejte druhému rodiči sami (e-mail se neodeslal). Přijmout ho může jen účet se zadaným e-mailem. Platnost je 48 hodin.
             </p>
 
             {/* Copy button */}

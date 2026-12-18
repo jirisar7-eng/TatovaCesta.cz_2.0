@@ -31,10 +31,15 @@ export const SettingsSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
             <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Stav propojení prostoru</span>
-                <span className="px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  Propojeno ({dashboard?.members?.length || members.length || 1} členové)
-                </span>
+                {(() => {
+                  const count = dashboard?.members?.length ?? members.length ?? 0;
+                  return (
+                    <span className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 ${count > 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                      <span className={`w-2 h-2 rounded-full ${count > 1 ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>
+                      {count > 1 ? `Propojeno (${count} členové)` : 'Zatím jste v prostoru sami'}
+                    </span>
+                  );
+                })()}
               </div>
 
               <div className="space-y-2">
@@ -60,11 +65,11 @@ export const SettingsSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
             {/* Form for entering code */}
             <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
               <h3 className="text-sm font-bold text-slate-900">Máte párovací kód od druhého rodiče?</h3>
-              <p className="text-xs text-slate-600">Zadejte 6místný kód (např. CP-XXXXXX) pro okamžité propojení se spolurodičovským prostorem.</p>
+              <p className="text-xs text-slate-600">Zadejte kód z pozvánky (ve tvaru CP- a 12 znaků). Pozvánku může přijmout jen účet s e-mailem, na který byla vytvořena.</p>
               <form onSubmit={handleAcceptInvite} className="flex gap-2 max-w-md">
                 <input
                   type="text"
-                  placeholder="Vložit kód (např. CP-ABC123)"
+                  placeholder="Vložit kód (CP-…)"
                   value={pairCodeInput}
                   onChange={(e) => setPairCodeInput(e.target.value)}
                   className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-blue-900"
@@ -84,7 +89,7 @@ export const SettingsSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
               <div>
                 <h4 className="text-xs font-bold text-blue-900">BEZPEČNOST & OCHRANA SOUKROMÍ</h4>
                 <p className="text-2xs text-blue-800 mt-0.5">
-                  Přijetí pozvánky udělí přístup POUZE ke sdíleným datům CoParent Hubu (kalendář, výdaje, zprávy o dětech). Druhý rodič NIKDY nemá přístup k vaší osobní případové složce (/muj-pripad) ani soukromým dokumentům.
+                  Přijetí pozvánky udělí přístup ke sdíleným datům tohoto prostoru (kalendář, výdaje, zprávy o dětech, dohody a export záznamů). K vaší osobní případové složce ani soukromým dokumentům mimo tento prostor pozvánka přístup nedává.
                 </p>
               </div>
             </div>
