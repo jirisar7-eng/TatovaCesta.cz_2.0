@@ -362,7 +362,7 @@ export const DEFAULT_WIKI_TERMS: WikiTerm[] = [
     category: 'soud',
     categoryLabel: 'Soudní řízení',
     citation: '§ 201 o.s.ř.',
-    definition: 'Řádný opravný prostředek proti nepravomocnému rozhodnutí opatrovnického soudu prvního stupně, o kterém rozhoduje nadřízený Krajský úřad nebo Krajský soud.',
+    definition: 'Řádný opravný prostředek proti nepravomocnému rozhodnutí opatrovnického soudu prvního stupně, o kterém rozhoduje nadřízený nadřízený krajský soud.',
     practicalTips: [
       'Lhůta pro podání odvolání je 15 dnů od doručení písemného vyhotovení rozsudku.',
       'Podává se u soudu, který rozsudek vydal.'
@@ -873,7 +873,7 @@ export const DEFAULT_WIKI_TERMS: WikiTerm[] = [
     citation: 'Zákon č. 588/2020 Sb.',
     definition: 'Sociální dávka vyplácená Úřadem práce ČR nezaopatřenému dítěti v situaci, kdy povinný rodič neplní svou vyživovací povinnost stanovenou soudním rozhodnutím a výživné je již neúspěšně vymáháno v exekuci nebo soudním výkonu rozhodnutí.',
     practicalTips: [
-      'Maximální výše dávky činí 3 000 Kč měsíčně na jedno dítě po dobu maximálně 48 měsíců.',
+      'Maximální výše dávky činí 3 000 Kč měsíčně na jedno dítě po dobu maximálně 72 výplat.',
       'Podmínkou přiznání je běžící exekuční řízení nebo řízení o výkonu rozhodnutí na dlužné výživné.'
     ],
     relatedTerms: ['Exekuce výživného', 'Výživné na dítě (Zákonná vyživovací povinnost)'],

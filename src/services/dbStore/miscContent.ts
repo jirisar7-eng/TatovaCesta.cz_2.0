@@ -5,16 +5,16 @@ import { NAVIGATION_ITEMS } from '../../config/navigation';
 export const defaultFaqs: Faq[] = [
   {
     id: 'faq-1',
-    question: 'Co dělat, když mi matka bezdůvodně odpírá styk s dítětem?',
-    answer: 'Okamžitě zdokumentujte každý neuskutečněný styk (SMS, e-mail, svědectví, přítomnost na místě). Podejte návrh na vydání předběžného opatření a informujte OSPOD a příslušný okresní soud.',
+    question: 'Co dělat, když mi druhý rodič bezdůvodně odpírá čas s dítětem s dítětem?',
+    answer: 'Okamžitě zdokumentujte každý neuskutečněný styk (SMS, e-mail, svědectví, přítomnost na místě). Zvažte návrh na prozatímní rozhodnutí soudu (od 1. 1. 2026) a informujte OSPOD a příslušný okresní soud.',
     category: 'Právní dotazy',
     order: 1,
     published: true,
   },
   {
     id: 'faq-2',
-    question: 'Jak se počítá výživné při střídavé péči?',
-    answer: 'Při střídavé péči soud určuje výživné oběma rodičům podle jejich příjmů a rozsahu péče. Používají se doporučující tabulky Ministerstva spravedlnosti.',
+    question: 'Jak se počítá výživné při péči obou rodičů?',
+    answer: 'Při péči obou rodičů soud určuje výživné oběma rodičům podle jejich příjmů a rozsahu péče. Používají se doporučující tabulky Ministerstva spravedlnosti.',
     category: 'Finance & Výživné',
     order: 2,
     published: true,
@@ -22,11 +22,16 @@ export const defaultFaqs: Faq[] = [
   {
     id: 'faq-3',
     question: 'Má otec stejná práva na informace o zdravotním stavu a škole?',
-    answer: 'Ano. Pokud nebyl otec zbaven rodičovské odpovědnosti nebo mu nebyla omezená, má plné právo nahlížet do zdravotní dokumentace dítěte a komunikovat se školou.',
+    answer: 'Ano. Pokud nebyl otec zbaven rodičovské odpovědnosti nebo mu nebyla omezená, má právo na informace a nahlížení v zákonném rozsahu do zdravotní dokumentace dítěte a komunikovat se školou.',
     category: 'Rodičovská práva',
     order: 3,
     published: true,
   },
+  { id: 'faq-4', question: 'Co se změnilo novelou č. 268/2025 Sb. od 1. 1. 2026?', answer: 'Soud už nerozhoduje o svěření do společné, střídavé nebo výlučné péče. Dítě zůstává v péči obou rodičů a soud určuje rozsah péče každého z nich. Poměry dítěte lze prozatímně upravit prozatímním rozhodnutím. Text čeká na odbornou revizi, ověřte v e-Sbírce.', category: 'Právní dotazy', order: 4, published: true },
+  { id: 'faq-5', question: 'Kolik stojí odvolání ve věci péče o dítě?', answer: 'Od 1. 1. 2026 se za odvolání ve věcech péče a výživy platí soudní poplatek 3 000 Kč. Osvobození od poplatku lze žádat podle poměrů. Čeká na odbornou revizi.', category: 'Právní dotazy', order: 5, published: true },
+  { id: 'faq-6', question: 'Co dělat, když je dítě v bezprostředním ohrožení?', answer: 'Volejte 112. Při ohrožení života nebo vývoje dítěte může OSPOD navrhnout zvláštní předběžné opatření podle § 452 zákona o zvláštních řízeních soudních, o kterém soud rozhoduje bezodkladně, nejpozději do 24 hodin.', category: 'Krizová pomoc', order: 6, published: true },
+  { id: 'faq-7', question: 'Kde získám bezplatnou právní pomoc?', answer: 'Česká advokátní komora zajišťuje bezplatné právní porady podle § 18a zákona o advokacii a určení advokáta podle § 18c. Podmínky a seznam míst ověřte na cak.cz.', category: 'Právní dotazy', order: 7, published: true },
+  { id: 'faq-8', question: 'Co je náhradní výživné?', answer: 'Stát může za podmínek zákona č. 588/2020 Sb. vyplácet náhradní výživné, pokud povinný rodič neplatí a výživné se nedaří vymoci. Od 1. 7. 2025 lze poskytnout až 72 výplat. Podrobnosti ověřte na MPSV/Úřadu práce.', category: 'Finance & Výživné', order: 8, published: true },
 ];
 
 export const defaultNavItems: NavItem[] = NAVIGATION_ITEMS;

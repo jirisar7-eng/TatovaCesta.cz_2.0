@@ -151,7 +151,7 @@ const SITEMAP_SECTIONS: SitemapSection[] = [
       { path: '/dobrovolnici', title: 'Hledáme dobrovolníky', description: 'Možnosti zapojení do činnosti spolku a odborné pomoci rodičům.' },
       { path: '/kodex-dobrovolnika', title: 'Etický kodex dobrovolníka', description: 'Zásady etického chování a neutrality při pomoci rodičům.' },
       { path: '/dohoda-o-spolupraci', title: 'E-Dohoda o dobrovolnictví', description: 'Vzor a uzavření dobrovolnické smlouvy se spolkem.' },
-      { path: '/podporte-nas', title: 'Podpořte náš spolek', description: 'Informace o transparentním účtu a možnostech finanční či materiální podpory.' },
+      { path: '/podporte-nas', title: 'Podpořte projekt', description: 'Informace o transparentním účtu a možnostech finanční či materiální podpory.' },
       { path: '/partneri', title: 'Partneři a spolupracující organizace', description: 'Odborní partneři, krizová centra a spolupracující advokátní kanceláře.' },
       { path: '/kontakt', title: 'Kontaktní centrum', description: 'Oficiální kontakty na poradnu, e-mail a infolinku.' },
       { path: '/zasady-ochrany-osobnich-udaju', title: 'Zásady ochrany osobních údajů (GDPR)', description: 'Informace o bezpečnosti dat a ochraně soukromí uživatelů.' },

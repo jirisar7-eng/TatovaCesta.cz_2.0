@@ -29,8 +29,8 @@ export const AgreementPage1: React.FC<{ agreement: VolunteerAgreementState }> = 
                     </h3>
                     <p className="font-black text-slate-900 text-base">Jiří Šár</p>
                     <p><strong>Postavení:</strong> Zakladatel a správce nezávislého komunitního projektu: <strong>Táta má právo / Synthesis OS</strong></p>
-                    <p><strong>Webový portál:</strong> www.tatavacesta.cz</p>
-                    <p><strong>Kontaktní e-mail:</strong> info@tatavacesta.cz</p>
+                    <p><strong>Webový portál:</strong> www.tatovacesta.cz</p>
+                    <p><strong>Kontaktní e-mail:</strong> info@tatovacesta.cz</p>
                     <p className="text-slate-500 italic pt-1">Dále jen: „Správce projektu“</p>
                   </div>
 

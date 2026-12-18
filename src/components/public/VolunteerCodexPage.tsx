@@ -30,7 +30,7 @@ export const VolunteerCodexPage: React.FC<VolunteerCodexPageProps> = ({ onNaviga
   const [userId, setUserId] = useState<string>(
     currentUser?.id || `usr_${typeof window !== 'undefined' && window.crypto?.randomUUID ? window.crypto.randomUUID().substring(0, 8) : Date.now().toString(36)}`
   );
-  const [email, setEmail] = useState<string>(currentUser?.email || 'dobrovolnik@tatavacesta.cz');
+  const [email, setEmail] = useState<string>(currentUser?.email || 'dobrovolnik@tatovacesta.cz');
 
   const [agreed, setAgreed] = useState<boolean>(false);
   const [signatureText, setSignatureText] = useState<string>('');

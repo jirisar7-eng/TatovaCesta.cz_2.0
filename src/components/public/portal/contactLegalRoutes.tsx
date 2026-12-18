@@ -71,7 +71,7 @@ export function renderContactLegalRoutes(ctx: PortalRouteContext): React.ReactNo
                     <MapPin className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px]">Sídlo spolku</span>
+                    <span className="text-slate-400 block text-[10px]">Provozovatel projektu</span>
                     <strong className="text-slate-900">Praha, Česká republika</strong>
                   </div>
                 </div>

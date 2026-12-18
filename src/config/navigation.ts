@@ -104,7 +104,7 @@ export const NAVIGATION_ITEMS: NavItem[] = [
 
   // Category 8: 📰 Komunita & O projektu (Public)
   { id: 'cat-community', labelKey: '📰 Komunita & O projektu', url: '/o-projektu', order: 90, target: '_self', isExternal: false, visibility: 'public' },
-  { id: 'sub-comm-1', labelKey: 'O spolku & Tvůrci', url: '/o-projektu', order: 91, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
+  { id: 'sub-comm-1', labelKey: 'O projektu & Tvůrci', url: '/o-projektu', order: 91, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
   { id: 'sub-8-2', labelKey: 'Moje cesta zakladatele', url: '/moje-cesta-zakladatele', order: 92, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
   { id: 'sub-comm-2', labelKey: 'Příběhy a zkušenosti otců', url: '/pribehy', order: 93, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
   { id: 'sub-comm-3', labelKey: 'Fórum / Komunitní podpora', url: '/forum', order: 94, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
