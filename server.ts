@@ -67,6 +67,7 @@ import qaRoutes from './src/routes/qaRoutes';
 import agentRoutes from './src/routes/agentRoutes';
 import aiContextRoutes from './src/routes/aiContextRoutes';
 import { AiContextService } from './src/services/aiContextService';
+import { sendHeartbeat, controlConfigured } from './src/services/synthesisControlClient';
 import auditCenterRoutes, { publicAuditShareRouter } from './src/routes/auditCenterRoutes';
 import orionRoutes from './src/routes/orionRoutes';
 import synthesisRoutes from './src/routes/synthesisRoutes';
@@ -5601,6 +5602,13 @@ async function startServer() {
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`[Táta má právo] Core & API Server running on port ${PORT}`);
   });
+
+  // Synthesis Control heartbeat (příprava, výchozí vypnuté; bez env se nic nevolá)
+  if (controlConfigured()) {
+    const beat = () => sendHeartbeat(process.env.RELEASE_VERSION || '2.0.1').catch(() => false);
+    beat();
+    setInterval(beat, 5 * 60 * 1000).unref?.();
+  }
 
   // Background DB health check - performed non-blockingly so app.listen opens port 3000 immediately
   setTimeout(async () => {
