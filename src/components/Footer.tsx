@@ -208,7 +208,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
             <div className="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 text-sm text-slate-400 font-medium">
               <a href="https://www.algotech.cz" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">ALGOTECH a.s.</a>
               <span className="text-slate-700 select-none">•</span>
-              <a href="https://www.vedos.cz" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">VEDOS Internet, a.s.</a>
+              <a href="https://www.wedos.cz" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">WEDOS Internet, a.s.</a>
               <span className="text-slate-700 select-none">•</span>
               <a href="https://www.forpsi.com" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">FORPSI</a>
             </div>
@@ -376,7 +376,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
               <div className="flex flex-col sm:flex-row justify-center items-center gap-x-3 gap-y-1 text-[11px] text-slate-400 font-medium">
                 <a href="https://www.algotech.cz" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">ALGOTECH a.s.</a>
                 <span className="hidden sm:inline text-slate-700 select-none">•</span>
-                <a href="https://www.vedos.cz" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">VEDOS Internet, a.s.</a>
+                <a href="https://www.wedos.cz" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">WEDOS Internet, a.s.</a>
                 <span className="hidden sm:inline text-slate-700 select-none">•</span>
                 <a href="https://www.forpsi.com" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">FORPSI</a>
               </div>

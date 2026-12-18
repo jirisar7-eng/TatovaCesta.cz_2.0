@@ -29,16 +29,16 @@ const SPONSORS_DATA: SponsorItem[] = [
     slug: 'algotech-sponzor-cloud-vps',
   },
   {
-    id: 'vedos',
-    name: 'VEDOS Internet, a.s.',
+    id: 'wedos',
+    name: 'WEDOS Internet, a.s.',
     tier: 'Sponzor Webhostingu',
     badge: '★ Webhosting NoLimit',
-    description: 'Společnost VEDOS Internet, a.s. poskytla projektu „Táta má právo“ bezplatnou technologickou podporu a profesionální webhosting NoLimit pro rychlý, bezpečný a stabilní chod.',
-    website: 'VEDOS.cz',
-    websiteUrl: 'https://www.vedos.cz',
+    description: 'Společnost WEDOS Internet, a.s. poskytla projektu „Táta má právo“ bezplatnou technologickou podporu a profesionální webhosting NoLimit pro rychlý, bezpečný a stabilní chod.',
+    website: 'WEDOS.cz',
+    websiteUrl: 'https://www.wedos.cz',
     location: 'Česko / Hluboká n. Vlt.',
     isPrimary: false,
-    slug: 'vedos-sponzor-hosting',
+    slug: 'wedos-sponzor-hosting',
   },
   {
     id: 'forpsi',
@@ -80,7 +80,7 @@ export const PartnersView: React.FC = () => {
         {SPONSORS_DATA.map((sponsor) => {
           let IconComponent = Building2;
           if (sponsor.id === 'algotech') IconComponent = Server;
-          if (sponsor.id === 'vedos') IconComponent = Globe;
+          if (sponsor.id === 'wedos') IconComponent = Globe;
           if (sponsor.id === 'forpsi') IconComponent = ShieldCheck;
 
           return (

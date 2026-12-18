@@ -88,7 +88,7 @@ router.get('/stats', requireAuth, requirePermission('team.access'), async (req: 
         where: { status: { in: ['resolved', 'closed'] } },
       }),
       // Moderation metrics if available
-      prisma.subjekt.count({ where: { status: 'PENDING' } }).catch(() => 0),
+      prisma.subjekt.count({ where: { status: 'PENDING_VERIFICATION' } }).catch(() => 0),
       prisma.hodnoceni.count({ where: { status: 'PENDING' } }).catch(() => 0),
     ]);
 

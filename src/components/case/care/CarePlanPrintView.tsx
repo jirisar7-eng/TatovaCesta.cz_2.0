@@ -217,7 +217,7 @@ export const CarePlanPrintView: React.FC<CarePlanPrintViewProps> = ({
         {/* Support attribution */}
         <div className="pt-6 border-t border-slate-100 text-center text-[10px] text-slate-400">
           <span className="font-semibold text-slate-500">Technologická podpora projektu:</span>{' '}
-          <span>ALGOTECH a.s. • VEDOS Internet, a.s. • FORPSI</span>
+          <span>ALGOTECH a.s. • WEDOS Internet, a.s. • FORPSI</span>
         </div>
       </div>
     </div>

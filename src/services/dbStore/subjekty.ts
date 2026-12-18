@@ -20,7 +20,7 @@ export const defaultNonOspodSubjekty: Subjekt[] = nonOspodSubjekty.map((s, idx) 
   avgRating: 0.0,
   reviewCount: 0,
   isVerified: s.isVerified,
-  status: 'VERIFIED' as const,
+  status: (s.isVerified ? 'VERIFIED' : 'PENDING_VERIFICATION') as const,
   createdAt: new Date('2025-01-15'),
   reviews: [],
 }));

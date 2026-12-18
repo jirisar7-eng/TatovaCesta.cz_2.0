@@ -319,10 +319,10 @@ export async function seedLegalAndState() {
       },
       {
         id: 'partner-2',
-        name: 'VEDOS Internet, a.s.',
-        description: 'Společnost VEDOS Internet, a.s. poskytla projektu „Táta má právo“ bezplatnou technologickou podporu a profesionální webhosting NoLimit pro rychlý, bezpečný a stabilní chod.',
+        name: 'WEDOS Internet, a.s.',
+        description: 'Společnost WEDOS Internet, a.s. poskytla projektu „Táta má právo“ bezplatnou technologickou podporu a profesionální webhosting NoLimit pro rychlý, bezpečný a stabilní chod.',
         logoUrl: null,
-        websiteUrl: 'https://www.vedos.cz',
+        websiteUrl: 'https://www.wedos.cz',
         type: 'SPONSOR',
         order: 2,
         isActive: true,
