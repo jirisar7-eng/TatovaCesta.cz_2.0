@@ -98,3 +98,16 @@ test('veřejné zápisy mají rate-limit a limity, upload má strop', () => {
   }
   assert.match(read('src/routes/system.ts'), /timingSafeEqual\(Buffer\.from\(headerSecret\)/);
 });
+
+import { resolveSafeUploadPath, isPdfBuffer } from '../src/utils/safeUploadPath';
+
+test('pdf-file: žádný path traversal ven z uploads/', () => {
+  assert.equal(resolveSafeUploadPath('../../.env', '/srv/app'), null);
+  assert.equal(resolveSafeUploadPath('uploads/../../.env', '/srv/app'), null);
+  assert.equal(resolveSafeUploadPath('..%2f..%2fsecret.pdf', '/srv/app'), null);
+  assert.equal(resolveSafeUploadPath('studie.pdf', '/srv/app'), '/srv/app/uploads/studie.pdf');
+  assert.equal(resolveSafeUploadPath('uploads/studie.pdf', '/srv/app'), '/srv/app/uploads/studie.pdf');
+  assert.equal(resolveSafeUploadPath('obrazek.png', '/srv/app'), null);
+  assert.equal(isPdfBuffer(Buffer.from('%PDF-1.7')), true);
+  assert.equal(isPdfBuffer(Buffer.from('<html>')), false);
+});
