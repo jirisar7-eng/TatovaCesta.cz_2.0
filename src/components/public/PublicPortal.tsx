@@ -17,7 +17,8 @@ import { StudyLibraryPage } from './StudyLibraryPage';
 import { StateLawsView } from './StateLawsView';
 import { StateStatisticsView } from './StateStatisticsView';
 import { NewsHubView } from './news/NewsHubView';
-import { ZivotniSituacePage, SynthesisHubPage } from './HubInfoPages';
+import { ZivotniSituacePage } from './HubInfoPages';
+import { EcosystemProjectsPage } from './EcosystemProjectsPage';
 import { CaseDatabaseView } from './CaseDatabaseView';
 import { PartnersView } from './PartnersView';
 import { AboutView } from './AboutView';
@@ -885,8 +886,8 @@ export const PublicPortal: React.FC<PublicPortalProps> = ({ currentPath, onNavig
   if (slug === 'zivotni-situace') {
     return <ZivotniSituacePage onNavigate={onNavigate} />;
   }
-  if (slug === 'synthesis-hub') {
-    return <SynthesisHubPage onNavigate={onNavigate} />;
+  if (slug === 'projekty' || slug === 'synthesis-hub') {
+    return <EcosystemProjectsPage onNavigate={onNavigate} />;
   }
 
   // 7. Default CMS Page Router for all other slugs (/o-projektu, /zivotni-situace, /dobrovolnictvi, etc.)
