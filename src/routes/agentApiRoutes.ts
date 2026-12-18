@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { requireAuth, requireRole, AuthenticatedRequest } from '../middleware/authMiddleware';
 import { CmsService } from '../services/cmsService';
-import { createAgentToken, revokeAgentToken, authenticateAgentToken, agentCan, auditAgentAction, AgentScope } from '../services/agentTokenService';
+import { createAgentToken, revokeAgentToken, authenticateAgentToken, agentCan, auditAgentAction, auditAgentTokenManagement, AgentScope } from '../services/agentTokenService';
 import { getPrismaClient } from '../db/prisma';
 import { isValidRole, isValidTicketStatus, isValidSettingKey, validStringField, validBooleanField, clampDaysValid } from '../services/agentApiValidation';
 
@@ -16,6 +16,7 @@ router.post('/admin/agent-tokens', requireAuth as any, requireRole('SUPER_ADMIN'
   try {
     const { userId, name, scopes, daysValid } = req.body || {};
     const result = await createAgentToken(userId || (req.user as any).id, name || 'Muse', Array.isArray(scopes) ? scopes : ['content:read'], clampDaysValid(daysValid));
+    await auditAgentTokenManagement(req.user as any, 'CREATE', `Token ${result.id} pro uživatele ${userId || (req.user as any).id}, scopes: ${result.scopes.join(', ')}`);
     res.json(result);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
@@ -24,7 +25,9 @@ router.post('/admin/agent-tokens', requireAuth as any, requireRole('SUPER_ADMIN'
 
 router.delete('/admin/agent-tokens/:id', requireAuth as any, requireRole('SUPER_ADMIN') as any, async (req: AuthenticatedRequest, res) => {
   try {
-    res.json(await revokeAgentToken(req.params.id));
+    const result = await revokeAgentToken(req.params.id);
+    await auditAgentTokenManagement(req.user as any, 'REVOKE', `Zrušen token ${req.params.id}`);
+    res.json(result);
   } catch (err: any) {
     res.status(400).json({ error: err.message });
   }
@@ -34,7 +37,11 @@ const requireAgent = (scope: AgentScope) => async (req: any, res: any, next: any
   const header = String(req.headers.authorization || '');
   const auth = await authenticateAgentToken(header.replace(/^Bearer\s+/i, ''));
   if (!auth) return res.status(401).json({ error: 'Neplatný agentní token.' });
-  if (!agentCan(auth, scope)) return res.status(403).json({ error: 'Token nebo role uživatele toto oprávnění nemá.' });
+  if (!agentCan(auth, scope)) {
+    // I odepřený pokus se audituje na konkrétního člověka (detekce obejití).
+    auditAgentAction(auth, 'DENIED_' + scope.replace(':', '_').toUpperCase(), `${req.method} ${req.originalUrl}`).catch(() => {});
+    return res.status(403).json({ error: 'Token nebo role uživatele toto oprávnění nemá.' });
+  }
   req.agentAuth = auth;
   auditAgentAction(auth, scope.replace(':', '_').toUpperCase(), `${req.method} ${req.originalUrl}`).catch(() => {});
   next();
@@ -171,7 +178,16 @@ router.put('/agent/users/:id/role', requireAgent('users:write'), async (req: any
   const prisma = prismaOr503(res); if (!prisma) return;
   const role = req.body?.role;
   if (!isValidRole(role)) return res.status(400).json({ error: 'Neplatná role.' });
+  // Guardy proti obejití přes token: žádná změna vlastní role, žádné
+  // udělení SUPER_ADMIN a žádná úprava SUPER_ADMIN účtu přes agentní API
+  // (to patří do session administrace s MFA). Jinak by ukradený token
+  // uměl trvale převzít portál nebo odebrat posledního superadmina.
+  if (req.params.id === req.agentAuth.user.id) return res.status(403).json({ error: 'Vlastní roli přes agentní API měnit nelze.' });
+  if (role === 'SUPER_ADMIN') return res.status(403).json({ error: 'Roli SUPER_ADMIN přes agentní API udělit nelze.' });
   try {
+    const target = await prisma.user.findUnique({ where: { id: req.params.id }, select: { id: true, role: true } });
+    if (!target) return res.status(404).json({ error: 'Uživatel nenalezen.' });
+    if (target.role === 'SUPER_ADMIN') return res.status(403).json({ error: 'Účet SUPER_ADMIN přes agentní API měnit nelze.' });
     const updated = await prisma.user.update({ where: { id: req.params.id }, data: { role }, select: { id: true, email: true, role: true } });
     await auditAgentAction(req.agentAuth, 'USER_ROLE_WRITE', `PUT user ${req.params.id} role ${role}`);
     res.json(updated);

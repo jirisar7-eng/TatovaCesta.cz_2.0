@@ -7,8 +7,22 @@ import { getPrismaClient, isPrismaAvailable } from '../db/prisma';
 export const AGENT_SCOPES = ['content:read', 'content:write', 'users:read', 'users:write', 'forum:read', 'forum:write', 'tickets:read', 'tickets:write', 'settings:read', 'settings:write'] as const;
 export type AgentScope = (typeof AGENT_SCOPES)[number];
 
-// Kanonické role z enumu UserRoleType (EDITOR v enumu neexistuje, viz src/config/rbac.ts).
-const WRITE_ROLES = ['CONTENT_MANAGER', 'LEGAL_EDITOR', 'ADMIN', 'SUPER_ADMIN'];
+// Průnik scopes a RBAC: explicitní matice rolí pro každý scope, výchozí
+// je zákaz (neznámý scope i neznámá role = false). Dřív content:read a
+// forum:read prošly každé roli včetně USER (i nepublikovaný obsah) a
+// MODERATOR směl přes content:write publikovat články a stránky.
+export const AGENT_SCOPE_ROLES: Record<AgentScope, readonly string[]> = {
+  'content:read': ['VOLUNTEER', 'VERIFIED_CONTRIBUTOR', 'MODERATOR', 'LEGAL_EDITOR', 'CONTENT_MANAGER', 'SYSTEM_ADMIN', 'ADMIN', 'SUPER_ADMIN'],
+  'content:write': ['CONTENT_MANAGER', 'LEGAL_EDITOR', 'ADMIN', 'SUPER_ADMIN'],
+  'forum:read': ['VOLUNTEER', 'MODERATOR', 'ADMIN', 'SUPER_ADMIN'],
+  'forum:write': ['MODERATOR', 'ADMIN', 'SUPER_ADMIN'],
+  'tickets:read': ['VOLUNTEER', 'MODERATOR', 'ADMIN', 'SUPER_ADMIN'],
+  'tickets:write': ['VOLUNTEER', 'MODERATOR', 'ADMIN', 'SUPER_ADMIN'],
+  'users:read': ['ADMIN', 'SUPER_ADMIN'],
+  'users:write': ['SUPER_ADMIN'],
+  'settings:read': ['SYSTEM_ADMIN', 'ADMIN', 'SUPER_ADMIN'],
+  'settings:write': ['SUPER_ADMIN'],
+};
 
 export function hashAgentToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
@@ -53,13 +67,10 @@ export async function authenticateAgentToken(token: string) {
 }
 
 export function agentCan(auth: { token: any; user: any }, scope: AgentScope): boolean {
-  if (!auth.token.scopes?.includes(scope)) return false;
-  const role = auth.user.role;
-  if (scope === 'content:write' || scope === 'forum:write') return [...WRITE_ROLES, 'MODERATOR'].includes(role);
-  if (scope === 'users:read' || scope === 'settings:read') return ['ADMIN', 'SUPER_ADMIN'].includes(role);
-  if (scope === 'users:write' || scope === 'settings:write') return role === 'SUPER_ADMIN';
-  if (scope === 'tickets:read' || scope === 'tickets:write') return ['VOLUNTEER', 'MODERATOR', 'ADMIN', 'SUPER_ADMIN'].includes(role);
-  return true;
+  if (!auth?.token?.scopes?.includes(scope)) return false;
+  const roles = AGENT_SCOPE_ROLES[scope];
+  if (!roles) return false;
+  return roles.includes(auth.user?.role);
 }
 
 export async function auditAgentAction(auth: { token: any; user: any }, action: string, details: string) {
@@ -72,6 +83,23 @@ export async function auditAgentAction(auth: { token: any; user: any }, action: 
         action: 'AGENT_' + action,
         module: 'AGENT_TOKEN',
         details: `Token ${auth.token.id} (${auth.token.name}): ${details}`,
+      },
+    });
+  } catch {}
+}
+
+// Audit správy tokenů session adminem (vytvoření/zrušení). Bez něj šlo
+// token založit i zrušit bez stopy v audit logu.
+export async function auditAgentTokenManagement(actor: { id?: string; email?: string } | null | undefined, action: string, details: string) {
+  if (!isPrismaAvailable()) return;
+  try {
+    await (getPrismaClient() as any).auditLog.create({
+      data: {
+        userId: actor?.id,
+        userEmail: actor?.email,
+        action: 'AGENT_TOKEN_' + action,
+        module: 'AGENT_TOKEN',
+        details,
       },
     });
   } catch {}
