@@ -6,10 +6,22 @@ import { User, UserRole } from '../types';
 import { UserRoleType } from '@prisma/client';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
+import dotenv from 'dotenv';
 
-if (!process.env.JWT_SECRET) {
-  console.error("FATAL: JWT_SECRET environment variable is missing.");
-  process.exit(1);
+// .env se musí načíst před kontrolou secretu, jinak by nastavení jen
+// v .env souboru (bez env v shellu/Dockeru) server zabilo při importu.
+dotenv.config();
+
+// Dříve používaný známý fallback secret je veřejný z kódu — v produkci
+// s ním server nesmí nastartovat, mimo produkci se nahradí náhodným.
+const KNOWN_INSECURE_JWT_SECRET = 'dev3-insecure-fallback-jwt-secret-ai-studio-preview';
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET === KNOWN_INSECURE_JWT_SECRET) {
+  if (process.env.NODE_ENV === 'production') {
+    console.error('FATAL: JWT_SECRET chybí nebo má známou insecure hodnotu. Produkce bez silného secretu nestartuje.');
+    process.exit(1);
+  }
+  process.env.JWT_SECRET = crypto.randomBytes(48).toString('hex');
+  console.warn('[Auth] JWT_SECRET není nastaven — používám náhodný efemérní secret jen pro tento běh (mimo produkci).');
 }
 const JWT_SECRET = process.env.JWT_SECRET;
 

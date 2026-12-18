@@ -100,16 +100,16 @@ if (process.env.GITHUB_TOKEN) {
   console.warn('[System] UPOZORNĚNÍ: GITHUB_TOKEN NENÍ nastaven v proměnných prostředí.');
 }
 
-if (!process.env.JWT_SECRET) {
-  console.warn('[System] UPOZORNĚNÍ: JWT_SECRET není nastaven v proměnných prostředí. Používám bezpečný fallback pro vývoj/preview.');
-  process.env.JWT_SECRET = 'dev3-insecure-fallback-jwt-secret-ai-studio-preview';
-}
+// JWT_SECRET řeší AuthService při importu (dotenv + fail-closed v produkci,
+// náhodný efemérní secret jen mimo produkci). Známý fallback secret se
+// nikdy nepoužívá — kdokoliv by s ním mohl padělat tokeny.
 
 // Helper for __dirname in ESM
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
 const PORT = 3000;
 
@@ -130,6 +130,10 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  // allow-popups: OAuth přihlášení přes popup potřebuje window.opener.
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   // HSTS is only safe to enforce over HTTPS or behind a proxy that sets X-Forwarded-Proto
   if (req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -143,15 +147,13 @@ app.use(parseAuthToken as any);
 app.get('/api/health', async (_req, res) => {
   const prismaClient = getPrismaClient();
   let dbStatus = 'disconnected';
-  let prismaStatus = 'unavailable';
 
   if (prismaClient) {
     try {
       await prismaClient.$queryRaw`SELECT 1`;
       dbStatus = 'connected';
-      prismaStatus = 'ok';
     } catch (err: any) {
-      dbStatus = `error: ${err.message}`;
+      dbStatus = 'error';
     }
   }
 
@@ -166,22 +168,15 @@ app.get('/api/health', async (_req, res) => {
     console.error('Failed to read release-metadata.json:', err);
   }
 
+  // Veřejný health check: jen stav a verze. Detaily prostředí, databáze
+  // a image patří do administrace, ne anonymnímu návštěvníkovi.
   res.json({
     status: dbStatus === 'connected' ? 'ok' : 'degraded',
-    app: process.env.APP_NAME || 'tatovacesta_dev',
-    environment: process.env.NODE_ENV || 'development',
     timestamp: new Date().toISOString(),
-    database: {
-      status: dbStatus,
-      prisma: prismaStatus,
-    },
-    uptime: process.uptime(),
+    database: dbStatus === 'connected' ? 'connected' : 'unavailable',
     release: {
       version: process.env.RELEASE_VERSION || fileMetadata.version || '0.0.0',
-      gitSha: process.env.GIT_SHA || fileMetadata.gitSha || 'unknown',
-      dockerImage: process.env.DOCKER_IMAGE || fileMetadata.dockerImage || 'tatovacesta_app_dev3',
-      dockerImageDigest: process.env.DOCKER_IMAGE_DIGEST || fileMetadata.dockerImageDigest || 'unknown',
-    }
+    },
   });
 });
 
@@ -241,7 +236,7 @@ app.use(aiContextRoutes);
 
 // Pracovnici community proposal & moderation endpoints
 app.use(pracovniciRoutes);
-app.post('/api/admin/pages/sync-modules', async (_req, res) => {
+app.post('/api/admin/pages/sync-modules', requireAuth as any, requireRole('ADMIN') as any, async (_req, res) => {
   try {
     const result = await ensureAllModulePagesExist();
     res.json(result);
@@ -276,13 +271,16 @@ async function startServer() {
   // Obecný error handler pro /api/* endpointy (zachytí všechny next(err) nebo throw v synchronním kódu bez catch)
   app.use('/api', (err: any, req: any, res: any, next: any) => {
     console.error('[API Error]', err);
-    res.status(500).json({ success: false, error: err.message || 'Interní chyba serveru na API vrstvě.' });
+    res.status(500).json({ success: false, error: 'Interní chyba serveru na API vrstvě.' });
   });
 
   // --- TEST REPORT STATIC SERVING (Playwright & Midscene) ---
   const playwrightReportDir = path.resolve(process.cwd(), 'playwright-report');
   const midsceneRunDir = path.resolve(process.cwd(), 'midscene_run');
 
+  // Test reporty můžou obsahovat screenshoty a data z administrace —
+  // nikdy veřejně, jen přihlášený ADMIN+.
+  app.use('/test-report', requireAuth as any, requireRole('ADMIN') as any);
   app.use('/test-report/midscene_run', express.static(midsceneRunDir));
   app.use('/test-report/midscene', express.static(midsceneRunDir));
   app.use('/test-report', express.static(playwrightReportDir));
@@ -311,7 +309,7 @@ async function startServer() {
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Vizuální E2E AI Test Report | Táta má právo</title>
-        <script src="https://cdn.tailwindcss.com"></script>
+        <style>body{font-family:system-ui,sans-serif;background:#020617;color:#f1f5f9;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:1rem} a{color:#93c5fd}</style>
       </head>
       <body class="bg-slate-950 text-slate-100 flex items-center justify-center min-h-screen p-4">
         <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl text-center space-y-6">

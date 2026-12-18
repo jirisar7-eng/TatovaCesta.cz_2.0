@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert';
+import fs from 'node:fs';
+
+// P0 směna 18. 12. 2026 — statické regresní testy doložených nálezů.
+// Runtime chování (živý server, DB) je NOT_VERIFIED, tady se hlídá kód.
+
+const read = (p: string) => fs.readFileSync(p, 'utf8');
+
+test('sync-modules a test-report nejsou veřejné', () => {
+  const server = read('server.ts');
+  assert.match(server, /app\.post\('\/api\/admin\/pages\/sync-modules', requireAuth/);
+  assert.match(server, /app\.use\('\/test-report', requireAuth/);
+  assert.ok(!server.includes('cdn.tailwindcss.com'), 'žádný CDN skript v test-report fallbacku');
+});
+
+test('JWT secret: žádný známý fallback, produkce fail-closed', () => {
+  const server = read('server.ts');
+  assert.ok(!/process\.env\.JWT_SECRET\s*=\s*'dev3-/.test(server));
+  const auth = read('src/services/authService.ts');
+  assert.match(auth, /KNOWN_INSECURE_JWT_SECRET/);
+  assert.match(auth, /NODE_ENV === 'production'/);
+  assert.match(auth, /crypto\.randomBytes\(48\)/);
+});
+
+test('bezpečnostní hlavičky a health bez úniku detailů', () => {
+  const server = read('server.ts');
+  assert.match(server, /Permissions-Policy/);
+  assert.match(server, /Cross-Origin-Opener-Policy/);
+  assert.match(server, /app\.disable\('x-powered-by'\)/);
+  assert.ok(!server.includes('dockerImageDigest: process.env'), 'health nesmí vracet docker digest');
+  assert.ok(!server.includes('dbStatus = `error:'), 'health nesmí vracet chybu DB');
+});
