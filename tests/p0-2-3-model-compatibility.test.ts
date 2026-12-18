@@ -1,6 +1,15 @@
 import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { AiService } from '../src/services/AiService';
+import { setPrismaClientForTest } from '../src/db/prisma';
+
+// Modely určuje registr AI modelů (brána pro všechny providery vč. Gemini),
+// test proto injektuje falešný registr s aktivními modely.
+const fakeRegistryModels = [
+  { key: 'gemini-1.5-flash', modelName: 'gemini-1.5-flash', enabled: true, status: 'ACTIVE', lifecycleStatus: 'FREE_TIER', freeTier: true, legalDataAllowed: true, capabilities: ['chat'], routingPriority: 10, fallbackPriority: 10, provider: { key: 'gemini', enabled: true, status: 'ACTIVE' } },
+  { key: 'grok-2', modelName: 'grok-2', enabled: true, status: 'ACTIVE', lifecycleStatus: 'PAID', freeTier: false, legalDataAllowed: true, capabilities: ['chat'], routingPriority: 15, fallbackPriority: 15, provider: { key: 'grok', enabled: true, status: 'ACTIVE' } },
+  { key: 'llama-3.3-70b-versatile', modelName: 'llama-3.3-70b-versatile', enabled: true, status: 'ACTIVE', lifecycleStatus: 'PAID', freeTier: false, legalDataAllowed: true, capabilities: ['chat'], routingPriority: 5, fallbackPriority: 20, provider: { key: 'groq', enabled: true, status: 'ACTIVE' } },
+];
 
 describe('P0.2.3: AI Provider Model Compatibility & Runtime Parity Suite', () => {
   const originalEnv = { ...process.env };
@@ -8,11 +17,13 @@ describe('P0.2.3: AI Provider Model Compatibility & Runtime Parity Suite', () =>
 
   beforeEach(() => {
     process.env = { ...originalEnv };
+    setPrismaClientForTest({ aiModel: { findMany: async () => fakeRegistryModels } } as any);
   });
 
   afterEach(() => {
     process.env = { ...originalEnv };
     globalThis.fetch = originalFetch;
+    setPrismaClientForTest(null as any);
   });
 
   // TEST 1: Primary Gemini uses gemini-1.5-flash and not deprecated gemini-2.5-flash

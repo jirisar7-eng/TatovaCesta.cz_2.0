@@ -100,7 +100,9 @@ export const AiCaseManagerView: React.FC<AiCaseManagerViewProps> = ({ onNavigate
           contradictions: data.contradictions || [],
           counterArguments: data.counterArguments || [],
           riskLevel: data.riskLevel || 'Střední',
-          anonymizedCount: anonCount + (data.anonymizedCount || 0)
+          // Jen skutečný počet z lokálního anonymizačního filtru;
+          // hodnota od AI by byla vymyšlená, proto se nepoužívá.
+          anonymizedCount: anonCount
         });
       } else {
         throw new Error(data.error || 'Analýza dokumentu nevrátila platný výstup.');

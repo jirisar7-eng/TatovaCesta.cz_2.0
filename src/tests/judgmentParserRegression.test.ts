@@ -192,6 +192,7 @@ async function runRegressionTests() {
     // TEST 6: AI Timeout
     // ----------------------------------------------------
     console.log('\n▶ Test 6: AI Timeout handling...');
+    process.env.GEMINI_API_KEY = 'mock-key-for-ai-enrichment-tests';
     try {
       AiService.generateContent = async () => {
         throw new Error('AI_TIMEOUT: Zpracování dokumentu překročilo časový limit.');
@@ -218,6 +219,7 @@ async function runRegressionTests() {
     // TEST 7: AI Provider HTTP / Rate Limit error
     // ----------------------------------------------------
     console.log('\n▶ Test 7: AI Rate limit / Quota exhausted handling...');
+    process.env.GEMINI_API_KEY = 'mock-key-for-ai-enrichment-tests';
     try {
       AiService.generateContent = async () => {
         throw new Error('AI_RATE_LIMIT: Poskytovatelé AI hlásí překročení kvóty nebo limitu požadavků.');

@@ -21,6 +21,23 @@ const PROVIDER_ENV_KEYS: Record<string, string[]> = {
 export const isProviderConfigured = (providerKey: string): boolean =>
   (PROVIDER_ENV_KEYS[providerKey] || []).some((name) => Boolean(process.env[name]?.trim()));
 
+/**
+ * Brána pro citlivá/právní data. Model smí citlivá data zpracovat jen když:
+ * - má legalDataAllowed=true v registru (výslovné schválení administrátorem
+ *   v AI Control Center — to je potvrzení pro ALLOW_CONFIRMED), a
+ * - efektivní politika (globální ∩ override modelu) není DENY ani pro
+ *   sensitiveDataPolicy, ani pro legalDataPolicy.
+ */
+export const isSensitiveDataAllowedForModel = (
+  model: { legalDataAllowed?: boolean },
+  policy: { sensitiveDataPolicy: string; legalDataPolicy: string }
+): boolean => {
+  if (!model.legalDataAllowed) return false;
+  if (policy.sensitiveDataPolicy === 'DENY') return false;
+  if (policy.legalDataPolicy === 'DENY') return false;
+  return true;
+};
+
 export class AiModelRegistryService {
   private pricingCache: Map<string, ModelPricing> = new Map();
   private capabilitiesCache: Map<string, string[]> = new Map();
@@ -380,7 +397,7 @@ export class AiModelRegistryService {
     return { createdProviders, createdModels, totalProviders, totalModels };
   }
 
-  public async getRoute(request: { 
+  public async getRoute(request: {
     agentId?: string;
     capabilitiesRequired?: string[];
     sensitiveData?: boolean;
@@ -418,7 +435,7 @@ export class AiModelRegistryService {
         }
   
         if (request.sensitiveData) {
-           if (!model.legalDataAllowed || policy.sensitiveDataPolicy === 'DENY') continue;
+           if (!isSensitiveDataAllowedForModel(model, policy)) continue;
         }
   
         if (request.freeOnly) {
@@ -433,9 +450,10 @@ export class AiModelRegistryService {
         return { providerKey: model.provider.key, modelName: model.modelName };
       }
   
-      if (request.preferredProviderKey) {
-        return this.getRoute({ ...request, preferredProviderKey: undefined });
-      }
+      // preferredProviderKey je tvrdá podmínka, ne preference: vrátit model
+      // jiného providera by znamenalo poslat cizí model do API tohoto
+      // providera (cross-provider bug). Když pro providera žádný aktivní
+      // a politikou povolený model není, vracíme null (fail-closed).
     } catch (err) {
       console.error('[AiModelRegistryService] getRoute failed');
     }
@@ -475,7 +493,7 @@ export class AiModelRegistryService {
       const fallbacks = [];
       for (const model of candidates) {
         const policy = aiPolicyEngine.getEffectivePolicy(model.key, model);
-        if (request.sensitiveData && (!model.legalDataAllowed || policy.sensitiveDataPolicy === 'DENY')) continue;
+        if (request.sensitiveData && !isSensitiveDataAllowedForModel(model, policy)) continue;
         
         if (request.freeOnly) {
            const isFree = model.freeTier || ['FREE', 'FREE_TIER', 'OPEN_SOURCE'].includes(model.lifecycleStatus as string);
@@ -670,7 +688,7 @@ export class AiModelRegistryService {
         else if (!m.provider.enabled) reason = `Provider ${m.provider.name} je vypnutý`;
         else if (m.status !== 'ACTIVE') reason = `Status modelu je ${m.status}`;
         else if (['DEPRECATED', 'UNAVAILABLE'].includes(m.lifecycleStatus as string)) reason = `Lifecycle status je ${m.lifecycleStatus}`;
-        else if (request.sensitiveData && !m.legalDataAllowed) reason = 'Porušení bezpečnostní politiky: legalDataAllowed=false pro citlivá data';
+        else if (request.sensitiveData && !isSensitiveDataAllowedForModel(m, aiPolicyEngine.getEffectivePolicy(m.key, m))) reason = 'Porušení bezpečnostní politiky: model nemá povolená citlivá data (legalDataAllowed / sensitiveDataPolicy)';
         else if (request.freeOnly && !m.freeTier && !['FREE', 'FREE_TIER', 'OPEN_SOURCE'].includes(m.lifecycleStatus as string)) reason = 'Model není v bezplatném režimu (freeOnly=true)';
         else if (request.capabilitiesRequired && request.capabilitiesRequired.length > 0) {
           const missing = request.capabilitiesRequired.filter(cap => !m.capabilities.includes(cap));

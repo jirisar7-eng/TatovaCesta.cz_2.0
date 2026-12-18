@@ -48,6 +48,45 @@ const aiPayloadLimiter = (req: express.Request, res: express.Response, next: exp
   next();
 };
 
+/**
+ * Pravdivé chyby AI pro klienta: chybějící klíč, zákaz registrem/politikou,
+ * kvóta a timeout se nesmí slévat do obecné „chyby komunikace s AI“.
+ */
+const sendAiError = (res: express.Response, err: any, fallbackMessage: string) => {
+  const msg = String(err?.message || '');
+  if (msg.includes('AI_AUTH_ERROR')) {
+    return res.status(503).json({
+      error: 'AI není na serveru nakonfigurovaná (chybí API klíč poskytovatele). Funkce je dočasně nedostupná, zkuste to prosím později.',
+      code: 'AI_AUTH_ERROR',
+    });
+  }
+  if (msg.includes('AI_PROVIDER_UNAVAILABLE') || msg.includes('PROVIDER_UNAVAILABLE')) {
+    return res.status(503).json({
+      error: 'AI model není v registru povolený pro tento typ dat (citlivá/právní data smí zpracovat jen schválený model). Funkce je dočasně nedostupná.',
+      code: 'AI_PROVIDER_UNAVAILABLE',
+    });
+  }
+  if (msg.includes('AI_RATE_LIMIT') || msg.includes('429')) {
+    return res.status(429).json({
+      error: 'Překročen limit dotazů na AI. Zkuste to prosím znovu za chvíli.',
+      code: 'AI_RATE_LIMIT',
+    });
+  }
+  if (msg.includes('AI_TIMEOUT')) {
+    return res.status(504).json({
+      error: 'AI nestihla odpovědět v časovém limitu. Zkuste to prosím znovu.',
+      code: 'AI_TIMEOUT',
+    });
+  }
+  if (msg.includes('AI_PROVIDER_ERROR') || msg.includes('503')) {
+    return res.status(503).json({
+      error: 'AI služba je dočasně nedostupná (poskytovatelé neodpověděli). Zkuste to prosím znovu.',
+      code: 'AI_PROVIDER_ERROR',
+    });
+  }
+  return res.status(500).json({ error: fallbackMessage });
+};
+
 router.post('/generate-page', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res: express.Response) => {
   if (!enforceOrionAuth(req, res, 'ai.generate')) return;
   try {
@@ -65,7 +104,7 @@ router.post('/generate-page', requireAuth as any, requireRole('ADMIN') as any, a
     }
     Text podklad: ${rawText}`;
 
-    const responseText = await AiService.generateContent(prompt);
+    const responseText = await AiService.generateContent(prompt, { sensitiveData: true });
 
     // Extract JSON from potential markdown code blocks
     const jsonString = responseText.replace(/```json\n?|\n?```/g, '').trim();
@@ -74,14 +113,7 @@ router.post('/generate-page', requireAuth as any, requireRole('ADMIN') as any, a
     res.json(parsedData);
   } catch (err: any) {
     console.error('AI Page Generation Error:', err?.message || err);
-    const status = err?.status || (err?.message?.includes('429') ? 429 : err?.message?.includes('503') ? 503 : 500);
-    res.status(status).json({
-      error: status === 429
-        ? 'Překročen limit dotazů na AI. Zkuste to prosím znovu za chvíli.'
-        : status === 503
-        ? 'AI služba je dočasně nedostupná. Zkuste to prosím znovu.'
-        : 'Chyba při generování stránky pomocí AI.'
-    });
+    sendAiError(res, err, 'Chyba při generování stránky pomocí AI.');
   }
 });
 
@@ -119,18 +151,11 @@ router.post('/chat', requireAuth as any, aiRateLimiter, aiPayloadLimiter, async 
 
     const prompt = `Historie konverzace:\n${historyText}\n\nOdpověz věcně, srozumitelně a strukturovaně v češtině.`;
 
-    const reply = await AiService.generateContent(prompt, { systemInstruction });
+    const reply = await AiService.generateContent(prompt, { systemInstruction, sensitiveData: true });
     res.json({ success: true, reply });
   } catch (err: any) {
     console.error('AI Chat Error:', err?.message || err);
-    const status = err?.status || (err?.message?.includes('429') ? 429 : err?.message?.includes('503') ? 503 : 500);
-    res.status(status).json({
-      error: status === 429
-        ? 'Překročen limit dotazů na AI. Zkuste to prosím znovu za chvíli.'
-        : status === 503
-        ? 'AI služba je dočasně nedostupná. Zkuste to prosím znovu.'
-        : 'Chyba při komunikaci s AI.'
-    });
+    sendAiError(res, err, 'Chyba při komunikaci s AI.');
   }
 });
 
@@ -153,21 +178,14 @@ Vystup ve formátu JSON:
   "keyAdvice": "1-2 doporučení pro další komunikaci"
 }`;
 
-    const rawResponse = await AiService.generateContent(prompt, { jsonMode: true });
+    const rawResponse = await AiService.generateContent(prompt, { jsonMode: true, sensitiveData: true });
     const cleaned = rawResponse.replace(/```json\n?|\n?```/g, '').trim();
     const parsed = JSON.parse(cleaned);
     if (!parsed.convertedMessage || typeof parsed.convertedMessage !== 'string') throw new Error('Invalid JSON schema returned from AI (missing convertedMessage)');
     res.json({ success: true, ...parsed });
   } catch (err: any) {
     console.error('BIFF Convert Error:', err?.message || err);
-    const status = err?.status || (err?.message?.includes('429') ? 429 : err?.message?.includes('503') ? 503 : 500);
-    res.status(status).json({
-      error: status === 429
-        ? 'Překročen limit dotazů na AI. Zkuste to prosím znovu za chvíli.'
-        : status === 503
-        ? 'AI služba je dočasně nedostupná. Zkuste to prosím znovu.'
-        : 'Chyba při BIFF převodu. Zkuste to prosím znovu.'
-    });
+    sendAiError(res, err, 'Chyba při BIFF převodu. Zkuste to prosím znovu.');
   }
 });
 
@@ -192,21 +210,14 @@ Vystup ve formátu JSON:
   "communicationRule": "Základní pravidlo pro komunikaci s druhou stranou a OSPOD"
 }`;
 
-    const rawResponse = await AiService.generateContent(prompt, { jsonMode: true });
+    const rawResponse = await AiService.generateContent(prompt, { jsonMode: true, sensitiveData: true });
     const cleaned = rawResponse.replace(/```json\n?|\n?```/g, '').trim();
     const parsed = JSON.parse(cleaned);
     if (!parsed.summary || !Array.isArray(parsed.days1to7)) throw new Error('Invalid JSON schema returned from AI (Guide Plan)');
     res.json({ success: true, ...parsed });
   } catch (err: any) {
     console.error('Guide Plan Error:', err?.message || err);
-    const status = err?.status || (err?.message?.includes('429') ? 429 : err?.message?.includes('503') ? 503 : 500);
-    res.status(status).json({
-      error: status === 429
-        ? 'Překročen limit dotazů na AI. Zkuste to prosím znovu za chvíli.'
-        : status === 503
-        ? 'AI služba je dočasně nedostupná. Zkuste to prosím znovu.'
-        : 'Chyba při generování akčního plánu. Zkuste to prosím znovu.'
-    });
+    sendAiError(res, err, 'Chyba při generování akčního plánu. Zkuste to prosím znovu.');
   }
 });
 
@@ -233,11 +244,10 @@ Vystup ve formátu JSON:
     "Doporučený protiargument do vyjádření s odkazem na zákon nebo judikaturu 1",
     "Doporučený protiargument 2"
   ],
-  "riskLevel": "Nízké / Střední / Vysoké",
-  "anonymizedCount": 3
+  "riskLevel": "Nízké / Střední / Vysoké"
 }`;
 
-    const rawResponse = await AiService.generateContent(prompt, { jsonMode: true });
+    const rawResponse = await AiService.generateContent(prompt, { jsonMode: true, sensitiveData: true });
     const cleaned = rawResponse.replace(/```json\n?|\n?```/g, '').trim();
     const parsed = JSON.parse(cleaned);
 
@@ -273,22 +283,18 @@ Vystup ve formátu JSON:
       }
     }
 
+    // Počet zamaskovaných údajů počítá deterministicky klientský
+    // anonymizační filtr. Hodnota od AI je vymyšlená, zahazujeme ji.
+    const { anonymizedCount: _aiAnonymizedCount, ...parsedWithoutAnonymizedCount } = parsed;
     const out = {
-      ...parsed,
+      ...parsedWithoutAnonymizedCount,
       contradictions: parsed.contradictions.map((c: any) => `${c.claim} (Citace: "${c.exactQuote}")`)
     };
 
     res.json({ success: true, ...out });
   } catch (err: any) {
     console.error('Analyze Document Error:', err?.message || err);
-    const status = err?.status || (err?.message?.includes('429') ? 429 : err?.message?.includes('503') ? 503 : 500);
-    res.status(status).json({
-      error: status === 429
-        ? 'Překročen limit dotazů na AI. Zkuste to prosím znovu za chvíli.'
-        : status === 503
-        ? 'AI služba je dočasně nedostupná. Zkuste to prosím znovu.'
-        : 'Chyba při analýze dokumentu. Zkuste to prosím znovu.'
-    });
+    sendAiError(res, err, 'Chyba při analýze dokumentu. Zkuste to prosím znovu.');
   }
 });
 
@@ -313,21 +319,14 @@ Vystup ve formátu JSON:
   "recommendations": "Celková závěrečná zpětná vazba a doporučení pro reálné jednání"
 }`;
 
-    const rawResponse = await AiService.generateContent(prompt, { jsonMode: true });
+    const rawResponse = await AiService.generateContent(prompt, { jsonMode: true, sensitiveData: true });
     const cleaned = rawResponse.replace(/```json\n?|\n?```/g, '').trim();
     const parsed = JSON.parse(cleaned);
     if (typeof parsed.emotionalityScore !== 'number' || !Array.isArray(parsed.strengths)) throw new Error('Invalid JSON schema returned from AI (Simulator Evaluate)');
     res.json({ success: true, ...parsed });
   } catch (err: any) {
     console.error('Simulator Evaluate Error:', err?.message || err);
-    const status = err?.status || (err?.message?.includes('429') ? 429 : err?.message?.includes('503') ? 503 : 500);
-    res.status(status).json({
-      error: status === 429
-        ? 'Překročen limit dotazů na AI. Zkuste to prosím znovu za chvíli.'
-        : status === 503
-        ? 'AI služba je dočasně nedostupná. Zkuste to prosím znovu.'
-        : 'Chyba při vyhodnocení simulace. Zkuste to prosím znovu.'
-    });
+    sendAiError(res, err, 'Chyba při vyhodnocení simulace. Zkuste to prosím znovu.');
   }
 });
 

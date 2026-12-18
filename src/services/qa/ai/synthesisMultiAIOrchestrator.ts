@@ -174,10 +174,21 @@ export class SynthesisMultiAIOrchestrator {
     let lastErr: any = null;
 
     const route = await aiModelRegistry.getRoute({
-      preferredProviderKey: state.provider.name
+      preferredProviderKey: state.provider.name,
+      // Prompt je sanitizovaný auditní kontext bez PII.
+      sensitiveData: false
     });
 
-    const activeModel = route?.modelName;
+    // Registr je brána: bez aktivního modelu tohoto providera se provider
+    // nevolá s natvrdo zapsaným modelem a cizí (cross-provider) model se
+    // do jeho API nikdy neposílá.
+    if (!route || route.providerKey !== state.provider.name) {
+      throw new Error(
+        `PROVIDER_UNAVAILABLE: V registru AI modelů není aktivní model pro providera '${state.provider.name}'.`
+      );
+    }
+
+    const activeModel = route.modelName;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       if (attempt > 0) {

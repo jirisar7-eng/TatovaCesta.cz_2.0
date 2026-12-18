@@ -301,6 +301,16 @@ export class GithubPublisherService {
     const apiKey = process.env.GEMINI_API_KEY;
     if (apiKey && truncatedDiff.trim().length > 0) {
       try {
+        // Registr jako brána i pro Gemini; git diff může obsahovat cokoliv,
+        // proto sensitiveData. Bez povoleného modelu se použije záložní název.
+        const { aiModelRegistry } = await import('./ai/aiModelRegistry');
+        const route = await aiModelRegistry.getRoute({
+          preferredProviderKey: 'gemini',
+          sensitiveData: true,
+        });
+        if (!route || route.providerKey !== 'gemini') {
+          throw new Error('AI_PROVIDER_UNAVAILABLE: Registr AI modelů nepovolil žádný Gemini model pro citlivá data.');
+        }
         const ai = new GoogleGenAI({
           apiKey,
           httpOptions: {
@@ -321,7 +331,7 @@ ${truncatedDiff}`;
 
         let responseText = '';
         const response = await ai.models.generateContent({
-          model: 'gemini-1.5-flash',
+          model: route.modelName,
           contents: prompt,
         });
         responseText = response.text || '';

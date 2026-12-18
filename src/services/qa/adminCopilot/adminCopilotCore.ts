@@ -41,12 +41,24 @@ export class AdminCopilotServiceCore {
   protected static async callGemini(prompt: string, responseMimeType?: string): Promise<string> {
     const apiKey = process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY_2;
     if (!apiKey) {
-      throw new Error('GEMINI_API_KEY is not configured');
+      throw new Error('AI_AUTH_ERROR: GEMINI_API_KEY není na serveru nakonfigurován.');
+    }
+    // Registr jako brána i pro Gemini: bez aktivního modelu v registru
+    // se nevolá žádný natvrdo zapsaný model.
+    const { aiModelRegistry } = await import('../../ai/aiModelRegistry');
+    const route = await aiModelRegistry.getRoute({
+      preferredProviderKey: 'gemini',
+      sensitiveData: true,
+    });
+    if (!route || route.providerKey !== 'gemini') {
+      throw new Error(
+        'AI_PROVIDER_UNAVAILABLE: Registr AI modelů nepovolil žádný Gemini model pro tento dotaz (model je vypnutý, nebo mu politika citlivá data zakazuje).'
+      );
     }
     const ai = new GoogleGenAI({ apiKey });
     try {
       const response = await ai.models.generateContent({
-        model: 'gemini-1.5-flash',
+        model: route.modelName,
         contents: prompt,
         config: responseMimeType ? { responseMimeType } : undefined
       });

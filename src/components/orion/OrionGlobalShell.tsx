@@ -23,6 +23,7 @@ interface OrionMessage {
   text: string;
   timestamp: string;
   decision?: 'ALLOW' | 'DENY' | 'AI_RECOMMENDATION' | 'HUMAN_APPROVAL_REQUIRED';
+  source?: 'AI' | 'DETERMINISTIC';
   proposedActions?: OrionProposedAction[];
   requiresHumanApproval?: boolean;
   correlationId?: string;
@@ -86,7 +87,8 @@ export const OrionGlobalShell: React.FC<OrionGlobalShellProps> = ({
           sender: 'orion',
           text: `Dobrý den. Jsem **Sofie**, globální asistenční a bezpečnostní inteligence ekosystému Táta má právo.\n\nSleduji aktivní sekci **${currentPath}**. Můžete se mě zeptat na procesní postupy, kalkulačky výživného, BIFF komunikaci nebo bezpečnostní stav systému.`,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          decision: 'AI_RECOMMENDATION'
+          decision: 'AI_RECOMMENDATION',
+          source: 'DETERMINISTIC'
         }
       ]);
     }
@@ -129,13 +131,30 @@ export const OrionGlobalShell: React.FC<OrionGlobalShellProps> = ({
 
       const data = await safeJsonResponse<any>(res);
 
-      if (data) {
+      if (!res.ok) {
+        // Chybová odpověď (401/403/429/500) se nesmí tvářit jako běžná
+        // odpověď Sofie, i když tělo obsahuje pole message.
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `err-${Date.now()}`,
+            sender: 'orion',
+            text: data?.message || data?.error || `Dotaz selhal (HTTP ${res.status}). Zkuste to prosím znovu.`,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            decision: 'DENY',
+            source: 'DETERMINISTIC',
+            correlationId: data?.correlationId,
+            error: data?.error
+          }
+        ]);
+      } else if (data) {
         const orionReply: OrionMessage = {
           id: `orn-${Date.now()}`,
           sender: 'orion',
           text: data.message || 'Dotaz byl zpracován.',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           decision: data.decision,
+          source: data.source === 'AI' ? 'AI' : 'DETERMINISTIC',
           proposedActions: data.proposedActions,
           requiresHumanApproval: data.requiresHumanApproval,
           correlationId: data.correlationId,
@@ -333,6 +352,11 @@ export const OrionGlobalShell: React.FC<OrionGlobalShellProps> = ({
                       <span className="px-2 py-0.5 rounded-full bg-amber-950/80 text-amber-300 border border-amber-800 text-[9px] font-semibold tracking-wider uppercase flex items-center space-x-1">
                         <AlertTriangle className="w-2.5 h-2.5 mr-1" />
                         Vyžaduje lidské schválení
+                      </span>
+                    )}
+                    {msg.source && (
+                      <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 text-[9px] font-semibold tracking-wider uppercase">
+                        {msg.source === 'AI' ? 'Zdroj: AI model' : 'Zdroj: deterministická odpověď'}
                       </span>
                     )}
                   </div>

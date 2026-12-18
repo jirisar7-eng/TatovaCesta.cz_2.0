@@ -70,6 +70,8 @@ describe('Global Orion Control Plane & Safety Invariants', () => {
     expect(response.scope).toBe('PUBLIC');
     expect(response.effectiveCapabilities).toEqual([]);
     expect(response.message).toContain('Kalkulačka výživného');
+    // Deterministická odpověď se nesmí vydávat za výstup AI modelu.
+    expect(response.source).toBe('DETERMINISTIC');
   });
 
   // 2. Unauthenticated protected request DENY
@@ -287,6 +289,21 @@ describe('Global Orion Control Plane & Safety Invariants', () => {
     expect(response.decision).toBe('AI_RECOMMENDATION');
     expect(response.intent).toBe('informational');
     expect(response.message).toContain('Docker je kontejnerizační platforma');
+    // Fallback při nedostupné AI musí být označený jako deterministický.
+    expect(response.source).toBe('DETERMINISTIC');
+  });
+
+  // 15b. Source flag: skutečná AI odpověď je označená jako AI
+  it('15b. Source flag: AI-generated response is marked source=AI', async () => {
+    const context = OrionControlPlane.resolveContext(regularUser, '/portal');
+    vi.spyOn(AiService, 'generateContent').mockResolvedValue('Odpověď vygenerovaná AI modelem.');
+
+    const response = await OrionControlPlane.processQuery(context, {
+      message: 'Vysvětli mi, co je Docker'
+    });
+
+    expect(response.message).toContain('Odpověď vygenerovaná AI modelem.');
+    expect(response.source).toBe('AI');
   });
 
   // 16. Universal Assistant: Legal and procedural questions return guidance

@@ -38,7 +38,16 @@ export interface OrionProposedAction {
   operationId?: ControlPlaneOperationId;
 }
 
+export type OrionResponseSource = 'AI' | 'DETERMINISTIC';
+
 export interface OrionQueryResponse {
+  /**
+   * Příznak zdroje odpovědi: 'AI' = text skutečně vygeneroval AI model,
+   * 'DETERMINISTIC' = pevná systémová/deterministická odpověď (včetně
+   * fallbacku při nedostupné AI a zamítnutí politikou). UI ho musí
+   * uživateli pravdivě zobrazit.
+   */
+  source: OrionResponseSource;
   correlationId: string;
   timestamp: string;
   decision: OrionDecision;

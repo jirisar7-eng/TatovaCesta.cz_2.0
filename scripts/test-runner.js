@@ -28,6 +28,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/release-parity.test.ts'], name: 'DevOps Release Parity & Production Safety (P0)' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/analytics-2-user-journey.test.ts'], name: 'Analytics 2.0 (User Journey, Funnels, Search Intelligence & Zero-PII)' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/ai-provider-consistency.test.ts'], name: 'AI Provider Consistency & Failover (P0.1 Hardening)' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/ai-p0p1-hardening.test.ts'], name: 'AI P0/P1 Hardening (registr, sensitiveData, sourceText, pravdivé chyby)' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/p0-2-1-ai-forms-source-fidelity.test.ts'], name: 'AI Forms Source Fidelity (P0.2.1)' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/p0-2-3-model-compatibility.test.ts'], name: 'AI Provider Model Compatibility (P0.2.3)' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/navigation-consolidation-phase02.test.ts'], name: 'Navigation Consolidation & Visibility (Phase 02)' }

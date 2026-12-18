@@ -199,6 +199,8 @@ ZÁSADY:
           jsonMode: true,
           temperature: 0.1,
           timeoutMs: 25000,
+          // Vstup jsou sanitizované auditní nálezy bez PII (viz sanitizer výše).
+          sensitiveData: false,
         });
       } catch (aiErr: any) {
         // Fallback to deterministic offline analysis if AI is unavailable

@@ -229,9 +229,6 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({ onNavigate }) 
               <span className="px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 border border-blue-400/30">
                 <Sparkles className="w-3.5 h-3.5 text-blue-400" /> Sofie
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold border border-emerald-500/30">
-                Aktivní
-              </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
               AI Opatrovnický Asistent & BIFF Převodník
@@ -361,7 +358,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({ onNavigate }) 
               {loading && (
                 <div className="flex gap-3 items-center text-xs text-slate-500 bg-white p-3 rounded-2xl border border-slate-200 w-fit">
                   <Bot className="w-4 h-4 text-blue-600 animate-bounce" />
-                  <span>AI přemýšlí a vyhledává judikaturu...</span>
+                  <span>AI připravuje odpověď (judikaturu nevyhledává v žádném zdroji, ověřte si citace)…</span>
                 </div>
               )}
 

@@ -237,6 +237,7 @@ export class OrionControlPlane {
         timestamp: new Date().toISOString(),
         decision: 'AI_RECOMMENDATION',
         trustLevel: 'AI_RECOMMENDATION',
+        source: 'DETERMINISTIC',
         message: discoveryText,
         effectiveCapabilities: resolved.orionEffectiveCapabilities,
         intent,
@@ -253,6 +254,7 @@ export class OrionControlPlane {
           timestamp: new Date().toISOString(),
           decision: 'DENY',
           trustLevel: 'DENY',
+          source: 'DETERMINISTIC',
           message: `ZAMÍTNUTO (FAIL CLOSED): Neznámá capability '${request.requestedCapability}'.`,
           effectiveCapabilities: context.effectiveCapabilities,
           error: `Unknown capability: ${request.requestedCapability}`,
@@ -268,6 +270,7 @@ export class OrionControlPlane {
           timestamp: new Date().toISOString(),
           decision: 'DENY',
           trustLevel: 'DENY',
+          source: 'DETERMINISTIC',
           message:
             'ZAMÍTNUTO (FAIL CLOSED): Neautentizovaný uživatel nemá přístup k žádným chráněným capabilities.',
           effectiveCapabilities: [],
@@ -289,6 +292,7 @@ export class OrionControlPlane {
           timestamp: new Date().toISOString(),
           decision: 'DENY',
           trustLevel: 'DENY',
+          source: 'DETERMINISTIC',
           message: `ZAMÍTNUTO (FAIL CLOSED): ${authErr.message || 'Nedostatečná oprávnění.'}`,
           effectiveCapabilities: context.effectiveCapabilities,
           error: authErr.message,
@@ -322,6 +326,7 @@ export class OrionControlPlane {
           timestamp: new Date().toISOString(),
           decision: 'DENY',
           trustLevel: 'DENY',
+          source: 'DETERMINISTIC',
           message:
             'ZAMÍTNUTO: Anonymní návštěvník nemá oprávnění k interním systémovým datům, správě uživatelů ani k privátním spisům. Pro přístup k těmto funkcím se prosím přihlaste svým účtem.',
           effectiveCapabilities: [],
@@ -338,6 +343,7 @@ export class OrionControlPlane {
           timestamp: new Date().toISOString(),
           decision: 'DENY',
           trustLevel: 'DENY',
+          source: 'DETERMINISTIC',
           message:
             'ZAMÍTNUTO: Systémové a operativní akce vyžadují ověřenou identitu a administrátorskou roli.',
           effectiveCapabilities: [],
@@ -354,6 +360,7 @@ export class OrionControlPlane {
           timestamp: new Date().toISOString(),
           decision: 'DENY',
           trustLevel: 'DENY',
+          source: 'DETERMINISTIC',
           message:
             'ZAMÍTNUTO: Anonymní návštěvník nemá oprávnění ke spouštění auditů.',
           effectiveCapabilities: [],
@@ -375,7 +382,8 @@ export class OrionControlPlane {
         timestamp: new Date().toISOString(),
         decision: 'AI_RECOMMENDATION',
         trustLevel: 'AI_RECOMMENDATION',
-        message: publicResponse,
+        source: publicResponse.source,
+        message: publicResponse.message,
         effectiveCapabilities: [],
         intent,
         scope: 'PUBLIC'
@@ -400,6 +408,7 @@ export class OrionControlPlane {
         timestamp: new Date().toISOString(),
         decision: 'DENY',
         trustLevel: 'DENY',
+        source: 'DETERMINISTIC',
         message: `ZAMÍTNUTO POLICY ENGINEM: Použití systémových nástrojů je globálně zakázáno (toolsPolicy=DENY).`,
         effectiveCapabilities: context.effectiveCapabilities,
         error: 'Policy Engine denied capability: toolsPolicy=DENY',
@@ -430,6 +439,7 @@ export class OrionControlPlane {
         timestamp: new Date().toISOString(),
         decision: 'DENY',
         trustLevel: 'DENY',
+        source: 'DETERMINISTIC',
         message: `ZAMÍTNUTO POLICY ENGINEM: Capability '${request.requestedCapability}' je blokována bezpečnostní konfigurací AI Policy Engine.`,
         effectiveCapabilities: context.effectiveCapabilities,
         error: 'Policy Engine denied capability',
@@ -455,6 +465,7 @@ export class OrionControlPlane {
           timestamp: new Date().toISOString(),
           decision: 'DENY',
           trustLevel: 'DENY',
+          source: 'DETERMINISTIC',
           message: `ZAMÍTNUTO (FAIL CLOSED): Uživatel s rolí ${user.role} nemá oprávnění k provádění systémových či operativních akcí (vyžaduje roli ADMIN nebo SUPER_ADMIN).`,
           effectiveCapabilities: context.effectiveCapabilities,
           error: `Unauthorized operational action for role ${user.role}`,
@@ -496,6 +507,7 @@ export class OrionControlPlane {
         timestamp: new Date().toISOString(),
         decision: 'HUMAN_APPROVAL_REQUIRED',
         trustLevel: 'AI_RECOMMENDATION',
+        source: 'DETERMINISTIC',
         message: `DETEKOVÁNA POTENCIÁLNĚ DESTRUKTIVNÍ / MUTUJÍCÍ OPERACE (Riziko: ${intentAnalysis.riskLevel}). Sofie má výhradně doporučující roli (AI_RECOMMENDATION) a nesmí tuto akci sám provést. Operace byla zařazena mezi navržené akce a vyžaduje explicitní schválení oprávněným administrátorem (Human-in-the-loop).`,
         effectiveCapabilities: context.effectiveCapabilities,
         proposedActions: [proposedAction],
@@ -520,6 +532,7 @@ export class OrionControlPlane {
           timestamp: new Date().toISOString(),
           decision: 'DENY',
           trustLevel: 'DENY',
+          source: 'DETERMINISTIC',
           message: `ZAMÍTNUTO (FAIL CLOSED): Uživatel s rolí ${user.role} nemá efektivní capability 'audit.run' pro provedení auditu.`,
           effectiveCapabilities: context.effectiveCapabilities,
           error: `Uživatel s rolí ${user.role} nemá efektivní capability 'audit.run'.`,
@@ -553,6 +566,7 @@ export class OrionControlPlane {
           timestamp: new Date().toISOString(),
           decision: 'AI_RECOMMENDATION',
           trustLevel: 'AI_RECOMMENDATION',
+          source: String(auditResponse.metadata?.model || '').startsWith('deterministic') ? 'DETERMINISTIC' : 'AI',
           message: auditResponse.summary,
           effectiveCapabilities: context.effectiveCapabilities,
           proposedActions,
@@ -567,6 +581,7 @@ export class OrionControlPlane {
           timestamp: new Date().toISOString(),
           decision: 'DENY',
           trustLevel: 'DENY',
+          source: 'DETERMINISTIC',
           message: `Chyba při provádění auditní analýzy: ${err?.message || 'Neznámá chyba'}`,
           effectiveCapabilities: context.effectiveCapabilities,
           error: err?.message,
@@ -599,7 +614,8 @@ export class OrionControlPlane {
       timestamp: new Date().toISOString(),
       decision: request.requestedCapability ? 'ALLOW' : 'AI_RECOMMENDATION',
       trustLevel: 'AI_RECOMMENDATION',
-      message: assistantMessage,
+      source: assistantMessage.source,
+      message: assistantMessage.message,
       effectiveCapabilities: context.effectiveCapabilities,
       intent,
       scope
@@ -614,12 +630,12 @@ export class OrionControlPlane {
     message: string,
     route: string,
     intent: OrionIntent
-  ): Promise<string> {
+  ): Promise<{ message: string; source: 'AI' | 'DETERMINISTIC' }> {
     const deterministic = this.getDeterministicResponse(undefined, message, route, intent);
 
     // Exact portal guidance and calculator queries return authoritative deterministic guidance
     if (intent === 'guidance') {
-      return deterministic;
+      return { message: deterministic, source: 'DETERMINISTIC' };
     }
 
     // If running in live environment with AI provider configured, use generative AI
@@ -640,18 +656,19 @@ ZÁSADY CHOVÁNÍ:
         const aiReply = await AiService.generateContent(prompt, {
           systemInstruction,
           temperature: 0.3,
-          timeoutMs: 8000
+          timeoutMs: 8000,
+          sensitiveData: true
         });
 
         if (aiReply && aiReply.trim().length > 0) {
-          return sanitizeText(aiReply.trim());
+          return { message: sanitizeText(aiReply.trim()), source: 'AI' };
         }
       } catch {
-        // Fallback to high-quality deterministic response
+        // Fallback to deterministic response; source příznak to přizná.
       }
     }
 
-    return deterministic;
+    return { message: deterministic, source: 'DETERMINISTIC' };
   }
 
   /**
@@ -664,7 +681,7 @@ ZÁSADY CHOVÁNÍ:
     pageContext: Record<string, any> | undefined,
     capabilities: ControlPlaneCapability[],
     intent: OrionIntent
-  ): Promise<string> {
+  ): Promise<{ message: string; source: 'AI' | 'DETERMINISTIC' }> {
     try {
       const systemInstruction = `Jsi Sofie, všestranný globální asistenční a bezpečnostní pomocník ekosystému Synthesis / Táta má právo.
 Uživatel: ${user.name || user.email} (Role: ${user.role})
@@ -683,17 +700,18 @@ ZÁSADY CHOVÁNÍ:
       const response = await AiService.generateContent(prompt, {
         systemInstruction,
         temperature: 0.2,
-        timeoutMs: 15000
+        timeoutMs: 15000,
+        sensitiveData: true
       });
 
       if (response && response.trim().length > 0) {
-        return sanitizeText(response.trim());
+        return { message: sanitizeText(response.trim()), source: 'AI' };
       }
     } catch {
-      // Fallback if LLM is unavailable
+      // Fallback if LLM is unavailable; source příznak to přizná.
     }
 
-    return this.getDeterministicResponse(user, message, route, intent);
+    return { message: this.getDeterministicResponse(user, message, route, intent), source: 'DETERMINISTIC' };
   }
 
   /**

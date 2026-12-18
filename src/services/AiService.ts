@@ -5,10 +5,25 @@ import { aiStatsManager } from './qa/ai/aiStats';
 export interface AiGenerateOptions {
   timeoutMs?: number;
   jsonMode?: boolean;
+  /**
+   * Požadovaný model. Není to obejití registru: použije se jen tehdy, když
+   * přesně odpovídá aktivnímu modelu, který pro daného providera vrátí
+   * registr (včetně politiky citlivých dat). Jinak se provider přeskočí.
+   */
   modelOverride?: string;
   systemInstruction?: string;
   temperature?: number;
+  /**
+   * Obsahuje prompt citlivá/právní data (spis, rozsudek, zpráva rodiče,
+   * údaje o dítěti)? Výchozí je true (fail-closed): model pak musí mít
+   * v registru legalDataAllowed=true a efektivní politika nesmí být DENY.
+   * false smí volající nastavit jen pro prokazatelně necítlivý, sanitizovaný
+   * vstup (např. auditní nálezy bez PII).
+   */
+  sensitiveData?: boolean;
 }
+
+type ProviderKey = 'gemini' | 'grok' | 'groq';
 
 export class AiService {
   private static getGeminiClient(keyEnvVar: string): GoogleGenAI {
@@ -18,17 +33,72 @@ export class AiService {
   }
 
   /**
-   * Universal AI content generation with multi-provider resilience:
-   * 1. Gemini Primary (gemini-1.5-flash via GEMINI_API_KEY)
-   * 2. Gemini Secondary (gemini-1.5-flash via GEMINI_API_KEY_2)
-   * 3. Grok / xAI (grok-2 via XAI_API_KEY or GROK_API_KEY)
-   * 4. Groq (llama-3.3-70b-versatile via GROQ_API_KEY)
+   * Registr modelů je brána pro VŠECHNY providery včetně Gemini: bez
+   * aktivního modelu v registru (nebo při zákazu politikou citlivých dat)
+   * se provider vůbec nevolá. Žádný natvrdo zapsaný fallback model.
+   * Vrací název modelu, nebo null a důvod do `errors`.
+   */
+  private static async resolveRegistryModel(
+    providerKey: ProviderKey,
+    providerLabel: string,
+    options: AiGenerateOptions | undefined,
+    errors: Array<{ provider: string; error: string }>
+  ): Promise<string | null> {
+    const sensitiveData = options?.sensitiveData !== false;
+    let route: { providerKey: string; modelName: string } | null = null;
+    try {
+      const registry = (await import('./ai/aiModelRegistry')).aiModelRegistry;
+      route = await registry.getRoute({
+        preferredProviderKey: providerKey,
+        sensitiveData,
+      });
+    } catch {
+      route = null;
+    }
+
+    if (!route) {
+      errors.push({
+        provider: providerLabel,
+        error:
+          `PROVIDER_UNAVAILABLE: V registru AI modelů není pro providera '${providerKey}' žádný aktivní model` +
+          (sensitiveData
+            ? ' povolený pro citlivá/právní data (legalDataAllowed a politika sensitiveDataPolicy). Model je vypnutý, nebo mu politika citlivá data zakazuje.'
+            : '. Model je v registru vypnutý nebo chybí.'),
+      });
+      return null;
+    }
+
+    // Obrana proti cross-provider modelu: model jiného providera se nikdy
+    // neposílá do API tohoto providera.
+    if (route.providerKey !== providerKey) {
+      errors.push({
+        provider: providerLabel,
+        error: `PROVIDER_UNAVAILABLE: Registr vrátil model providera '${route.providerKey}' pro dotaz na '${providerKey}'; cross-provider model se nepoužije.`,
+      });
+      return null;
+    }
+
+    if (options?.modelOverride && options.modelOverride !== route.modelName) {
+      errors.push({
+        provider: providerLabel,
+        error: `PROVIDER_UNAVAILABLE: Požadovaný model '${options.modelOverride}' neodpovídá aktivnímu modelu '${route.modelName}' v registru pro providera '${providerKey}'; modelOverride registr neobchází.`,
+      });
+      return null;
+    }
+
+    return route.modelName;
+  }
+
+  /**
+   * Universal AI content generation with multi-provider resilience.
+   * Pořadí: Gemini (primární klíč) → Gemini (sekundární klíč) → Grok → Groq.
+   * Každý krok musí projít registrem modelů a politikou citlivých dat.
    */
   static async generateContent(prompt: string, options?: AiGenerateOptions): Promise<string> {
     const timeoutMs = options?.timeoutMs || 25000;
     const errors: Array<{ provider: string; error: string }> = [];
+    let configuredProviders = 0;
 
-    // Helper for timeout execution
     const withTimeout = async <T>(promise: Promise<T>, providerName: string): Promise<T> => {
       let timer: NodeJS.Timeout;
       const timeoutPromise = new Promise<never>((_, reject) => {
@@ -43,7 +113,6 @@ export class AiService {
       }
     };
 
-    // Prepare Gemini configuration
     const geminiConfig: Record<string, any> = {};
     if (options?.systemInstruction && options.systemInstruction.trim().length > 0) {
       geminiConfig.systemInstruction = options.systemInstruction;
@@ -56,44 +125,39 @@ export class AiService {
     }
     const geminiConfigParam = Object.keys(geminiConfig).length > 0 ? geminiConfig : undefined;
 
-    // Prepare OpenAI-compatible messages for Grok and Groq (system + user)
     const openAiMessages: Array<{ role: string; content: string }> = [];
     if (options?.systemInstruction && options.systemInstruction.trim().length > 0) {
-      openAiMessages.push({
-        role: 'system',
-        content: options.systemInstruction
-      });
+      openAiMessages.push({ role: 'system', content: options.systemInstruction });
     }
-    openAiMessages.push({
-      role: 'user',
-      content: prompt
-    });
+    openAiMessages.push({ role: 'user', content: prompt });
 
-    // 1. Try Primary Gemini Key
-    if (process.env.GEMINI_API_KEY) {
-      const _registry = (await import('./ai/aiModelRegistry')).aiModelRegistry;
-      const _route = await _registry.getRoute({ preferredProviderKey: 'gemini' });
-      const model = options?.modelOverride || (_route ? _route.modelName : 'gemini-1.5-flash');
+    // Gemini (primární i sekundární klíč sdílejí stejný model z registru)
+    const geminiKeys: Array<{ envVar: string; label: string; isFallback: boolean }> = [
+      { envVar: 'GEMINI_API_KEY', label: 'Gemini Primary', isFallback: false },
+      { envVar: 'GEMINI_API_KEY_2', label: 'Gemini Secondary', isFallback: true },
+    ];
+
+    for (const { envVar, label, isFallback } of geminiKeys) {
+      if (!process.env[envVar]) continue;
+      configuredProviders++;
+
+      const model = await this.resolveRegistryModel('gemini', label, options, errors);
+      if (!model) continue;
+
       const start = Date.now();
       aiStatsManager.startOperation('gemini', model);
       try {
-        console.log(`[AiService] Calling Primary Gemini AI (${model})...`);
-        const ai = this.getGeminiClient('GEMINI_API_KEY');
-        const call = async () => {
-          const response = await ai.models.generateContent({
-            model,
-            contents: prompt,
-            config: geminiConfigParam
-          });
-          return response;
-        };
-
-        const responseObj = await withTimeout(call(), 'Gemini Primary');
+        console.log(`[AiService] Calling ${label} AI (${model})...`);
+        const ai = this.getGeminiClient(envVar);
+        const responseObj = await withTimeout(
+          ai.models.generateContent({ model, contents: prompt, config: geminiConfigParam }),
+          label
+        );
         const text = responseObj?.text || '';
         const latencyMs = Date.now() - start;
 
         if (text && text.trim().length > 0) {
-          console.log(`[AiService] Primary Gemini AI completed successfully in ${latencyMs}ms (${text.length} chars output).`);
+          console.log(`[AiService] ${label} AI completed successfully in ${latencyMs}ms (${text.length} chars output).`);
           const usage = responseObj?.usageMetadata;
           aiStatsManager.recordCallDetails({
             provider: 'gemini',
@@ -101,253 +165,150 @@ export class AiService {
             promptTokens: usage?.promptTokenCount || null,
             completionTokens: usage?.candidatesTokenCount || null,
             latencyMs,
-            success: true
-          });
-          aiStatsManager.endOperation();
-          return text;
-        }
-      } catch (err: any) {
-        const latencyMs = Date.now() - start;
-        const isTimeout = err?.message?.toLowerCase().includes('timeout') || false;
-        console.warn('[AiService] Primary Gemini AI failed:', err?.message || err);
-        errors.push({ provider: 'Gemini Primary', error: err?.message || String(err) });
-        aiStatsManager.recordCallDetails({
-          provider: 'gemini',
-          model,
-          latencyMs,
-          success: false,
-          isTimeout,
-          errorMsg: err?.message || String(err)
-        });
-      } finally {
-        aiStatsManager.endOperation();
-      }
-    }
-
-    // 2. Try Secondary Gemini Key
-    if (process.env.GEMINI_API_KEY_2) {
-      const _registry = (await import('./ai/aiModelRegistry')).aiModelRegistry;
-      const _route = await _registry.getRoute({ preferredProviderKey: 'gemini' });
-      const model = options?.modelOverride || (_route ? _route.modelName : 'gemini-1.5-flash');
-      const start = Date.now();
-      aiStatsManager.startOperation('gemini', model);
-      try {
-        console.log(`[AiService] Calling Secondary Gemini AI (${model})...`);
-        const ai2 = this.getGeminiClient('GEMINI_API_KEY_2');
-        const call = async () => {
-          const response2 = await ai2.models.generateContent({
-            model,
-            contents: prompt,
-            config: geminiConfigParam
-          });
-          return response2;
-        };
-
-        const responseObj2 = await withTimeout(call(), 'Gemini Secondary');
-        const text = responseObj2?.text || '';
-        const latencyMs = Date.now() - start;
-
-        if (text && text.trim().length > 0) {
-          console.log(`[AiService] Secondary Gemini AI completed successfully in ${latencyMs}ms.`);
-          const usage = responseObj2?.usageMetadata;
-          aiStatsManager.recordCallDetails({
-            provider: 'gemini',
-            model,
-            promptTokens: usage?.promptTokenCount || null,
-            completionTokens: usage?.candidatesTokenCount || null,
-            latencyMs,
             success: true,
-            isFallback: true
+            isFallback,
           });
-          aiStatsManager.endOperation();
           return text;
         }
+
+        errors.push({ provider: label, error: 'Provider vrátil prázdnou odpověď.' });
+        aiStatsManager.recordCallDetails({
+          provider: 'gemini', model, latencyMs, success: false, isFallback,
+          errorMsg: 'Provider vrátil prázdnou odpověď.',
+        });
       } catch (err: any) {
         const latencyMs = Date.now() - start;
         const isTimeout = err?.message?.toLowerCase().includes('timeout') || false;
-        console.warn('[AiService] Secondary Gemini AI failed:', err?.message || err);
-        errors.push({ provider: 'Gemini Secondary', error: err?.message || String(err) });
+        console.warn(`[AiService] ${label} AI failed:`, err?.message || err);
+        errors.push({ provider: label, error: err?.message || String(err) });
         aiStatsManager.recordCallDetails({
-          provider: 'gemini',
-          model,
-          latencyMs,
-          success: false,
-          isTimeout,
-          isFallback: true,
-          errorMsg: err?.message || String(err)
+          provider: 'gemini', model, latencyMs, success: false, isTimeout, isFallback,
+          errorMsg: err?.message || String(err),
         });
       } finally {
         aiStatsManager.endOperation();
       }
     }
 
-    // 3. Fallback to Grok (xAI API)
-    const grokKey = process.env.XAI_API_KEY || process.env.GROK_API_KEY;
-    if (grokKey) {
-      const _registry = (await import('./ai/aiModelRegistry')).aiModelRegistry;
-      const route = await _registry.getRoute({ preferredProviderKey: 'grok' });
-      if (!route) {
-        errors.push({ provider: 'Grok AI', error: 'PROVIDER_UNAVAILABLE: No active model found in registry for Grok.' });
-      } else {
-      const model = route.modelName;
+    // OpenAI-kompatibilní fallbacky: Grok (xAI), Groq
+    const openAiProviders: Array<{
+      providerKey: ProviderKey;
+      label: string;
+      apiKey: string | undefined;
+      url: string;
+    }> = [
+      {
+        providerKey: 'grok',
+        label: 'Grok AI',
+        apiKey: process.env.XAI_API_KEY || process.env.GROK_API_KEY,
+        url: 'https://api.x.ai/v1/chat/completions',
+      },
+      {
+        providerKey: 'groq',
+        label: 'Groq AI',
+        apiKey: process.env.GROQ_API_KEY,
+        url: 'https://api.groq.com/openai/v1/chat/completions',
+      },
+    ];
+
+    for (const provider of openAiProviders) {
+      if (!provider.apiKey) continue;
+      configuredProviders++;
+
+      const model = await this.resolveRegistryModel(provider.providerKey, provider.label, options, errors);
+      if (!model) continue;
+
       const start = Date.now();
-      aiStatsManager.startOperation('grok', model);
+      aiStatsManager.startOperation(provider.providerKey, model);
       try {
-        console.log(`[AiService] Fallback to Grok AI (${model})...`);
+        console.log(`[AiService] Fallback to ${provider.label} (${model})...`);
         const call = async () => {
-          const controller = new AbortController();
-          const grokResponse = await apiFetch('https://api.x.ai/v1/chat/completions', {
+          const response = await apiFetch(provider.url, {
             method: 'POST',
             headers: {
-              'Authorization': `Bearer ${grokKey}`,
-              'Content-Type': 'application/json'
+              Authorization: `Bearer ${provider.apiKey}`,
+              'Content-Type': 'application/json',
             },
             body: JSON.stringify({
               model,
               messages: openAiMessages,
               temperature: typeof options?.temperature === 'number' ? options.temperature : 0.1,
-              response_format: options?.jsonMode ? { type: 'json_object' } : undefined
+              response_format: options?.jsonMode ? { type: 'json_object' } : undefined,
             }),
-            signal: controller.signal
           });
 
-          if (!grokResponse.ok) {
-            const errData = await grokResponse.text().catch(() => '');
-            throw new Error(`Grok API returned HTTP ${grokResponse.status}: ${errData.slice(0, 200)}`);
+          if (!response.ok) {
+            const errData = await response.text().catch(() => '');
+            throw new Error(`${provider.label} API returned HTTP ${response.status}: ${errData.slice(0, 200)}`);
           }
-
-          const data: any = await grokResponse.json();
-          return data;
+          return response.json();
         };
 
-        const data = await withTimeout(call(), 'Grok AI');
+        const data: any = await withTimeout(call(), provider.label);
         const text = data.choices?.[0]?.message?.content || '';
         const latencyMs = Date.now() - start;
 
         if (text && text.trim().length > 0) {
-          console.log(`[AiService] Grok AI fallback succeeded in ${latencyMs}ms.`);
+          console.log(`[AiService] ${provider.label} fallback succeeded in ${latencyMs}ms.`);
           aiStatsManager.recordCallDetails({
-            provider: 'grok',
+            provider: provider.providerKey,
             model,
             promptTokens: data.usage?.prompt_tokens || null,
             completionTokens: data.usage?.completion_tokens || null,
             latencyMs,
             success: true,
-            isFallback: true
+            isFallback: true,
           });
-          aiStatsManager.endOperation();
           return text;
         }
+
+        errors.push({ provider: provider.label, error: 'Provider vrátil prázdnou odpověď.' });
+        aiStatsManager.recordCallDetails({
+          provider: provider.providerKey, model, latencyMs, success: false, isFallback: true,
+          errorMsg: 'Provider vrátil prázdnou odpověď.',
+        });
       } catch (err: any) {
         const latencyMs = Date.now() - start;
         const isTimeout = err?.message?.toLowerCase().includes('timeout') || false;
-        console.warn('[AiService] Grok AI fallback failed:', err?.message || err);
-        errors.push({ provider: 'Grok AI', error: err?.message || String(err) });
+        console.warn(`[AiService] ${provider.label} fallback failed:`, err?.message || err);
+        errors.push({ provider: provider.label, error: err?.message || String(err) });
         aiStatsManager.recordCallDetails({
-          provider: 'grok',
-          model,
-          latencyMs,
-          success: false,
-          isTimeout,
-          isFallback: true,
-          errorMsg: err?.message || String(err)
+          provider: provider.providerKey, model, latencyMs, success: false, isTimeout, isFallback: true,
+          errorMsg: err?.message || String(err),
         });
       } finally {
         aiStatsManager.endOperation();
       }
-      }
     }
 
-    // 4. Fallback to Groq API (llama-3.3-70b-versatile)
-    if (process.env.GROQ_API_KEY) {
-      const _registry = (await import('./ai/aiModelRegistry')).aiModelRegistry;
-      const route = await _registry.getRoute({ preferredProviderKey: 'groq' });
-      if (!route) {
-        errors.push({ provider: 'Groq AI', error: 'PROVIDER_UNAVAILABLE: No active model found in registry for Groq.' });
-      } else {
-      const model = route.modelName;
-      const start = Date.now();
-      aiStatsManager.startOperation('groq', model);
-      try {
-        console.log(`[AiService] Fallback to Groq AI (${model})...`);
-        const call = async () => {
-          const groqResponse = await apiFetch('https://api.groq.com/openai/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              model,
-              messages: openAiMessages,
-              temperature: typeof options?.temperature === 'number' ? options.temperature : 0.1,
-              response_format: options?.jsonMode ? { type: 'json_object' } : undefined
-            })
-          });
-
-          if (!groqResponse.ok) {
-            const errData = await groqResponse.text().catch(() => '');
-            throw new Error(`Groq API returned HTTP ${groqResponse.status}: ${errData.slice(0, 200)}`);
-          }
-
-          const data: any = await groqResponse.json();
-          return data;
-        };
-
-        const data = await withTimeout(call(), 'Groq AI');
-        const text = data.choices?.[0]?.message?.content || '';
-        const latencyMs = Date.now() - start;
-
-        if (text && text.trim().length > 0) {
-          console.log(`[AiService] Groq AI fallback succeeded in ${latencyMs}ms.`);
-          aiStatsManager.recordCallDetails({
-            provider: 'groq',
-            model,
-            promptTokens: data.usage?.prompt_tokens || null,
-            completionTokens: data.usage?.completion_tokens || null,
-            latencyMs,
-            success: true,
-            isFallback: true
-          });
-          aiStatsManager.endOperation();
-          return text;
-        }
-      } catch (err: any) {
-        const latencyMs = Date.now() - start;
-        const isTimeout = err?.message?.toLowerCase().includes('timeout') || false;
-        console.warn('[AiService] Groq AI fallback failed:', err?.message || err);
-        errors.push({ provider: 'Groq AI', error: err?.message || String(err) });
-        aiStatsManager.recordCallDetails({
-          provider: 'groq',
-          model,
-          latencyMs,
-          success: false,
-          isTimeout,
-          isFallback: true,
-          errorMsg: err?.message || String(err)
-        });
-      } finally {
-        aiStatsManager.endOperation();
-      }
-      }
+    // Pravdivé chyby: rozlišit chybějící klíč, zákaz registrem/politikou,
+    // kvótu a timeout. Prázdná odpověď ani blokace registrem se nesmí
+    // vydávat za chybějící API klíč.
+    if (configuredProviders === 0) {
+      throw new Error(
+        'AI_AUTH_ERROR: Žádný AI poskytovatel není nakonfigurován na serveru (chybí GEMINI_API_KEY, GEMINI_API_KEY_2, XAI_API_KEY/GROK_API_KEY i GROQ_API_KEY).'
+      );
     }
 
-    // If all providers failed or no keys configured
-    if (errors.length === 0) {
-      throw new Error('AI_AUTH_ERROR: Žádný AI poskytovatel není nakonfigurován (chybí GEMINI_API_KEY, XAI_API_KEY i GROQ_API_KEY).');
+    const detail = errors.map((e) => `${e.provider}: ${e.error}`).join('; ');
+
+    if (errors.length > 0 && errors.every((e) => e.error.startsWith('PROVIDER_UNAVAILABLE'))) {
+      throw new Error(
+        `AI_PROVIDER_UNAVAILABLE: API klíč je nakonfigurován, ale registr AI modelů žádný model nepovolil (${detail}).`
+      );
     }
 
-    const isTimeout = errors.some(e => e.error.toLowerCase().includes('timeout'));
-    const isRateLimit = errors.some(e => e.error.includes('429') || e.error.toLowerCase().includes('quota') || e.error.toLowerCase().includes('rate limit'));
-
-    if (isRateLimit) {
-      throw new Error(`AI_RATE_LIMIT: Poskytovatelé AI hlásí překročení kvóty nebo limitu požadavků.`);
-    }
-    if (isTimeout) {
-      throw new Error(`AI_TIMEOUT: Zpracování dokumentu překročilo časový limit.`);
+    const isRateLimitError = (msg: string) =>
+      msg.includes('429') || msg.toLowerCase().includes('quota') || msg.toLowerCase().includes('rate limit');
+    if (errors.length > 0 && errors.every((e) => isRateLimitError(e.error))) {
+      throw new Error('AI_RATE_LIMIT: Poskytovatelé AI hlásí překročení kvóty nebo limitu požadavků.');
     }
 
-    throw new Error(`AI_PROVIDER_ERROR: Selhali všichni dostupní AI poskytovatelé (${errors.map(e => `${e.provider}: ${e.error}`).join('; ')})`);
+    const isTimeoutError = (msg: string) => msg.toLowerCase().includes('timeout');
+    if (errors.length > 0 && errors.every((e) => isTimeoutError(e.error))) {
+      throw new Error('AI_TIMEOUT: Zpracování překročilo časový limit u všech dostupných poskytovatelů AI.');
+    }
+
+    throw new Error(`AI_PROVIDER_ERROR: Selhali všichni dostupní AI poskytovatelé (${detail})`);
   }
 }
-

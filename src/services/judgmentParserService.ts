@@ -324,7 +324,8 @@ export class JudgmentParserService {
       const errCode = aiErr?.code || (
         aiErr?.message?.includes('TIMEOUT') ? 'AI_TIMEOUT' :
         aiErr?.message?.includes('RATE_LIMIT') ? 'AI_RATE_LIMIT' :
-        aiErr?.message?.includes('AUTH') ? 'AI_AUTH_ERROR' : 'AI_PROVIDER_ERROR'
+        aiErr?.message?.includes('AUTH') ? 'AI_AUTH_ERROR' :
+        aiErr?.message?.includes('PROVIDER_UNAVAILABLE') ? 'AI_PROVIDER_UNAVAILABLE' : 'AI_PROVIDER_ERROR'
       );
 
       console.warn(`[JudgmentParserService] AI enrichment failed (${errCode}: ${aiErr?.message}). Falling back safely to deterministic local extraction result.`);
@@ -466,7 +467,15 @@ Požadované JSON schéma (vracej POUZE tento JSON, žádný jiný text, žádn�
 }`;
   }
 
-  public static parseResponse(responseText: string, sourceDocumentId: string, extractionMethod: 'AI_TEXT' | 'AI_VISION' | 'MAMMOTH_DOCX' | 'PDF_PARSE'): JudgmentExtractedData {
+  /**
+   * Zpracuje JSON odpověď AI. Pole smí být VERIFIED jen tehdy, když AI
+   * dodala číselnou confidence >= 0.8 A sourceText, který se prokazatelně
+   * vyskytuje ve zdrojovém textu dokumentu (sourceDocumentText).
+   * Chybějící confidence se nedoplňuje žádnou výchozí hodnotou a
+   * neověřitelný sourceText (vč. OCR bez zdrojového textu) znamená
+   * NEEDS_REVIEW, nikdy VERIFIED.
+   */
+  public static parseResponse(responseText: string, sourceDocumentId: string, extractionMethod: 'AI_TEXT' | 'AI_VISION' | 'MAMMOTH_DOCX' | 'PDF_PARSE', sourceDocumentText?: string): JudgmentExtractedData {
     let cleaned = responseText.replace(/```json/gi, '').replace(/```/g, '').trim();
     const firstBrace = cleaned.indexOf('{');
     const lastBrace = cleaned.lastIndexOf('}');
@@ -518,14 +527,28 @@ Požadované JSON schéma (vracej POUZE tento JSON, žádný jiný text, žádn�
         val = isNaN(num) ? null : num;
       }
 
-      const confidence = typeof item.confidence === 'number' ? Math.max(0, Math.min(1, item.confidence)) : (val ? 0.85 : 0.0);
-      let status: 'VERIFIED' | 'NEEDS_REVIEW' | 'NOT_FOUND' = item.status || 'NOT_FOUND';
       const hasValue = val !== null && val !== undefined && (Array.isArray(val) ? val.length > 0 : String(val).trim().length > 0);
+      const confidenceProvided = typeof item.confidence === 'number' && Number.isFinite(item.confidence);
+      // Žádná výchozí confidence: bez čísla od AI je jistota 0.
+      const confidence = hasValue && confidenceProvided ? Math.max(0, Math.min(1, item.confidence)) : 0.0;
 
+      const normalizeForSourceCheck = (t: string) =>
+        t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const sourceText = typeof item.sourceText === 'string' && item.sourceText.trim().length > 0
+        ? item.sourceText
+        : null;
+      const normalizedSourceText = sourceText ? normalizeForSourceCheck(sourceText) : '';
+      const sourceVerified = Boolean(
+        sourceDocumentText &&
+        normalizedSourceText.length >= 2 &&
+        normalizeForSourceCheck(sourceDocumentText).includes(normalizedSourceText)
+      );
+
+      let status: 'VERIFIED' | 'NEEDS_REVIEW' | 'NOT_FOUND';
       if (!hasValue) {
         status = 'NOT_FOUND';
         notFoundCount++;
-      } else if (confidence >= 0.8) {
+      } else if (confidenceProvided && confidence >= 0.8 && sourceVerified) {
         status = 'VERIFIED';
         totalFound++;
       } else {
@@ -539,7 +562,7 @@ Požadované JSON schéma (vracej POUZE tento JSON, žádný jiný text, žádn�
         confidence,
         status,
         source: 'AI',
-        sourceText: item.sourceText || null
+        sourceText
       };
     });
 
@@ -591,8 +614,8 @@ Požadované JSON schéma (vracej POUZE tento JSON, žádný jiný text, žádn�
 
     try {
       console.log(`[JudgmentParserService] Generating AI facts analysis from ${normalizedText.length} chars text (original: ${originalLength}, sliced: ${isSliced})...`);
-      const responseText = await AiService.generateContent(prompt, { jsonMode: true, timeoutMs: 25000 });
-      return this.parseResponse(responseText, sourceDocumentId, extractionMethod);
+      const responseText = await AiService.generateContent(prompt, { jsonMode: true, timeoutMs: 25000, sensitiveData: true });
+      return this.parseResponse(responseText, sourceDocumentId, extractionMethod, normalizedText);
     } catch (err: any) {
       console.error('[JudgmentParserService] Text AI analysis failed:', err?.message);
 
@@ -609,6 +632,9 @@ Požadované JSON schéma (vracej POUZE tento JSON, žádný jiný text, žádn�
       }
       if (errMsg.includes('AI_AUTH_ERROR')) {
         throw new JudgmentParserError('AI_AUTH_ERROR', 'AI služba není správně nakonfigurována (chybí platný API klíč).', errMsg);
+      }
+      if (errMsg.includes('AI_PROVIDER_UNAVAILABLE')) {
+        throw new JudgmentParserError('AI_PROVIDER_UNAVAILABLE', 'Registr AI modelů nepovolil žádný model pro zpracování citlivých dat rozsudku.', errMsg);
       }
       if (errMsg.includes('AI_PROVIDER_ERROR')) {
         throw new JudgmentParserError('AI_PROVIDER_ERROR', 'AI analýza rozsudku selhala u všech dostupných poskytovatelů.', errMsg);
@@ -644,13 +670,29 @@ Požadované JSON schéma (vracej POUZE tento JSON, žádný jiný text, žádn�
     const prompt = this.getPrompt();
     const base64Data = file.buffer.toString('base64');
 
-    // 1. Try Primary Gemini Key (gemini-1.5-flash)
+    // Registr jako brána i pro Gemini Vision: rozsudek je citlivý dokument,
+    // model musí být aktivní v registru a povolený pro citlivá data.
+    // Žádný natvrdo zapsaný model.
+    const { aiModelRegistry } = await import('./ai/aiModelRegistry');
+    const route = await aiModelRegistry.getRoute({
+      preferredProviderKey: 'gemini',
+      sensitiveData: true,
+    });
+    if (!route || route.providerKey !== 'gemini') {
+      throw new JudgmentParserError(
+        'AI_PROVIDER_UNAVAILABLE',
+        'Registr AI modelů nepovolil žádný Gemini model pro zpracování citlivých dat rozsudku (model je vypnutý, nebo mu politika citlivá data zakazuje). Vložte prosím text rozsudku ručně.'
+      );
+    }
+    const visionModel = route.modelName;
+
+    // 1. Try Primary Gemini Key (model z registru)
     if (primaryKey) {
       try {
-        console.log('[JudgmentParserService] Invoking Vision OCR with Primary GEMINI_API_KEY (gemini-1.5-flash)...');
+        console.log(`[JudgmentParserService] Invoking Vision OCR with Primary GEMINI_API_KEY (${visionModel})...`);
         const ai = new GoogleGenAI({ apiKey: primaryKey });
         const response = await ai.models.generateContent({
-          model: 'gemini-1.5-flash',
+          model: visionModel,
           contents: [
             prompt,
             {
@@ -685,10 +727,10 @@ Požadované JSON schéma (vracej POUZE tento JSON, žádný jiný text, žádn�
     // 2. Try Secondary Gemini Key if available
     if (secondaryKey) {
       try {
-        console.log('[JudgmentParserService] Invoking Vision OCR with Secondary GEMINI_API_KEY_2 (gemini-1.5-flash)...');
+        console.log(`[JudgmentParserService] Invoking Vision OCR with Secondary GEMINI_API_KEY_2 (${visionModel})...`);
         const ai2 = new GoogleGenAI({ apiKey: secondaryKey });
         const response2 = await ai2.models.generateContent({
-          model: 'gemini-1.5-flash',
+          model: visionModel,
           contents: [
             prompt,
             {

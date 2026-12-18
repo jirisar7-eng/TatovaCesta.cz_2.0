@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import crypto from 'crypto';
 import { requireAuth, AuthenticatedRequest } from '../middleware/authMiddleware';
@@ -7,6 +8,24 @@ import { OrionControlPlane } from '../services/orion/orionControlPlane';
 import { ControlPlaneCapability } from '../types/controlPlane';
 
 const router = Router();
+
+// Rate limit globální Sofie: dotaz může spustit placené AI volání,
+// proto stejná ochrana jako u ostatních AI endpointů (v testech vypnutá).
+const orionRateLimiter = process.env.NODE_ENV === 'test'
+  ? ((_req: Request, _res: Response, next: () => void) => next())
+  : rateLimit({
+      windowMs: 60 * 60 * 1000, // 1 hodina
+      max: 30,
+      message: {
+        decision: 'DENY',
+        trustLevel: 'DENY',
+        source: 'DETERMINISTIC',
+        message: 'Překročen limit dotazů na Sofii. Zkuste to prosím znovu za hodinu.',
+        error: 'Rate limit exceeded',
+      },
+      standardHeaders: true,
+      legacyHeaders: false,
+    });
 
 const OrionQuerySchema = z.object({
   message: z.string().min(1, 'Zpráva nesmí být prázdná').max(4000, 'Zpráva je příliš dlouhá'),
@@ -42,7 +61,7 @@ router.get('/context', async (req: Request, res: Response) => {
  * POST /api/orion
  * Unified entry point for Global Sofie Assistant & Security Copilot across the portal.
  */
-router.post('/', requireAuth as any, requireOrionAuth('ai.chat') as any, async (req: Request, res: Response) => {
+router.post('/', requireAuth as any, orionRateLimiter as any, requireOrionAuth('ai.chat') as any, async (req: Request, res: Response) => {
   // 1. Never accept API keys or secret tokens from client payload
   if (
     req.body.apiKey ||
@@ -54,6 +73,7 @@ router.post('/', requireAuth as any, requireOrionAuth('ai.chat') as any, async (
     return res.status(400).json({
       decision: 'DENY',
       trustLevel: 'DENY',
+      source: 'DETERMINISTIC',
       message: 'Bezpečnostní chyba: Klientský požadavek nesmí obsahovat API klíče ani autentizační tokeny v těle zprávy.',
       error: 'Client credential transmission prohibited'
     });
@@ -68,6 +88,7 @@ router.post('/', requireAuth as any, requireOrionAuth('ai.chat') as any, async (
     return res.status(400).json({
       decision: 'DENY',
       trustLevel: 'DENY',
+      source: 'DETERMINISTIC',
       message: 'Neplatný formát požadavku pro Sofie.',
       error: errorDetails
     });
@@ -116,6 +137,7 @@ router.post('/', requireAuth as any, requireOrionAuth('ai.chat') as any, async (
       timestamp: new Date().toISOString(),
       decision: 'DENY',
       trustLevel: 'DENY',
+      source: 'DETERMINISTIC',
       message: 'Vnitřní chyba při zpracování dotazu Sofií (FAIL CLOSED).',
       effectiveCapabilities: context.effectiveCapabilities,
       error: 'Internal processing failure',

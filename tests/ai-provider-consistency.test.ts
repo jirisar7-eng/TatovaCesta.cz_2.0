@@ -1,6 +1,21 @@
 import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { AiService, AiGenerateOptions } from '../src/services/AiService';
+import { setPrismaClientForTest } from '../src/db/prisma';
+
+// Registr AI modelů je brána pro všechny providery včetně Gemini.
+// Test proto injektuje falešný registr s aktivními modely povolenými
+// pro citlivá data (legalDataAllowed=true, jak by je schválil admin).
+const fakeRegistryModels = [
+  { key: 'gemini-1.5-flash', modelName: 'gemini-1.5-flash', enabled: true, status: 'ACTIVE', lifecycleStatus: 'FREE_TIER', freeTier: true, legalDataAllowed: true, capabilities: ['chat'], routingPriority: 10, fallbackPriority: 10, provider: { key: 'gemini', enabled: true, status: 'ACTIVE' } },
+  { key: 'grok-2', modelName: 'grok-2', enabled: true, status: 'ACTIVE', lifecycleStatus: 'PAID', freeTier: false, legalDataAllowed: true, capabilities: ['chat'], routingPriority: 15, fallbackPriority: 15, provider: { key: 'grok', enabled: true, status: 'ACTIVE' } },
+  { key: 'llama-3.3-70b-versatile', modelName: 'llama-3.3-70b-versatile', enabled: true, status: 'ACTIVE', lifecycleStatus: 'PAID', freeTier: false, legalDataAllowed: true, capabilities: ['chat'], routingPriority: 5, fallbackPriority: 20, provider: { key: 'groq', enabled: true, status: 'ACTIVE' } },
+];
+const installFakeRegistry = () => {
+  setPrismaClientForTest({
+    aiModel: { findMany: async () => fakeRegistryModels },
+  } as any);
+};
 
 describe('P0.1: AI Provider Consistency Hardening & Failover Test Suite', () => {
   const originalEnv = { ...process.env };
@@ -9,11 +24,13 @@ describe('P0.1: AI Provider Consistency Hardening & Failover Test Suite', () => 
   beforeEach(() => {
     // Reset env vars before each test
     process.env = { ...originalEnv };
+    installFakeRegistry();
   });
 
   afterEach(() => {
     process.env = { ...originalEnv };
     globalThis.fetch = originalFetch;
+    setPrismaClientForTest(null as any);
   });
 
   // TEST 1: Roleplay systemInstruction - Verify all providers receive identical role and systemInstruction
