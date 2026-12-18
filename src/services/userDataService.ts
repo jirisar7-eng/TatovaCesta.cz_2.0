@@ -300,6 +300,24 @@ export class UserDataService {
     if (!adminRoles.includes(adminUser.role)) {
       throw new Error('Přístup odepřen: Pouze administrátor může měnit stav účtu.');
     }
+    if (targetUserId === adminUser.id && status !== 'ACTIVE') {
+      throw new Error('Nelze zablokovat vlastní účet.');
+    }
+    // Cíl ověřit před zápisem: SUPER_ADMINa smí blokovat jen SUPER_ADMIN
+    // a nikdy posledního aktivního SUPER_ADMINa.
+    const target = prisma
+      ? await (prisma as any).user.findUnique({ where: { id: targetUserId } }).catch(() => null)
+      : dbStore.users.find((u) => u.id === targetUserId);
+    if (!target) throw new Error('Uživatel nenalezen.');
+    if (target.role === 'SUPER_ADMIN' && status !== 'ACTIVE') {
+      if (adminUser.role !== 'SUPER_ADMIN') {
+        throw new Error('Účet SUPER_ADMIN může zablokovat jen SUPER_ADMIN.');
+      }
+      const activeSupers = prisma
+        ? await (prisma as any).user.count({ where: { role: 'SUPER_ADMIN', status: 'ACTIVE' } }).catch(() => 2)
+        : dbStore.users.filter((u) => u.role === 'SUPER_ADMIN' && u.status === 'ACTIVE').length;
+      if (activeSupers <= 1) throw new Error('Nelze zablokovat posledního aktivního SUPER_ADMINa.');
+    }
 
     if (prisma) {
       try {

@@ -264,17 +264,6 @@ app.use(complianceRoutes);
 app.use(legalGdprRoutes);
 
 async function startServer() {
-  // Fallback pro neexistující /api/* endpointy - VŽDY vrací JSON
-  app.use('/api', (req, res) => {
-    res.status(404).json({ success: false, error: `API endpoint nenalezen: ${req.method} ${req.originalUrl}` });
-  });
-
-  // Obecný error handler pro /api/* endpointy (zachytí všechny next(err) nebo throw v synchronním kódu bez catch)
-  app.use('/api', (err: any, req: any, res: any, next: any) => {
-    console.error('[API Error]', err);
-    res.status(500).json({ success: false, error: 'Interní chyba serveru na API vrstvě.' });
-  });
-
   // --- TEST REPORT STATIC SERVING (Playwright & Midscene) ---
   const playwrightReportDir = path.resolve(process.cwd(), 'playwright-report');
   const midsceneRunDir = path.resolve(process.cwd(), 'midscene_run');
@@ -409,6 +398,19 @@ async function startServer() {
     } catch (err: any) {
       res.status(400).json({ error: err.message });
     }
+  });
+
+  // Fallback pro neexistující /api/* — až ZA všemi API routami vč. brandingu,
+  // jinak by je Express nikdy nedosáhl (audit 18. 12. 2026).
+  // Fallback pro neexistující /api/* endpointy - VŽDY vrací JSON
+  app.use('/api', (req, res) => {
+    res.status(404).json({ success: false, error: `API endpoint nenalezen: ${req.method} ${req.originalUrl}` });
+  });
+
+  // Obecný error handler pro /api/* endpointy (zachytí všechny next(err) nebo throw v synchronním kódu bez catch)
+  app.use('/api', (err: any, req: any, res: any, next: any) => {
+    console.error('[API Error]', err);
+    res.status(500).json({ success: false, error: 'Interní chyba serveru na API vrstvě.' });
   });
 
   let viteMiddleware: any = null;

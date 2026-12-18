@@ -96,7 +96,7 @@ router.get('/api/auth/users', requireAuth as any, requireRole('ADMIN') as any, a
   res.json(users);
 });
 
-router.post('/api/users/quick-create', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
+router.post('/api/users/quick-create', requireAuth as any, requireRole('ADMIN') as any, requirePermission('users.manage') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { name, email, role } = req.body;
     if (!name || !email) {
@@ -200,7 +200,7 @@ router.post('/api/users/quick-create', requireAuth as any, requireRole('ADMIN') 
   }
 });
 
-router.put('/api/users/:id/role', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
+router.put('/api/users/:id/role', requireAuth as any, requireRole('ADMIN') as any, requirePermission('users.manage') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
     const { role } = req.body;
@@ -217,7 +217,7 @@ router.put('/api/users/:id/role', requireAuth as any, requireRole('ADMIN') as an
   }
 });
 
-router.put('/api/users/:id/status', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
+router.put('/api/users/:id/status', requireAuth as any, requireRole('ADMIN') as any, requirePermission('users.manage') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
     const { status } = req.body;
@@ -231,12 +231,12 @@ router.put('/api/users/:id/status', requireAuth as any, requireRole('ADMIN') as 
   }
 });
 
-router.get('/api/roles', async (_req, res) => {
+router.get('/api/roles', requireAuth as any, requireRole('ADMIN') as any, async (_req, res) => {
   const roles = await AuthService.getRoles();
   res.json(roles);
 });
 
-router.get('/api/permissions', async (_req, res) => {
+router.get('/api/permissions', requireAuth as any, requireRole('ADMIN') as any, async (_req, res) => {
   const permissions = await AuthService.getPermissions();
   res.json(permissions);
 });

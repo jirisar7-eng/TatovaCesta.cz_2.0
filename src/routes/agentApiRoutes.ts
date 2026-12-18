@@ -23,6 +23,21 @@ router.post('/admin/agent-tokens', requireAuth as any, requireRole('SUPER_ADMIN'
   }
 });
 
+// Seznam tokenů bez hashů, aby šel ztracený token z administrace zrušit.
+router.get('/admin/agent-tokens', requireAuth as any, requireRole('SUPER_ADMIN') as any, async (_req: AuthenticatedRequest, res) => {
+  try {
+    const prisma = getPrismaClient();
+    if (!prisma) return res.status(503).json({ error: 'Databáze není dostupná.' });
+    const tokens = await (prisma as any).agentToken.findMany({
+      select: { id: true, userId: true, name: true, scopes: true, expiresAt: true, revokedAt: true, lastUsedAt: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    res.json(tokens);
+  } catch (err: any) {
+    res.status(500).json({ error: 'Seznam tokenů se nepodařilo načíst.' });
+  }
+});
+
 router.delete('/admin/agent-tokens/:id', requireAuth as any, requireRole('SUPER_ADMIN') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const result = await revokeAgentToken(req.params.id);

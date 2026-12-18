@@ -8,8 +8,12 @@ export const SettingsManager: React.FC = () => {
 
   const fetchSettings = () => {
     apiFetch('/api/settings')
-      .then((res) => res.json())
-      .then((data) => setSettings(data));
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Nastavení se nepodařilo načíst.');
+        return res.json();
+      })
+      .then((data) => setSettings(Array.isArray(data) ? data : []))
+      .catch(() => setSettings([]));
   };
 
   useEffect(() => {

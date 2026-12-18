@@ -399,14 +399,21 @@ router.post('/api/audit', auditRateLimiter, async (req: AuthenticatedRequest, re
 // 8. SYSTEM SETTINGS
 // Systémová nastavení nejsou veřejná (můžou obsahovat e-maily
 // schválených uživatelů i citlivé hodnoty) — jen ADMIN+.
-router.get('/api/settings', requireAuth as any, requireRole('ADMIN') as any, async (_req, res) => {
+const SENSITIVE_SETTING_KEY = /secret|token|password|passwd|api[_-]?key|private[_-]?key|credential|approved_users/i;
+
+router.get('/api/settings', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
   const settings = await SettingsService.getSettings();
-  res.json(settings);
+  const isSuper = (req.user as any)?.role === 'SUPER_ADMIN';
+  res.json(isSuper ? settings : settings.map((s: any) =>
+    SENSITIVE_SETTING_KEY.test(String(s.key)) ? { ...s, value: '[skryto]' } : s));
 });
 
 router.put('/api/settings/:key', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { key } = req.params;
+    if ((key.startsWith('experimental.') || SENSITIVE_SETTING_KEY.test(key)) && (req.user as any)?.role !== 'SUPER_ADMIN') {
+      return res.status(403).json({ error: 'Toto nastavení smí měnit jen SUPER_ADMIN.' });
+    }
     const { value } = req.body;
     const setting = await SettingsService.updateSetting(key, value, req.user);
     res.json(setting);

@@ -137,7 +137,7 @@ function checkUserStatusAndMfa(user: User, req: Request, res: Response): boolean
   }
 
   // 3. MFA requirement check for administrative roles (except during MFA configuration/me routes)
-  const isMfaSetupRoute = req.path.includes('/2fa/') || req.path.includes('/me') || req.path.includes('/logout') || req.path.includes('/profile');
+  const isMfaSetupRoute = /(^|\/)2fa(\/|$)/.test(req.path) || /(^|\/)me$/.test(req.path) || /(^|\/)logout$/.test(req.path) || /(^|\/)profile$/.test(req.path);
   if (ROLES_REQUIRING_MFA.includes(user.role) && !user.totpEnabled && !isMfaSetupRoute) {
     res.status(403).json({
       code: 'MFA_REQUIRED',

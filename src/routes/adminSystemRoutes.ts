@@ -445,7 +445,7 @@ router.get('/api/admin/github/copilot/ci-status', requireAuth as any, requireGit
 
 import { ControlPlaneService } from '../services/controlPlaneService';
 
-router.post('/api/admin/control-plane/analyze', requireAuth as any, async (req: AuthenticatedRequest, res) => {
+router.post('/api/admin/control-plane/analyze', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { intent, payload } = req.body;
     const result = ControlPlaneService.analyzeIntent(intent, payload);
@@ -455,7 +455,7 @@ router.post('/api/admin/control-plane/analyze', requireAuth as any, async (req: 
   }
 });
 
-router.post('/api/admin/control-plane/action', requireAuth as any, async (req: AuthenticatedRequest, res) => {
+router.post('/api/admin/control-plane/action', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { intent, payload } = req.body;
     const action = await ControlPlaneService.createAction(req.user as any, intent, payload, req.ip);
@@ -465,7 +465,7 @@ router.post('/api/admin/control-plane/action', requireAuth as any, async (req: A
   }
 });
 
-router.post('/api/admin/control-plane/action/:id/snapshot', requireAuth as any, async (req: AuthenticatedRequest, res) => {
+router.post('/api/admin/control-plane/action/:id/snapshot', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
     const { originalData } = req.body;
@@ -477,7 +477,7 @@ router.post('/api/admin/control-plane/action/:id/snapshot', requireAuth as any, 
   }
 });
 
-router.post('/api/admin/control-plane/action/:id/approve', requireAuth as any, async (req: AuthenticatedRequest, res) => {
+router.post('/api/admin/control-plane/action/:id/approve', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
     await ControlPlaneService.approveAction(req.user as any, id, req.ip);
@@ -488,7 +488,7 @@ router.post('/api/admin/control-plane/action/:id/approve', requireAuth as any, a
   }
 });
 
-router.post('/api/admin/control-plane/action/:id/complete', requireAuth as any, async (req: AuthenticatedRequest, res) => {
+router.post('/api/admin/control-plane/action/:id/complete', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
     const { changeReference } = req.body;
@@ -500,7 +500,7 @@ router.post('/api/admin/control-plane/action/:id/complete', requireAuth as any, 
   }
 });
 
-router.post('/api/admin/control-plane/action/:id/rollback', requireAuth as any, async (req: AuthenticatedRequest, res) => {
+router.post('/api/admin/control-plane/action/:id/rollback', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
     const originalData = await ControlPlaneService.rollbackAction(req.user as any, id, req.ip);
@@ -511,7 +511,7 @@ router.post('/api/admin/control-plane/action/:id/rollback', requireAuth as any, 
   }
 });
 
-router.get('/api/admin/control-plane/actions', requireAuth as any, async (req: AuthenticatedRequest, res) => {
+router.get('/api/admin/control-plane/actions', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
   try {
     // Basic RBAC for viewing all actions
     if ((req.user as any).role !== 'ADMIN' && (req.user as any).role !== 'SUPER_ADMIN') {
@@ -524,7 +524,7 @@ router.get('/api/admin/control-plane/actions', requireAuth as any, async (req: A
   }
 });
 
-router.get('/api/admin/control-plane/action/:id', requireAuth as any, async (req: AuthenticatedRequest, res) => {
+router.get('/api/admin/control-plane/action/:id', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
     const action = await ControlPlaneService.getAction(id);

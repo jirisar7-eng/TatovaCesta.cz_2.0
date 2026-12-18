@@ -665,6 +665,7 @@ export class AuthService {
       SUPER_ADMIN: 6,
     };
 
-    return (roleHierarchy[userRole] || 0) >= (roleHierarchy[requiredRole] || 1);
+    if (!(requiredRole in roleHierarchy)) return false; // neznámá role = fail-closed
+    return (roleHierarchy[userRole] || 0) >= roleHierarchy[requiredRole];
   }
 }
