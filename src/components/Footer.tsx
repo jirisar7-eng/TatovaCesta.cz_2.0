@@ -203,7 +203,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
           {/* Sponsors Attribution Block */}
           <div className="pt-6 border-t border-slate-800 text-center space-y-2">
             <p className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
-              Děkujeme našim sponzorům a technologickým partnerům
+              <button onClick={() => handleNav('/partneri')} className="hover:text-white cursor-pointer">Děkujeme našim sponzorům a technologickým partnerům</button>
             </p>
             <div className="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 text-sm text-slate-400 font-medium">
               <a href="https://www.algotech.cz" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">ALGOTECH a.s.</a>
@@ -371,7 +371,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
             {/* Sponsors Attribution Block */}
             <div className="pb-2 space-y-1">
               <p className="text-[9px] text-slate-500 uppercase tracking-wider font-semibold">
-                Děkujeme našim sponzorům a technologickým partnerům
+                <button onClick={() => handleNav('/partneri')} className="hover:text-white cursor-pointer">Děkujeme našim sponzorům a technologickým partnerům</button>
               </p>
               <div className="flex flex-col sm:flex-row justify-center items-center gap-x-3 gap-y-1 text-[11px] text-slate-400 font-medium">
                 <a href="https://www.algotech.cz" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">ALGOTECH a.s.</a>
