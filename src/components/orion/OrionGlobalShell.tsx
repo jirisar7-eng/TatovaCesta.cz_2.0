@@ -82,9 +82,9 @@ export const OrionGlobalShell: React.FC<OrionGlobalShellProps> = ({
     if (messages.length === 0) {
       setMessages([
         {
-          id: 'orion-welcome',
+          id: 'sofie-welcome',
           sender: 'orion',
-          text: `Dobrý den. Jsem **ORION**, globální asistenční a bezpečnostní inteligence ekosystému Táta má právo.\n\nSleduji aktivní sekci **${currentPath}**. Můžete se mě zeptat na procesní postupy, kalkulačky výživného, BIFF komunikaci nebo bezpečnostní stav systému.`,
+          text: `Dobrý den. Jsem **Sofie**, globální asistenční a bezpečnostní inteligence ekosystému Táta má právo.\n\nSleduji aktivní sekci **${currentPath}**. Můžete se mě zeptat na procesní postupy, kalkulačky výživného, BIFF komunikaci nebo bezpečnostní stav systému.`,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           decision: 'AI_RECOMMENDATION'
         }
@@ -201,8 +201,8 @@ export const OrionGlobalShell: React.FC<OrionGlobalShellProps> = ({
           type="button"
           onClick={() => setIsOpen(true)}
           className="relative flex items-center justify-center w-11 h-11 bg-slate-900/90 hover:bg-slate-800 text-slate-200 hover:text-cyan-400 rounded-xl shadow-lg border border-slate-700/80 hover:border-cyan-500/60 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:ring-offset-2 focus:ring-offset-slate-950 backdrop-blur-sm group"
-          title="ORION"
-          aria-label="ORION"
+          title="SOFIE"
+          aria-label="SOFIE"
         >
           <Cpu className="w-5 h-5 text-cyan-400/90 group-hover:text-cyan-300 transition-colors" />
           <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
@@ -222,7 +222,7 @@ export const OrionGlobalShell: React.FC<OrionGlobalShellProps> = ({
               </div>
               <div>
                 <div className="flex items-center space-x-1.5">
-                  <span className="text-sm font-bold tracking-wide text-white">ORION</span>
+                  <span className="text-sm font-bold tracking-wide text-white">SOFIE</span>
                   <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800 font-mono">
                     GLOBAL
                   </span>

@@ -1,0 +1,13 @@
+import assert from 'node:assert';
+import fs from 'node:fs';
+const home = fs.readFileSync('src/puck/defaultPageData.ts','utf8').split('DEFAULT_CRISIS')[0];
+assert.equal((home.match(/type: '/g)||[]).length, 3, 'homepage má 3 bloky');
+assert.ok(!home.includes('WorkspaceSectionBlock'));
+const shell = fs.readFileSync('src/components/orion/OrionGlobalShell.tsx','utf8');
+assert.ok(!/\bORION\b|\bOrion\b/.test(shell), 'chat bez Oriona');
+assert.ok(shell.includes('Sofie'));
+const footer = fs.readFileSync('src/components/Footer.tsx','utf8');
+assert.ok(footer.includes('WEDOS') && !footer.includes('VEDOS'));
+const ws = fs.readFileSync('src/puck/adapters/homepage/WorkspaceSectionAdapter.tsx','utf8');
+assert.ok(ws.includes('Ukázka') && ws.includes('vymyšlenými údaji'));
+console.log('homepage-sofie PASS');

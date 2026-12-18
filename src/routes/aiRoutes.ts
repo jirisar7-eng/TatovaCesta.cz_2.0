@@ -23,7 +23,7 @@ const enforceOrionAuth = (req: AuthenticatedRequest, res: express.Response, capa
     }
     return true;
   } catch (err: any) {
-    res.status(403).json({ error: err.message || 'Přístup zamítnut kontrolní rovinou Orion.' });
+    res.status(403).json({ error: err.message || 'Přístup zamítnut kontrolní rovinou Sofie.' });
     return false;
   }
 };
@@ -102,7 +102,7 @@ router.post('/chat', requireAuth as any, aiRateLimiter, aiPayloadLimiter, async 
     if (JSON.stringify(messages).length > 50000) return res.status(400).json({ error: 'Překročena maximální velikost zprávy.' });
 
     // Server-side system instruction resolution (Security Hardening: Never trust client systemPrompt!)
-    let systemInstruction = 'Jsi Orion, centrální AI opatrovnický asistent portálu Táta má právo. Poskytuj věcné, právně podložené a konstruktivní rady v češtině se zaměřením na zájem dítěte a judikaturu Ústavního soudu.';
+    let systemInstruction = 'Jsi Sofie, centrální AI opatrovnický asistent portálu Táta má právo. Poskytuj věcné, právně podložené a konstruktivní rady v češtině se zaměřením na zájem dítěte a judikaturu Ústavního soudu.';
 
     if (mode === 'simulator' || scenarioId) {
       const scenarioConfig = scenarioId ? SERVER_SCENARIOS[scenarioId as string] : null;
@@ -141,7 +141,7 @@ router.post('/biff-convert', requireAuth as any, aiRateLimiter, aiPayloadLimiter
     const { rawMessage } = req.body;
     if (!rawMessage) return res.status(400).json({ error: 'Chybí zpráva k převodu.' });
 
-    const prompt = `Jsi Orion, expert na komunikaci v opatrovnickém právu podle metodiky BIFF (Brief, Informative, Friendly, Firm).
+    const prompt = `Jsi Sofie, expert na komunikaci v opatrovnickém právu podle metodiky BIFF (Brief, Informative, Friendly, Firm).
 Převeď následující emotivní nebo konfliktogenní zprávu od rodiče na věcnou, neutrální a právně bezúhonnou komunikaci.
 
 Původní zpráva: "${rawMessage}"
@@ -176,7 +176,7 @@ router.post('/guide-plan', requireAuth as any, aiRateLimiter, aiPayloadLimiter, 
   if (!enforceOrionAuth(req, res, 'ai.generate')) return;
   try {
     const { childAge, conflictStage, ospodStance, primaryGoal } = req.body;
-    const prompt = `Jsi Orion, stratég opatrovnického práva v ČR. Na základě následujících parametrů vytvoř personalizovaný akční plán na 7-30 dní:
+    const prompt = `Jsi Sofie, stratég opatrovnického práva v ČR. Na základě následujících parametrů vytvoř personalizovaný akční plán na 7-30 dní:
 - Věk dítěte: ${childAge}
 - Fáze konfliktu: ${conflictStage}
 - Postoj OSPOD: ${ospodStance}
@@ -217,7 +217,7 @@ router.post('/analyze-document', requireAuth as any, aiRateLimiter, aiPayloadLim
     const { documentText, documentType } = req.body;
     if (!documentText) return res.status(400).json({ error: 'Chybí text dokumentu.' });
 
-    const prompt = `Jsi Orion, analytik opatrovnických dokumentů. Proveď podrobný právní rozbor následujícího textu (typ: ${documentType || 'obecný dokument'}).
+    const prompt = `Jsi Sofie, analytik opatrovnických dokumentů. Proveď podrobný právní rozbor následujícího textu (typ: ${documentType || 'obecný dokument'}).
 
 Text k rozboru:
 ${documentText}
@@ -297,7 +297,7 @@ router.post('/simulator-evaluate', requireAuth as any, aiRateLimiter, aiPayloadL
   if (!enforceOrionAuth(req, res, 'ai.chat')) return;
   try {
     const { scenario, history } = req.body;
-    const prompt = `Jsi Orion, lektor komunikace a právní taktiky v opatrovnických řízeních.
+    const prompt = `Jsi Sofie, lektor komunikace a právní taktiky v opatrovnických řízeních.
 Vyhodnoť výkon uživatele v simulaci scénáře "${scenario}".
 
 Průběh dialogu:

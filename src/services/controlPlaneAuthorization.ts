@@ -155,7 +155,7 @@ export class ControlPlaneAuthorization {
   }
 
   /**
-   * Returns effective capabilities for Orion when acting under authenticated user context.
+   * Returns effective capabilities for Sofie when acting under authenticated user context.
    * effectiveCapabilities = userCapabilities ∩ orionCapabilities
    */
   public static getOrionEffectiveCapabilities(user: User): ControlPlaneCapability[] {
@@ -165,7 +165,7 @@ export class ControlPlaneAuthorization {
   }
 
   /**
-   * Verifies if Orion has effective authorization for a required capability under user context.
+   * Verifies if Sofie has effective authorization for a required capability under user context.
    * Fail-closed: Throws on missing user or lack of intersected capability.
    */
   public static authorizeOrionCapability(user: User | undefined, requiredCapability: ControlPlaneCapability): void {
@@ -174,7 +174,7 @@ export class ControlPlaneAuthorization {
     }
     const effectiveCaps = this.getOrionEffectiveCapabilities(user);
     if (!effectiveCaps.includes(requiredCapability)) {
-      throw new Error(`FAIL CLOSED: Orion nemá efektivní capability '${requiredCapability}' pro uživatele ${user.email}.`);
+      throw new Error(`FAIL CLOSED: Sofie nemá efektivní capability '${requiredCapability}' pro uživatele ${user.email}.`);
     }
   }
 

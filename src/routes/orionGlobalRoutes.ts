@@ -18,13 +18,13 @@ const OrionQuerySchema = z.object({
 
 /**
  * GET /api/orion/context
- * Returns current session Orion context, user role, and effective capabilities for UI.
+ * Returns current session Sofie context, user role, and effective capabilities for UI.
  */
 router.get('/context', async (req: Request, res: Response) => {
   const authReq = req as AuthenticatedRequest;
   const user = authReq.user;
   const currentRoute = (req.query.route as string) || '/';
-  const correlationId = `orion-ctx-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+  const correlationId = `sofie-ctx-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
 
   const context = OrionControlPlane.resolveContext(user, currentRoute, undefined, correlationId);
 
@@ -40,7 +40,7 @@ router.get('/context', async (req: Request, res: Response) => {
 
 /**
  * POST /api/orion
- * Unified entry point for Global Orion Assistant & Security Copilot across the portal.
+ * Unified entry point for Global Sofie Assistant & Security Copilot across the portal.
  */
 router.post('/', requireAuth as any, requireOrionAuth('ai.chat') as any, async (req: Request, res: Response) => {
   // 1. Never accept API keys or secret tokens from client payload
@@ -68,7 +68,7 @@ router.post('/', requireAuth as any, requireOrionAuth('ai.chat') as any, async (
     return res.status(400).json({
       decision: 'DENY',
       trustLevel: 'DENY',
-      message: 'Neplatný formát požadavku pro Oriona.',
+      message: 'Neplatný formát požadavku pro Sofie.',
       error: errorDetails
     });
   }
@@ -88,7 +88,7 @@ router.post('/', requireAuth as any, requireOrionAuth('ai.chat') as any, async (
     correlationId
   );
 
-  // 5. Process query via Orion Control Plane
+  // 5. Process query via Sofie Control Plane
   try {
     const result = await OrionControlPlane.processQuery(
       context,
@@ -116,7 +116,7 @@ router.post('/', requireAuth as any, requireOrionAuth('ai.chat') as any, async (
       timestamp: new Date().toISOString(),
       decision: 'DENY',
       trustLevel: 'DENY',
-      message: 'Vnitřní chyba při zpracování dotazu Orionem (FAIL CLOSED).',
+      message: 'Vnitřní chyba při zpracování dotazu Sofií (FAIL CLOSED).',
       effectiveCapabilities: context.effectiveCapabilities,
       error: 'Internal processing failure',
       scope: user ? 'AUTHENTICATED' : 'PUBLIC'

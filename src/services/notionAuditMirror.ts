@@ -39,7 +39,7 @@ export class NotionAuditMirrorService {
   }
 
   /**
-   * Mirrors a 0-PII sanitized Orion Trace Record to Notion as a Read-Only Knowledge / Audit item.
+   * Mirrors a 0-PII sanitized Sofie Trace Record to Notion as a Read-Only Knowledge / Audit item.
    * Never stores raw prompts, secrets, or unmasked user data.
    */
   public static async mirrorTrace(trace: OrionTraceRecord): Promise<{ success: boolean; message: string }> {

@@ -110,7 +110,7 @@ export const OrionTraceMindMap: React.FC<OrionTraceMindMapProps> = ({
             <span className="w-2.5 h-2.5 rounded-full bg-purple-500 animate-ping" />
             <h3 className="text-base font-extrabold text-white tracking-wide flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-purple-400" />
-              ORION PROCESS TRACE MIND-MAP
+              SOFIE PROCESS TRACE MIND-MAP
             </h3>
           </div>
           <p className="text-xs text-slate-400 mt-1">

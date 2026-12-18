@@ -79,8 +79,8 @@ export const WorkspaceSectionAdapter: React.FC<WorkspaceSectionProps> = ({
                 📁
               </div>
               <div>
-                <h3 className="font-bold text-slate-900 text-base">Klientský spis otce</h3>
-                <p className="text-xs text-slate-500">Zabezpečený centrální uzel</p>
+                <h3 className="font-bold text-slate-900 text-base">Klientský spis otce <span className="text-[10px] font-bold uppercase tracking-wide text-amber-700 bg-amber-100 rounded-full px-2 py-0.5 align-middle">Ukázka</span></h3>
+                <p className="text-xs text-slate-500">Ilustrační ukázka s vymyšlenými údaji, nejde o skutečný spis.</p>
               </div>
             </div>
 

@@ -125,21 +125,21 @@ export class KnowledgeMirrorService {
       console.warn('[KnowledgeMirrorService] Failed to load audits for collection:', err);
     }
 
-    // 2. Orion Traces (AI Recommendations & Traces)
+    // 2. Sofie Traces (AI Recommendations & Traces)
     try {
       const traces = OrionTraceStore.getRecentTraces();
       for (const trace of traces) {
         const traceHash = this.computeContentHash('ORION_TRACE', trace.id, 'd9f8ca0', trace.recommendationSummary || trace.scope);
         records.push({
-          id: `orion-${trace.id}`,
-          title: `Orion AI Analysis: ${trace.scope}`,
+          id: `sofie-${trace.id}`,
+          title: `Sofie AI Analysis: ${trace.scope}`,
           type: 'AI_RECOMMENDATION',
-          projectArea: 'ORION',
+          projectArea: 'SOFIE',
           status: trace.status === 'COMPLETED' ? 'ACTIVE' : 'PENDING_APPROVAL',
           confidence: 0.85,
           verified: false, // AI_RECOMMENDATION is never auto-verified
           severity: 'NONE',
-          source: 'ORION',
+          source: 'SOFIE',
           sourceCommitSha: 'd9f8ca0',
           sourceBranch: 'main',
           timestamp: trace.timestamp,
@@ -148,7 +148,7 @@ export class KnowledgeMirrorService {
         });
       }
     } catch (err) {
-      console.warn('[KnowledgeMirrorService] Failed to load Orion traces for collection:', err);
+      console.warn('[KnowledgeMirrorService] Failed to load Sofie traces for collection:', err);
     }
 
     // 3. Control Plane Actions (Drafts & Executed Actions)

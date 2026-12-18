@@ -23,7 +23,7 @@ export type DatabaseAuditFindingCode =
   | 'DB_ROWCOUNT_DRIFT';
 
 export interface DatabaseAuditContext {
-  initiator: 'CLI' | 'ADMIN_API' | 'ORION';
+  initiator: 'CLI' | 'ADMIN_API' | 'SOFIE' | 'ORION';
   userId?: string;
   userRole?: string;
   ipAddress?: string;

@@ -141,7 +141,7 @@ export class OrionControlPlane {
     return 'informational';
   }
   /**
-   * Resolves current Orion context based strictly on authenticated user and current route.
+   * Resolves current Sofie context based strictly on authenticated user and current route.
    */
   public static resolveContext(
     user: User | undefined,
@@ -151,7 +151,7 @@ export class OrionControlPlane {
   ): OrionContext {
     const correlationId =
       existingCorrelationId ||
-      `orion-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+      `sofie-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
 
     const resolvedPermissions = OrionPermissionResolver.resolveEffectivePermissions(user);
     const userRole: UserRole | 'ANONYMOUS' = resolvedPermissions.userRole;
@@ -168,7 +168,7 @@ export class OrionControlPlane {
   }
 
   /**
-   * Main entrypoint for processing any Orion query across the portal.
+   * Main entrypoint for processing any Sofie query across the portal.
    * Enforces:
    * 1. Identity & Zero-Trust Check
    * 2. Capability verification (existing ControlPlaneAuthorization)
@@ -184,7 +184,7 @@ export class OrionControlPlane {
     const correlationId =
       request.correlationId ||
       context.correlationId ||
-      `orion-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+      `sofie-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
 
     const { user, currentRoute, pageContext } = context;
     const sanitizedMessage = sanitizeText(request.message || '').trim();
@@ -227,7 +227,7 @@ export class OrionControlPlane {
       await AuditService.recordLog(
         'ORION_CAPABILITY_DISCOVERY',
         'ORION_CONTROL_PLANE',
-        `Orion Capability Discovery vyžádána uživatelem ${user ? user.email : 'ANONYMOUS'} (${resolved.userRole})`,
+        `Sofie Capability Discovery vyžádána uživatelem ${user ? user.email : 'ANONYMOUS'} (${resolved.userRole})`,
         user,
         ipAddress
       );
@@ -486,7 +486,7 @@ export class OrionControlPlane {
       await AuditService.recordLog(
         'ORION_HUMAN_APPROVAL_PROPOSED',
         'ORION_GLOBAL',
-        `Orion navrhl citlivou akci vyžadující lidské schválení: ${sanitizedMessage.slice(0, 100)} (Riziko: ${intentAnalysis.riskLevel}, CorrelationId: ${correlationId})`,
+        `Sofie navrhl citlivou akci vyžadující lidské schválení: ${sanitizedMessage.slice(0, 100)} (Riziko: ${intentAnalysis.riskLevel}, CorrelationId: ${correlationId})`,
         user,
         ipAddress
       );
@@ -496,7 +496,7 @@ export class OrionControlPlane {
         timestamp: new Date().toISOString(),
         decision: 'HUMAN_APPROVAL_REQUIRED',
         trustLevel: 'AI_RECOMMENDATION',
-        message: `DETEKOVÁNA POTENCIÁLNĚ DESTRUKTIVNÍ / MUTUJÍCÍ OPERACE (Riziko: ${intentAnalysis.riskLevel}). Orion má výhradně doporučující roli (AI_RECOMMENDATION) a nesmí tuto akci sám provést. Operace byla zařazena mezi navržené akce a vyžaduje explicitní schválení oprávněným administrátorem (Human-in-the-loop).`,
+        message: `DETEKOVÁNA POTENCIÁLNĚ DESTRUKTIVNÍ / MUTUJÍCÍ OPERACE (Riziko: ${intentAnalysis.riskLevel}). Sofie má výhradně doporučující roli (AI_RECOMMENDATION) a nesmí tuto akci sám provést. Operace byla zařazena mezi navržené akce a vyžaduje explicitní schválení oprávněným administrátorem (Human-in-the-loop).`,
         effectiveCapabilities: context.effectiveCapabilities,
         proposedActions: [proposedAction],
         requiresHumanApproval: true,
@@ -589,7 +589,7 @@ export class OrionControlPlane {
     await AuditService.recordLog(
       'ORION_QUERY_PROCESSED',
       'ORION_GLOBAL',
-      `Orion zodpověděl dotaz pro uživatele ${user.email} (Role: ${user.role}, Cesta: ${currentRoute}, Intent: ${intent}, CorrelationId: ${correlationId})`,
+      `Sofie zodpověděl dotaz pro uživatele ${user.email} (Role: ${user.role}, Cesta: ${currentRoute}, Intent: ${intent}, CorrelationId: ${correlationId})`,
       user,
       ipAddress
     );
@@ -625,7 +625,7 @@ export class OrionControlPlane {
     // If running in live environment with AI provider configured, use generative AI
     if (process.env.NODE_ENV !== 'test' && (process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY || process.env.XAI_API_KEY)) {
       try {
-        const systemInstruction = `Jsi ORION, všestranný globální asistenční pomocník ekosystému Synthesis / Táta má právo.
+        const systemInstruction = `Jsi Sofie, všestranný globální asistenční pomocník ekosystému Synthesis / Táta má právo.
 Uživatel je anonymní návštěvník.
 Aktivní sekce/cesta: ${route}
 Detekovaný záměr: ${intent}
@@ -666,7 +666,7 @@ ZÁSADY CHOVÁNÍ:
     intent: OrionIntent
   ): Promise<string> {
     try {
-      const systemInstruction = `Jsi ORION, všestranný globální asistenční a bezpečnostní pomocník ekosystému Synthesis / Táta má právo.
+      const systemInstruction = `Jsi Sofie, všestranný globální asistenční a bezpečnostní pomocník ekosystému Synthesis / Táta má právo.
 Uživatel: ${user.name || user.email} (Role: ${user.role})
 Aktivní sekce/cesta: ${route}
 Detekovaný záměr: ${intent}
@@ -713,7 +713,7 @@ ZÁSADY CHOVÁNÍ:
       if (lower.includes('pokec') || lower.includes('popovídat')) {
         return 'Jasně 🙂 Klidně. O čem chceš pokecat? Můžeme probrat běžná témata, technologie nebo fungování portálu Táta má právo.';
       }
-      return 'Ahoj! Jsem Orion, všestranný pomocník pro celý ekosystém Synthesis / Táta má právo. O čem bys rád mluvil?';
+      return 'Ahoj! Jsem Sofie, všestranný pomocník pro celý ekosystém Synthesis / Táta má právo. O čem bys rád mluvil?';
     }
 
     // 2. Informational intent (general knowledge, technology, explanations)
@@ -721,7 +721,7 @@ ZÁSADY CHOVÁNÍ:
       if (lower.includes('docker')) {
         return 'Docker je kontejnerizační platforma, která umožňuje balit aplikace a jejich závislosti do izolovaných kontejnerů. Zajišťuje stejné a předvídatelné chování aplikace v lokálním vývoji i na produkčním serveru.';
       }
-      return 'Jako univerzální asistent Orion vám rád vysvětlím jakékoliv technické, obecné nebo procesní téma. Zadejte prosím podrobnosti k vaší otázce.';
+      return 'Jako univerzální asistentka Sofie vám ráda vysvětlím jakékoliv technické, obecné nebo procesní téma. Zadejte prosím podrobnosti k vaší otázce.';
     }
 
     // 3. Guidance intent (portal navigation and procedural/legal guidance)
@@ -756,12 +756,12 @@ ZÁSADY CHOVÁNÍ:
 
     // Default fallback
     if (user && (route.startsWith('/admin') || route.startsWith('/administrace'))) {
-      return `Orion (Admin kontext, role ${user.role}): Sledujete administraci (${route}). Pro analýzu auditních zjištění nebo bezpečnostní prověrku zadejte požadavek na audit.`;
+      return `Sofie (Admin kontext, role ${user.role}): Sledujete administraci (${route}). Pro analýzu auditních zjištění nebo bezpečnostní prověrku zadejte požadavek na audit.`;
     }
     if (user && (route.startsWith('/portal') || route.startsWith('/muj-pripad'))) {
-      return `Orion (Uživatelský portál): Vítejte, ${user.name || user.email}. Nacházíte se v klientské sekci (${route}). Můžete pracovat se svým případem, komunikací nebo vygenerovanými dokumenty.`;
+      return `Sofie (Uživatelský portál): Vítejte, ${user.name || user.email}. Nacházíte se v klientské sekci (${route}). Můžete pracovat se svým případem, komunikací nebo vygenerovanými dokumenty.`;
     }
 
-    return `Orion: Zaznamenán dotaz na cestě "${route}". Všechny operace podléhají bezpečnostním pravidlům ${user ? `vaší role (${user.role})` : 'veřejného přístupu'}.`;
+    return `Sofie: Zaznamenán dotaz na cestě "${route}". Všechny operace podléhají bezpečnostním pravidlům ${user ? `vaší role (${user.role})` : 'veřejného přístupu'}.`;
   }
 }

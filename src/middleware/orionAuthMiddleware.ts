@@ -127,7 +127,7 @@ export const requireOrionAuth = (capabilityId: ControlPlaneCapability, operation
          return;
       }
     } catch (err: any) {
-      res.status(403).json({ error: err.message || 'Přístup zamítnut kontrolní rovinou Orion.' });
+      res.status(403).json({ error: err.message || 'Přístup zamítnut kontrolní rovinou Sofie.' });
       return;
     }
   };

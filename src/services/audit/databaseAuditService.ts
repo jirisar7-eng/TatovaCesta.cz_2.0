@@ -24,7 +24,7 @@ const MAX_CACHE_SIZE = 50;
 export class DatabaseAuditService {
   /**
    * Spustí kompletní STRICTLY READ-ONLY audit PostgreSQL databáze.
-   * Kanonický engine pro CLI, Admin API i Orion.
+   * Kanonický engine pro CLI, Admin API i Sofie.
    */
   static async runAudit(context: DatabaseAuditContext): Promise<DatabaseAuditResult> {
     const startTime = Date.now();

@@ -6,7 +6,7 @@ import {
 
 export const EXPERIMENTAL_FEATURES_1: ExperimentalFeature[] = [
   // ==========================================
-  // 5. AI / ORION FUNKCE
+  // 5. AI / SOFIE FUNKCE
   // ==========================================
   {
     id: 'orion',

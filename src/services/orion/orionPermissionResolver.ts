@@ -22,7 +22,7 @@ export interface OrionEffectivePermissions {
 
 export class OrionPermissionResolver {
   /**
-   * Central server-side Effective Permission Resolver for Orion.
+   * Central server-side Effective Permission Resolver for Sofie.
    * NEVER accepts untrusted role, customRole, specialization, or permissions from client payload.
    */
   public static resolveEffectivePermissions(
@@ -222,7 +222,7 @@ export class OrionPermissionResolver {
   ): string {
     if (resolved.isAnonymous) {
       return (
-        `Jsem Orion – asistenční inteligence a bezpečnostní kopilot portálu Synthesis.\n\n` +
+        `Jsem Sofie – asistenční inteligence a bezpečnostní kopilot portálu Synthesis.\n\n` +
         `Jako **anonymní návštěvník** máte k dispozici:\n` +
         `• Neformální konverzaci a orientaci v portálu (conversational)\n` +
         `• Právní průvodce, rozcestníky a kalkulačky péče (guidance)\n` +
@@ -243,7 +243,7 @@ export class OrionPermissionResolver {
     }).join('\n');
 
     return (
-      `Jsem Orion – váš asistent a bezpečnostní kopilot portálu Synthesis.\n\n` +
+      `Jsem Sofie – vaše asistentka a bezpečnostní kopilot portálu Synthesis.\n\n` +
       `Na základě server-side ověření vašeho účtu (**${roleLabel}**) máte k dispozici následující schválené schopnosti (Effective Capabilities):\n\n` +
       `${formattedCaps || '• Žádné specifické rozšiřující schopnosti.'}\n\n` +
       `*Veškeré operace podléhají server-side RBAC, Policy Enginu, auditování a Human-in-the-Loop schvalování podle míry rizika.*`

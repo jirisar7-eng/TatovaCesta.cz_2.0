@@ -4,7 +4,6 @@ import { Hero } from '../Hero';
 import { CorePrincipleCard } from '../CorePrincipleCard';
 import { ArticlesSection } from '../ArticlesSection';
 import { FaqSection } from '../FaqSection';
-import { ModulesSection } from '../ModulesSection';
 import { CmsPageRenderer } from '../CmsPageRenderer';
 import { ArticleDetailView } from '../ArticleDetailView';
 import { SharedAuditView } from '../SharedAuditView';
@@ -97,11 +96,7 @@ export function renderPrimaryRoutes(ctx: PortalRouteContext): React.ReactNode {
           canonicalPath="/"
         />
         <Hero onNavigate={onNavigate} />
-        <PortalActivityPanel variant="compact" onNavigate={onNavigate} className="my-2" />
         <CorePrincipleCard />
-        <ArticlesSection onNavigate={onNavigate} />
-        <ModulesSection onNavigate={onNavigate} />
-        <FaqSection />
       </div>
     );
 

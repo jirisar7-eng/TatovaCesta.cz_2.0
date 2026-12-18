@@ -167,7 +167,7 @@ export async function ensureSuperAdminAccount(): Promise<{ action: 'created' | '
 }
 
 
-// Profil Sofie (vlna R): plná administrativní práva, nahrazuje funkci Oriona.
+// Profil Sofie (vlna R): plná administrativní práva, nahrazuje funkci Sofie.
 // Heslo jen z env SOFIE_ADMIN_PASSWORD, žádný secret v kódu. Bez env se
 // profil nezakládá. Existující profil se nepřepisuje, jen se srovná role.
 export async function ensureSofieProfile(): Promise<{ action: string; email: string }> {

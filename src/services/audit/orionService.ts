@@ -53,19 +53,19 @@ export class OrionService {
 
   /**
    * Conducts read-only AI security analysis over audit registry findings and evidence.
-   * Enforces User ∩ Orion capability intersection, input sanitization, and output validation.
+   * Enforces User ∩ Sofie capability intersection, input sanitization, and output validation.
    */
   public static async analyze(
     user: User,
     request: OrionAnalysisRequest = {},
     customAuditDir?: string,
-    ipAddress: string = '127.0.0.1'
+    ipAddress?: string
   ): Promise<OrionAnalysisResponse> {
     const startTime = Date.now();
 
-    // 1. Authorization: Fail-Closed User ∩ Orion Capability Check
+    // 1. Authorization: Fail-Closed User ∩ Sofie Capability Check
     if (!user) {
-      throw new Error('FAIL CLOSED: Uživatel neautentizován pro Orion analýzu.');
+      throw new Error('FAIL CLOSED: Uživatel neautentizován pro Sofie analýzu.');
     }
 
     ControlPlaneAuthorization.authorizeOrionCapability(user, 'audit.run');
@@ -80,7 +80,7 @@ export class OrionService {
     await AuditService.recordLog(
       'ORION_ANALYSIS_STARTED',
       'ORION_AI',
-      `Orion AI analýza spuštěna uživatelem ${user.email} (Rozsah: ${request.scope || 'REGISTRY'})`,
+      `Sofie AI analýza spuštěna uživatelem ${user.email} (Rozsah: ${request.scope || 'REGISTRY'})`,
       user,
       ipAddress
     );
@@ -155,7 +155,7 @@ export class OrionService {
       });
 
       // 5. Construct Structured AI Prompt
-      const systemInstruction = `Jsi Orion (agent-orion-qa-v1), přísný a deterministický AI Security Analyst projektu Táta má právo.
+      const systemInstruction = `Jsi Sofie (agent-orion-qa-v1), přísný a deterministický AI Security Analyst projektu Táta má právo.
 Tvým úkolem je poskytovat výhradně strukturované doporučení (AI_RECOMMENDATION).
 ZÁSADY:
 1. Nikdy nemáš pravomoc schvalovat nasazení, merge ani exekuci (Release Gate je čistě lidská a deterministická záležitost).
@@ -205,7 +205,7 @@ ZÁSADY:
         fallbackUsed = true;
         console.warn('[OrionService] AI generation unavailable, falling back to deterministic synthesis:', aiErr?.message);
         rawAiResponse = JSON.stringify({
-          summary: `Deterministická syntéza Oriona: evidováno ${allFindings.filter(f => f.status === 'OPEN').length} otevřených zjištění a ${regressions.length} regresí.`,
+          summary: `Deterministická syntéza Sofie: evidováno ${allFindings.filter(f => f.status === 'OPEN').length} otevřených zjištění a ${regressions.length} regresí.`,
           findingsAnalysis: targetFindings.slice(0, 5).map(f => ({
             code: f.code,
             title: f.title,
@@ -221,7 +221,7 @@ ZÁSADY:
         });
       }
       OrionTraceStore.updateStep('AI_PROVIDER', 'COMPLETED', Date.now() - aiStartTime, {
-        primaryProvider: 'gemini-1.5-flash',
+        primaryProvider: fallbackUsed ? 'deterministic-fallback (AI nedostupná)' : 'AiService cascade',
         fallbackUsed,
       });
 
@@ -276,21 +276,22 @@ ZÁSADY:
 
       // Recommendation Step
       OrionTraceStore.updateStep('RECOMMENDATION', 'ACTIVE');
-      OrionTraceStore.updateStep('RECOMMENDATION', 'COMPLETED', 10, {
+      OrionTraceStore.updateStep('RECOMMENDATION', 'COMPLETED', undefined, {
         trustLevel: this.TRUST_LEVEL,
         zodValidated: validated.success,
       });
 
       // Control Plane Draft Step
       OrionTraceStore.updateStep('CONTROL_PLANE_DRAFT', 'ACTIVE');
-      OrionTraceStore.updateStep('CONTROL_PLANE_DRAFT', 'COMPLETED', 5, {
-        status: 'PLAN_CREATED',
+      // Analysis only suggests drafts; no Control Plane action is created here.
+      OrionTraceStore.updateStep('CONTROL_PLANE_DRAFT', 'COMPLETED', undefined, {
+        status: 'SUGGESTED_ONLY_NOT_CREATED',
         draftActionsSuggested: sanitizedDraftActions.length,
       });
 
       // Human Approval Gate Step
       OrionTraceStore.updateStep('HUMAN_APPROVAL_GATE', 'ACTIVE');
-      OrionTraceStore.updateStep('HUMAN_APPROVAL_GATE', 'COMPLETED', 2, {
+      OrionTraceStore.updateStep('HUMAN_APPROVAL_GATE', 'COMPLETED', undefined, {
         requiresApproval: true,
         approvalRoleRequired: 'SUPER_ADMIN',
       });
@@ -308,7 +309,7 @@ ZÁSADY:
         safetyWarnings: sanitizedSafetyWarnings,
         suggestedDraftActions: sanitizedDraftActions,
         metadata: {
-          model: 'gemini-1.5-flash',
+          model: fallbackUsed ? 'deterministic-fallback' : 'AiService cascade (konkrétní model neurčen)',
           latencyMs,
           effectiveCapabilities,
         },
@@ -318,7 +319,7 @@ ZÁSADY:
       await AuditService.recordLog(
         'ORION_ANALYSIS_COMPLETED',
         'ORION_AI',
-        `Orion AI analýza dokončena za ${latencyMs}ms. Analyzováno ${sanitizedFindingsAnalysis.length} zjištění.`,
+        `Sofie AI analýza dokončena za ${latencyMs}ms. Analyzováno ${sanitizedFindingsAnalysis.length} zjištění.`,
         user,
         ipAddress
       );
@@ -337,7 +338,7 @@ ZÁSADY:
       await AuditService.recordLog(
         'ORION_ANALYSIS_FAILED',
         'ORION_AI',
-        `Orion AI analýza selhala: ${sanitizeText(err?.message || String(err))}`,
+        `Sofie AI analýza selhala: ${sanitizeText(err?.message || String(err))}`,
         user,
         ipAddress
       );
@@ -347,12 +348,12 @@ ZÁSADY:
 
   /**
    * Creates a ControlPlaneAction proposal strictly in DRAFT status.
-   * Enforces User ∩ Orion capabilities and ensures human approval is required.
+   * Enforces User ∩ Sofie capabilities and ensures human approval is required.
    */
   public static async proposeDraftAction(
     user: User,
     request: OrionProposeActionRequest,
-    ipAddress: string = '127.0.0.1'
+    ipAddress?: string
   ): Promise<OrionProposeActionResponse> {
     if (!user) {
       throw new Error('FAIL CLOSED: Uživatel neautentizován pro návrh akce.');
@@ -373,7 +374,7 @@ ZÁSADY:
     // Create action strictly in draft mode through ControlPlaneService
     const action = await ControlPlaneService.createAction(
       user,
-      `[ORION PROPOSAL] ${sanitizedTitle}: ${sanitizedIntent}`,
+      `[SOFIE PROPOSAL] ${sanitizedTitle}: ${sanitizedIntent}`,
       {
         proposedBy: this.AGENT_ID,
         proposedByRole: this.AGENT_ROLE,
@@ -389,7 +390,7 @@ ZÁSADY:
     await AuditService.recordLog(
       'ORION_ACTION_PROPOSED',
       'ORION_AI',
-      `Orion AI navrhl ControlPlaneAction ${action.id} pro uživatele ${user.email} (Stav: DRAFT/PLAN_CREATED, vyžaduje schválení).`,
+      `Sofie AI navrhl ControlPlaneAction ${action.id} pro uživatele ${user.email} (Stav: DRAFT/PLAN_CREATED, vyžaduje schválení).`,
       user,
       ipAddress
     );

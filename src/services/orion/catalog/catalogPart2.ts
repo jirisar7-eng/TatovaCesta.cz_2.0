@@ -31,7 +31,7 @@ export const ORION_CATALOG_PART2: Partial<Record<ControlPlaneCapability, OrionCa
   'ai.chat': {
     capabilityId: 'ai.chat',
     name: 'AI konverzace a asistence',
-    description: 'Konverzace s asistentem Orion pro obecné a orientační dotazy',
+    description: 'Konverzace s asistentem Sofie pro obecné a orientační dotazy',
     requiredPermission: 'ai.chat',
     riskLevel: 'LOW',
     requiresHumanApproval: false,

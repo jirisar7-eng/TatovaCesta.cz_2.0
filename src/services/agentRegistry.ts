@@ -84,7 +84,7 @@ export const UNIFIED_AGENT_REGISTRY: Record<string, AgentRegistryEntry> = {
   // Backward compatibility mappings
   'agent-orion-qa-v1': {
     id: 'agent-orion-qa-v1',
-    name: 'Orion (agent-orion-qa-v1)',
+    name: 'Sofie (agent-orion-qa-v1)',
     status: 'IMPLEMENTED',
     allowedScopes: ['audit.run', 'findings.view', 'actions.propose', 'ai.chat', 'ai.generate', 'ai-engine'],
     requiredApproval: false,
@@ -94,7 +94,7 @@ export const UNIFIED_AGENT_REGISTRY: Record<string, AgentRegistryEntry> = {
   },
   ORION_QA_ANALYST: {
     id: 'ORION_QA_ANALYST',
-    name: 'Orion QA Security Analyst',
+    name: 'Sofie QA Security Analyst',
     status: 'IMPLEMENTED',
     allowedScopes: ['audit.run', 'findings.view', 'actions.propose'],
     requiredApproval: true,

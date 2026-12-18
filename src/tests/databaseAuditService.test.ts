@@ -142,7 +142,7 @@ async function runTests() {
   try {
     console.log('Test 5: Sanitization & Data Protection');
     const context: DatabaseAuditContext = {
-      initiator: 'ORION',
+      initiator: 'SOFIE',
       expectedEnvironment: 'DEV3',
     };
     const result = await DatabaseAuditService.runAudit(context);

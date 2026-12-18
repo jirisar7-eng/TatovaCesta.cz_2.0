@@ -89,7 +89,7 @@ router.get('/trace/:id', requireAuth as any, requireExperimentalAccess() as any,
 
 /**
  * POST /api/admin/orion/run
- * Triggers an Orion analysis run which generates a live trace and safe AI_RECOMMENDATION.
+ * Triggers an Sofie analysis run which generates a live trace and safe AI_RECOMMENDATION.
  */
 router.post('/run', requireAuth as any, requireExperimentalAccess() as any, requireOrionAuth('ai.generate') as any, async (req: AuthenticatedRequest, res: Response) => {
   try {
@@ -97,7 +97,7 @@ router.post('/run', requireAuth as any, requireExperimentalAccess() as any, requ
     if (!parseResult.success) {
       return res.status(400).json({
         success: false,
-        error: 'Neplatný požadavek pro spuštění Orion analýzy.',
+        error: 'Neplatný požadavek pro spuštění Sofie analýzy.',
         details: parseResult.error.issues,
       });
     }
@@ -109,7 +109,7 @@ router.post('/run', requireAuth as any, requireExperimentalAccess() as any, requ
       });
     }
 
-    // Run Orion analysis async / inline generating live process trace
+    // Run Sofie analysis async / inline generating live process trace
     const analysis = await OrionService.analyze(req.user, parseResult.data, undefined, req.ip);
     const trace = OrionTraceStore.getActiveOrLatestTrace();
 
@@ -123,7 +123,7 @@ router.post('/run', requireAuth as any, requireExperimentalAccess() as any, requ
   } catch (error: any) {
     res.status(error.message?.includes('FAIL CLOSED') ? 403 : 500).json({
       success: false,
-      error: error.message || 'Chyba při spuštění Orion Trace analýzy.',
+      error: error.message || 'Chyba při spuštění Sofie Trace analýzy.',
     });
   }
 });

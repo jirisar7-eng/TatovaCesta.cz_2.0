@@ -170,8 +170,8 @@ export const UnifiedOperationsCenter: React.FC<UnifiedOperationsCenterProps> = (
   };
 
   // Critical blockers count
-  const p0Count = findings.filter((f) => f.severity === 'P0').length;
-  const p1Count = findings.filter((f) => f.severity === 'P1').length;
+  const p0Count = findings.filter((f) => f.severity === 'P0' && (f.status === 'OPEN' || f.status === 'IN_PROGRESS')).length;
+  const p1Count = findings.filter((f) => f.severity === 'P1' && (f.status === 'OPEN' || f.status === 'IN_PROGRESS')).length;
   const regressionCount = regressions.length;
 
   return (
@@ -543,7 +543,7 @@ export const UnifiedOperationsCenter: React.FC<UnifiedOperationsCenterProps> = (
                   <h3 className="font-bold text-slate-900 text-sm">5 Pilířů Zdraví Projektu (SSOT)</h3>
                 </div>
                 <span className="text-xs text-slate-500 font-medium">
-                  Stav: <strong className="text-slate-900">{releaseGate?.verdict === 'READY_TO_MERGE' ? '100 % VERIFIED' : 'KONTROLA'}</strong>
+                  Stav: <strong className="text-slate-900">{releaseGate ? releaseGate.verdict : 'UNKNOWN'}</strong>
                 </span>
               </div>
 
@@ -660,7 +660,7 @@ export const UnifiedOperationsCenter: React.FC<UnifiedOperationsCenterProps> = (
         />
       )}
 
-      {/* 7. Tab Content: ORION AI SAFETY ASSISTANT */}
+      {/* 7. Tab Content: SOFIE AI SAFETY ASSISTANT */}
       {activeSubTab === 'orion' && (
         <OrionAssistantPanel
           initialFinding={orionTargetFinding}

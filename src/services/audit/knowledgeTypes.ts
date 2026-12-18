@@ -19,12 +19,14 @@ export type KnowledgeSource =
   | 'USER'
   | 'CHATGPT'
   | 'AI_STUDIO'
+  | 'SOFIE'
   | 'ORION'
   | 'SYSTEM';
 
 export type KnowledgeProjectArea =
   | 'SECURITY'
   | 'AUDIT_CENTER'
+  | 'SOFIE'
   | 'ORION'
   | 'CONTROL_PLANE'
   | 'LEGAL'

@@ -47,7 +47,7 @@ export class OrionTraceStore {
       {
         id: 'PERMISSION_INTERSECTION',
         title: '5. Capability Intersection',
-        subtitle: 'Striktní výpočet User ∩ Orion opravení',
+        subtitle: 'Striktní výpočet User ∩ Sofie opravení',
         status: 'WAITING',
       },
       {
@@ -302,7 +302,7 @@ export class OrionTraceStore {
       {
         id: 'PERMISSION_INTERSECTION',
         title: '5. Capability Intersection',
-        subtitle: 'User ∩ Orion = [audit.run, findings.view, actions.propose]',
+        subtitle: 'User ∩ Sofie = [audit.run, findings.view, actions.propose]',
         status: 'COMPLETED',
         latencyMs: 8,
         details: { effectiveCapabilities: ['audit.run', 'findings.view', 'actions.propose'] },

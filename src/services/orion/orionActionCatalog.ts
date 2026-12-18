@@ -62,7 +62,7 @@ export class OrionActionCatalog {
   public static async authorizeAndBridgeAction(
     request: OrionActionExecutionRequest
   ): Promise<OrionActionExecutionResult> {
-    const correlationId = request.correlationId || `orion-act-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+    const correlationId = request.correlationId || `sofie-act-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
     const ipAddress = request.ipAddress || '127.0.0.1';
     const { user, capabilityId, targetResource } = request;
 
@@ -102,7 +102,7 @@ export class OrionActionCatalog {
       return {
         decision: 'DENY',
         capabilityId,
-        reason: `FAIL CLOSED: Capability '${capabilityId}' není registrována v Orion Action Catalogu.`,
+        reason: `FAIL CLOSED: Capability '${capabilityId}' není registrována v Sofie Action Catalogu.`,
         riskLevel: 'P0',
         requiresHumanApproval: false,
         auditRecorded: true,
