@@ -32,10 +32,10 @@ export const PageRenderer: React.FC<PageRendererProps> = ({ slug, onNavigate }) 
     setError(null);
 
     // Try /api/pages/:slug first, then /api/cms/pages/slug/:slug as fallback
-    apiFetch(`/api/pages/${slug}`)
+    apiFetch(`/api/pages/${encodeURIComponent(slug)}`)
       .then(async (res) => {
         if (res.ok) return res.json();
-        const fallbackRes = await apiFetch(`/api/cms/pages/slug/${slug}`);
+        const fallbackRes = await apiFetch(`/api/cms/pages/slug/${encodeURIComponent(slug)}`);
         if (!fallbackRes.ok) throw new Error('Stránka nebyla nalezena');
         return fallbackRes.json();
       })

@@ -45,12 +45,12 @@ export const CmsPageRenderer: React.FC<CmsPageRendererProps> = ({ slug, onNaviga
     setCustomModule(null);
 
     // Try /api/pages/:slug first, then fallback to /api/cms/pages/slug/:slug, then /api/custom-modules/slug/:slug
-    apiFetch(`/api/pages/${slug}`)
+    apiFetch(`/api/pages/${encodeURIComponent(slug)}`)
       .then(async (res) => {
         if (res.ok) return res.json();
-        const fallbackRes = await apiFetch(`/api/cms/pages/slug/${slug}`);
+        const fallbackRes = await apiFetch(`/api/cms/pages/slug/${encodeURIComponent(slug)}`);
         if (fallbackRes.ok) return fallbackRes.json();
-        const moduleRes = await apiFetch(`/api/custom-modules/slug/${slug}`);
+        const moduleRes = await apiFetch(`/api/custom-modules/slug/${encodeURIComponent(slug)}`);
         if (moduleRes.ok) {
           const modData = await moduleRes.json();
           return { _isCustomModule: true, ...modData };
