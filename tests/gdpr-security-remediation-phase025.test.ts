@@ -12,23 +12,23 @@ import { AuthService } from '../src/services/authService';
 describe('TMPR-20260910-LEGAL-025: GDPR Security Remediation & Terms SSOT Verification', () => {
 
   test('1. Static Code Verification: server.ts protects all GDPR POST endpoints with requireAuth', () => {
-    const serverPath = join(process.cwd(), 'server.ts');
+    const serverPath = join(process.cwd(), 'src/routes/legalGdprRoutes.ts');
     assert.strictEqual(existsSync(serverPath), true, 'server.ts must exist');
     const serverCode = readFileSync(serverPath, 'utf-8');
 
     assert.match(
       serverCode,
-      /app\.post\('\/api\/gdpr\/consent-log',\s*requireAuth/,
+      /router\.post\('\/api\/gdpr\/consent-log',\s*requireAuth/,
       'POST /api/gdpr/consent-log must be protected by requireAuth'
     );
     assert.match(
       serverCode,
-      /app\.post\('\/api\/gdpr\/sensitive-access',\s*requireAuth/,
+      /router\.post\('\/api\/gdpr\/sensitive-access',\s*requireAuth/,
       'POST /api/gdpr/sensitive-access must be protected by requireAuth'
     );
     assert.match(
       serverCode,
-      /app\.post\('\/api\/gdpr\/deletion-request',\s*requireAuth/,
+      /router\.post\('\/api\/gdpr\/deletion-request',\s*requireAuth/,
       'POST /api/gdpr/deletion-request must be protected by requireAuth'
     );
 
