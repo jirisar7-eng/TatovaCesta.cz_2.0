@@ -22,10 +22,29 @@ import SupportUsPage from './pages/SupportUsPage';
 import { PWAInstallPrompt } from './components/common/PWAInstallPrompt';
 import { OrionGlobalShell } from './components/orion/OrionGlobalShell';
 
+
+// Staré a anglické aliasy přesměrováváme na kanonické české cesty,
+// aby nevznikaly duplicitní stránky bez přesměrování.
+const PATH_ALIASES: Record<string, string> = {
+  '/crisis': '/krizova-pomoc',
+  '/stories': '/pribehy',
+  '/advice': '/pravni-poradna',
+  '/poradna': '/pravni-poradna',
+  '/support': '/podpora',
+  '/rights': '/prava',
+  '/sponzori': '/partneri',
+  '/domu': '/',
+  '/gdpr': '/zasady-ochrany-osobnich-udaju',
+  '/o-nas': '/o-projektu',
+  '/dobrovolnici': '/dobrovolnictvi',
+};
+
+const resolveAlias = (path: string): string => PATH_ALIASES[path] ?? path;
+
 type AppView = 'public' | 'private' | 'team' | 'admin' | 'login' | 'register';
 
 function MainApp() {
-  const initialPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+  const initialPath = resolveAlias(typeof window !== 'undefined' ? window.location.pathname : '/');
   
   const getViewFromPath = (path: string): AppView => {
     if (path === '/login') return 'login';
@@ -42,11 +61,14 @@ function MainApp() {
   const [activeComplianceDoc, setActiveComplianceDoc] = useState<string | null>(null);
 
   useEffect(() => {
+    if (PATH_ALIASES[window.location.pathname]) {
+      window.history.replaceState({}, '', PATH_ALIASES[window.location.pathname]);
+    }
     if (window.location.pathname === '/logout') {
       window.location.href = '/';
     }
     const handlePopState = () => {
-      const path = window.location.pathname;
+      const path = resolveAlias(window.location.pathname);
       setCurrentPath(path);
       setCurrentView(getViewFromPath(path));
     };
@@ -55,7 +77,7 @@ function MainApp() {
   }, []);
 
   const handleNavigate = (path: string) => {
-    const formattedPath = path.startsWith('/') ? path : '/' + path;
+    const formattedPath = resolveAlias(path.startsWith('/') ? path : '/' + path);
     window.history.pushState({}, '', formattedPath);
     setCurrentPath(formattedPath);
     setCurrentView(getViewFromPath(formattedPath));
