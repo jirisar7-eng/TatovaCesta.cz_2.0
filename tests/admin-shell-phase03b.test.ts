@@ -4,6 +4,7 @@ import {
   ADMIN_NAV_SECTIONS,
   getVisibleAdminSections,
   findSectionByTabId,
+  resolveAdminTabFromUrl,
   AdminTabId,
 } from '../src/config/adminNavigation.js';
 
@@ -36,7 +37,6 @@ describe('Phase 03B — Admin Shell Information Architecture & RBAC Tests', () =
       'pages',
       'templates',
       'texts',
-      'theme',
       'branding',
       'custom-modules',
       'cms',
@@ -50,7 +50,6 @@ describe('Phase 03B — Admin Shell Information Architecture & RBAC Tests', () =
       'tests',
       'analytics',
       'audit',
-      'audits',
       'compliance',
       'sponsors',
       'settings',
@@ -68,6 +67,13 @@ describe('Phase 03B — Admin Shell Information Architecture & RBAC Tests', () =
         `Admin Shell must include tab: ${tab}`
       );
     }
+    // Sloučené funkce (theme/audits/copilot) žijí jako podzáložky a deep-linky
+    assert.strictEqual(resolveAdminTabFromUrl('/administrace?tab=theme'), 'theme');
+    assert.strictEqual(resolveAdminTabFromUrl('/administrace?tab=audits'), 'audits');
+    assert.strictEqual(resolveAdminTabFromUrl('/administrace?tab=copilot'), 'copilot');
+    assert.ok(findSectionByTabId('theme'));
+    assert.ok(findSectionByTabId('audits'));
+    assert.ok(findSectionByTabId('copilot'));
   });
 
   it('should enforce SUPER_ADMIN role for sensitive system tools (VPS, GitHub Publisher)', () => {

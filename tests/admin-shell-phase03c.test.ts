@@ -57,7 +57,8 @@ describe('Phase 03C — Admin Shell Cleanup, Deep-Linking & UX Polish Tests', ()
       assert.ok(itemIds.includes('users'));
       assert.ok(itemIds.includes('qa'));
       assert.ok(itemIds.includes('audit'));
-      assert.ok(itemIds.includes('audits'));
+      // 'audits' je sloučená podzáložka položky 'audit'
+      assert.ok(!itemIds.includes('audits'));
       assert.ok(itemIds.includes('team-center'));
     });
 
@@ -67,17 +68,15 @@ describe('Phase 03C — Admin Shell Cleanup, Deep-Linking & UX Polish Tests', ()
       assert.ok(qaItem?.title.includes('Copilot') || qaItem?.title.includes('QA'));
       assert.ok(qaItem?.keywords.includes('qa') || qaItem?.keywords.includes('copilot'));
 
-      const copilotItem = findItemByTabId('copilot');
-      assert.ok(copilotItem);
-      assert.ok(copilotItem?.keywords.includes('copilot'));
+      // Copilot je sloučený do QA položky
+      assert.ok(qaItem?.keywords.includes('copilot'));
 
       const auditDbItem = findItemByTabId('audit');
       assert.ok(auditDbItem);
-      assert.ok(auditDbItem?.title.includes('Audit Log (Provozní DB)'));
+      assert.ok(auditDbItem?.title.includes('Audit'));
 
-      const auditCenterItem = findItemByTabId('audits');
-      assert.ok(auditCenterItem);
-      assert.ok(auditCenterItem?.title.includes('Audit Center (Vývojové zprávy)'));
+      // Audit Center je podzáložka sloučené položky Audit
+      assert.ok(auditDbItem?.keywords.includes('audit center'));
 
       const teamCenterItem = findItemByTabId('team-center');
       assert.ok(teamCenterItem);
@@ -93,12 +92,11 @@ describe('Phase 03C — Admin Shell Cleanup, Deep-Linking & UX Polish Tests', ()
       const auditLog = secAnalytics.items.find((i) => i.id === 'audit');
       assert.ok(auditLog, 'Must contain operational DB audit log');
       assert.ok(auditLog.badge?.text.includes('DB'));
-      assert.ok(auditLog.subtitle?.includes('PostgreSQL') || auditLog.subtitle?.includes('logy'), 'Subtitle must describe DB security events');
+      assert.ok(auditLog.subtitle?.includes('Provozní logy'), 'Subtitle must describe operational DB logs');
 
-      const auditCenter = secAnalytics.items.find((i) => i.id === 'audits');
-      assert.ok(auditCenter, 'Must contain dev audit center');
-      assert.ok(auditCenter.badge?.text.includes('audit') || auditCenter.badge?.text.includes('MD'));
-      assert.ok(auditCenter.subtitle?.includes('docs/audit') || auditCenter.subtitle?.includes('reporty'), 'Subtitle must describe markdown development reports');
+      // Dev audit center je podzáložka sloučené položky Audit (MergedManagers)
+      assert.ok(auditLog.keywords.includes('audit center'), 'Merged Audit item must cover dev audit center');
+      assert.ok(auditLog.subtitle?.includes('vývojové auditní zprávy'), 'Subtitle must mention dev audit reports');
     });
   });
 

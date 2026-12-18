@@ -473,9 +473,17 @@ export function getVisibleAdminSections(userRole?: UserRole, isExperimentalAppro
   }).filter((sec) => sec.items.length > 0);
 }
 
+/** Sloučené položky: alias tabu → položka menu, pod kterou žije jako podzáložka. */
+export const ADMIN_TAB_ALIASES: Partial<Record<AdminTabId, AdminTabId>> = {
+  theme: 'branding',
+  audits: 'audit',
+  copilot: 'qa',
+};
+
 export function findSectionByTabId(tabId: AdminTabId): string | undefined {
+  const effectiveId = ADMIN_TAB_ALIASES[tabId] || tabId;
   for (const section of ADMIN_NAV_SECTIONS) {
-    if (section.items.some((item) => item.id === tabId)) {
+    if (section.items.some((item) => item.id === effectiveId)) {
       return section.id;
     }
   }
@@ -510,6 +518,8 @@ export function resolveAdminTabFromUrl(urlOrPath?: string): AdminTabId {
     const tabParam = params.get('tab') || params.get('subtab') || params.get('sub');
     if (tabParam) {
       if (tabParam === 'copilot') return 'copilot';
+      if (tabParam === 'theme') return 'theme';
+      if (tabParam === 'audits') return 'audits';
       if (tabParam === 'audit-center' || tabParam === 'audity') return 'audits';
       if (tabParam === 'audit-log') return 'audit';
       if (tabParam === 'analytika') return 'analytics';
@@ -527,6 +537,7 @@ export function resolveAdminTabFromUrl(urlOrPath?: string): AdminTabId {
   if (target.startsWith('/admin/pages')) return 'pages';
   if (target.startsWith('/admin/analytics') || target.includes('/analytika')) return 'analytics';
   if (target.startsWith('/admin/dns')) return 'dns';
+  if (target.includes('/administrace/theme') || target.includes('/admin/theme')) return 'theme';
   if (target.startsWith('/administrace/ai-control-center') || target.startsWith('/admin/ai-control-center') || target.includes('tab=ai-control-center')) return 'ai-control-center';
   if (target.includes('/administrace/orion') || target.includes('/admin/orion') || target.includes('tab=orion') || target.includes('/experimenty/orion')) return 'orion';
   if (target.includes('/administrace/experimenty') || target.includes('/admin/experimenty') || target.includes('tab=experimenty') || target.includes('/experimenty')) return 'experimenty';

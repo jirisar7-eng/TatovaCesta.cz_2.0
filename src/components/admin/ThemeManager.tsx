@@ -279,14 +279,14 @@ export const ThemeManager: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-2">
-                <button
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white shadow-xs transition-opacity hover:opacity-90"
+                <button type="button" disabled aria-hidden="true" tabIndex={-1}
+                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white shadow-xs cursor-default"
                   style={{ backgroundColor: 'var(--color-button, #1e3a8a)' }}
                 >
                   Hlavní Tlačítko
                 </button>
-                <button
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white shadow-xs transition-opacity hover:opacity-90"
+                <button type="button" disabled aria-hidden="true" tabIndex={-1}
+                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white shadow-xs cursor-default"
                   style={{ backgroundColor: 'var(--color-secondary, #0284c7)' }}
                 >
                   Sekundární
