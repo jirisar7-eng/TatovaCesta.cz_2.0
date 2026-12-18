@@ -20,7 +20,7 @@ const DEFAULT_AUDIT_DIR = 'docs/audit';
 import { parseAuditContentImpl, extractFindingsImpl } from './auditRegistryParse';
 
 export class AuditRegistryEngine {
-  private static warnings: ParserWarning[] = [];
+  static warnings: ParserWarning[] = [];
 
   /**
    * Sanitizes text to prevent any secret or PII leakage into logs/warnings.
@@ -90,7 +90,7 @@ export class AuditRegistryEngine {
     return parseAuditContentImpl(content, filename, relativePath);
   }
 
-  private static extractFindings(content: string, auditId: string, auditDate: string): AuditFinding[] {
+  static extractFindings(content: string, auditId: string, auditDate: string): AuditFinding[] {
     return extractFindingsImpl(content, auditId, auditDate);
   }
 

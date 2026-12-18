@@ -5,6 +5,7 @@ import { AresApiClient, AresVerifyResult } from '../ares';
 import { dbStore } from '../dbStore';
 
 export class SubjektServiceCore {
+  async recalculateRating(subjektId: string): Promise<any> { throw new Error("recalculateRating is implemented in a subclass part"); }
   /**
    * Najde soud podle jména (s podporou překlepů, diakritiky, velkých/malých písmen).
    * Slouží pro AiFormsView jako Single Source of Truth přes Registr.

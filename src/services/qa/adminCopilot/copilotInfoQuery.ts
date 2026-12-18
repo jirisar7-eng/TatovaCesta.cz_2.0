@@ -35,7 +35,7 @@ import { AdminCopilotServiceCore } from './adminCopilotCore';
 
 
 export async function executeInfoQuery(ctx: any): Promise<any> {
-  const { payload, user, ipAddress } = ctx;
+  const { stepType, payload, user, ipAddress } = ctx;
   let result: any = null;
 if (stepType === 'INFO_QUERY') {
 if (payload?.action === 'gather_findings') {

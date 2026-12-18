@@ -34,11 +34,11 @@ import { collectDiagnosticReportImpl } from './vpsDiagnosticCollect';
 import { pushReportToNotionImpl } from './vpsDiagnosticNotion';
 
 export class VpsDiagnosticBridge {
-  private static get notionApiKey(): string | undefined {
+  static get notionApiKey(): string | undefined {
     return process.env.NOTION_API_KEY || process.env.NOTION_TOKEN;
   }
 
-  private static get notionDatabaseId(): string | undefined {
+  static get notionDatabaseId(): string | undefined {
     return (
       process.env.NOTION_AUDIT_DATABASE_ID ||
       process.env.NOTION_HANDOFF_DATABASE_ID ||

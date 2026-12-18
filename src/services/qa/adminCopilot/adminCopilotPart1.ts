@@ -57,7 +57,7 @@ export class AdminCopilotServicePart1 extends AdminCopilotServiceCore {
     );
 
     let result: any = null;
-    const ctx = { payload, user, ipAddress, callGemini: (p: string, m?: string) => this.callGemini(p, m), lastMutation: this.lastMutation, setLastMutation: (v: any) => { this.lastMutation = v; } };
+    const ctx = { stepType, payload, user, ipAddress, callGemini: (p: string, m?: string) => this.callGemini(p, m), lastMutation: this.lastMutation, setLastMutation: (v: any) => { this.lastMutation = v; } };
 
     try {
       // --- CRITICAL REJECT ACTION ---

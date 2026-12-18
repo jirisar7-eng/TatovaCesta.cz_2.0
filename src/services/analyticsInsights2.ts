@@ -1,3 +1,4 @@
+import { dbStore } from './dbStore';
 import {
   AnalyticsEvent,
   AnalyticsEventType,

@@ -35,7 +35,7 @@ import { AdminCopilotServiceCore } from './adminCopilotCore';
 
 
 export async function executeMutation(ctx: any): Promise<any> {
-  const { payload, user, ipAddress } = ctx;
+  const { stepType, payload, user, ipAddress } = ctx;
   let result: any = null;
 if (stepType === 'MUTATION_ACTION' && payload?.action === 'create_ticket') {
   result = {

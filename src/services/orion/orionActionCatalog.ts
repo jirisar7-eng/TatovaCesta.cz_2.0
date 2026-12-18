@@ -7,15 +7,14 @@ import { OrionTraceStore } from '../audit/orionTraceStore';
 import { ORION_CATALOG_PART1 } from './catalog/catalogPart1';
 import { ORION_CATALOG_PART2 } from './catalog/catalogPart2';
 import { ORION_CATALOG_PART3 } from './catalog/catalogPart3';
-import { OrionCapabilityDefinition } from './catalog/orionTypes';
-export { OrionRiskLevel, OrionCapabilityDefinition, OrionActionExecutionRequest, OrionActionExecutionResult } from './catalog/orionTypes';
+import { OrionCapabilityDefinition, OrionActionExecutionRequest, OrionActionExecutionResult } from './catalog/orionTypes';
+export type { OrionRiskLevel, OrionCapabilityDefinition, OrionActionExecutionRequest, OrionActionExecutionResult } from './catalog/orionTypes';
 
-export const ORION_ACTION_CATALOG: Record<ControlPlaneCapability, OrionCapabilityDefinition> = {
+export const ORION_ACTION_CATALOG = {
   ...ORION_CATALOG_PART1,
   ...ORION_CATALOG_PART2,
   ...ORION_CATALOG_PART3,
-};
-
+} as Record<ControlPlaneCapability, OrionCapabilityDefinition>;
 
 export class OrionActionCatalog {
   /**

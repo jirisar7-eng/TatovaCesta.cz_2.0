@@ -35,7 +35,7 @@ import { AdminCopilotServiceCore } from './adminCopilotCore';
 
 
 export async function executeVerify(ctx: any): Promise<any> {
-  const { payload, user, ipAddress } = ctx;
+  const { stepType, payload, user, ipAddress } = ctx;
   let result: any = null;
 if (stepType === 'VERIFY_ACTION') {
   const last = ctx.lastMutation;

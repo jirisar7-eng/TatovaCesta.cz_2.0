@@ -35,7 +35,7 @@ import { AdminCopilotServiceCore } from './adminCopilotCore';
 
 
 export async function executeRunAudit(ctx: any): Promise<any> {
-  const { payload, user, ipAddress } = ctx;
+  const { stepType, payload, user, ipAddress } = ctx;
   let result: any = null;
 if (stepType === 'RUN_AUDIT') {
   console.log('[Admin Copilot] Triggering QA Audit Engine run...');

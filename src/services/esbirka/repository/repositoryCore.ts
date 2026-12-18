@@ -105,9 +105,10 @@ export interface LegalActRecord {
  * - In-memory mirror for isolated testing and preview sandbox resilience.
  */
 export class EsbirkaLegalRepositoryCore {
+  protected static persistToMemoryStore(...args: any[]): any { throw new Error("persistToMemoryStore is implemented in a subclass part"); }
   // In-memory fallback and test store
-  private static memoryActs: Map<string, LegalActRecord> = new Map();
-  private static memorySyncAudits: Map<string, PersistSyncAuditParams> = new Map();
+  static memoryActs: Map<string, LegalActRecord> = new Map();
+  static memorySyncAudits: Map<string, PersistSyncAuditParams> = new Map();
 
   /**
    * Fetches an existing legal act by its canonical act code (e.g. "89/2012").

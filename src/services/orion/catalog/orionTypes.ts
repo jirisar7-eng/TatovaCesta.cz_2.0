@@ -1,9 +1,9 @@
-import { User } from '../../types';
-import { ControlPlaneCapability } from '../../types/controlPlane';
-import { OrionPermissionResolver } from './orionPermissionResolver';
-import { aiPolicyEngine } from '../ai/aiPolicyEngine';
-import { AuditService } from '../auditService';
-import { OrionTraceStore } from '../audit/orionTraceStore';
+import { User } from '../../../types';
+import { ControlPlaneCapability } from '../../../types/controlPlane';
+import { OrionPermissionResolver } from '../orionPermissionResolver';
+import { aiPolicyEngine } from '../../ai/aiPolicyEngine';
+import { AuditService } from '../../auditService';
+import { OrionTraceStore } from '../../audit/orionTraceStore';
 
 export type OrionRiskLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | 'P0' | 'P1' | 'P2' | 'P3';
 

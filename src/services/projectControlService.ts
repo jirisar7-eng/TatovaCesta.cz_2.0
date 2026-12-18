@@ -21,7 +21,7 @@ const inMemoryTasks: ProjectTaskItem[] = [];
 // ==========================================
 
 export { PORTAL_CONTENT_CATALOG, AUDIT_RECOMMENDATIONS_CATALOG, PROJECT_PHASES_CATALOG } from './projectControlCatalogs';
-import { PORTAL_CONTENT_CATALOG, AUDIT_RECOMMENDATIONS_CATALOG, PROJECT_PHASES_CATALOG } from './projectControlCatalogs';
+import { PORTAL_CONTENT_CATALOG, AUDIT_RECOMMENDATIONS_CATALOG, PROJECT_PHASES_CATALOG, BASELINE_TASKS } from './projectControlCatalogs';
 
 export class ProjectControlService {
   /**

@@ -457,7 +457,7 @@ export const PROJECT_PHASES_CATALOG: ProjectPhaseItem[] = [
 ];
 
 // Baseline seed tasks for project control
-const BASELINE_TASKS: Omit<ProjectTaskItem, 'id' | 'createdAt' | 'updatedAt'>[] = [
+export const BASELINE_TASKS: Omit<ProjectTaskItem, 'id' | 'createdAt' | 'updatedAt'>[] = [
   {
     ticketNumber: 101,
     title: 'Automatické notifikace před termínem předání dětí',

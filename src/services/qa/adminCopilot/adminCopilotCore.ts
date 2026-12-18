@@ -33,7 +33,7 @@ import { generatePlanImpl } from '../adminCopilotPlan';
 
 export class AdminCopilotServiceCore {
   // Temporary server-side storage to verify persistence between stepper steps
-  private static lastMutation: { action: string; keyOrSlug: string; title: string; type: string } | null = null;
+  static lastMutation: { action: string; keyOrSlug: string; title: string; type: string } | null = null;
 
   /**
    * Safe utility to communicate with Gemini API

@@ -35,7 +35,7 @@ export class CarePlanService {
   /**
    * Helper to ensure database is available; fail-closed with 503-compatible error
    */
-  private static checkDatabaseAvailable(): void {
+  static checkDatabaseAvailable(): void {
     if (!isPrismaAvailable()) {
       throw new Error('DATABASE_UNAVAILABLE: Databázový server PostgreSQL není momentálně dostupný.');
     }

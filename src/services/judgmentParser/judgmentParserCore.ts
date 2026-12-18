@@ -9,6 +9,19 @@ export interface ParseMatch<T> {
 import { extractParticipantsImpl, extractChildImpl, extractCustodyTypeImpl, extractScheduleTypeImpl } from '../judgmentParserExtract';
 
 export class DeterministicJudgmentParserCore {
+  protected static extractJudgmentDate(...args: any[]): any { throw new Error("extractJudgmentDate is implemented in a subclass part"); }
+  protected static extractEffectiveDate(...args: any[]): any { throw new Error("extractEffectiveDate is implemented in a subclass part"); }
+  protected static extractParticipants(...args: any[]): any { throw new Error("extractParticipants is implemented in a subclass part"); }
+  protected static extractChild(...args: any[]): any { throw new Error("extractChild is implemented in a subclass part"); }
+  protected static extractCustodyType(...args: any[]): any { throw new Error("extractCustodyType is implemented in a subclass part"); }
+  protected static extractScheduleType(...args: any[]): any { throw new Error("extractScheduleType is implemented in a subclass part"); }
+  protected static extractEvenOddWeeks(...args: any[]): any { throw new Error("extractEvenOddWeeks is implemented in a subclass part"); }
+  protected static extractHandover(...args: any[]): any { throw new Error("extractHandover is implemented in a subclass part"); }
+  protected static extractHolidays(...args: any[]): any { throw new Error("extractHolidays is implemented in a subclass part"); }
+  protected static extractAlimony(...args: any[]): any { throw new Error("extractAlimony is implemented in a subclass part"); }
+  protected static extractAlimonyDebt(...args: any[]): any { throw new Error("extractAlimonyDebt is implemented in a subclass part"); }
+  protected static extractInformationDuty(...args: any[]): any { throw new Error("extractInformationDuty is implemented in a subclass part"); }
+  protected static extractOtherDuties(...args: any[]): any { throw new Error("extractOtherDuties is implemented in a subclass part"); }
   /**
    * Sentence-level segmenter and classifier for legal judgment texts
    */

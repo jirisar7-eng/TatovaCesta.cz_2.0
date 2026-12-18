@@ -97,22 +97,22 @@ function describeGitStatus(code: string): string {
 import { publishToGithubImpl, forcePushToGithubImpl } from './githubPublish';
 
 export class GithubPublisherService {
-  private static getRepo(): string {
+  static getRepo(): string {
     return process.env.GITHUB_REPOSITORY || 'jirisar7-eng/dev3';
   }
 
-  private static getBranch(): string {
+  static getBranch(): string {
     return process.env.GITHUB_BRANCH || 'main';
   }
 
-  private static getToken(): string | undefined {
+  static getToken(): string | undefined {
     // Dynamické načtení z .env pro jistotu aktuálnosti
     dotenv.config({ override: true });
     const token = process.env.GITHUB_TOKEN;
     return token && token.trim().length > 0 ? token.trim() : undefined;
   }
 
-  private static resolveWorkDir(): string {
+  static resolveWorkDir(): string {
     const explicitPath = '/var/www/tatovacesta_dev3';
     if (fs.existsSync(explicitPath)) {
       return explicitPath;
@@ -457,7 +457,7 @@ ${truncatedDiff}`;
     return results;
   }
 
-  private static async verifyRemoteCommitViaApi(
+  static async verifyRemoteCommitViaApi(
     repo: string,
     branch: string,
     localSha: string,
