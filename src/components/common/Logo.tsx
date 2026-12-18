@@ -72,50 +72,7 @@ export const Logo: React.FC<LogoProps> = ({
         onClick ? 'cursor-pointer select-none' : ''
       } ${className}`}
     >
-      {/* Vector Shield Icon */}
-      <svg
-        className={`${selectedSize.icon} shrink-0 drop-shadow-sm`}
-        viewBox="0 0 100 100"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        {/* Shield Outer Base (#1E3A8A) */}
-        <path
-          d="M50 6 C74 6, 88 15, 88 38 C88 66, 62 86, 50 94 C38 86, 12 66, 12 38 C12 15, 26 6, 50 6 Z"
-          fill="#1E3A8A"
-          stroke={isWhite ? '#3B82F6' : '#1D4ED8'}
-          strokeWidth="3.5"
-        />
-
-        {/* Outer Protective Arc (#0D9488) - Father's protective arm */}
-        <path
-          d="M26 48 C26 27, 74 27, 74 48"
-          stroke="#0D9488"
-          strokeWidth="7"
-          strokeLinecap="round"
-          fill="none"
-        />
-
-        {/* Inner Light Teal Accent Arc (#2DD4BF) */}
-        <path
-          d="M33 55 C33 40, 67 40, 67 55"
-          stroke="#2DD4BF"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-          fill="none"
-          opacity="0.9"
-        />
-
-        {/* Father Dot (white) under upper shield */}
-        <circle cx="50" cy="38" r="5" fill="#FFFFFF" />
-
-        {/* Child protection Heart & Dot (#F59E0B) */}
-        <circle cx="50" cy="49" r="3.5" fill="#F59E0B" />
-        <path
-          d="M50 56 C50 53.5, 46.5 51, 44 53.5 C41.5 56, 50 64, 50 64 C50 64, 58.5 56, 56 C53.5, 50 53.5, 50 56 Z"
-          fill="#F59E0B"
-        />
-      </svg>
+      <img src="/images/logo.webp" alt="" aria-hidden="true" className={`${selectedSize.icon} shrink-0 rounded-xl object-cover`} width={512} height={512} />
 
       {/* Typography */}
       {!isIconOnly && (

@@ -24,6 +24,23 @@ import {
   Lock,
 } from 'lucide-react';
 
+const SECTION_IMAGES: Record<string, { src: string; alt: string }> = {
+  'krizova-pomoc': { src: '/images/krizova-pomoc.webp', alt: 'Ilustrace: otec drží dítě za ruku' },
+  'sos-plan': { src: '/images/krizova-pomoc.webp', alt: 'Ilustrace: otec drží dítě za ruku' },
+  'pravni-poradna': { src: '/images/pravni-pomoc.webp', alt: 'Ilustrace: otec u stolu s dokumenty, dítě vedle něj' },
+};
+
+const SectionImage: React.FC<{ slug: string }> = ({ slug }) => {
+  const img = SECTION_IMAGES[slug];
+  if (!img) return null;
+  return (
+    <figure className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+      <img src={img.src} alt={img.alt} className="w-full max-h-80 rounded-3xl object-cover shadow-md" width={1200} height={900} loading="lazy" />
+      <figcaption className="mt-2 text-[11px] text-slate-500">Ilustrace vytvořená umělou inteligencí.</figcaption>
+    </figure>
+  );
+};
+
 interface CmsPageRendererProps {
   slug: string;
   onNavigate?: (path: string) => void;
@@ -224,6 +241,7 @@ export const CmsPageRenderer: React.FC<CmsPageRendererProps> = ({ slug, onNaviga
             </div>
           </div>
         )}
+        {!hasHeroBlock && <SectionImage slug={slug} />}
         <div className={hasHeroBlock ? 'w-full' : 'max-w-5xl mx-auto px-4 py-8'}>
           <PageRender data={puckData} />
         </div>

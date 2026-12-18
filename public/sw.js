@@ -1,9 +1,10 @@
-const CACHE_NAME = 'tata-ma-pravo-v2';
+const CACHE_NAME = 'tata-ma-pravo-v3';
 const PRECACHE_ASSETS = [
   '/',
   '/offline.html',
   '/manifest.json',
-  '/icon.svg',
+  '/images/logo.webp',
+  '/icon-192x192.png',
   '/robots.txt'
 ];
 

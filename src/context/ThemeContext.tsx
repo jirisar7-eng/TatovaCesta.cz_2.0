@@ -39,7 +39,7 @@ const updateDynamicFavicon = (faviconSvg?: string | null) => {
       const type = link.getAttribute('type');
       const sizes = link.getAttribute('sizes');
       if (type === 'image/svg+xml') {
-        link.setAttribute('href', '/icon.svg');
+        link.setAttribute('href', '/images/logo.webp');
       } else if (sizes === '32x32') {
         link.setAttribute('href', '/favicon-32x32.png');
       } else if (sizes === '16x16') {
@@ -94,13 +94,13 @@ const updateDynamicManifest = (branding?: any) => {
     "icons": [
       {
         "src": branding?.faviconSvg ? `data:image/svg+xml;utf8,${encodeURIComponent(branding.faviconSvg)}` : "/favicon.ico",
-        "sizes": "any",
-        "type": "image/svg+xml"
+        "sizes": "48x48",
+        "type": branding?.faviconSvg ? "image/svg+xml" : "image/x-icon"
       },
       {
-        "src": branding?.primaryLogoSvg ? `data:image/svg+xml;utf8,${encodeURIComponent(branding.primaryLogoSvg)}` : "/icon.svg",
-        "sizes": "any",
-        "type": "image/svg+xml",
+        "src": branding?.primaryLogoSvg ? `data:image/svg+xml;utf8,${encodeURIComponent(branding.primaryLogoSvg)}` : "/icon-512x512.png",
+        "sizes": branding?.primaryLogoSvg ? "any" : "512x512",
+        "type": branding?.primaryLogoSvg ? "image/svg+xml" : "image/png",
         "purpose": "any"
       }
     ]

@@ -98,6 +98,11 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
             </button>
           </div>
 
+          <figure className="mt-10">
+            <img src="/images/hero-otec-syn.webp" alt="Ilustrační fotografie: otec se synem na cestě krajinou" className="w-full rounded-3xl object-cover shadow-md" width={1600} height={760} loading="eager" />
+            <figcaption className="mt-2 text-[11px] text-slate-500">Ilustrační fotografie vytvořená umělou inteligencí.</figcaption>
+          </figure>
+
           {/* Feature Highlights */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-14 text-left border-t border-[var(--color-border,#e2e8f0)] pt-10">
             <div

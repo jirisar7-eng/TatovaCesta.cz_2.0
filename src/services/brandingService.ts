@@ -86,7 +86,7 @@ export class BrandingService {
 
   static async restoreDefault(updatedBy: string) {
     // Reading default from file could be done, but for now we create an empty record 
-    // which signifies "use default assets (public/icon.svg)".
+    // which signifies "use default assets (public/images/logo.webp)".
     return this.saveNewVersion({
       primaryLogoSvg: '',
       darkLogoSvg: '',
