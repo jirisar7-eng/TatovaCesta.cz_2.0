@@ -1,0 +1,328 @@
+import type { StudyStatus } from './care';
+
+// ------------------------------------------------------
+// PHASE B: MULTIMEDIA & EDUCATION (CMS)
+// ------------------------------------------------------
+
+export interface VideoAttachment {
+  name: string;
+  size: string;
+  url?: string;
+}
+
+export interface AcademyVideo {
+  id: string;
+  slug: string;
+  title: string;
+  category: 'rozhovory' | 'navody' | 'webinare' | string;
+  categoryLabel: string;
+  duration: string;
+  speaker: string;
+  speakerRole: string;
+  thumbnailUrl: string;
+  videoEmbedUrl: string;
+  sourceType?: 'youtube' | 'vimeo' | 'mp4' | 'other' | string;
+  description: string;
+  summaryNotes: string[];
+  attachments?: VideoAttachment[];
+  order: number;
+  status: StudyStatus;
+  seoTitle?: string;
+  seoDescription?: string;
+  createdBy?: string;
+  updatedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface QuizQuestion {
+  id: string;
+  quizId?: string;
+  questionText: string;
+  options: string[];
+  correctAnswerIndex: number;
+  explanation: string;
+  order?: number;
+}
+
+export interface Quiz {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  badge: string;
+  icon: string;
+  description: string;
+  recommendedStudyPath: string;
+  difficulty?: 'EASY' | 'MEDIUM' | 'HARD' | string;
+  order: number;
+  status: StudyStatus;
+  seoTitle?: string;
+  seoDescription?: string;
+  questions: QuizQuestion[];
+  createdBy?: string;
+  updatedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MementoCase {
+  id: string;
+  slug: string;
+  title: string;
+  icon: string;
+  category?: string;
+  error: string;
+  consequence: string;
+  correctAction: string;
+  exampleBad: string;
+  exampleGood: string;
+  order: number;
+  status: StudyStatus;
+  seoTitle?: string;
+  seoDescription?: string;
+  createdBy?: string;
+  updatedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+
+export interface UserPreference {
+  id: string;
+  userId: string;
+  themeMode: string;
+  colorPreset: string;
+  customColors?: string | null;
+  fontFamily: string;
+  fontSize: number;
+  density: string;
+  borderRadius: string;
+  highContrast: boolean;
+  updatedAt: string;
+  createdAt: string;
+}
+
+// ------------------------------------------------------
+// PRIVACY-FIRST ANALYTICS & ACTIVITY LOGGING
+// ------------------------------------------------------
+
+export type AnalyticsEventType =
+  | 'session_start'
+  | 'session_end'
+  | 'page_view'
+  | 'feature_open'
+  | 'feature_complete'
+  | 'search'
+  | 'form_start'
+  | 'form_complete'
+  | 'document_download'
+  | 'login'
+  | 'logout';
+
+export interface AnalyticsEvent {
+  id: string;
+  timestamp: string;
+  sessionId: string;
+  userId?: string | null;
+  eventType: AnalyticsEventType | string;
+  route: string;
+  featureId?: string | null;
+  metadata?: Record<string, any> | null;
+  isAnonymous: boolean;
+  ipHash?: string | null;
+  createdAt?: string;
+}
+
+export interface AnalyticsSetting {
+  id: string;
+  publicStatsEnabled: boolean;
+  simulatedActivityEnabled: boolean;
+  simulationMultiplier: number;
+  simulationMin: number;
+  simulationMax: number;
+  simulationTimeWindow: number; // minutes
+  updatedAt: string;
+}
+
+export interface PublicActivitySummary {
+  activeVisitorsNow: number;
+  visitsToday: number;
+  uniqueVisitorsToday: number;
+  pageViewsToday: number;
+  featureUsesToday: number;
+  searchesToday: number;
+  topFeaturesToday: { featureId: string; label: string; count: number }[];
+  isSimulationActive: boolean;
+  lastUpdated: string;
+}
+
+export interface AdminAnalyticsStats {
+  real: {
+    activeVisitorsNow: number;
+    visitsToday: number;
+    uniqueVisitorsToday: number;
+    visitsYesterday: number;
+    visitsLast7Days: number;
+    visitsLast30Days: number;
+    pageViewsTotal: number;
+    pageViewsToday: number;
+    anonymousVisitsToday: number;
+    registeredVisitsToday: number;
+    topSections: { route: string; count: number }[];
+    topFeatures: { featureId: string; label: string; count: number; completedCount: number }[];
+    searches: { totalCount: number; topQueries: { query: string; count: number }[] };
+    completedFeaturesCount: number;
+    uncompletedFeaturesCount: number;
+    avgTimeInFeatureSeconds?: number;
+    entryPages: { route: string; count: number }[];
+    exitPages: { route: string; count: number }[];
+    activityByHour: { hour: number; visits: number; pageViews: number }[];
+  };
+  simulation: {
+    enabled: boolean;
+    multiplier: number;
+    min: number;
+    max: number;
+    timeWindow: number;
+    simulatedActiveVisitors: number;
+    simulatedVisitsToday: number;
+    simulatedPageViewsToday: number;
+  };
+  publicDisplay: {
+    activeVisitorsNow: number;
+    visitsToday: number;
+    pageViewsToday: number;
+    featureUsesToday: number;
+  };
+  settings: AnalyticsSetting;
+}
+
+export type AnalyticsTimeRange = 'today' | '7d' | '30d' | 'all';
+
+export interface UserJourneyTransition {
+  fromRoute: string;
+  toRoute: string;
+  count: number;
+  percentage: number;
+}
+
+export interface UserJourneyPath {
+  path: string[];
+  count: number;
+  percentage: number;
+}
+
+export interface UserJourneyStats {
+  timeRange: AnalyticsTimeRange;
+  totalSessionsAnalyzed: number;
+  avgStepsPerSession: number;
+  avgSessionDurationSeconds: number;
+  entryPages: { route: string; count: number; percentage: number }[];
+  exitPages: { route: string; count: number; percentage: number }[];
+  topPaths: UserJourneyPath[];
+  topTransitions: UserJourneyTransition[];
+  featureCombinations: { features: string[]; count: number }[];
+}
+
+export interface FunnelStepStats {
+  stepIndex: number;
+  stepName: string;
+  count: number;
+  dropOffCount: number;
+  dropOffRate: number;
+  conversionFromFirstStep: number;
+  conversionFromPrevStep: number;
+}
+
+export interface FunnelStats {
+  funnelId: string;
+  title: string;
+  featureId?: string;
+  timeRange: AnalyticsTimeRange;
+  totalStarts: number;
+  totalCompletions: number;
+  completionRate: number;
+  abandonmentRate: number;
+  biggestDropOffStep?: { stepIndex: number; stepName: string; dropOffCount: number; dropOffRate: number };
+  steps: FunnelStepStats[];
+}
+
+export interface SearchQueryStat {
+  query: string;
+  count: number;
+  resultsCountAvg: number;
+  hasResults: boolean;
+  lastSearchedAt: string;
+}
+
+export interface SearchIntelligenceStats {
+  timeRange: AnalyticsTimeRange;
+  totalSearches: number;
+  uniqueQueriesCount: number;
+  zeroResultsCount: number;
+  zeroResultsRate: number;
+  avgResultsCount: number;
+  topQueries: SearchQueryStat[];
+  zeroResultQueries: SearchQueryStat[];
+  searchesByDay: { date: string; total: number; zeroResults: number }[];
+}
+
+export interface FeatureAnalyticsDeepStat {
+  featureId: string;
+  label: string;
+  openCount: number;
+  useCount: number;
+  completeCount: number;
+  completionRate: number;
+  abandonmentRate: number;
+  avgDurationSeconds: number;
+  uniqueUsersCount: number;
+  trendPercentage?: number;
+}
+
+export interface UserTimelineEvent {
+  id: string;
+  timestamp: string;
+  eventType: string;
+  route: string;
+  featureId?: string | null;
+  durationSeconds?: number;
+  safeDescription: string;
+  metadata?: Record<string, any>;
+}
+
+export interface UserAnalyticsHistory {
+  userId: string;
+  userEmail?: string;
+  userRole?: string;
+  totalSessions: number;
+  totalEvents: number;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  totalDurationMinutes: number;
+  topUsedFeatures: { featureId: string; label: string; count: number }[];
+  timeline: UserTimelineEvent[];
+}
+
+export interface AnalyticsAiInsightsData {
+  timeRange: AnalyticsTimeRange;
+  generatedAt: string;
+  summary: {
+    totalVisitors: number;
+    totalPageViews: number;
+    totalSearches: number;
+    zeroResultsRate: number;
+    primaryDropOffFeature: string;
+  };
+  missingContentTopics: { topic: string; queryCount: number; sampleQueries: string[] }[];
+  funnelBottlenecks: { funnelTitle: string; dropOffStep: string; dropOffPercentage: number; recommendation: string }[];
+  underutilizedFeatures: { featureId: string; label: string; useCount: number }[];
+  highEngagementFeatures: { featureId: string; label: string; completeCount: number; completionRate: number }[];
+}
+
+export * from './databaseAudit';
+export * from './handoffTypes';
+export * from './agentRegistry';
+export * from './verifiedSubjectInfo';
+
