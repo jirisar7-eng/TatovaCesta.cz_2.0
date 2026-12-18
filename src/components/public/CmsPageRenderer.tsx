@@ -10,6 +10,7 @@ import { fetchCmsPublic } from '../../lib/cmsCache';
 import { DEFAULT_HOMEPAGE_PUCK_DATA } from '../../puck/defaultPageData';
 import { normalizePuckData } from '../../puck/config';
 import { HUB_SUBPAGES } from '../../config/hubSubpages';
+import { ContextualHelp } from './ContextualHelp';
 import {
   FileText,
   ArrowRight,
@@ -243,6 +244,7 @@ export const CmsPageRenderer: React.FC<CmsPageRendererProps> = ({ slug, onNaviga
             </div>
           </div>
         )}
+        <ContextualHelp slug={slug} onNavigate={onNavigate} />
       </div>
     );
   }
