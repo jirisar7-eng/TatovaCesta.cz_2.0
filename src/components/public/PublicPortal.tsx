@@ -17,6 +17,7 @@ import { StudyLibraryPage } from './StudyLibraryPage';
 import { StateLawsView } from './StateLawsView';
 import { StateStatisticsView } from './StateStatisticsView';
 import { NewsHubView } from './news/NewsHubView';
+import { ZivotniSituacePage, SynthesisHubPage } from './HubInfoPages';
 import { CaseDatabaseView } from './CaseDatabaseView';
 import { PartnersView } from './PartnersView';
 import { AboutView } from './AboutView';
@@ -152,7 +153,7 @@ export const PublicPortal: React.FC<PublicPortalProps> = ({ currentPath, onNavig
   };
 
   // 0. Volunteers Route (/dobrovolnici, /o-projektu/dobrovolnici)
-  if (slug === 'dobrovolnici' || slug === 'hledame-kolegy' || slug === 'o-projektu/dobrovolnici') {
+  if (slug === 'dobrovolnici' || slug === 'dobrovolnictvi' || slug === 'hledame-kolegy' || slug === 'o-projektu/dobrovolnici') {
     const fallbackComponent = <VolunteersPage onNavigate={onNavigate} />;
     const isPuckEnabled = typeof window !== 'undefined' && 
       (localStorage.getItem('PUCK_DOBROVOLNICI_RENDERER_ENABLED') === 'true' || 
@@ -476,7 +477,7 @@ export const PublicPortal: React.FC<PublicPortalProps> = ({ currentPath, onNavig
     return <DocumentsView onNavigate={onNavigate} />;
   }
 
-  if (slug === "novinky" || slug === "aktuality") {
+  if (slug === "novinky" || slug === "aktuality" || slug === "news") {
     return <NewsHubView />;
   }
 
@@ -583,7 +584,7 @@ export const PublicPortal: React.FC<PublicPortalProps> = ({ currentPath, onNavig
     return <KalendarLhutView onNavigate={onNavigate} />;
   }
 
-  if (slug === 'o-nas' || slug === 'o-projektu') {
+  if (slug === 'o-nas' || slug === 'o-projektu' || slug === 'about') {
     const isPuckEnabled =
       typeof window !== 'undefined' &&
       (localStorage.getItem('PUCK_O_NAS_RENDERER_ENABLED') === 'true' ||
@@ -879,6 +880,13 @@ export const PublicPortal: React.FC<PublicPortalProps> = ({ currentPath, onNavig
       return <CmsPageRenderer slug="sitemap" onNavigate={onNavigate} fallbackComponent={<SitemapPage onNavigate={onNavigate} />} />;
     }
     return <SitemapPage onNavigate={onNavigate} />;
+  }
+
+  if (slug === 'zivotni-situace') {
+    return <ZivotniSituacePage onNavigate={onNavigate} />;
+  }
+  if (slug === 'synthesis-hub') {
+    return <SynthesisHubPage onNavigate={onNavigate} />;
   }
 
   // 7. Default CMS Page Router for all other slugs (/o-projektu, /zivotni-situace, /dobrovolnictvi, etc.)
