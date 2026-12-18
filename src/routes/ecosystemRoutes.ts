@@ -7,6 +7,11 @@ import { fetchProjectCatalog } from '../services/synthesisControlClient';
 // Bez napojeného Controlu se vrací statický katalog.
 const router = Router();
 
+export function isHttpsUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  try { return new URL(value).protocol === 'https:'; } catch { return false; }
+}
+
 router.get('/projects', async (_req, res) => {
   const catalog = await fetchProjectCatalog();
   if (!catalog) {
@@ -21,8 +26,10 @@ router.get('/projects', async (_req, res) => {
       name: remote.name || p.name,
       description: remote.description || p.description,
       // Adresu a stav „běží“ smí přidat jen Control, nikdy odhad.
-      url: remote.visible && remote.url ? remote.url : p.url,
-      status: remote.visible && remote.url ? ('bezi' as const) : p.status,
+      // A jen https — javascript:/data: URL z odpovědi by se jinak
+      // dostala do href na veřejné stránce.
+      url: remote.visible && isHttpsUrl(remote.url) ? remote.url : p.url,
+      status: remote.visible && isHttpsUrl(remote.url) ? ('bezi' as const) : p.status,
     };
   });
   return res.json({ source: 'control', projects });

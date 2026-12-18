@@ -29,7 +29,7 @@ export async function fetchEntitlements(): Promise<ControlEntitlements> {
   if (cached && Date.now() - cached.at < 5 * 60 * 1000) return cached.value;
   const c = config();
   try {
-    const res = await fetch(`${c.baseUrl.replace(/\/$/, '')}/api/projects/${c.project}/entitlements`, {
+    const res = await fetch(`${c.baseUrl.replace(/\/$/, '')}/api/projects/${encodeURIComponent(c.project)}/entitlements`, {
       headers: { Authorization: `Bearer ${c.apiKey}` },
       signal: AbortSignal.timeout(5000),
     });
@@ -53,7 +53,7 @@ export async function sendHeartbeat(version: string): Promise<boolean> {
   if (!controlConfigured()) return false;
   const c = config();
   try {
-    const res = await fetch(`${c.baseUrl.replace(/\/$/, '')}/api/projects/${c.project}/heartbeat`, {
+    const res = await fetch(`${c.baseUrl.replace(/\/$/, '')}/api/projects/${encodeURIComponent(c.project)}/heartbeat`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${c.apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ version, licence: c.licenceKey ? 'present' : 'absent', at: new Date().toISOString() }),

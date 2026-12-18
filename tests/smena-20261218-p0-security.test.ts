@@ -123,3 +123,14 @@ test('nepublikovaný obsah nevidí veřejnost, admin ano', () => {
   assert.equal(isVisiblePublished({ published: false }, { role: 'CONTENT_MANAGER' }), true);
   assert.match(read('src/routes/legalGdprRoutes.ts'), /router\.get\('\/api\/settings', requireAuth/);
 });
+
+test('SEO/a11y základy a https URL z Controlu', () => {
+  const html = read('index.html');
+  assert.match(html, /name="description"/);
+  assert.match(html, /rel="canonical"/);
+  assert.match(html, /property="og:title"/);
+  assert.match(html, /<noscript>/);
+  assert.match(read('src/App.tsx'), /Přeskočit na hlavní obsah/);
+  assert.match(read('src/components/header/StandardControls.tsx'), /aria-expanded=\{mobileMenuOpen\}/);
+  assert.match(read('src/routes/ecosystemRoutes.ts'), /isHttpsUrl/);
+});
