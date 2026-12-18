@@ -78,6 +78,7 @@ import adminAiRoutes from './src/routes/adminAiRoutes';
 import orionGlobalRoutes from './src/routes/orionGlobalRoutes';
 import { cookieOptions, authRateLimiter, auditRateLimiter } from './src/routes/sharedServerHelpers';
 import incidentRoutes from './src/routes/incidentRoutes';
+import pracovniciRoutes from './src/routes/pracovniciRoutes';
 
 dotenv.config();
 
@@ -226,99 +227,7 @@ app.use('/api/admin/agent', agentRoutes);
 app.use(aiContextRoutes);
 
 // Pracovnici community proposal & moderation endpoints
-app.get('/api/pracovnici/pending', requireAuth as any, requireRole('MODERATOR') as any, async (_req, res) => {
-  try {
-    const list = await subjektService.getPendingPracovnici();
-    res.json(list);
-  } catch (err) {
-    res.status(500).json({ error: 'Chyba při načítání pending pracovníků' });
-  }
-});
-
-app.get('/api/pracovnici', requireAuth as any, requireRole('MODERATOR') as any, async (_req, res) => {
-  try {
-    const list = await subjektService.getAllPracovnici();
-    res.json(list);
-  } catch (err) {
-    res.status(500).json({ error: 'Chyba při načítání pracovníků' });
-  }
-});
-
-app.post('/api/pracovnici', requireAuth as any, async (req: AuthenticatedRequest, res) => {
-  try {
-    const { subjektId, jmeno, pozice, telefon, email, kancelar, status, createdById } = req.body;
-    if (!subjektId || !jmeno) {
-      return res.status(400).json({ error: 'Chybí subjektId nebo jméno' });
-    }
-
-    // Role check: only MODERATOR, ADMIN or SUPER_ADMIN can create approved workers directly.
-    // Regular authenticated users must suggest with status PENDING.
-    const hasModeratorRole = req.user && (
-      req.user.role === 'MODERATOR' ||
-      req.user.role === 'ADMIN' ||
-      req.user.role === 'SUPER_ADMIN'
-    );
-    const finalStatus = hasModeratorRole ? (status || 'APPROVED') : 'PENDING';
-    const finalCreatedById = req.user?.id || createdById;
-
-    const created = await subjektService.addPracovnik({
-      subjektId,
-      jmeno,
-      pozice,
-      telefon,
-      email,
-      kancelar,
-      status: finalStatus,
-      createdById: finalCreatedById,
-    });
-    res.status(201).json(created);
-  } catch (err) {
-    res.status(500).json({ error: 'Chyba při přidávání pracovníka' });
-  }
-});
-
-app.patch('/api/pracovnici/:id/status', requireAuth as any, requireRole('MODERATOR') as any, async (req, res) => {
-  try {
-    const { status } = req.body;
-    if (!['APPROVED', 'REJECTED'].includes(status)) {
-      return res.status(400).json({ error: 'Neplatný status' });
-    }
-    const updated = await subjektService.updatePracovnikStatus(req.params.id, status);
-    res.json(updated);
-  } catch (err) {
-    res.status(500).json({ error: 'Chyba při změně statusu pracovníka' });
-  }
-});
-
-app.delete('/api/pracovnici/:id', requireAuth as any, requireRole('MODERATOR') as any, async (req: AuthenticatedRequest, res) => {
-  try {
-    const { id } = req.params;
-
-    // Zjistit existenci a údaje pracovníka pro audit
-    const prac = await prisma.pracovnik.findUnique({
-      where: { id },
-      include: { subjekt: true }
-    });
-
-    if (!prac) {
-      return res.status(404).json({ error: 'Pracovník nebyl nalezen' });
-    }
-
-    await subjektService.deletePracovnik(id);
-
-    // Audit log
-    dbStore.logAudit(
-      'WORKER_DELETED',
-      'ADMIN',
-      `Odstraněn pracovník ${prac.jmeno} (Subjekt: ${prac.subjekt?.name || 'Neznámý'})`,
-      req.user
-    );
-
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ error: 'Chyba při mazání pracovníka' });
-  }
-});
+app.use(pracovniciRoutes);
 app.post('/api/admin/pages/sync-modules', async (_req, res) => {
   try {
     const result = await ensureAllModulePagesExist();
