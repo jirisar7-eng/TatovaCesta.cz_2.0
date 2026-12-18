@@ -11,6 +11,18 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: (id: string) => {
+            if (id.includes('node_modules/@measured/puck')) return 'puck';
+            if (id.includes('node_modules/leaflet') || id.includes('node_modules/react-leaflet')) return 'maps';
+            if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) return 'react';
+            return undefined;
+          },
+        },
+      },
+    },
     server: {
       host: '0.0.0.0',
       allowedHosts: ['tatovacesta.cz', 'dev3.tatovacesta.cz', '.run.app', 'localhost'],
