@@ -90,3 +90,31 @@ test('routy: audit odepření, správy tokenů a guard změny role', () => {
   assert.match(routes, /Roli SUPER_ADMIN přes agentní API udělit nelze/);
   assert.match(routes, /Účet SUPER_ADMIN přes agentní API měnit nelze/);
 });
+
+test('routy: rozšířené oblasti mají scope, audit a validaci', () => {
+  const routes = read('src/routes/agentApiRoutes.ts');
+  for (const r of [
+    "router.get('/agent/articles/:slug', requireAgent('content:read')",
+    "router.post('/agent/articles', requireAgent('content:write')",
+    "router.delete('/agent/articles/:slug', requireAgent('content:write')",
+    "router.get('/agent/forum/threads/:id', requireAgent('forum:read')",
+    "router.get('/agent/forum/posts', requireAgent('forum:read')",
+    "router.delete('/agent/forum/posts/:id', requireAgent('forum:write')",
+    "router.get('/agent/tickets/:id', requireAgent('tickets:read')",
+    "router.post('/agent/tickets/:id/messages', requireAgent('tickets:write')",
+    "router.get('/agent/settings/:key', requireAgent('settings:read')",
+  ]) assert.ok(routes.includes(r), r);
+  // Každá zápisová akce má vlastní audit záznam.
+  for (const a of ['ARTICLE_CREATE', 'ARTICLE_DELETE', 'ARTICLE_WRITE', 'FORUM_POST_DELETE', 'FORUM_DELETE', 'TICKET_MESSAGE', 'TICKET_WRITE', 'SETTINGS_WRITE', 'USER_ROLE_WRITE', 'CONTENT_WRITE']) {
+    assert.ok(routes.includes(`'${a}'`), a);
+  }
+  // Nový článek je výchozí koncept a excerpt se mapuje na summary.
+  assert.match(routes, /published === undefined \? false/);
+  assert.match(routes, /patch\.summary = v/);
+  assert.ok(!routes.includes('patch.excerpt'));
+  // Nastavení se čte jen redigovaně, dobrovolník má omezený rozsah tiketů.
+  assert.match(routes, /redactSetting\(r\)/);
+  assert.match(routes, /volunteerCanAccessTicket/);
+  assert.match(routes, /Dobrovolník může tiket přiřadit jen sobě/);
+  assert.match(routes, /Řešitel musí být aktivní uživatel/);
+});
