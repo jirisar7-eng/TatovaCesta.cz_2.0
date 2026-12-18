@@ -1,0 +1,173 @@
+import { Faq, NavItem, MediaItem, ComplianceDoc, AuditLog, Setting } from '../../types';
+import { legalDocumentsContent } from '../../data/legalDocuments';
+import { NAVIGATION_ITEMS } from '../../config/navigation';
+
+export const defaultFaqs: Faq[] = [
+  {
+    id: 'faq-1',
+    question: 'Co dělat, když mi matka bezdůvodně odpírá styk s dítětem?',
+    answer: 'Okamžitě zdokumentujte každý neuskutečněný styk (SMS, e-mail, svědectví, přítomnost na místě). Podejte návrh na vydání předběžného opatření a informujte OSPOD a příslušný okresní soud.',
+    category: 'Právní dotazy',
+    order: 1,
+    published: true,
+  },
+  {
+    id: 'faq-2',
+    question: 'Jak se počítá výživné při střídavé péči?',
+    answer: 'Při střídavé péči soud určuje výživné oběma rodičům podle jejich příjmů a rozsahu péče. Používají se doporučující tabulky Ministerstva spravedlnosti.',
+    category: 'Finance & Výživné',
+    order: 2,
+    published: true,
+  },
+  {
+    id: 'faq-3',
+    question: 'Má otec stejná práva na informace o zdravotním stavu a škole?',
+    answer: 'Ano. Pokud nebyl otec zbaven rodičovské odpovědnosti nebo mu nebyla omezená, má plné právo nahlížet do zdravotní dokumentace dítěte a komunikovat se školou.',
+    category: 'Rodičovská práva',
+    order: 3,
+    published: true,
+  },
+];
+
+export const defaultNavItems: NavItem[] = NAVIGATION_ITEMS;
+
+export const defaultComplianceDocs: ComplianceDoc[] = [
+  {
+    id: 'cmp-1',
+    key: 'terms',
+    title: 'Podmínky užívání portálu',
+    type: 'TERMS',
+    description: 'Právní vymezení informativní povahy portálu a zřeknutí se odpovědnosti za právní rady',
+    content: legalDocumentsContent.terms,
+    version: '1.0.0',
+    effectiveDate: '2026-01-01T00:00:00.000Z',
+    updatedAt: new Date().toISOString(),
+    status: 'PUBLISHED',
+    author: 'Hlavní Správce (Super Admin)',
+  },
+  {
+    id: 'cmp-2',
+    key: 'gdpr',
+    title: 'Ochrana osobních údajů (GDPR)',
+    type: 'PRIVACY',
+    description: 'Pravidla zpracování a ochrany osobních údajů uživatelů dle nařízení GDPR',
+    content: legalDocumentsContent.gdpr,
+    version: '1.0.0',
+    effectiveDate: '2026-01-01T00:00:00.000Z',
+    updatedAt: new Date().toISOString(),
+    status: 'PUBLISHED',
+    author: 'Hlavní Správce (Super Admin)',
+  },
+  {
+    id: 'cmp-3',
+    key: 'cookies',
+    title: 'Zásady používání souborů cookie',
+    type: 'COOKIES',
+    description: 'Informace o používání technických a preferenčních souborů cookie',
+    content: legalDocumentsContent.cookies,
+    version: '1.0.0',
+    effectiveDate: '2026-01-01T00:00:00.000Z',
+    updatedAt: new Date().toISOString(),
+    status: 'PUBLISHED',
+    author: 'Hlavní Správce (Super Admin)',
+  },
+  {
+    id: 'cmp-4',
+    key: 'legal',
+    title: 'Moje právní dokumenty & Právní výhrada',
+    type: 'LEGAL',
+    description: 'Právní výhrada k vygenerovaným návrhům na úpravu poměrů a vzorům podání',
+    content: legalDocumentsContent.legal,
+    version: '1.0.0',
+    effectiveDate: '2026-01-01T00:00:00.000Z',
+    updatedAt: new Date().toISOString(),
+    status: 'PUBLISHED',
+    author: 'Hlavní Správce (Super Admin)',
+  },
+  {
+    id: 'cmp-5',
+    key: 'volunteer_code',
+    title: 'DOBROVOLNICKÝ KODEX • Táta má právo / Synthesis OS',
+    type: 'VOLUNTEER_CODE',
+    description: 'Etická pravidla, zásady komunikace a odpovědného jednání dobrovolníků projektu Táta má právo / Synthesis OS',
+    content: legalDocumentsContent.volunteer_code,
+    version: '1.0.0',
+    effectiveDate: '2026-01-01T00:00:00.000Z',
+    updatedAt: new Date().toISOString(),
+    status: 'PUBLISHED',
+    author: 'Hlavní Správce (Super Admin)',
+  },
+  {
+    id: 'cmp-6',
+    key: 'ai_statement',
+    title: 'Prohlášení o využití umělé inteligence (AI)',
+    type: 'AI_STATEMENT',
+    description: 'Prohlášení o vývoji portálu svépomocí s využitím AI, odborných zdrojů a právní výhradě',
+    content: legalDocumentsContent.ai_statement,
+    version: '1.0.0',
+    effectiveDate: '2026-01-01T00:00:00.000Z',
+    updatedAt: new Date().toISOString(),
+    status: 'PUBLISHED',
+    author: 'Hlavní Správce (Super Admin)',
+  },
+  {
+    id: 'cmp-7',
+    key: 'dohoda-o-spolupraci',
+    title: 'Dohoda o dobrovolné spolupráci (e-Smlouva)',
+    type: 'VOLUNTEER_CODE',
+    description: 'Dohoda o dobrovolné spolupráci, mlčenlivosti (NDA), ochraně informací, licenci k výstupům a GDPR',
+    content: legalDocumentsContent.volunteer_agreement,
+    version: '1.0.0',
+    effectiveDate: '2026-01-01T00:00:00.000Z',
+    updatedAt: new Date().toISOString(),
+    status: 'PUBLISHED',
+    author: 'Jiří Šár (Zakladatel a správce)',
+  },
+];
+
+export const defaultSettings: Setting[] = [
+  { id: 'set-1', key: 'site_title', value: 'Táta má právo', category: 'general', updatedAt: new Date().toISOString() },
+  { id: 'set-2', key: 'contact_email', value: 'info@tatovacesta.cz', category: 'general', updatedAt: new Date().toISOString() },
+  { id: 'set-3', key: 'maintenance_mode', value: 'false', category: 'system', updatedAt: new Date().toISOString() },
+  { id: 'set-4', key: 'allow_registration', value: 'true', category: 'auth', updatedAt: new Date().toISOString() },
+];
+
+export const defaultAuditLogs: AuditLog[] = [
+  {
+    id: 'aud-1',
+    userId: 'usr-superadmin',
+    userEmail: 'superadmin@tatovacesta.cz',
+    action: 'SYSTEM_INIT',
+    module: 'CORE',
+    details: 'Základní architektura portálu Táta má právo úspěšně inicializována.',
+    ipAddress: '127.0.0.1',
+    createdAt: new Date().toISOString(),
+  },
+];
+
+export const defaultMediaItems: MediaItem[] = [
+  {
+    id: 'med-1',
+    name: 'logo-tatovacesta.svg',
+    url: '/assets/logo.svg',
+    type: 'image',
+    mimeType: 'image/svg+xml',
+    size: 24500,
+    alt: 'Logo Táta má právo',
+    scanStatus: 'CLEAN',
+    storageProvider: 'MinIO',
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'med-2',
+    name: 'metodika-ospod-2026.pdf',
+    url: '/assets/metodika-ospod.pdf',
+    type: 'document',
+    mimeType: 'application/pdf',
+    size: 1548000,
+    alt: 'Metodika jednání s OSPOD',
+    scanStatus: 'CLEAN',
+    storageProvider: 'MinIO',
+    createdAt: new Date().toISOString(),
+  },
+];

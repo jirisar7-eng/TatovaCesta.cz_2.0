@@ -1,0 +1,75 @@
+import { Subjekt } from '../../types';
+import ospodDataset from '../../data/ospodDataset.json';
+import { nonOspodSubjekty } from '../../data/nonOspodSubjekty';
+
+export const defaultNonOspodSubjekty: Subjekt[] = nonOspodSubjekty.map((s, idx) => ({
+  id: `subj-nonospod-${idx + 1}`,
+  type: s.type as any,
+  name: s.name,
+  titleBefore: s.titleBefore,
+  position: s.position,
+  institution: s.institution,
+  city: s.city,
+  region: s.region,
+  address: s.address,
+  email: s.email,
+  phone: s.phone,
+  website: s.website,
+  lat: (s as any).lat,
+  lng: (s as any).lng,
+  avgRating: 0.0,
+  reviewCount: 0,
+  isVerified: s.isVerified,
+  status: 'VERIFIED' as const,
+  createdAt: new Date('2025-01-15'),
+  reviews: [],
+}));
+
+export const defaultOspodSubjekty: Subjekt[] = (ospodDataset as any[]).map((item) => {
+  const isPrelouc = item.city === 'Přelouč' || item.name.includes('Přelouč');
+  return {
+    id: item.id,
+    type: 'OSPOD' as const,
+    name: item.name,
+    position: 'Oddělení sociálně-právní ochrany dětí',
+    institution: item.rawName,
+    city: item.city,
+    region: item.region,
+    address: item.address,
+    website: item.officialWebsite || null,
+    lat: item.lat,
+    lng: item.lng,
+    avgRating: 0.0,
+    reviewCount: 0,
+    isVerified: true,
+    status: 'VERIFIED' as const,
+    createdAt: new Date('2026-08-22'),
+    pracovnici: isPrelouc
+      ? [
+          {
+            id: 'prac-1',
+            jmeno: 'Bc. Pavelková',
+            pozice: 'Sociální pracovnice OSPOD',
+            telefon: '+420 469 605 122',
+            email: 'pavelkova@muprelouc.cz',
+            kancelar: 'Kancelář č. 214',
+            subjektId: item.id,
+            createdAt: new Date(),
+          },
+          {
+            id: 'prac-2',
+            jmeno: 'Šejnová',
+            pozice: 'Sociální pracovnice / Kurátorka',
+            telefon: '+420 469 605 125',
+            email: 'sejnova@muprelouc.cz',
+            kancelar: 'Kancelář č. 216',
+            subjektId: item.id,
+            createdAt: new Date(),
+          },
+        ]
+      : [],
+    reviews: [],
+  };
+});
+
+// Initial Seed Data for "Táta má právo"
