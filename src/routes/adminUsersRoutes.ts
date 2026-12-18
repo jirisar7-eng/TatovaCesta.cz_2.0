@@ -46,6 +46,7 @@ import { parseAuthToken, requireAuth, requireRole, requirePermission, Authentica
 import { sendHeartbeat, controlConfigured } from '../services/synthesisControlClient';
 import { getUsers } from '../controllers/userController';
 import { cookieOptions, authRateLimiter, auditRateLimiter } from './sharedServerHelpers';
+import { isValidRole } from '../services/agentApiValidation';
 
 const router = express.Router();
 
@@ -105,6 +106,13 @@ router.post('/api/users/quick-create', requireAuth as any, requireRole('ADMIN') 
     const cleanEmail = email.trim().toLowerCase();
     const cleanName = name.trim();
     const assignedRole = role || 'USER';
+    if (!isValidRole(assignedRole)) {
+      return res.status(400).json({ error: 'Neplatná role.' });
+    }
+    // Stejné pravidlo jako u změny role: SUPER_ADMIN uděluje jen SUPER_ADMIN.
+    if (assignedRole === 'SUPER_ADMIN' && req.user?.role !== 'SUPER_ADMIN') {
+      return res.status(403).json({ error: 'Pouze SUPER_ADMIN může vytvořit účet SUPER_ADMIN.' });
+    }
     const generatedPassword = crypto.randomBytes(5).toString('hex'); // 10 znaků
     const passwordHash = await bcrypt.hash(generatedPassword, 10);
 
@@ -196,8 +204,8 @@ router.put('/api/users/:id/role', requireAuth as any, requireRole('ADMIN') as an
   try {
     const { id } = req.params;
     const { role } = req.body;
-    if (!role) {
-      return res.status(400).json({ error: 'Role je povinná.' });
+    if (!isValidRole(role)) {
+      return res.status(400).json({ error: 'Neplatná role.' });
     }
     const user = await AuthService.updateUserRole(id, role, req.user);
     if (req.session?.userId === id && req.session.regenerate) {
@@ -213,8 +221,8 @@ router.put('/api/users/:id/status', requireAuth as any, requireRole('ADMIN') as 
   try {
     const { id } = req.params;
     const { status } = req.body;
-    if (!status) {
-      return res.status(400).json({ error: 'Stav účtu je povinný.' });
+    if (!['ACTIVE', 'SUSPENDED', 'BANNED'].includes(status)) {
+      return res.status(400).json({ error: 'Neplatný stav účtu.' });
     }
     const updated = await UserDataService.updateUserStatus(id, status, req.user as any);
     res.json(updated);

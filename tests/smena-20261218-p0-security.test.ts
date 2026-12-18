@@ -134,3 +134,9 @@ test('SEO/a11y základy a https URL z Controlu', () => {
   assert.match(read('src/components/header/StandardControls.tsx'), /aria-expanded=\{mobileMenuOpen\}/);
   assert.match(read('src/routes/ecosystemRoutes.ts'), /isHttpsUrl/);
 });
+
+test('quick-create nesmí obejít guard SUPER_ADMIN', () => {
+  const src = read('src/routes/adminUsersRoutes.ts');
+  assert.match(src, /Pouze SUPER_ADMIN může vytvořit účet SUPER_ADMIN/);
+  assert.match(src, /isValidRole\(assignedRole\)/);
+});
