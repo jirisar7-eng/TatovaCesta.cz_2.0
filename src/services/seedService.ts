@@ -9,8 +9,8 @@ import { ensureAllModulePagesExist } from './PageService.ts';
 
 export { ensureAllModulePagesExist };
 
-export { hashPassword, ensureSuperAdminAccount } from './seedAdmin.ts';
-import { hashPassword, ensureSuperAdminAccount } from './seedAdmin.ts';
+export { hashPassword, ensureSuperAdminAccount, ensureSofieProfile } from './seedAdmin.ts';
+import { hashPassword, ensureSuperAdminAccount, ensureSofieProfile } from './seedAdmin.ts';
 import { seedCategoriesPages } from './seedContent.ts';
 import { seedLegalAndState } from './seedLegalState.ts';
 export async function seedDatabaseIfEmpty() {
@@ -49,6 +49,7 @@ export async function seedDatabaseIfEmpty() {
   try {
     // 0. Ensure Super Admin is present or updated
     const adminResult = await ensureSuperAdminAccount();
+    await ensureSofieProfile();
     if (adminResult.action === 'error' || !isPrismaAvailable()) {
       console.log('[Prisma Seed] Nastala chyba při inicializaci databáze nebo připojení selhalo, přeskakuji seeding.');
       return;

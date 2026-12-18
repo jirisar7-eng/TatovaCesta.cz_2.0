@@ -166,3 +166,36 @@ export async function ensureSuperAdminAccount(): Promise<{ action: 'created' | '
   }
 }
 
+
+// Profil Sofie (vlna R): plná administrativní práva, nahrazuje funkci Oriona.
+// Heslo jen z env SOFIE_ADMIN_PASSWORD, žádný secret v kódu. Bez env se
+// profil nezakládá. Existující profil se nepřepisuje, jen se srovná role.
+export async function ensureSofieProfile(): Promise<{ action: string; email: string }> {
+  const email = (process.env.SOFIE_ADMIN_EMAIL || 'sofie@tatovacesta.cz').trim();
+  const password = (process.env.SOFIE_ADMIN_PASSWORD || '').trim();
+  if (!prisma || !isPrismaAvailable()) return { action: 'skipped', email };
+  try {
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      if (existing.role !== 'SUPER_ADMIN' || existing.status !== 'ACTIVE') {
+        await prisma.user.update({ where: { id: existing.id }, data: { role: 'SUPER_ADMIN', status: 'ACTIVE' } });
+        return { action: 'updated', email };
+      }
+      return { action: 'exists', email };
+    }
+    if (!password) return { action: 'skipped-no-password', email };
+    await prisma.user.create({
+      data: {
+        email,
+        name: 'Sofie',
+        passwordHash: await hashPassword(password),
+        role: 'SUPER_ADMIN',
+        status: 'ACTIVE',
+      },
+    });
+    return { action: 'created', email };
+  } catch (err) {
+    console.error('[Sofie Seed Error]:', err);
+    return { action: 'error', email };
+  }
+}
