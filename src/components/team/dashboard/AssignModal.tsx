@@ -3,6 +3,7 @@ import {
   X,
 } from 'lucide-react';
 import type { TeamCenterDashboardState } from './useTeamCenterDashboard';
+import { teamRoleLabel } from './types';
 
 type AssignModalProps = Pick<TeamCenterDashboardState, 'showAssignModal' | 'selectedTicket' | 'setShowAssignModal' | 'selectedAssigneeId' | 'setSelectedAssigneeId' | 'volunteers' | 'handleAssignTicket' | 'assigning'>;
 
@@ -37,7 +38,7 @@ export const AssignModal: React.FC<AssignModalProps> = ({ showAssignModal, selec
                 <option value="">-- Nepřiřazeno (Vrátit do Triage) --</option>
                 {volunteers.map((v) => (
                   <option key={v.id} value={v.id}>
-                    {v.name} ({v.role}) — {v._count?.assignedTickets || 0} aktivních tiketů
+                    {v.name} ({teamRoleLabel(v.role)}) — {v._count?.assignedTickets || 0} aktivních tiketů
                   </option>
                 ))}
               </select>

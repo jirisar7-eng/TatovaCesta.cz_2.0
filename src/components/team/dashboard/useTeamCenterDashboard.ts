@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { apiFetch } from '../../../utils/apiClient';
 import { useAuth } from '../../../context/AuthContext';
-import type { Ticket, Volunteer, TeamStats } from './types';
+import type { Ticket, Volunteer, TeamStats, ModerationSubject, ModerationReview, KnowledgeItem } from './types';
 
 export const useTeamCenterDashboard = () => {
   const { currentUser, hasRole } = useAuth();
@@ -20,7 +20,15 @@ export const useTeamCenterDashboard = () => {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
   const [volunteers, setVolunteers] = useState<Volunteer[]>([]);
-  const [knowledgeItems, setKnowledgeItems] = useState<any[]>([]);
+  const [knowledgeItems, setKnowledgeItems] = useState<KnowledgeItem[]>([]);
+  const [loadError, setLoadError] = useState('');
+  const [actionMessage, setActionMessage] = useState('');
+  const [moderationSubjects, setModerationSubjects] = useState<ModerationSubject[]>([]);
+  const [moderationReviews, setModerationReviews] = useState<ModerationReview[]>([]);
+  const [canModerateSubjects, setCanModerateSubjects] = useState(false);
+  const [canModerateReviews, setCanModerateReviews] = useState(false);
+  const [knowledgeForm, setKnowledgeForm] = useState({ id: '', title: '', category: 'Metodika', summary: '', content: '' });
+  const [savingKnowledge, setSavingKnowledge] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState('all');
@@ -39,17 +47,15 @@ export const useTeamCenterDashboard = () => {
   const [assigning, setAssigning] = useState(false);
 
   const isCoordinatorOrAdmin =
-    hasRole('ADMIN') ||
-    hasRole('SUPER_ADMIN') ||
-    hasRole('SYSTEM_ADMIN') ||
-    currentUser?.role === 'ADMIN' ||
-    currentUser?.role === 'SUPER_ADMIN';
+    hasRole('ADMIN') || hasRole('SUPER_ADMIN') || hasRole('SUPER_ADMIN_OWNER') || hasRole('SYSTEM_ADMIN') ||
+    ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER', 'SYSTEM_ADMIN'].includes(currentUser?.role || '');
 
   // Load initial stats and data
   useEffect(() => {
     loadStats();
     loadVolunteers();
     loadKnowledge();
+    loadModeration();
   }, []);
 
   useEffect(() => {
@@ -61,37 +67,25 @@ export const useTeamCenterDashboard = () => {
   const loadStats = async () => {
     try {
       const res = await apiFetch('/api/team/stats');
-      if (res.ok) {
-        const data = await res.json();
-        setStats(data);
-      }
-    } catch (err) {
-      console.warn('Failed to load team stats:', err);
-    }
+      if (res.ok) { setStats(await res.json()); }
+      else setLoadError('Statistiky se nepodařilo načíst. Zobrazená čísla nemusí být aktuální.');
+    } catch { setLoadError('Statistiky se nepodařilo načíst. Zobrazená čísla nemusí být aktuální.'); }
   };
 
   const loadVolunteers = async () => {
     try {
       const res = await apiFetch('/api/team/volunteers');
-      if (res.ok) {
-        const data = await res.json();
-        setVolunteers(data);
-      }
-    } catch (err) {
-      console.warn('Failed to load volunteers:', err);
-    }
+      if (res.ok) { setVolunteers(await res.json()); }
+      else setLoadError('Seznam týmu se nepodařilo načíst.');
+    } catch { setLoadError('Seznam týmu se nepodařilo načíst.'); }
   };
 
   const loadKnowledge = async () => {
     try {
       const res = await apiFetch('/api/team/knowledge');
-      if (res.ok) {
-        const data = await res.json();
-        setKnowledgeItems(data);
-      }
-    } catch (err) {
-      console.warn('Failed to load knowledge base:', err);
-    }
+      if (res.ok) { setKnowledgeItems(await res.json()); }
+      else setLoadError('Znalostní bázi se nepodařilo načíst.');
+    } catch { setLoadError('Znalostní bázi se nepodařilo načíst.'); }
   };
 
   const loadTickets = async () => {
@@ -135,7 +129,7 @@ export const useTeamCenterDashboard = () => {
         setNewStatusOnReply(fullTicket.status);
       }
     } catch (err) {
-      console.error('Failed to load ticket detail:', err);
+      setActionMessage('Detail tiketu se nepodařilo načíst.');
     }
   };
 
@@ -152,7 +146,7 @@ export const useTeamCenterDashboard = () => {
         }
       }
     } catch (err) {
-      console.error('Self-assign failed:', err);
+      setActionMessage('Tiket se nepodařilo převzít.');
     }
   };
 
@@ -172,7 +166,7 @@ export const useTeamCenterDashboard = () => {
         await openTicketDetail(selectedTicket.id);
       }
     } catch (err) {
-      console.error('Assign failed:', err);
+      setActionMessage('Přiřazení se nepodařilo uložit.');
     } finally {
       setAssigning(false);
     }
@@ -200,7 +194,7 @@ export const useTeamCenterDashboard = () => {
         await loadStats();
       }
     } catch (err) {
-      console.error('Send reply failed:', err);
+      setActionMessage('Odpověď se nepodařila odeslat.');
     } finally {
       setSendingReply(false);
     }
@@ -219,12 +213,68 @@ export const useTeamCenterDashboard = () => {
         await loadStats();
       }
     } catch (err) {
-      console.error('Status update failed:', err);
+      setActionMessage('Stav tiketu se nepodařilo změnit.');
     }
+  };
+
+  const loadModeration = async () => {
+    try {
+      const res = await apiFetch('/api/team/moderation/pending');
+      if (res.ok) {
+        const data = await res.json();
+        setModerationSubjects(data.subjects || []);
+        setModerationReviews(data.reviews || []);
+        setCanModerateSubjects(!!data.canSubjects);
+        setCanModerateReviews(!!data.canReviews);
+      }
+    } catch { /* moderace je doplňková, chyba se ukáže prázdnou frontou jen s oprávněním */ }
+  };
+
+  const decideModeration = async (kind: 'subjects' | 'reviews', id: string, decision: 'approve' | 'reject', rejectionReason?: string) => {
+    setActionMessage('');
+    try {
+      const res = await apiFetch(`/api/team/moderation/${kind}/${id}/decision`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision, rejectionReason }),
+      });
+      if (!res.ok) { const d = await res.json().catch(() => ({})); setActionMessage(d.error || 'Rozhodnutí se nepodařilo uložit.'); return; }
+      setActionMessage(decision === 'approve' ? 'Schváleno.' : 'Zamítnuto.');
+      await loadModeration(); await loadStats();
+    } catch { setActionMessage('Rozhodnutí se nepodařilo uložit.'); }
+  };
+
+  const saveKnowledge = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!knowledgeForm.title.trim() || !knowledgeForm.content.trim()) return;
+    setSavingKnowledge(true); setActionMessage('');
+    try {
+      const res = await apiFetch(knowledgeForm.id ? `/api/team/knowledge/${knowledgeForm.id}` : '/api/team/knowledge', {
+        method: knowledgeForm.id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(knowledgeForm),
+      });
+      if (!res.ok) { const d = await res.json().catch(() => ({})); setActionMessage(d.error || 'Metodiku se nepodařilo uložit.'); return; }
+      setKnowledgeForm({ id: '', title: '', category: 'Metodika', summary: '', content: '' });
+      setActionMessage('Metodika uložena.');
+      await loadKnowledge();
+    } catch { setActionMessage('Metodiku se nepodařilo uložit.'); }
+    finally { setSavingKnowledge(false); }
+  };
+
+  const deleteKnowledge = async (id: string) => {
+    setActionMessage('');
+    try {
+      const res = await apiFetch(`/api/team/knowledge/${id}`, { method: 'DELETE' });
+      if (!res.ok) { const d = await res.json().catch(() => ({})); setActionMessage(d.error || 'Položku se nepodařilo smazat.'); return; }
+      setActionMessage('Položka smazána.');
+      await loadKnowledge();
+    } catch { setActionMessage('Položku se nepodařilo smazat.'); }
   };
 
   return {
     currentUser,
+    loadError, actionMessage,
+    moderationSubjects, moderationReviews, canModerateSubjects, canModerateReviews, decideModeration,
+    knowledgeForm, setKnowledgeForm, savingKnowledge, saveKnowledge, deleteKnowledge,
     activeTab,
     setActiveTab,
     ticketView,

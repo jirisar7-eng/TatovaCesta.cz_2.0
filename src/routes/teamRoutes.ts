@@ -4,6 +4,11 @@ import { requireAuth, requirePermission, userHasPermission, AuthenticatedRequest
 
 const router = Router();
 
+// Členové týmu včetně autora a majitele (SUPER_ADMIN_OWNER není pracovník,
+// ale tiket mu lze přiřadit a v přehledu týmu má vlastní označení).
+export const TEAM_ROLES = ['VOLUNTEER', 'MODERATOR', 'LEGAL_EDITOR', 'CONTENT_MANAGER', 'VERIFIED_CONTRIBUTOR', 'ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER', 'SYSTEM_ADMIN'];
+const ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER', 'SYSTEM_ADMIN'];
+
 // Helper to verify IDOR / BOLA ticket access for team members
 async function verifyTicketAccess(req: AuthenticatedRequest, ticketId: string) {
   const user = req.user;
@@ -29,7 +34,7 @@ async function verifyTicketAccess(req: AuthenticatedRequest, ticketId: string) {
   }
 
   // Super Admin / Admin always allowed
-  if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN' || user.role === 'SYSTEM_ADMIN') {
+  if (ADMIN_ROLES.includes(user.role)) {
     return { allowed: true, ticket };
   }
 
@@ -89,7 +94,7 @@ router.get('/stats', requireAuth, requirePermission('team.access'), async (req: 
       }),
       // Moderation metrics if available
       prisma.subjekt.count({ where: { status: 'PENDING_VERIFICATION' } }).catch(() => 0),
-      prisma.hodnoceni.count({ where: { status: 'PENDING' } }).catch(() => 0),
+      prisma.review.count({ where: { status: 'PENDING' } }).catch(() => 0),
     ]);
 
     res.json({
@@ -246,10 +251,10 @@ router.post('/tickets/:id/assign', requireAuth, requirePermission('team.tickets.
     if (assignedToId) {
       assignee = await prisma.user.findUnique({
         where: { id: assignedToId },
-        select: { id: true, name: true, email: true, role: true },
+        select: { id: true, name: true, email: true, role: true, status: true },
       });
-      if (!assignee) {
-        return res.status(400).json({ error: 'Vybraný řešitel nebyl v systému nalezen' });
+      if (!assignee || assignee.status !== 'ACTIVE' || !TEAM_ROLES.includes(assignee.role)) {
+        return res.status(400).json({ error: 'Řešitelem může být jen aktivní člen týmu.' });
       }
     }
 
@@ -304,9 +309,12 @@ router.post('/tickets/:id/self-assign', requireAuth, requirePermission('team.tic
     const ticket = await prisma.supportTicket.findUnique({ where: { id: ticketId } });
     if (!ticket) return res.status(404).json({ error: 'Tiket nebyl nalezen' });
 
+    if (ticket.status === 'closed') {
+      return res.status(400).json({ error: 'Uzavřený tiket nelze převzít. Nejdřív ho znovu otevřete.' });
+    }
     if (ticket.assignedToId && ticket.assignedToId !== req.user!.id) {
       // Check if user has permission to reassign
-      const canReassign = req.user!.role === 'ADMIN' || req.user!.role === 'SUPER_ADMIN';
+      const canReassign = ADMIN_ROLES.includes(req.user!.role);
       if (!canReassign) {
         return res.status(400).json({ error: 'Tento tiket je již přiřazen jinému řešiteli.' });
       }
@@ -358,6 +366,13 @@ router.post('/tickets/:id/reply', requireAuth, requirePermission('team.tickets.r
     if (!content || !content.trim()) {
       return res.status(400).json({ error: 'Obsah zprávy nesmí být prázdný' });
     }
+    if (content.trim().length > 8000) {
+      return res.status(400).json({ error: 'Zpráva je příliš dlouhá (nejvýše 8000 znaků).' });
+    }
+    if (['resolved', 'closed'].includes(newStatus) &&
+        !(await userHasPermission(req.user!.id, 'team.tickets.close'))) {
+      return res.status(403).json({ error: 'Přístup odepřen. K uzavření tiketu je potřeba oprávnění team.tickets.close.' });
+    }
 
     const { allowed, ticket, reason } = await verifyTicketAccess(req, ticketId);
     if (!allowed || !ticket) {
@@ -388,9 +403,7 @@ router.post('/tickets/:id/reply', requireAuth, requirePermission('team.tickets.r
 
     if (newStatus && ['open', 'in_progress', 'resolved', 'closed'].includes(newStatus)) {
       updateData.status = newStatus;
-      if (newStatus === 'resolved' || newStatus === 'closed') {
-        updateData.resolvedAt = new Date();
-      }
+      updateData.resolvedAt = (newStatus === 'resolved' || newStatus === 'closed') ? new Date() : null;
     } else if (ticket.status === 'open') {
       updateData.status = 'in_progress';
     }
@@ -441,9 +454,8 @@ router.post('/tickets/:id/status', requireAuth, requirePermission('team.tickets.
       lastActivityAt: new Date(),
     };
 
-    if (status === 'resolved' || status === 'closed') {
-      updateData.resolvedAt = new Date();
-    }
+    updateData.resolvedAt = (status === 'resolved' || status === 'closed') ? new Date() : null;
+    updateData.internalNotesCount = { increment: 1 };
 
     const updated = await prisma.supportTicket.update({
       where: { id: ticketId },
@@ -471,7 +483,7 @@ router.post('/tickets/:id/status', requireAuth, requirePermission('team.tickets.
 // ------------------------------------------------------
 router.get('/volunteers', requireAuth, requirePermission('team.volunteers.view'), async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const teamRoles: any[] = ['VOLUNTEER', 'MODERATOR', 'LEGAL_EDITOR', 'CONTENT_MANAGER', 'ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN'];
+    const teamRoles: any[] = TEAM_ROLES;
 
     const volunteers = await prisma.user.findMany({
       where: {
@@ -481,10 +493,8 @@ router.get('/volunteers', requireAuth, requirePermission('team.volunteers.view')
       select: {
         id: true,
         name: true,
-        email: true,
         role: true,
         avatar: true,
-        createdAt: true,
         _count: {
           select: {
             assignedTickets: {
@@ -544,7 +554,8 @@ router.get('/knowledge', requireAuth, requirePermission('team.knowledge.view'), 
       const mod = await prisma.module.findUnique({ where: { key: 'team_knowledge' } });
       if (mod?.config) stored = JSON.parse(mod.config).items || [];
     } catch {}
-    res.json([...knowledgeItems, ...stored]);
+    const storedIds = new Set(stored.map((i: any) => i.id));
+    res.json([...knowledgeItems.filter((i) => !storedIds.has(i.id)), ...stored]);
   } catch (error) {
     console.error('Error fetching knowledge items:', error);
     res.status(500).json({ error: 'Chyba při načítání znalostní báze' });
@@ -589,6 +600,100 @@ router.put('/knowledge/:id', requireAuth, requirePermission('team.knowledge.edit
   } catch (error) {
     console.error('Error updating knowledge item:', error);
     res.status(500).json({ error: 'Chyba při ukládání znalostní báze' });
+  }
+});
+
+router.delete('/knowledge/:id', requireAuth, requirePermission('team.knowledge.edit'), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const mod = await prisma.module.findUnique({ where: { key: 'team_knowledge' } });
+    const items: any[] = mod?.config ? (JSON.parse(mod.config).items || []) : [];
+    if (!items.some((i: any) => i.id === req.params.id)) {
+      return res.status(404).json({ error: 'Položku nelze smazat: základní metodiky jsou pevné, mazat lze jen přidané položky.' });
+    }
+    await prisma.module.update({
+      where: { key: 'team_knowledge' },
+      data: { config: JSON.stringify({ items: items.filter((i: any) => i.id !== req.params.id) }) },
+    });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('Error deleting knowledge item:', error);
+    res.status(500).json({ error: 'Chyba při mazání znalostní báze' });
+  }
+});
+
+// ------------------------------------------------------
+// 12. MODERACE REGISTRU A RECENZÍ
+// ------------------------------------------------------
+router.get('/moderation/pending', requireAuth, requirePermission('team.access'), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const [canSubjects, canReviews] = await Promise.all([
+      userHasPermission(req.user!.id, 'team.moderation.subjects'),
+      userHasPermission(req.user!.id, 'team.moderation.reviews'),
+    ]);
+    const subjects = canSubjects
+      ? await prisma.subjekt.findMany({
+          where: { status: 'PENDING_VERIFICATION' },
+          select: { id: true, type: true, name: true, position: true, institution: true, city: true, region: true, createdById: true, createdAt: true },
+          orderBy: { createdAt: 'asc' }, take: 100,
+        })
+      : [];
+    const reviews = canReviews
+      ? await prisma.review.findMany({
+          where: { status: 'PENDING' },
+          select: { id: true, rating: true, comment: true, isAnonymous: true, createdAt: true, subjekt: { select: { name: true } } },
+          orderBy: { createdAt: 'asc' }, take: 100,
+        })
+      : [];
+    res.json({ subjects, reviews, canSubjects, canReviews });
+  } catch (error) {
+    console.error('Error fetching moderation queue:', error);
+    res.status(500).json({ error: 'Chyba při načítání moderace' });
+  }
+});
+
+router.post('/moderation/subjects/:id/decision', requireAuth, requirePermission('team.moderation.subjects'), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { decision, rejectionReason } = req.body || {};
+    if (!['approve', 'reject'].includes(decision)) return res.status(400).json({ error: 'Neplatné rozhodnutí.' });
+    const subj = await prisma.subjekt.findUnique({ where: { id: req.params.id } });
+    if (!subj) return res.status(404).json({ error: 'Subjekt nebyl nalezen.' });
+    if (subj.status !== 'PENDING_VERIFICATION') return res.status(400).json({ error: 'Subjekt už byl posouzen.' });
+    if (decision === 'approve' && subj.createdById === req.user!.id) {
+      return res.status(403).json({ error: 'Vlastní návrh nemůžete schválit.' });
+    }
+    if (decision === 'reject' && !rejectionReason?.trim()) {
+      return res.status(400).json({ error: 'U zamítnutí uveďte důvod.' });
+    }
+    const updated = await prisma.subjekt.update({
+      where: { id: req.params.id },
+      data: decision === 'approve'
+        ? { status: 'VERIFIED', isVerified: true, verifiedById: req.user!.id, verifiedAt: new Date() }
+        : { status: 'REJECTED', isVerified: false, rejectedById: req.user!.id, rejectedAt: new Date(), rejectionReason: rejectionReason.trim() },
+      select: { id: true, status: true },
+    });
+    res.json(updated);
+  } catch (error) {
+    console.error('Error moderating subject:', error);
+    res.status(500).json({ error: 'Chyba při moderaci subjektu' });
+  }
+});
+
+router.post('/moderation/reviews/:id/decision', requireAuth, requirePermission('team.moderation.reviews'), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { decision } = req.body || {};
+    if (!['approve', 'reject'].includes(decision)) return res.status(400).json({ error: 'Neplatné rozhodnutí.' });
+    const review = await prisma.review.findUnique({ where: { id: req.params.id } });
+    if (!review) return res.status(404).json({ error: 'Recenze nebyla nalezena.' });
+    if (review.status !== 'PENDING') return res.status(400).json({ error: 'Recenze už byla posouzena.' });
+    const updated = await prisma.review.update({
+      where: { id: req.params.id },
+      data: { status: decision === 'approve' ? 'APPROVED' : 'REJECTED' },
+      select: { id: true, status: true },
+    });
+    res.json(updated);
+  } catch (error) {
+    console.error('Error moderating review:', error);
+    res.status(500).json({ error: 'Chyba při moderaci recenze' });
   }
 });
 

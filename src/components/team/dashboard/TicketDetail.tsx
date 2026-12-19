@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { getStatusBadge, getPriorityBadge } from './badges';
 import type { TeamCenterDashboardState } from './useTeamCenterDashboard';
+import { teamRoleLabel } from './types';
 
 type TicketDetailProps = Pick<TeamCenterDashboardState, 'activeTab' | 'selectedTicket' | 'setSelectedTicket' | 'loadTickets' | 'isCoordinatorOrAdmin' | 'setSelectedAssigneeId' | 'setShowAssignModal' | 'handleStatusChange' | 'handleSendReply' | 'isInternalNote' | 'setIsInternalNote' | 'replyContent' | 'setReplyContent' | 'newStatusOnReply' | 'setNewStatusOnReply' | 'sendingReply'>;
 
@@ -85,7 +86,7 @@ export const TicketDetail: React.FC<TicketDetailProps> = ({ activeTab, selectedT
               <div>
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">Přiřazený řešitel</span>
                 {selectedTicket.assignedTo ? (
-                  <strong className="text-blue-700">{selectedTicket.assignedTo.name} ({selectedTicket.assignedTo.role})</strong>
+                  <strong className="text-blue-700">{selectedTicket.assignedTo.name} ({teamRoleLabel(selectedTicket.assignedTo.role)})</strong>
                 ) : (
                   <span className="text-amber-600 font-bold">Nepřiřazeno</span>
                 )}
@@ -121,7 +122,7 @@ export const TicketDetail: React.FC<TicketDetailProps> = ({ activeTab, selectedT
                       <div className="flex items-center gap-2">
                         <strong className="font-bold">{msg.user?.name}</strong>
                         <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-white/60 font-mono font-bold">
-                          {msg.user?.role}
+                          {teamRoleLabel(msg.user?.role)}
                         </span>
                         {msg.isInternal && (
                           <span className="px-2 py-0.5 rounded bg-amber-200 text-amber-900 text-[10px] font-black flex items-center gap-1">

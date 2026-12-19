@@ -57,9 +57,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ activeTab, stats, volu
 
             <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs flex items-center justify-between">
               <div>
-                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">Aktivní tým spolku</div>
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">Tým projektu</div>
                 <div className="text-2xl font-black text-purple-600 mt-1">{volunteers.length}</div>
-                <div className="text-[11px] text-slate-500 mt-0.5">Mentorů a koordinátorů</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">Včetně autora a majitele</div>
               </div>
               <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center border border-purple-100">
                 <Users className="w-6 h-6" />
@@ -98,6 +98,16 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ activeTab, stats, volu
                   </p>
                 </button>
 
+                <button
+                  onClick={() => setActiveTab('moderation')}
+                  className="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-50 text-left transition-all group cursor-pointer"
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-sm font-bold text-emerald-900">Moderace ({stats.pendingSubjects + stats.pendingReviews})</span>
+                    <ArrowRight className="w-4 h-4 text-emerald-600 group-hover:translate-x-1 transition-transform" />
+                  </div>
+                  <p className="text-sm text-emerald-800/80">Navržené instituce a recenze čekající na posouzení.</p>
+                </button>
                 <button
                   onClick={() => {
                     setActiveTab('tickets');
