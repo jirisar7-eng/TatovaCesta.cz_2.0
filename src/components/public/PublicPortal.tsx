@@ -1,17 +1,8 @@
 import React, { useEffect } from 'react';
-import { PublicComplianceView } from './PublicComplianceView';
-import { CaseDatabaseView } from './CaseDatabaseView';
-import { ExperimentalLabPage } from '../experimental/ExperimentalLabPage';
-import { ExperimentDetailView } from '../experimental/views/ExperimentDetailView';
-import { KalendarView } from '../placeholderViews';
 import { analytics } from '../../lib/analyticsClient';
 import { useText } from '../../context/TextContext';
-import { MessageSquare } from 'lucide-react';
 import { renderPortalRoutes } from './portal/routes';
 
-// Nepoužité importy výše (PublicComplianceView, CaseDatabaseView,
-// ExperimentalLabPage, ExperimentDetailView, KalendarView, MessageSquare) jsou
-// zachované z původního PublicPortal.tsx, aby se neměnilo načítání modulů.
 
 interface PublicPortalProps {
   currentPath: string;

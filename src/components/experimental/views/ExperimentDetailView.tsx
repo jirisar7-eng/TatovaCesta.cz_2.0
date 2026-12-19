@@ -54,19 +54,9 @@ export const ExperimentDetailView: React.FC<ExperimentDetailViewProps> = ({
     e.preventDefault();
     if (!testInput.trim()) return;
 
-    if (feature.status === 'READY') {
-      setSandboxResult(
-        `✅ Požadavek byl validován klientskou vrstvou pro backend capability "${feature.backendCapability}". Server autorizuje operaci přes ControlPlaneAuthorization.`
-      );
-    } else if (feature.status === 'BETA') {
-      setSandboxResult(
-        `🔵 Zpracování v beta režimu pro "${feature.backendCapability}". Vstup byl zkontrolován: délka ${testInput.length} znaků.`
-      );
-    } else {
-      setSandboxResult(
-        `🟠 EXPERIMENTÁLNÍ REŽIM: Rozhraní úspěšně zachytilo vstupní data. Backendová služba pro "${feature.backendCapability}" zatím není v produkci nasazena. Žádná falešná data nebyla vrácena.`
-      );
-    }
+    setSandboxResult(
+      `Lokální náhled: vstup má ${testInput.length} znaků. Nic se neodeslalo na server a žádná operace neproběhla.`
+    );
   };
 
   return (
@@ -160,7 +150,7 @@ export const ExperimentDetailView: React.FC<ExperimentDetailViewProps> = ({
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">Interaktivní náhled experimentu</h3>
-                  <span className="text-[11px] text-slate-500">Testovací prostředí bez falšování backendových dat</span>
+                  <span className="text-[11px] text-slate-500">Jen lokální náhled vstupu, nic se neodesílá na server</span>
                 </div>
               </div>
               {feature.backendCapability && (
@@ -184,9 +174,7 @@ export const ExperimentDetailView: React.FC<ExperimentDetailViewProps> = ({
               />
               <div className="flex items-center justify-between pt-1">
                 <span className="text-[11px] text-slate-500">
-                  {feature.status === 'EXPERIMENT'
-                    ? '⚠️ Zpracování pouze ověří formát vstupu, backend ještě není propojen.'
-                    : 'Podléhá serverovému ověření identity a oprávnění.'}
+'Náhled běží jen ve vašem prohlížeči.'
                 </span>
                 <button
                   id="experiment-sandbox-submit"

@@ -61,7 +61,7 @@ export const EXPERIMENTAL_FEATURES_3: ExperimentalFeature[] = [
     name: 'Knihovna vědeckých studií a výzkumů',
     description: 'Recenzované vědecké studie o vlivu střídavé péče, přespávání kojenců a citové vazbě pro soudy a OSPOD.',
     category: 'vzdelavani',
-    status: 'READY',
+    status: 'BETA',
     route: '/studie',
     iconName: 'GraduationCap',
     backendCapability: 'study_library',
@@ -69,23 +69,23 @@ export const EXPERIMENTAL_FEATURES_3: ExperimentalFeature[] = [
     experimental: false,
     implementationNote: {
       works: [
-        'Rozsáhlá databáze recenzovaných mezinárodních studií (Warshak, Fabricius, Nielsen)',
+        'Přehled studií o péči o děti s anotacemi',
         'České anotace, metodické shrnutí a citace',
-        'Možnost stažení studií ve formátu PDF pro založení do soudního spisu',
+        'Odkazy na zdroje studií',
       ],
       inProgressOrMissing: [
         'AI generátor argumentačních výtahů pro konkrétní věkovou skupinu dítěte',
       ],
-      technicalDetails: 'Plně funkční na trase /studie (StudyLibraryPage).',
+      technicalDetails: 'Obsah čeká na odbornou revizi před použitím u soudu.',
     },
     tags: ['Vzdělávání', 'Studie', 'Výzkum', 'Věda'],
   },
   {
     id: 'vzdelavaci-centrum',
     name: 'Vzdělávací centrum & Tréninkové kvízy',
-    description: 'Interaktivní videotéka, webináře a testovací kvízy procesních znalostí pro rodiče před soudním stáním.',
+    description: 'Testovací kvízy procesních znalostí pro rodiče před soudním stáním. Videotéka a webináře se teprve plní.',
     category: 'vzdelavani',
-    status: 'READY',
+    status: 'BETA',
     route: '/kvizy',
     iconName: 'Award',
     backendCapability: 'educational_center',
@@ -94,7 +94,7 @@ export const EXPERIMENTAL_FEATURES_3: ExperimentalFeature[] = [
     implementationNote: {
       works: [
         'Interaktivní kvízy ověřující znalost právních předpisů (QuizzesView)',
-        'Videotéka a webináře s odborníky (VideothequeView)',
+        'Stránka videotéky a webinářů (obsah se plní)',
         'Vyhodnocení správných odpovědí s právním odůvodněním',
       ],
       inProgressOrMissing: [
@@ -124,7 +124,7 @@ export const EXPERIMENTAL_FEATURES_3: ExperimentalFeature[] = [
       inProgressOrMissing: [
         'Interaktivní simulátor rozhovoru s pracovnicí OSPOD',
       ],
-      technicalDetails: 'Plně zpracovaná metodika prověřená v praxi.',
+      technicalDetails: 'Pracovní metodika; odborná revize zatím neproběhla.',
     },
     tags: ['Vzdělávání', 'OSPOD', 'Průvodce'],
   },
@@ -166,7 +166,7 @@ export const EXPERIMENTAL_FEATURES_3: ExperimentalFeature[] = [
     implementationNote: {
       works: [
         'SOS akční plán první pomoci pro rodiče (SosPlanView)',
-        'Rozcestník krizové pomoci a ověřené kontakty',
+        'Rozcestník krizové pomoci a kontakty',
         'Postupy pro předběžná opatření dle § 452 ZŘS',
       ],
       inProgressOrMissing: [
@@ -179,7 +179,7 @@ export const EXPERIMENTAL_FEATURES_3: ExperimentalFeature[] = [
   {
     id: 'faq',
     name: 'Časté dotazy (FAQ)',
-    description: 'Stovky zodpovězených otázek z praxe rozpadu rodiny, péče o děti, výživného a opatrovnického soudu.',
+    description: 'Časté otázky z praxe rozpadu rodiny, péče o děti, výživného a opatrovnického soudu.',
     category: 'vzdelavani',
     status: 'READY',
     route: '/faq',
@@ -195,7 +195,7 @@ export const EXPERIMENTAL_FEATURES_3: ExperimentalFeature[] = [
       inProgressOrMissing: [
         'AI generování odpovědí na dotazy, které ještě nejsou v databázi',
       ],
-      technicalDetails: 'Pravidelně doplňováno právní poradnou spolku.',
+      technicalDetails: 'Odpovědi jsou orientační, nejde o právní poradenství.',
     },
     tags: ['Vzdělávání', 'FAQ', 'Dotazy'],
   },
@@ -232,8 +232,8 @@ export const EXPERIMENTAL_FEATURES_3: ExperimentalFeature[] = [
     name: 'Synthesis Control Center',
     description: 'Řídicí panel pro správu platformy Synthesis, multi-projektovou konfiguraci a nasazování služeb.',
     category: 'platforma',
-    status: 'READY',
-    route: '/administrace',
+    status: 'BETA',
+    route: '/administrace/ai-control-center',
     iconName: 'Server',
     backendCapability: 'control_center',
     requiredRole: 'ADMIN',
@@ -241,14 +241,13 @@ export const EXPERIMENTAL_FEATURES_3: ExperimentalFeature[] = [
     experimental: false,
     implementationNote: {
       works: [
-        'SynthesisProjectControlCenter komponenta v administraci',
-        'Přehled připojených subsystémů (SCAPI, SPA, SAI, SORION, SSA, SDA)',
-        'Stav nasazení a verze jednotlivých komponent',
+        'AI Control Center v administraci: registr modelů a jejich schvalování',
+        'Citlivé AI funkce běží jen se schváleným modelem',
       ],
       inProgressOrMissing: [
         'Multi-region orchestrace a automatický failover',
       ],
-      technicalDetails: 'Chráněno přísnou ControlPlaneAuthorization na úrovni serveru.',
+      technicalDetails: 'Napojení na Synthesis Control zatím není hotové.',
     },
     tags: ['Platforma', 'Control Center', 'Orchestrace'],
   },
@@ -257,8 +256,8 @@ export const EXPERIMENTAL_FEATURES_3: ExperimentalFeature[] = [
     name: 'Security Policy & Compliance',
     description: 'Systém bezpečnostních pravidel, GDPR soulad, správa souhlasů a ochrana proti IDOR/BOLA útokům.',
     category: 'platforma',
-    status: 'READY',
-    route: '/pravni-dokumenty',
+    status: 'BETA',
+    route: '/gdpr-center',
     iconName: 'ShieldCheck',
     backendCapability: 'security_policy',
     visible: true,
@@ -279,10 +278,10 @@ export const EXPERIMENTAL_FEATURES_3: ExperimentalFeature[] = [
   {
     id: 'platform-audit-trail',
     name: 'Platform Audit Trail & Logy',
-    description: 'Detailní systémový log všech administrativních, databázových a bezpečnostních událostí v reálném čase.',
+    description: 'Systémový log administrativních a bezpečnostních událostí.',
     category: 'platforma',
     status: 'READY',
-    route: '/administrace',
+    route: '/administrace?tab=audit',
     iconName: 'FileCheck',
     backendCapability: 'platform_audit',
     requiredRole: 'ADMIN',
@@ -306,8 +305,8 @@ export const EXPERIMENTAL_FEATURES_3: ExperimentalFeature[] = [
     name: 'System Health & VPS Monitoring',
     description: 'Sledování vytížení serveru, paměti, stavu Docker kontejnerů a databázové odezvy.',
     category: 'platforma',
-    status: 'READY',
-    route: '/administrace',
+    status: 'BETA',
+    route: '/administrace?tab=vps',
     iconName: 'HardDrive',
     backendCapability: 'system_health',
     requiredRole: 'ADMIN',
@@ -315,7 +314,7 @@ export const EXPERIMENTAL_FEATURES_3: ExperimentalFeature[] = [
     experimental: false,
     implementationNote: {
       works: [
-        'Přehled stavu VPS a operačního systému v administraci',
+        'Přehled stavu kontejnerů a logů přes omezenou proxy v administraci',
         'Monitoring dostupnosti API endpointů a databázového spojení',
         'Bezpečnostní omezení: zákaz obecného shell exec endpointu',
       ],
@@ -356,7 +355,7 @@ export const EXPERIMENTAL_FEATURES_3: ExperimentalFeature[] = [
     description: 'Konektory pro externí systémy: e-Sbírka předpisů, Justiční rejstřík, ISIR a datové schránky (ISDS).',
     category: 'platforma',
     status: 'EXPERIMENT',
-    route: '/experimenty/integrace',
+    route: '/experimenty/integrations',
     iconName: 'Plug',
     backendCapability: 'synapi_integrations',
     requiredRole: 'ADMIN',
@@ -402,7 +401,7 @@ export const EXPERIMENTAL_FEATURES_3: ExperimentalFeature[] = [
   {
     id: 'team-center',
     name: 'Team Center — Koordinační centrum spolku',
-    description: 'Pracovní prostředí pro dobrovolníky, koordinátory, právní editory a správce obsahu.',
+    description: 'Pracovní prostředí pro dobrovolníky, koordinátory a správce obsahu.',
     category: 'platforma',
     status: 'READY',
     route: '/team',
@@ -420,7 +419,7 @@ export const EXPERIMENTAL_FEATURES_3: ExperimentalFeature[] = [
       inProgressOrMissing: [
         'Integrovaný chat pro členy týmu s end-to-end šifrováním',
       ],
-      technicalDetails: 'Plnohodnotně funkční modul pro spolupracovníky spolku.',
+      technicalDetails: 'Modul pro spolupracovníky; ověření s dobrovolníky zatím čeká.',
     },
     tags: ['Platforma', 'Team', 'Spolek', 'Dobrovolníci'],
   },

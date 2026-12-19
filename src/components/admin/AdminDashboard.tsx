@@ -50,6 +50,7 @@ import { AiTelemetryCard } from './audit/AiTelemetryCard';
 import { AiModelControlCenter } from './ai/AiModelControlCenter';
 import { OrionTraceCenterPage } from './orion/OrionTraceCenterPage';
 import { ExperimentalLabPage } from '../experimental/ExperimentalLabPage';
+import { ExperimentDetailView } from '../experimental/views/ExperimentDetailView';
 
 interface AdminDashboardProps {
   currentPath?: string;
@@ -412,7 +413,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onN
           {activeTab === 'operations-overview' && <UnifiedOperationsCenter onNavigate={onNavigate} />}
           {(activeTab === 'qa' || activeTab === 'copilot') && <QADashboard currentPath={currentPath} onNavigate={onNavigate} />}
           {activeTab === 'orion' && <OrionTraceCenterPage onNavigate={onNavigate} />}
-          {activeTab === 'experimenty' && <ExperimentalLabPage onNavigate={onNavigate} />}
+          {activeTab === 'experimenty' && (() => {
+            const m = (currentPath || '').match(/^\/experimenty\/([a-z0-9-]+)/);
+            return m ? (
+              <ExperimentDetailView featureId={m[1]} onNavigate={onNavigate} />
+            ) : (
+              <ExperimentalLabPage onNavigate={onNavigate} />
+            );
+          })()}
           {activeTab === 'ai-context' && <AiContextManager />}
           {activeTab === 'tests' && <TestRunnerCard />}
           {activeTab === 'ai-control-center' && <AiModelControlCenter currentPath={currentPath} onNavigate={onNavigate} />}
