@@ -38,6 +38,7 @@ import { subjektService } from '../services/subjektService.ts';
 import { dbStore } from '../services/dbStore.ts';
 import { StateAdminHubService } from '../services/stateAdmin/StateAdminHubService.ts';
 import { OAuthService } from '../services/oauthService.ts';
+import { oauthRedirectUri } from '../services/oauthRedirect.ts';
 import { PasskeyService } from '../services/passkeyService.ts';
 import { TotpService } from '../services/totpService.ts';
 import { getDns, addDns, deleteDns } from '../controllers/dnsController.ts';
@@ -261,8 +262,7 @@ const respondWithPopupHtml = (res: any, data: any, customTargetUrl?: string) => 
 
 router.get('/api/auth/google', async (req: AuthenticatedRequest, res) => {
   try {
-    const origin = PasskeyService.getOrigin(req.headers.host || 'localhost:3000');
-    const redirectUri = `${origin}/api/auth/google/callback`;
+    const redirectUri = oauthRedirectUri('google');
     const state = OAuthService.generateState();
     const returnUrl = safeLocalReturnUrl(req.query.returnUrl || req.query.redirect, '/dashboard');
 
@@ -290,8 +290,7 @@ router.get('/api/auth/google', async (req: AuthenticatedRequest, res) => {
 
 router.get('/api/auth/google/url', async (req: AuthenticatedRequest, res) => {
   try {
-    const origin = PasskeyService.getOrigin(req.headers.host || 'localhost:3000');
-    const redirectUri = `${origin}/api/auth/google/callback`;
+    const redirectUri = oauthRedirectUri('google');
     const state = OAuthService.generateState();
     const returnUrl = safeLocalReturnUrl(req.query.returnUrl || req.query.redirect, '/dashboard');
 
@@ -319,8 +318,7 @@ router.get('/api/auth/google/url', async (req: AuthenticatedRequest, res) => {
 
 router.get('/api/auth/microsoft', async (req: AuthenticatedRequest, res) => {
   try {
-    const origin = PasskeyService.getOrigin(req.headers.host || 'localhost:3000');
-    const redirectUri = `${origin}/api/auth/microsoft/callback`;
+    const redirectUri = oauthRedirectUri('microsoft');
     const state = OAuthService.generateState();
     const returnUrl = safeLocalReturnUrl(req.query.returnUrl || req.query.redirect, '/dashboard');
 
@@ -348,8 +346,7 @@ router.get('/api/auth/microsoft', async (req: AuthenticatedRequest, res) => {
 
 router.get('/api/auth/microsoft/url', async (req: AuthenticatedRequest, res) => {
   try {
-    const origin = PasskeyService.getOrigin(req.headers.host || 'localhost:3000');
-    const redirectUri = `${origin}/api/auth/microsoft/callback`;
+    const redirectUri = oauthRedirectUri('microsoft');
     const state = OAuthService.generateState();
     const returnUrl = safeLocalReturnUrl(req.query.returnUrl || req.query.redirect, '/dashboard');
 
@@ -388,8 +385,7 @@ router.get(['/api/auth/google/callback', '/api/auth/callback/google'], async (re
       return respondWithPopupHtml(res, { success: false, error: 'Chyba zabezpečení: Neplatný stav relace (CSRF ochrana).' }, returnUrl);
     }
 
-    const origin = PasskeyService.getOrigin(req.headers.host || 'localhost:3000');
-    const redirectUri = `${origin}/api/auth/google/callback`;
+    const redirectUri = oauthRedirectUri('google');
 
     const profile = await OAuthService.exchangeGoogleCode(code as string, redirectUri);
 
@@ -535,8 +531,7 @@ router.get(['/api/auth/microsoft/callback', '/api/auth/callback/microsoft'], asy
       return respondWithPopupHtml(res, { success: false, error: 'Chyba zabezpečení: Neplatný stav relace (CSRF ochrana).' }, returnUrl);
     }
 
-    const origin = PasskeyService.getOrigin(req.headers.host || 'localhost:3000');
-    const redirectUri = `${origin}/api/auth/microsoft/callback`;
+    const redirectUri = oauthRedirectUri('microsoft');
 
     const profile = await OAuthService.exchangeMicrosoftCode(code as string, redirectUri);
 
