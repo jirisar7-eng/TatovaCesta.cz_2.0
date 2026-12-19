@@ -42,60 +42,60 @@ export const HeroAdapter: React.FC<HeroAdapterProps> = ({
   const finalSecondaryCtaUrl = sanitizeCtaUrl(secondaryCtaUrl || '#sekce');
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-white via-slate-50 to-slate-100 py-16 lg:py-24 border-b border-slate-200 w-full">
+    <section className="relative overflow-hidden bg-gradient-to-b from-white via-slate-50 to-slate-100 py-10 sm:py-16 lg:py-24 border-b border-slate-200 w-full">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="max-w-3xl mx-auto text-center">
           {/* Badge */}
           {finalBadge && (
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-900 text-xs font-semibold mb-6 shadow-2xs">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-900 text-xs font-semibold mb-4 sm:mb-6 shadow-2xs">
               <Shield className="w-4 h-4 text-blue-700" />
               <span>{finalBadge}</span>
             </div>
           )}
 
           {/* Main Title */}
-          <h1 className="text-4xl sm:text-6xl font-black text-slate-900 tracking-tight leading-tight mb-4">
+          <h1 className="text-4xl sm:text-6xl font-black text-slate-900 tracking-tight leading-tight mb-3 sm:mb-4">
             {finalTitle}
           </h1>
 
           {/* Subtitle */}
           {finalSubtitle && (
-            <p className="text-xl sm:text-2xl font-bold text-blue-900 leading-snug mb-6">
+            <p className="text-xl sm:text-2xl font-bold text-blue-900 leading-snug mb-4 sm:mb-6">
               {finalSubtitle}
             </p>
           )}
 
           {/* Description */}
-          <p className="text-base sm:text-lg text-slate-700 leading-relaxed mb-8 whitespace-pre-line opacity-90">
+          <p className="text-base sm:text-lg text-slate-700 leading-relaxed mb-5 sm:mb-8 whitespace-pre-line opacity-90">
             {finalDescription}
           </p>
 
           {/* Highlight Message */}
           {finalHighlight && (
-            <div className="inline-block p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-bold mb-8 shadow-2xs max-w-xl mx-auto">
+            <div className="inline-block p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-bold mb-5 sm:mb-8 shadow-2xs max-w-xl mx-auto">
               ❤️ {finalHighlight}
             </div>
           )}
 
           {/* Action CTAs */}
-          <div className="flex flex-wrap items-center justify-center gap-4">
+          <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 sm:gap-4">
             <a
               href={finalCtaUrl}
-              className="inline-flex items-center gap-2 px-7 py-4 rounded-xl bg-blue-900 text-white font-extrabold shadow-md hover:bg-blue-950 transition-all text-sm"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-7 py-3.5 sm:py-4 rounded-xl bg-blue-900 text-white font-extrabold shadow-md hover:bg-blue-950 transition-all text-sm"
             >
               <span>{finalCtaText}</span>
               <ArrowRight className="w-4 h-4" />
             </a>
             <a
               href={finalSecondaryCtaUrl}
-              className="inline-flex items-center gap-2 px-7 py-4 rounded-xl bg-white border border-slate-300 text-slate-900 font-bold shadow-2xs hover:bg-slate-50 transition-all text-sm"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-7 py-3.5 sm:py-4 rounded-xl bg-white border border-slate-300 text-slate-900 font-bold shadow-2xs hover:bg-slate-50 transition-all text-sm"
             >
               <span>{finalSecondaryCtaText}</span>
             </a>
           </div>
 
           {/* Feature Highlights */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-14 text-left border-t border-[var(--color-border,#e2e8f0)] pt-10">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-10 sm:mt-14 text-left border-t border-[var(--color-border,#e2e8f0)] pt-10">
             <div className="p-4 rounded-xl bg-white/70 border border-slate-100 shadow-2xs">
               <Scale className="w-6 h-6 text-blue-600 mb-2" />
               <h2 className="font-bold text-slate-900 text-sm">Právní jistota</h2>

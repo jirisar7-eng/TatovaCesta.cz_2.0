@@ -45,9 +45,17 @@ assert.ok(compact.includes('header-mobile-portal-btn'), 'mobil má Můj Portál'
 assert.ok(!compact.includes('header-mobile-public-btn'), 'mobil nemá duplicitní Veřejnost');
 assert.ok(compact.includes("mobileMenuOpen ? 'Zavřít hlavní menu'"), 'MENU hlásí stav i na mobilu');
 
-// Logo se neláme, podtitul mizí jen na úzkém mobilu.
+// Logo se neláme; v hlavičce je na mobilu kompaktní (podtitul až od sm),
+// jinak logo + ikony přetečou a profil se ořízne (fotka Jiřího 19. 12.).
 assert.ok(logo.includes('whitespace-nowrap'), 'název loga se neláme');
-assert.ok(logo.includes('hidden min-[400px]:block'), 'podtitul skrytý jen pod 400 px');
+assert.ok(logo.includes('compactOnMobile'), 'logo umí kompaktní mobilní režim');
+assert.ok(logo.includes("'hidden sm:block'"), 'podtitul v hlavičce až od sm');
+assert.ok(header.includes('compactOnMobile'), 'hlavička používá kompaktní logo');
+assert.ok(header.includes('hidden min-[480px]:inline-flex'), 'zeměkoule jazyků na úzkém mobilu v menu, ne v hlavičce');
+const hero = read('src/puck/adapters/HeroAdapter.tsx');
+assert.ok(hero.includes('py-10 sm:py-16'), 'hero je na mobilu kratší, CTA nepadá pod plovoucí tlačítko');
+const chat = read('src/components/sofie/SofieChatWindow.tsx');
+assert.ok(chat.includes('min-[480px]:hidden') && chat.includes('>Sofie</span>'), 'pilulka chatu je na mobilu jen „Sofie“');
 assert.ok(header.includes('min-h-16'), 'hlavička má pevnou minimální výšku');
 
 // První vykreslení podle šířky okna, mobil neproblikne desktopovou variantou.

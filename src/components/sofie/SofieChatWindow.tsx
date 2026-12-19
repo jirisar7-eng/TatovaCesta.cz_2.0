@@ -259,14 +259,16 @@ export const SofieChatWindow: React.FC<Props> = ({ currentPath = '/' }) => {
       // Tlačítko sedí výš: nad cookie bannerem i PWA výzvou (jejich skutečná
       // výška je v CSS proměnných), aby nikdy nezakrývalo obsah, který nejde
       // posunout — např. tlačítka „Jen nezbytné“ / „Povolit vše“.
-      <div className="fixed right-4 z-50 transition-[bottom] duration-300 sm:right-6"
-        style={{ bottom: 'calc(var(--tatovacesta-cookie-banner-height, 0px) + var(--tatovacesta-pwa-prompt-height, 0px) + 1.75rem + env(safe-area-inset-bottom))' }}>
+      <div className="fixed right-3 z-50 transition-[bottom] duration-300 sm:right-6"
+        style={{ bottom: 'calc(var(--tatovacesta-cookie-banner-height, 0px) + var(--tatovacesta-pwa-prompt-height, 0px) + 1rem + env(safe-area-inset-bottom))' }}>
         <button ref={launcherRef} type="button" onClick={() => setIsOpen(true)}
           aria-label={waiting > 0 ? `Otevřít chat se Sofií, ${waiting} dotaz čeká na odpověď` : 'Otevřít chat se Sofií'}
           aria-haspopup="dialog"
-          className="flex min-h-12 items-center gap-2 rounded-full bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-lg border border-slate-700 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+          className="flex min-h-11 items-center gap-2 rounded-full bg-slate-900 px-3.5 py-2.5 text-sm font-semibold text-white shadow-lg border border-slate-700 hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 sm:min-h-12 sm:px-4 sm:py-3">
           <MessageCircle className="h-5 w-5 text-cyan-300" aria-hidden="true" />
-          Zeptat se Sofie
+          {/* Na mobilu jen „Sofie“, aby pilulka nezakrývala tlačítka pod ní. */}
+          <span className="min-[480px]:hidden" aria-hidden="true">Sofie</span>
+          <span className="hidden min-[480px]:inline">Zeptat se Sofie</span>
           {waiting > 0 && (
             <span aria-hidden="true" className="flex min-h-6 min-w-6 items-center justify-center rounded-full bg-cyan-700 px-1.5 text-xs font-bold">
               {waiting}

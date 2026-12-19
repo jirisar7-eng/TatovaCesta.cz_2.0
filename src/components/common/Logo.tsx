@@ -7,6 +7,8 @@ export interface LogoProps {
   className?: string;
   onClick?: () => void;
   showSubtitle?: boolean;
+  /** V hlavičce: na mobilu menší logo a podtitul až od sm, jinak řádek přeteče. */
+  compactOnMobile?: boolean;
 }
 
 export const Logo: React.FC<LogoProps> = ({
@@ -15,6 +17,7 @@ export const Logo: React.FC<LogoProps> = ({
   className = '',
   onClick,
   showSubtitle = true,
+  compactOnMobile = false,
 }) => {
   const isWhite = variant === 'white';
   
@@ -84,19 +87,19 @@ export const Logo: React.FC<LogoProps> = ({
   } ${className}`;
   const logoContent = (
     <>
-      <img src="/images/logo.webp" alt="" aria-hidden="true" className={`${selectedSize.icon} shrink-0 rounded-xl object-cover`} width={512} height={512} />
+      <img src="/images/logo.webp" alt="" aria-hidden="true" className={`${compactOnMobile ? 'w-9 h-9 sm:w-10 sm:h-10' : selectedSize.icon} shrink-0 rounded-xl object-cover`} width={512} height={512} />
 
       {/* Typography */}
       {!isIconOnly && (
         <div className="flex flex-col justify-center leading-tight min-w-0">
           <span
-            className={`font-black tracking-tight whitespace-nowrap ${selectedSize.title} ${titleColor} uppercase font-sans`}
+            className={`font-black tracking-tight whitespace-nowrap ${compactOnMobile ? 'text-[15px] sm:text-lg' : selectedSize.title} ${titleColor} uppercase font-sans`}
           >
             TÁTA MÁ PRÁVO
           </span>
           {showSubtitle && (
             <span
-              className={`hidden min-[400px]:block tracking-wider uppercase whitespace-nowrap ${selectedSize.subtitle} ${subtitleColor} font-sans mt-0.5`}
+              className={`${compactOnMobile ? 'hidden sm:block' : 'hidden min-[400px]:block'} tracking-wider uppercase whitespace-nowrap ${selectedSize.subtitle} ${subtitleColor} font-sans mt-0.5`}
             >
               PRO NEJLEPŠÍ ZÁJEM DÍTĚTE
             </span>

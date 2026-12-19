@@ -145,6 +145,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Tlačítko Zeptat se Sofie sedí výš — nad patičkou, cookie bannerem i výzvou k instalaci aplikace, aby nikdy nezakrývalo obsah, který nejde posunout',
           'Opravy po simulaci reálného návštěvníka: validace kalkulačky a generátoru formulářů, fórum jen pro přihlášené, cookie banner a nastavení cookies v patičce, stránkování registru, sjednocené novinky, pravdivé označení studijních záznamů bez videa a rychlejší start bez úvodní obrazovky',
           'Knihovna studií opravená: publikované studie se synchronizují do databáze, veřejný seznam už není prázdný',
+          'Mobilní vzhled opravený podle fotky z telefonu: hlavička už nepřetéká a profil se neořezává (menší logo, podtitul až od tabletu, jazyky na úzkém mobilu v menu), úvodní část je na mobilu kratší a tlačítko Sofie je menší pilulka, aby nezakrývalo hlavní tlačítko pomoci',
         ],
       },
       {

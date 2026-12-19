@@ -42,12 +42,13 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header id="main-app-header" className="sticky top-0 z-40 bg-[var(--color-surface,#ffffff)] border-b border-[var(--color-border,#e2e8f0)] shadow-xs">
-      <div ref={containerRef} className="relative max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 min-h-16 py-2 flex items-center justify-between gap-2 sm:gap-3">
+      <div ref={containerRef} className="relative max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 min-h-16 py-2 flex items-center justify-between gap-1.5 sm:gap-3">
         {/* Brand / Logo */}
         <div ref={logoRef} className="shrink-0 min-w-0 flex items-center">
           <Logo
             variant="full"
             size="md"
+            compactOnMobile
             className="cursor-pointer"
             onClick={() => handleNavClick('/')}
           />
@@ -86,13 +87,15 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Layer Switcher & User Control */}
-        <div ref={rightRef} className="flex items-center gap-2 shrink-0">
+        <div ref={rightRef} className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Zeměkoule až od 480 px: na užším mobilu je v menu (Jazyky),
+              jinak logo + 4 ikony přetečou a profil se ořízne. */}
           <a
             href="/jazyky"
             onClick={(e) => { e.preventDefault(); handleNavClick('/jazyky'); }}
             aria-label="Jazyky / Languages / Мови"
             title="Jazyky / Languages"
-            className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            className="hidden min-[480px]:inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
           >
             <Globe className="w-5 h-5" aria-hidden="true" />
           </a>
