@@ -1,0 +1,6 @@
+{
+  "project": "tata-ma-pravo",
+  "name": "Táta má právo",
+  "version": "2.0.2",
+  "changelog": "Verze 2.0.2: systémové push notifikace napojené na skutečné události, odpověď Sofie do soukromých zpráv portálu, detailní statistiky, bannery pro partnery, favicon a OG obrázky, články v Novinkách a napojení na status a Synthesis Control."
+}

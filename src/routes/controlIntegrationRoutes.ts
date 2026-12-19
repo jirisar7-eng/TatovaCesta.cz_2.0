@@ -8,6 +8,7 @@
 import { Router, RequestHandler, Response } from 'express';
 import { requireAuth, requireRole, AuthenticatedRequest } from '../middleware/authMiddleware';
 import { getAppVersion, PROJECT_SLUG } from '../config/appVersion';
+import { applyStatusCors } from '../config/statusCors';
 import {
   buildProjectRegistrationManifest,
   controlConfigStatus,
@@ -35,12 +36,16 @@ export function createControlIntegrationRouter(
 ): Router {
   const router = Router();
 
-  router.get('/api/version', (_req, res: Response) => {
+  router.get('/api/version', (req, res: Response) => {
+    applyStatusCors(req as any, res as any);
     res.setHeader('Cache-Control', 'no-store');
     res.json({
       project: PROJECT_SLUG,
+      name: 'Táta má právo',
       version: getAppVersion(),
       status: 'ok',
+      healthPath: '/api/health',
+      versionPath: '/api/version',
     });
   });
 

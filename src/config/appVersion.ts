@@ -3,7 +3,7 @@
 // (hlídá tests/synthesis-control-napojeni.test.ts); nasazení ji
 // smí přepsat přes RELEASE_VERSION, neplatná hodnota se ignoruje.
 export const PROJECT_SLUG = 'tata-ma-pravo';
-export const APP_VERSION = '2.0.1';
+export const APP_VERSION = '2.0.2';
 
 // Stejný tvar verze, jaký přijímá Synthesis Control 1.20.22
 // (APP_VERSION_RE v jeho serveru) — heartbeat s jiným tvarem

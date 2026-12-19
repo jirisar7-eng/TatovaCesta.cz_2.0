@@ -66,6 +66,7 @@ import seoRoutes from './src/routes/seoRoutes';
 import ecosystemRoutes from './src/routes/ecosystemRoutes';
 import controlIntegrationRoutes from './src/routes/controlIntegrationRoutes';
 import { getAppVersion, PROJECT_SLUG } from './src/config/appVersion';
+import { applyStatusCors } from './src/config/statusCors';
 import customModuleRoutes from './src/routes/customModuleRoutes';
 import subjektRoutes from './src/routes/subjektRoutes';
 import caseRoutes from './src/routes/caseRoutes';
@@ -150,7 +151,8 @@ app.use((req, res, next) => {
 app.use(parseAuthToken as any);
 
 // HEALTH CHECK ROUTE
-app.get('/api/health', async (_req, res) => {
+app.get('/api/health', async (req, res) => {
+  applyStatusCors(req as any, res as any);
   const prismaClient = getPrismaClient();
   let dbStatus = 'disconnected';
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tata-ma-pravo-v4';
+const CACHE_NAME = 'tata-ma-pravo-v5';
 const PRECACHE_ASSETS = [
   '/',
   '/offline.html',

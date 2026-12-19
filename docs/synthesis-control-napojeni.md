@@ -70,3 +70,16 @@ jen agregáty (počty P0–P3, verdikt release gate, stavy pilířů,
 kódy blokátorů, stavy evidence) — žádné texty nálezů, osobní
 údaje ani tajemství. Dokud Control endpoint a scope nepřidá,
 zůstává doručení hlášení `NOT_VERIFIED`.
+
+## Verze 2.0.2 a status
+
+Od verze **2.0.2** (číslování jako ostatní projekty Synthesis:
+hlavní.minor.patch, patch za každé vydání) portál vystavuje
+`/version.json` stejně jako ostatní projekty a veřejné
+`/api/health` + `/api/version` smí z prohlížeče načíst
+`status.tatovacesta.cz` a `control.tatovacesta.cz`
+(CORS jen pro tyto dva originy, bez cookies). Status dál může
+číst i přes vlastní proxy `/check/web`. Jedna verze je
+v `package.json`, `src/config/appVersion.ts` i
+`public/version.json` — hlídá
+`tests/verze-2-0-2-status-control.test.ts`.

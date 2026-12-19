@@ -265,7 +265,7 @@ describe('Endpointy napojení', () => {
   test('GET /api/version je veřejná a vrací projekt a verzi', async () => {
     const res = await request(appWith(deny)).get('/api/version');
     assert.equal(res.status, 200);
-    assert.deepEqual(res.body, { project: 'tata-ma-pravo', version: APP_VERSION, status: 'ok' });
+    assert.deepEqual(res.body, { project: 'tata-ma-pravo', name: 'Táta má právo', version: APP_VERSION, status: 'ok', healthPath: '/api/health', versionPath: '/api/version' });
   });
 
   test('registrace bez ADMIN guardu neprojde', async () => {
