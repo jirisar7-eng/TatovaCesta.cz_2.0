@@ -42,13 +42,37 @@ const memoryDependencies = new Set<string>(); // "sourceKey->targetKey"
 // označovaly FAILED hromadně všechny neověřené položky (1227 FAILED
 // v produkci), ačkoli se jednotlivě vůbec netestovaly — takové
 // záznamy jsou ve skutečnosti NOT_TESTED, ne selhání.
+export const REGISTRY_STATUSES = ['VERIFIED', 'CHANGED', 'INVALIDATED', 'NOT_TESTED', 'FAILED', 'SKIPPED', 'DISCOVERED'] as const;
+
 export function normalizeRegistryStatus(status: string, lastResultJson?: string | null): string {
+  if (!(REGISTRY_STATUSES as readonly string[]).includes(status)) return 'NOT_TESTED';
   if (status !== 'FAILED') return status;
   try {
     const parsed = lastResultJson ? JSON.parse(lastResultJson) : null;
     if (parsed && parsed.perItemFailure === true) return 'FAILED';
   } catch { /* neplatný JSON = žádný důkaz selhání */ }
   return 'NOT_TESTED';
+}
+
+// Pravdivý pohled na položku registru při čtení (19. 12. 2026):
+// - datum ověření smí nést jen VERIFIED položka; staré záznamy měly
+//   lastVerifiedAt i u neověřených (23. 8. 2026 u 1229 NOT_TESTED),
+//   což vypadalo jako ověření, ke kterému nikdy nedošlo;
+// - když se obsah od uloženého hashe změnil, dřívější VERIFIED už
+//   neplatí pro aktuální podobu: stav je CHANGED, ne VERIFIED.
+export function normalizeRegistryItem<T extends {
+  status: string; contentHash?: string | null; lastVerifiedAt?: unknown; lastResultJson?: string | null;
+}>(item: T, discoveredHash?: string): T {
+  let status = normalizeRegistryStatus(item.status, item.lastResultJson);
+  if (discoveredHash && item.contentHash && item.contentHash !== discoveredHash && status !== 'DISCOVERED') {
+    status = 'CHANGED';
+  }
+  return {
+    ...item,
+    status,
+    contentHash: discoveredHash || item.contentHash,
+    lastVerifiedAt: status === 'VERIFIED' ? item.lastVerifiedAt : null,
+  };
 }
 
 export const qaRegistryService = {
@@ -177,8 +201,11 @@ export const qaRegistryService = {
       }
     }
 
-    // Discover API Endpoints from routes and server.ts
-    const routeFiles = allTsFiles.filter(f => f.includes('/routes/') || f.endsWith('server.ts'));
+    // Discover API Endpoints from routes and server.ts (i kořenový
+    // server.ts mimo src/, dřív jeho endpointy v registru chyběly)
+    const rootServer = path.join(rootDir, 'server.ts');
+    const routeFiles = allTsFiles.filter(f => f.includes('/routes/'));
+    if (fs.existsSync(rootServer)) routeFiles.push(rootServer);
     for (const fullPath of routeFiles) {
       const relPath = path.relative(rootDir, fullPath).replace(/\\/g, '/');
       const content = fs.readFileSync(fullPath, 'utf-8');
@@ -198,7 +225,27 @@ export const qaRegistryService = {
       }
     }
 
-    return artifacts;
+    // Jedinečné klíče (19. 12. 2026): klíč jen z názvu souboru se
+    // srážel u stejnojmenných souborů (types/index/OverviewTab...,
+    // 54 kolizí) a u stejné cesty endpointu ve více souborech —
+    // položky si přepisovaly hash i stav. Jedinečný název si klíč
+    // drží, srážející se dostanou do klíče cestu. Přesné duplicity
+    // (stejný klíč i soubor) se sloučí do jedné položky.
+    const baseKeyCounts = new Map<string, number>();
+    for (const a of artifacts) baseKeyCounts.set(a.key, (baseKeyCounts.get(a.key) || 0) + 1);
+    const seen = new Set<string>();
+    const unique: ArtifactInfo[] = [];
+    for (const a of artifacts) {
+      if ((baseKeyCounts.get(a.key) || 0) > 1) {
+        a.key = a.type === 'ENDPOINT'
+          ? `${a.key}@${a.filePath}`
+          : `${a.type}:${a.filePath.replace(/\.(ts|tsx)$/, '')}`;
+      }
+      if (seen.has(a.key)) continue;
+      seen.add(a.key);
+      unique.push(a);
+    }
+    return unique;
   },
 
   async syncAndBuildGraph(isFullAudit = false): Promise<IncrementalAuditPlan> {
@@ -206,9 +253,13 @@ export const qaRegistryService = {
     const artifacts = this.discoverArtifacts();
 
     // Map filename to key for dependency graph construction
+    // Vazba podle názvu jen tam, kde je název jedinečný; u
+    // stejnojmenných souborů by hrana mířila na náhodnou položku.
+    const nameCounts = new Map<string, number>();
+    for (const a of artifacts) nameCounts.set(a.name, (nameCounts.get(a.name) || 0) + 1);
     const filenameToKeyMap = new Map<string, string>();
     for (const a of artifacts) {
-      filenameToKeyMap.set(a.name, a.key);
+      if (nameCounts.get(a.name) === 1) filenameToKeyMap.set(a.name, a.key);
     }
 
     // Build dependency edges (source -> target)
@@ -371,6 +422,21 @@ export const qaRegistryService = {
       }
     }
 
+    // Zastaralé položky (smazané/přejmenované soubory, staré klíče po
+    // opravě kolizí) z registru pryč — jinak navždy nafukují
+    // NOT_TESTED. Jen při úspěšném discovery, nikdy při prázdném.
+    if (artifacts.length > 0) {
+      const discoveredKeys = new Set(artifacts.map(a => a.key));
+      for (const key of Array.from(memoryRegistry.keys())) {
+        if (!discoveredKeys.has(key)) memoryRegistry.delete(key);
+      }
+      if (isPrismaAvailable()) {
+        try {
+          await prisma.qARegistryItem.deleteMany({ where: { key: { notIn: Array.from(discoveredKeys) } } });
+        } catch { /* přehled zastaralé stejně odfiltruje při čtení */ }
+      }
+    }
+
     // Persist/update registry items in database / memory
     for (const item of itemsToRun) {
       await this.upsertRegistryItem(item.key, item.name, item.type, item.hash, item.status, commitSha);
@@ -423,6 +489,7 @@ export const qaRegistryService = {
     };
     existing.contentHash = hash;
     existing.status = status;
+    if (status !== 'VERIFIED') existing.lastVerifiedAt = undefined;
     existing.lastCommitSha = commitSha;
     memoryRegistry.set(key, existing);
 
@@ -433,6 +500,7 @@ export const qaRegistryService = {
           update: {
             contentHash: hash,
             status,
+            ...(status !== 'VERIFIED' ? { lastVerifiedAt: null } : {}),
             lastCommitSha: commitSha,
             updatedAt: new Date()
           },
@@ -511,13 +579,14 @@ export const qaRegistryService = {
       filePath: '', contentHash: '', status: 'NOT_TESTED'
     };
     existing.status = 'NOT_TESTED';
+    existing.lastVerifiedAt = undefined;
     existing.lastResultJson = resultJson || undefined;
     memoryRegistry.set(key, existing);
     if (isPrismaAvailable()) {
       try {
         await prisma.qARegistryItem.update({
           where: { key },
-          data: { status: 'NOT_TESTED', lastResultJson: resultJson }
+          data: { status: 'NOT_TESTED', lastVerifiedAt: null, lastResultJson: resultJson }
         });
       } catch { /* fallback v paměti už aktualizovaný */ }
     }
@@ -548,6 +617,7 @@ export const qaRegistryService = {
       status: 'FAILED'
     };
     existing.status = 'FAILED';
+    existing.lastVerifiedAt = undefined;
     existing.lastResultJson = resultJson || undefined;
     memoryRegistry.set(key, existing);
 
@@ -557,6 +627,7 @@ export const qaRegistryService = {
           where: { key },
           data: {
             status: 'FAILED',
+            lastVerifiedAt: null,
             lastResultJson: resultJson
           }
         });
@@ -597,28 +668,53 @@ export const qaRegistryService = {
   },
 
   async getRegistryOverview() {
+    // Přehled se skládá z aktuálního discovery: zastaralé řádky
+    // (smazané soubory, staré klíče) se nezobrazují, objevené prvky
+    // bez záznamu jsou pravdivě DISCOVERED a změněný obsah ruší
+    // dřívější VERIFIED (viz normalizeRegistryItem).
+    const artifacts = this.discoverArtifacts();
+    const rowsByKey = new Map<string, any>();
     if (isPrismaAvailable()) {
       try {
         const items = await prisma.qARegistryItem.findMany({
           include: { dependencies: { include: { target: true } }, dependents: { include: { source: true } } },
           orderBy: { key: 'asc' }
         });
-        if (Array.isArray(items) && items.length > 0) {
-          return items.map((item: any) => ({
-            ...item,
-            status: normalizeRegistryStatus(item.status, item.lastResultJson)
-          }));
+        if (Array.isArray(items)) {
+          for (const item of items) rowsByKey.set(item.key, item);
         }
       } catch {
         // Fallback to memory below
       }
     }
+    if (rowsByKey.size === 0) {
+      for (const item of memoryRegistry.values()) rowsByKey.set(item.key, item);
+    }
 
-    return Array.from(memoryRegistry.values()).map(item => ({
-      ...item,
-      status: normalizeRegistryStatus(item.status, item.lastResultJson),
-      dependencies: [],
-      dependents: []
-    }));
+    return artifacts.map((artifact) => {
+      const row = rowsByKey.get(artifact.key);
+      if (!row) {
+        return {
+          id: `discovered-${artifact.key}`,
+          key: artifact.key,
+          name: artifact.name,
+          type: artifact.type,
+          filePath: artifact.filePath,
+          contentHash: artifact.contentHash,
+          status: 'DISCOVERED',
+          lastVerifiedAt: null,
+          dependencies: [],
+          dependents: []
+        };
+      }
+      return {
+        ...normalizeRegistryItem(row, artifact.contentHash),
+        name: artifact.name,
+        type: artifact.type,
+        filePath: artifact.filePath,
+        dependencies: row.dependencies || [],
+        dependents: row.dependents || []
+      };
+    }).sort((a, b) => a.key.localeCompare(b.key));
   }
 };

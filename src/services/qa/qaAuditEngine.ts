@@ -258,13 +258,11 @@ export const qaAuditEngine = {
 
     // Log Incremental Plan details
     if (isIncremental) {
+      // Jen souhrn, ne nález za každou položku: dřív běh vyrobil
+      // ~1300 „nálezů“ (RUN/SKIP řádek na prvek), ačkoli skutečných
+      // kontrol bylo ~16. Detail plánu je v statsJson běhu.
       logFinding('P3', 'INCREMENTAL', `Incremental QA Plan: ${incrementalPlan.itemsToSkip.length} items SKIPPED (unchanged), ${incrementalPlan.itemsToRun.length} items AUDITED.`);
-      for (const skipped of incrementalPlan.itemsToSkip) {
-        logFinding('P3', 'INCREMENTAL', `[SKIP] Unchanged item '${skipped.key}' (${skipped.type}) - preserved VERIFIED state.`);
-      }
-      for (const itemToRun of incrementalPlan.itemsToRun) {
-        logFinding('P3', 'INCREMENTAL', `[RUN] Auditing '${itemToRun.key}' (${itemToRun.type}) - Reason: ${itemToRun.reason}`);
-      }
+
     } else {
       logFinding('P3', 'INCREMENTAL', `Full QA Plan: Auditing all ${incrementalPlan.totalItems} discovered items and building dependency graph.`);
     }

@@ -187,10 +187,10 @@ export const QARegistryTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
                       {item.contentHash ? `${item.contentHash.slice(0, 16)}...` : '-'}
                     </td>
                     <td className="p-3 font-mono text-[10px] text-slate-600">
-                      {item.dependencies?.length || 0} vnějších vazeb
+                      {item.dependencies?.length || 0} vazeb
                     </td>
                     <td className="p-3 text-[11px] text-slate-500">
-                      {item.lastVerifiedAt ? new Date(item.lastVerifiedAt).toLocaleString('cs-CZ') : 'Zatím neověřeno'}
+                      {item.lastVerifiedAt ? new Date(item.lastVerifiedAt).toLocaleString('cs-CZ') : 'Neověřeno'}
                     </td>
                   </tr>
                 ))}

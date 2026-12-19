@@ -11,7 +11,7 @@ import fs from 'node:fs';
 
 const read = (p: string) => fs.readFileSync(p, 'utf8');
 
-import { normalizeRegistryStatus } from '../src/services/qa/qaRegistryService';
+import { normalizeRegistryStatus, normalizeRegistryItem, qaRegistryService } from '../src/services/qa/qaRegistryService';
 import { calculateQAScoresAndMetrics } from '../src/services/qa/qaAuditEngine';
 
 test('staré hromadné FAILED je ve skutečnosti NOT_TESTED', () => {
@@ -38,8 +38,8 @@ test('konec běhu neoznačuje položky hromadně FAILED', () => {
   assert.ok(engine.includes('markItemNotTested(itemToRun.key'), 'neověřené položky jsou NOT_TESTED');
   const registry = read('src/services/qa/qaRegistryService.ts');
   assert.ok(registry.includes('perItemFailure: true'), 'FAILED jen se značkou skutečného selhání');
-  assert.ok(registry.includes('normalizeRegistryStatus(item.status, item.lastResultJson)'),
-    'přehled registru normalizuje staré záznamy');
+  assert.ok(registry.includes('normalizeRegistryItem(row, artifact.contentHash)'),
+    'přehled registru normalizuje staré záznamy podle aktuálního discovery');
 });
 
 test('skóre se počítá z otestovaných, pokrytí zvlášť', () => {
@@ -102,4 +102,46 @@ test('UI registru ukazuje NOT_TESTED a vysvětluje rozdíl od FAILED', () => {
   assert.ok(tab.includes('FAILED jen skutečné selhání'), 'vysvětlení stavů');
   const dashboard = read('src/components/admin/qa/QADashboardTab.tsx');
   assert.ok(dashboard.includes('Skóre se počítá jen z otestovaných kontrol'));
+});
+
+test('datum ověření nese jen VERIFIED, změněný obsah VERIFIED ruší', () => {
+  const old = new Date('2026-08-23T16:22:43Z');
+  // Produkční řádek 19. 12. 2026: NOT_TESTED s datem „ověření“.
+  const notTested = normalizeRegistryItem(
+    { status: 'NOT_TESTED', contentHash: 'abc', lastVerifiedAt: old, lastResultJson: null }, 'abc');
+  assert.equal(notTested.status, 'NOT_TESTED');
+  assert.equal(notTested.lastVerifiedAt, null);
+  // VERIFIED se stejným hashem datum drží.
+  const verified = normalizeRegistryItem(
+    { status: 'VERIFIED', contentHash: 'abc', lastVerifiedAt: old, lastResultJson: null }, 'abc');
+  assert.equal(verified.status, 'VERIFIED');
+  assert.equal(verified.lastVerifiedAt, old);
+  // Obsah se od ověření změnil: aktuální podoba ověřená není.
+  const changed = normalizeRegistryItem(
+    { status: 'VERIFIED', contentHash: 'abc', lastVerifiedAt: old, lastResultJson: null }, 'def');
+  assert.equal(changed.status, 'CHANGED');
+  assert.equal(changed.lastVerifiedAt, null);
+  assert.equal(changed.contentHash, 'def');
+  // Neznámý stav není důkaz ničeho.
+  assert.equal(normalizeRegistryStatus('COKOLI', null), 'NOT_TESTED');
+});
+
+test('discovery má jedinečné klíče, položky si nepřepisují stavy', () => {
+  const artifacts = qaRegistryService.discoverArtifacts();
+  assert.ok(artifacts.length > 1000, `objeveno ${artifacts.length}`);
+  const keys = artifacts.map(a => a.key);
+  assert.equal(new Set(keys).size, keys.length, 'žádné kolize klíčů');
+  // Stejnojmenné soubory existují a mají odlišené klíče s cestou.
+  const types = artifacts.filter(a => a.name === 'types' && a.type === 'COMPONENT');
+  assert.ok(types.length > 1, 'stejnojmenné types existují');
+  assert.ok(types.every(a => a.key.includes('/')), 'kolizní klíče nesou cestu');
+});
+
+test('běh nevyrábí nález za každou položku registru', () => {
+  const engine = read('src/services/qa/qaAuditEngine.ts');
+  assert.ok(!engine.includes('[RUN] Auditing'), 'žádné RUN nálezy po položkách');
+  assert.ok(!engine.includes('[SKIP] Unchanged'), 'žádné SKIP nálezy po položkách');
+  const registry = read('src/services/qa/qaRegistryService.ts');
+  assert.ok(registry.includes('deleteMany'), 'zastaralé položky se při synchronizaci mažou');
+  assert.ok(registry.includes("status: 'DISCOVERED'"), 'objevené bez záznamu jsou DISCOVERED');
 });
