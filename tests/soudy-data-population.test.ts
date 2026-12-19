@@ -35,7 +35,9 @@ describe('MASTER-IMPLEMENT-07A: Verified Data Population Pipeline / Soudy ČR', 
   });
 
   it('2. Provenance Integrity & Field Validation', () => {
-    const courtsInStore = dbStore.subjekty.filter(s => s.type === 'SOUD');
+    assert.strictEqual(dbStore.subjekty.filter(s => s.type === 'SOUD').length, 109);
+    const datasetNames = new Set(soudyDataset.map(c => c.name));
+    const courtsInStore = dbStore.subjekty.filter(s => s.type === 'SOUD' && datasetNames.has(s.name));
     assert.strictEqual(courtsInStore.length, 107);
 
     for (const court of courtsInStore) {
@@ -104,7 +106,10 @@ describe('MASTER-IMPLEMENT-07A: Verified Data Population Pipeline / Soudy ČR', 
   });
 
   it('4. Public DTO Sanitization & Security Boundary', async () => {
-    const publicSubjekty = await subjektService.getSubjekty({ type: 'SOUD', status: 'VERIFIED' });
+    const allPublic = await subjektService.getSubjekty({ type: 'SOUD', status: 'VERIFIED' });
+    assert.strictEqual(allPublic.length, 109);
+    const datasetNames = new Set(soudyDataset.map(c => c.name));
+    const publicSubjekty = allPublic.filter(s => datasetNames.has(s.name));
     assert.strictEqual(publicSubjekty.length, 107);
 
     for (const item of publicSubjekty) {

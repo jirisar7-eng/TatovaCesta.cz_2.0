@@ -8,7 +8,7 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
 import { isOwnerIdentityEmail, ownerAccountEmail } from './secretVaultCrypto.ts';
-import { generateAvatar } from '../utils/avatarGenerator.ts';
+import { generateAvatar, type AvatarGender } from '../utils/avatarGenerator.ts';
 import { roleAtLeast } from '../config/rbac';
 
 // .env se musí načíst před kontrolou secretu, jinak by nastavení jen
@@ -302,6 +302,7 @@ export class AuthService {
     const displayName = (name || '').trim() || (profileData?.firstName ? `${profileData.firstName} ${profileData.lastName || ''}`.trim() : cleanEmail.split('@')[0]);
 
     const finalGender = gender || profileData?.gender || 'MALE';
+    const avatarGender: AvatarGender = finalGender === 'MALE' || finalGender === 'FEMALE' ? finalGender : '';
     const finalHasChildren = hasChildrenInitial ?? profileData?.hasChildrenInitial ?? (Array.isArray(childrenData) && childrenData.length > 0);
 
     if (isPrismaAvailable()) {
@@ -319,7 +320,7 @@ export class AuthService {
             gender: finalGender,
             hasChildrenInitial: finalHasChildren,
             role: userRole,
-            avatar: generateAvatar(finalGender, displayName),
+            avatar: generateAvatar(avatarGender, displayName),
           },
         });
 
@@ -391,7 +392,7 @@ export class AuthService {
       role: 'USER',
       gender: finalGender,
       hasChildrenInitial: finalHasChildren,
-      avatar: generateAvatar(finalGender, displayName),
+      avatar: generateAvatar(avatarGender, displayName),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };

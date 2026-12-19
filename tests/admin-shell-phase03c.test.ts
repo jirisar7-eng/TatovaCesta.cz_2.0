@@ -80,7 +80,7 @@ describe('Phase 03C — Admin Shell Cleanup, Deep-Linking & UX Polish Tests', ()
 
       const teamCenterItem = findItemByTabId('team-center');
       assert.ok(teamCenterItem);
-      assert.strictEqual(teamCenterItem?.badge?.text, 'Slot');
+      assert.strictEqual(teamCenterItem?.badge?.text, 'Tým');
     });
   });
 
@@ -106,7 +106,7 @@ describe('Phase 03C — Admin Shell Cleanup, Deep-Linking & UX Polish Tests', ()
       assert.ok(secTeam, 'Section sec-team must exist');
       assert.strictEqual(secTeam.items.length, 1);
       assert.strictEqual(secTeam.items[0].id, 'team-center');
-      assert.strictEqual(secTeam.items[0].badge?.text, 'Slot');
+      assert.strictEqual(secTeam.items[0].badge?.text, 'Tým');
     });
   });
 });

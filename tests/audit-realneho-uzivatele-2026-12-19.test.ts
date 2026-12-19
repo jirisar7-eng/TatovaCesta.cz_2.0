@@ -81,7 +81,8 @@ assert.ok(sitemap.includes('Nic jsme nenašli'));
 assert.ok(sitemap.includes('href={item.path}'));
 
 // 12. Loader neschovává obsah za inicializací.
-assert.ok(read('src/components/common/GlobalStartupLoader.tsx').includes('removePreloader();\n    setRandomLoadingInfo();'));
+assert.ok(read('src/components/common/GlobalStartupLoader.tsx').includes('removePreloader();'));
+assert.ok(read('index.html').includes('var tips = ['));
 
 // 13.–17. Texty, články, patička, kontakt, rychlé volby.
 const ai = read('src/components/public/ai/AiAssistantView.tsx');

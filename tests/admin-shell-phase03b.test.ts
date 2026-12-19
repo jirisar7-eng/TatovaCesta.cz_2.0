@@ -148,6 +148,6 @@ describe('Phase 03B — Admin Shell Information Architecture & RBAC Tests', () =
     assert.ok(teamSection, 'Team Center section must exist');
     assert.strictEqual(teamSection.items.length, 1);
     assert.strictEqual(teamSection.items[0].id, 'team-center');
-    assert.strictEqual(teamSection.items[0].badge?.text, 'Slot');
+    assert.strictEqual(teamSection.items[0].badge?.text, 'Tým');
   });
 });
