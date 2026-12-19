@@ -7,7 +7,7 @@ const ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER', 'SYSTEM_ADMIN'
 
 export const NotificationsTab: React.FC<UseUserProfileReturn> = ({
   savingNotifs, notifMsg, handleSaveNotifications, notifPrefs, setNotifCategory,
-  pushState, pushBusy, handleTogglePush, handleTestPush, userRole,
+  pushState, pushBusy, handleTogglePush, handleTestPush, handleTestEmail, userRole,
 }) => {
   const categories = NOTIFICATION_CATEGORIES.filter(c => !c.adminOnly || ADMIN_ROLES.includes(userRole));
   return (
@@ -82,7 +82,11 @@ export const NotificationsTab: React.FC<UseUserProfileReturn> = ({
           className="min-h-11 px-6 py-2.5 rounded-xl bg-blue-900 text-white font-bold text-sm hover:bg-blue-800 disabled:opacity-50 cursor-pointer">
           {savingNotifs ? 'Ukládám…' : 'Uložit notifikace'}
         </button>
-        <p className="text-sm text-slate-500">Bezpečnostní e-maily (obnova hesla, změny účtu) posíláme vždy, ty vypnout nejdou. Systémová notifikace přijde jen na zařízení, kde ji zapnete výše.</p>
+        <button type="button" onClick={handleTestEmail} disabled={pushBusy}
+          className="min-h-11 px-5 py-2.5 rounded-xl border border-blue-300 bg-white text-blue-900 font-bold text-sm hover:bg-blue-50 disabled:opacity-50 cursor-pointer">
+          Poslat zkušební e-mail
+        </button>
+        <p className="text-sm text-slate-500">E-mailová upozornění chodí na adresu vašeho účtu podle zapnutých kategorií výše a nikdy neobsahují obsah zpráv ani částky. Bezpečnostní e-maily (obnova hesla, změny účtu) posíláme vždy, ty vypnout nejdou. Systémová notifikace přijde jen na zařízení, kde ji zapnete výše.</p>
       </div>
     </div>
   );

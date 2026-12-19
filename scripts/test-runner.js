@@ -64,6 +64,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/sofie-chat-okno.test.ts'], name: 'Sofie Chat Window on Queue (Polling, Truthful States)' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/audit-realneho-uzivatele-2026-12-19.test.ts'], name: 'Audit reálného uživatele 19. 12. 2026 (nálezy a opravy)' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/otisk-passkey-bez-2fa.test.ts'], name: 'Otisk prstu (passkey) bez dalšího 2FA kódu' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/email-notifikace.test.ts'], name: 'E-mailové notifikace napojené na všechny události' }
 ];
 
 let failed = false;

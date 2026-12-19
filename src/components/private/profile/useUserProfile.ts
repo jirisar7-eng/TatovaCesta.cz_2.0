@@ -102,6 +102,17 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
     finally { setPushBusy(false); }
   };
 
+  const handleTestEmail = async () => {
+    setPushBusy(true); setNotifMsg(null);
+    try {
+      const res = await apiFetch('/api/notifications/email/test', { method: 'POST', headers: getAuthHeaders() });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) setNotifMsg({ type: 'success', text: 'Zkušební e-mail odeslán na adresu vašeho účtu.' });
+      else setNotifMsg({ type: 'error', text: data.error || 'Zkušební e-mail se nepodařilo odeslat.' });
+    } catch (e: any) { setNotifMsg({ type: 'error', text: e.message || 'Chyba sítě.' }); }
+    finally { setPushBusy(false); }
+  };
+
   useEffect(() => {
     setIs2faEnabled(user.totpEnabled ?? false);
   }, [user.totpEnabled]);
@@ -417,7 +428,7 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
     copiedKey, setCopiedKey, isGenerating, setIsGenerating,
     passkeys, linkedAccounts, newPasskeyName, setNewPasskeyName,
     loadingPasskeys, securityStatus,
-    emailNotifs, setEmailNotifs, caseUpdates, setCaseUpdates, savingNotifs, notifMsg, handleSaveNotifications, notifPrefs, setNotifCategory, pushState, pushBusy, handleTogglePush, handleTestPush, userRole: user.role,
+    emailNotifs, setEmailNotifs, caseUpdates, setCaseUpdates, savingNotifs, notifMsg, handleSaveNotifications, notifPrefs, setNotifCategory, pushState, pushBusy, handleTogglePush, handleTestPush, handleTestEmail, userRole: user.role,
     fetchPasskeysAndAccounts, handleRandomAvatar, handleGenerateAvatarFromPrompt, handleAvatarUpload, avatarPrompt, setAvatarPrompt, avatarPromptMsg, handleSaveProfile,
     handlePasswordSubmit, handleLinkGoogle, handleLinkMicrosoft,
     handleUnlinkAccount, handleRegisterPasskey, handleDeletePasskey,

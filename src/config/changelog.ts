@@ -103,8 +103,8 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Přihlášení otiskem prstu, obličejem nebo PINem zařízení (passkey) samo splňuje dvoufázové ověření — po otisku portál znovu nevyžaduje kód z ověřovací aplikace; heslo a Google/Microsoft kód dál vyžadují',
           'Soukromé zprávy na samostatné stránce oddělené od profilu — odpovědi Sofie i vzájemné zprávy mezi přihlášenými uživateli podle přesného e-mailu, s odpovědí přímo ze zprávy',
           'Uživatelská podpora a tikety',
-          'Notifikace: 11 kategorií zvlášť pro e-mail a systémové Web Push, zkušební notifikace',
-          'Push na skutečné události: připomínky termínů a lhůt 24 hodin předem, CoParent události, odpověď Sofie a nová soukromá zpráva (bez obsahu)',
+          'Notifikace: 11 kategorií zvlášť pro e-mail a systémové Web Push, zkušební systémová notifikace i zkušební e-mail',
+          'Upozornění na skutečné události systémově i e-mailem podle nastavení kategorií: připomínky termínů a lhůt 24 hodin předem, CoParent události, odpověď Sofie a nová soukromá zpráva (bez obsahu zpráv a částek)',
         ],
       },
       {

@@ -1,7 +1,8 @@
 import { prisma, isPrismaAvailable } from '../db/prisma';
 import { sendPushToUser, type PushPayload } from './pushNotificationService';
+import { sendEmailToUser, type EmailNotifySender } from './emailNotifications';
 
-// Napojení systémových (Web Push) notifikací na skutečné události:
+// Napojení notifikací (systémové Web Push i e-mail) na skutečné události:
 // termíny a lhůty spisu, CoParent a odpověď Sofie. Kategorie a vypnutí
 // řeší sendPushToUser podle nastavení uživatele; tady se jen skládá
 // pravdivý text a vybírají příjemci. Do notifikace nikdy nejde obsah
@@ -69,15 +70,31 @@ export function eventReminderPush(title: string, eventDate: Date): PushPayload {
   };
 }
 
-/** Bezpečné odeslání jednomu uživateli; nikdy nevyhodí výjimku. */
-export async function notifyPush(userId: string | null | undefined, payload: PushPayload, send: PushSender = sendPushToUser) {
-  if (!userId) return { sent: 0, removed: 0, skipped: 'no-user' };
-  try {
-    return await send(userId, payload);
-  } catch {
-    return { sent: 0, removed: 0, skipped: 'send-failed' };
-  }
+/**
+ * Bezpečné odeslání jednomu uživateli oběma kanály: systémová (Web Push)
+ * i e-mailová notifikace, každá podle nastavení kategorie v profilu.
+ * Nikdy nevyhodí výjimku a selhání jednoho kanálu neshodí druhý.
+ */
+export async function notifyUser(
+  userId: string | null | undefined,
+  payload: PushPayload,
+  send: PushSender = sendPushToUser,
+  sendEmail: EmailNotifySender = sendEmailToUser,
+) {
+  if (!userId) return { sent: 0, removed: 0, emailSent: 0, skipped: 'no-user' };
+  const [push, email] = await Promise.all([
+    send(userId, payload).catch(() => ({ sent: 0, removed: 0, skipped: 'send-failed' })),
+    sendEmail(userId, payload).catch(() => ({ sent: 0, skipped: 'send-failed' })),
+  ]);
+  return {
+    sent: push.sent, removed: push.removed, emailSent: email.sent,
+    skipped: push.sent > 0 || email.sent > 0 ? undefined : (push.skipped || email.skipped),
+    emailSkipped: email.skipped,
+  };
 }
+
+/** Zpětná kompatibilita názvu; posílá push i e-mail jako notifyUser. */
+export const notifyPush = notifyUser;
 
 /** Příjemci CoParent události: vlastník + členové prostoru kromě aktéra. */
 export function coparentRecipients(space: { ownerId?: string; members?: Array<{ userId: string }> } | null, actorId: string): string[] {
@@ -93,29 +110,30 @@ export async function notifyCoParentOthers(
   spaceId: string,
   actorId: string,
   payload: PushPayload,
-  deps: { client?: any; send?: PushSender } = {},
+  deps: { client?: any; send?: PushSender; sendEmail?: EmailNotifySender } = {},
 ) {
   try {
     const client = deps.client ?? (isPrismaAvailable() ? (prisma as any) : null);
-    if (!client) return { recipients: 0, sent: 0 };
+    if (!client) return { recipients: 0, sent: 0, emailSent: 0 };
     const space = await client.coParentSpace.findUnique({
       where: { id: spaceId },
       select: { ownerId: true, members: { select: { userId: true } } },
     });
     const recipients = coparentRecipients(space, actorId);
-    let sent = 0;
+    let sent = 0, emailSent = 0;
     for (const userId of recipients) {
-      const r = await notifyPush(userId, payload, deps.send);
-      sent += r.sent;
+      const r = await notifyPush(userId, payload, deps.send, deps.sendEmail);
+      sent += r.sent; emailSent += r.emailSent;
     }
-    return { recipients: recipients.length, sent };
+    return { recipients: recipients.length, sent, emailSent };
   } catch {
-    return { recipients: 0, sent: 0 };
+    return { recipients: 0, sent: 0, emailSent: 0 };
   }
 }
 
 // Připomínky termínů a lhůt: jednou, v okně 24 h před termínem.
-// pushRemindedAt se nastaví jen po skutečném odeslání, takže vypnutá
+// pushRemindedAt se nastaví jen po skutečném odeslání aspoň jedním
+// kanálem (push nebo e-mail), takže vypnutá
 // kategorie/chybějící odběr připomínku nezahodí — zkusí se znovu
 // v dalším běhu, dokud termín nepřejde.
 export const REMINDER_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -126,12 +144,12 @@ export function reminderWindow(now: Date) {
 
 export async function runReminderSweep(
   now = new Date(),
-  deps: { client?: any; send?: PushSender } = {},
-): Promise<{ deadlines: number; events: number; sent: number }> {
+  deps: { client?: any; send?: PushSender; sendEmail?: EmailNotifySender } = {},
+): Promise<{ deadlines: number; events: number; sent: number; emailSent: number }> {
   const client = deps.client ?? (isPrismaAvailable() ? (prisma as any) : null);
-  if (!client) return { deadlines: 0, events: 0, sent: 0 };
+  if (!client) return { deadlines: 0, events: 0, sent: 0, emailSent: 0 };
   const window = reminderWindow(now);
-  let sent = 0;
+  let sent = 0, emailSent = 0;
 
   const deadlines = await client.caseDeadline.findMany({
     where: { isCompleted: false, pushRemindedAt: null, dueDate: window },
@@ -139,9 +157,9 @@ export async function runReminderSweep(
     take: 200,
   }).catch(() => []);
   for (const d of deadlines) {
-    const r = await notifyPush(d.case?.ownerId, { ...deadlineReminderPush(d.title, new Date(d.dueDate)), tag: `case-deadline-${d.id}` }, deps.send);
-    if (r.sent > 0) {
-      sent += r.sent;
+    const r = await notifyPush(d.case?.ownerId, { ...deadlineReminderPush(d.title, new Date(d.dueDate)), tag: `case-deadline-${d.id}` }, deps.send, deps.sendEmail);
+    if (r.sent > 0 || r.emailSent > 0) {
+      sent += r.sent; emailSent += r.emailSent;
       await client.caseDeadline.update({ where: { id: d.id }, data: { pushRemindedAt: now } }).catch(() => {});
     }
   }
@@ -152,14 +170,14 @@ export async function runReminderSweep(
     take: 200,
   }).catch(() => []);
   for (const e of events) {
-    const r = await notifyPush(e.case?.ownerId, { ...eventReminderPush(e.title, new Date(e.eventDate)), tag: `case-event-${e.id}` }, deps.send);
-    if (r.sent > 0) {
-      sent += r.sent;
+    const r = await notifyPush(e.case?.ownerId, { ...eventReminderPush(e.title, new Date(e.eventDate)), tag: `case-event-${e.id}` }, deps.send, deps.sendEmail);
+    if (r.sent > 0 || r.emailSent > 0) {
+      sent += r.sent; emailSent += r.emailSent;
       await client.caseEvent.update({ where: { id: e.id }, data: { pushRemindedAt: now } }).catch(() => {});
     }
   }
 
-  return { deadlines: deadlines.length, events: events.length, sent };
+  return { deadlines: deadlines.length, events: events.length, sent, emailSent };
 }
 
 let reminderTimer: ReturnType<typeof setInterval> | null = null;
