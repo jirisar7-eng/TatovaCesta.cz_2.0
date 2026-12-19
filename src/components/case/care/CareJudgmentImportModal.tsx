@@ -347,10 +347,12 @@ export const CareJudgmentImportModal: React.FC<CareJudgmentImportModalProps> = (
                   </div>
                 </div>
                 <select
-                  value={extractedData.custodyType || 'SHARED'}
-                  onChange={(e) => setExtractedData({ ...extractedData, custodyType: e.target.value })}
+                  value={extractedData.custodyType || ''}
+                  onChange={(e) => setExtractedData({ ...extractedData, custodyType: e.target.value || null })}
                   className="w-full bg-white px-2 py-1.5 rounded border border-slate-300 font-bold"
                 >
+                  <option value="">Neuvedeno — vyberte</option>
+                  <option value="JOINT">Společná péče</option>
                   <option value="SHARED">Střídavá péče</option>
                   <option value="SOLE_FATHER">Péče otce</option>
                   <option value="SOLE_MOTHER">Péče matky</option>
@@ -358,7 +360,7 @@ export const CareJudgmentImportModal: React.FC<CareJudgmentImportModalProps> = (
                 </select>
                 <input
                   type="text"
-                  value={extractedData.scheduleType || 'EVEN_ODD_WEEKS'}
+                  value={extractedData.scheduleType || ''}
                   onChange={(e) => setExtractedData({ ...extractedData, scheduleType: e.target.value })}
                   className="w-full bg-white px-2 py-1.5 rounded border border-slate-300 text-slate-600"
                   placeholder="Rozvrh (např. 7/7)"
@@ -375,8 +377,9 @@ export const CareJudgmentImportModal: React.FC<CareJudgmentImportModalProps> = (
                 </div>
                 <input
                   type="number"
-                  value={extractedData.alimonyAmount || 0}
-                  onChange={(e) => setExtractedData({ ...extractedData, alimonyAmount: Number(e.target.value) })}
+                  value={extractedData.alimonyAmount ?? ''}
+                  placeholder="Neuvedeno"
+                  onChange={(e) => setExtractedData({ ...extractedData, alimonyAmount: e.target.value === '' ? null : Number(e.target.value) })}
                   className="w-full bg-white px-2 py-1.5 rounded border border-slate-300 font-bold text-emerald-700"
                 />
                 <input
@@ -400,6 +403,27 @@ export const CareJudgmentImportModal: React.FC<CareJudgmentImportModalProps> = (
                 onChange={(e) => setExtractedData({ ...extractedData, holidaysRule: e.target.value })}
                 className="w-full bg-white p-2 rounded border border-slate-300 text-xs"
               />
+            </div>
+
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                <span className="text-[10px] text-slate-400 font-bold uppercase block">Rozvrh sudý / lichý týden</span>
+                <input type="text" value={extractedData.evenWeek?.summary || ''} onChange={(e) => setExtractedData({ ...extractedData, evenWeek: { ...extractedData.evenWeek, summary: e.target.value } })} className="w-full bg-white px-2 py-1.5 rounded border border-slate-300" placeholder="Sudý týden, např. Po 08:45 – Út 15:30, Pá 08:45–15:30" />
+                <input type="text" value={extractedData.oddWeek?.summary || ''} onChange={(e) => setExtractedData({ ...extractedData, oddWeek: { ...extractedData.oddWeek, summary: e.target.value } })} className="w-full bg-white px-2 py-1.5 rounded border border-slate-300" placeholder="Lichý týden, např. Po, St, Pá 08:45–15:30" />
+                <input type="text" value={extractedData.handoverLocation || ''} onChange={(e) => setExtractedData({ ...extractedData, handoverLocation: e.target.value })} className="w-full bg-white px-2 py-1.5 rounded border border-slate-300" placeholder="Místo předání" />
+              </div>
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                <span className="text-[10px] text-slate-400 font-bold uppercase block">Dlužné výživné a povinnosti</span>
+                <input type="number" value={extractedData.alimonyDebtAmount ?? ''} placeholder="Dlužné výživné (Kč)" onChange={(e) => setExtractedData({ ...extractedData, alimonyDebtAmount: e.target.value === '' ? null : Number(e.target.value) })} className="w-full bg-white px-2 py-1.5 rounded border border-slate-300" />
+                <input type="text" value={[extractedData.alimonyDebtPeriod, extractedData.alimonyDebtDueDate].filter(Boolean).join(' · ')} readOnly className="w-full bg-white px-2 py-1.5 rounded border border-slate-200" placeholder="Období a splatnost dluhu" />
+                <input type="text" value={extractedData.informationDuty || ''} onChange={(e) => setExtractedData({ ...extractedData, informationDuty: e.target.value })} className="w-full bg-white px-2 py-1.5 rounded border border-slate-300" placeholder="Informační povinnost" />
+              </div>
+            </div>
+
+            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1">
+              <span className="text-[10px] text-slate-400 font-bold uppercase block">Výrok rozsudku (uloží se celý)</span>
+              <textarea rows={6} value={extractedData.operativePart || ''} onChange={(e) => setExtractedData({ ...extractedData, operativePart: e.target.value })} className="w-full bg-white p-2 rounded border border-slate-300 text-xs" />
             </div>
 
             {/* Conflict resolution warning box */}

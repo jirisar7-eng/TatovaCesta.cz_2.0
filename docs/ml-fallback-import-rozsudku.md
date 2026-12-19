@@ -3,8 +3,13 @@
 Když externí AI analýza rozsudku/dohody o péči selže nebo není nakonfigurovaná,
 import dál funguje ve třech krocích:
 
-1. **Deterministický parser** — přesné vzory pro soud, spisovou značku, dítě,
-   péči, předání, výživné a prázdniny. Jeho ověřené hodnoty mají přednost.
+1. **Deterministický parser** — dokument se nejdřív rozdělí na hlavičku, výrok,
+   odůvodnění a poučení. Údaje (péče včetně společné, rozvrh sudý/lichý týden
+   s intervaly i přes noc, předání, výživné, dlužné výživné, informační
+   povinnost) se čtou **jen z výroku**; odůvodnění s návrhy rodičů, dočasnými
+   dohodami a částkami pro jiné děti se pro údaje nepoužívá a neposílá se ani
+   externí AI. Soud, značky, dítě a rodiče se čtou z hlavičky, datum rozsudku
+   z podpisového bloku. Jeho ověřené hodnoty mají přednost.
 2. **Lokální strojové učení** — multinomial Naive Bayes klasifikátor vět
    (`src/services/judgmentMlFallback.ts`) určí téma věty (péče, rozvrh,
    předání, výživné, dluh, prázdniny, Vánoce, Velikonoce, léto, informační

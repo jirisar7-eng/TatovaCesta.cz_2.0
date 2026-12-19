@@ -166,28 +166,52 @@ export class CareOccurrenceEngine {
     const startTime = extractedData.handoverStartTime || extractedData.handoverTime || '08:45';
     const endTime = extractedData.handoverEndTime || '15:30';
 
-    // 1. Even/Odd Weeks Regime
+    // 1. Even/Odd Weeks Regime — intervaly z výroku včetně přes noc
+    // (pondělí 8:45 – úterý 15:30 je jeden interval, ne dva dny).
     if (extractedData.scheduleType === 'EVEN_ODD_WEEKS' || (extractedData.evenWeek && extractedData.oddWeek)) {
-      // Even Week Rule
-      if (extractedData.evenWeek?.days && Array.isArray(extractedData.evenWeek.days) && extractedData.evenWeek.days.length > 0) {
-        const intervals: CareTimeInterval[] = extractedData.evenWeek.days.map((dayName: string) => {
-          const dayOfWeek = this.CZECH_DAY_MAP[dayName.toLowerCase().trim()] ?? 1;
-          return {
-            startDayOfWeek: dayOfWeek,
-            startTime,
-            endDayOfWeek: dayOfWeek,
-            endTime,
-            crossesMidnight: false,
-            endDayOffset: 0,
-          };
-        });
+      const ORDER = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+      const toIntervals = (week: any): CareTimeInterval[] => {
+        if (Array.isArray(week?.intervals) && week.intervals.length > 0) {
+          return week.intervals.map((i: any) => {
+            const startDay = (this.CZECH_DAY_MAP[String(i.startDay || '').toLowerCase().trim()] ?? 1) as DayOfWeek;
+            const endDay = (this.CZECH_DAY_MAP[String(i.endDay || i.startDay || '').toLowerCase().trim()] ?? startDay) as DayOfWeek;
+            const startCode = ORDER[(startDay + 6) % 7];
+            const endCode = ORDER[(endDay + 6) % 7];
+            const offset = (ORDER.indexOf(endCode) - ORDER.indexOf(startCode) + 7) % 7;
+            return {
+              startDayOfWeek: startDay,
+              startTime: String(i.startTime || startTime),
+              endDayOfWeek: endDay,
+              endTime: String(i.endTime || endTime),
+              crossesMidnight: offset > 0,
+              endDayOffset: offset,
+            };
+          });
+        }
+        if (Array.isArray(week?.days)) {
+          return week.days.map((dayName: string) => {
+            const dayOfWeek = (this.CZECH_DAY_MAP[dayName.toLowerCase().trim()] ?? 1) as DayOfWeek;
+            return {
+              startDayOfWeek: dayOfWeek,
+              startTime,
+              endDayOfWeek: dayOfWeek,
+              endTime,
+              crossesMidnight: false,
+              endDayOffset: 0,
+            };
+          });
+        }
+        return [];
+      };
 
+      const evenIntervals = toIntervals(extractedData.evenWeek);
+      if (evenIntervals.length > 0) {
         rules.push({
           id: 'rule-even-week',
           ruleCategory: 'REGULAR_WEEKLY',
           priority: 10,
           parity: 'EVEN',
-          intervals,
+          intervals: evenIntervals,
           assignedParent: 'PARENT_A', // Otec
           location,
           status: 'VERIFIED',
@@ -195,26 +219,14 @@ export class CareOccurrenceEngine {
         });
       }
 
-      // Odd Week Rule
-      if (extractedData.oddWeek?.days && Array.isArray(extractedData.oddWeek.days) && extractedData.oddWeek.days.length > 0) {
-        const intervals: CareTimeInterval[] = extractedData.oddWeek.days.map((dayName: string) => {
-          const dayOfWeek = this.CZECH_DAY_MAP[dayName.toLowerCase().trim()] ?? 1;
-          return {
-            startDayOfWeek: dayOfWeek,
-            startTime,
-            endDayOfWeek: dayOfWeek,
-            endTime,
-            crossesMidnight: false,
-            endDayOffset: 0,
-          };
-        });
-
+      const oddIntervals = toIntervals(extractedData.oddWeek);
+      if (oddIntervals.length > 0) {
         rules.push({
           id: 'rule-odd-week',
           ruleCategory: 'REGULAR_WEEKLY',
           priority: 10,
           parity: 'ODD',
-          intervals,
+          intervals: oddIntervals,
           assignedParent: 'PARENT_A', // Otec
           location,
           status: 'VERIFIED',
@@ -311,6 +323,25 @@ export class CareOccurrenceEngine {
             hasCareIntervalToday = true;
             assignedParent = rule.assignedParent;
             matchedIntervals.push(interval);
+          }
+        }
+      }
+
+      // Interval přes noc pokrývá i následující den (pondělí 8:45 – úterý
+      // 15:30: v úterý dopoledne pečuje stále otec, ne matka).
+      if (!hasCareIntervalToday) {
+        for (const rule of rules) {
+          for (const interval of rule.intervals) {
+            const offset = interval.endDayOffset ?? 0;
+            for (let k = 1; k <= offset; k++) {
+              const startCandidate = new Date(curDate.getFullYear(), curDate.getMonth(), curDate.getDate() - k);
+              if (startCandidate.getDay() !== interval.startDayOfWeek) continue;
+              const startWeek = this.getIsoWeekInfo(startCandidate);
+              if (rule.parity === 'EVEN' && !startWeek.isEven) continue;
+              if (rule.parity === 'ODD' && !startWeek.isOdd) continue;
+              hasCareIntervalToday = true;
+              assignedParent = rule.assignedParent;
+            }
           }
         }
       }

@@ -41,42 +41,109 @@ function cleanValue(value: unknown): string | null {
   return text;
 }
 
-/** Sestaví text nové dohody z importu rozsudku — jen vyplněné údaje, česky. */
+/** Sestaví text nové dohody z importu rozsudku — všechny údaje z výroku, česky. */
 export function buildAgreementContent(data: Record<string, any>): string {
   const lines: string[] = [];
+
+  const court = cleanValue(data.court);
+  const caseNumbers = Array.isArray(data.caseNumbers) && data.caseNumbers.length > 0
+    ? data.caseNumbers.map((c: unknown) => cleanValue(c)).filter(Boolean).join('; ')
+    : cleanValue(data.caseNumber);
+  if (court) lines.push(`Soud: ${court}`);
+  if (caseNumbers) lines.push(`Spisová značka: ${caseNumbers}`);
+  const judgmentDate = cleanValue(data.judgmentDate);
+  if (judgmentDate) lines.push(`Datum rozsudku: ${judgmentDate}`);
+  const judge = cleanValue(data.judge);
+  if (judge) lines.push(`Soudce: ${judge}`);
+
+  const childName = cleanValue(data.childName);
+  if (childName) {
+    const birth = cleanValue(data.childBirthDate);
+    lines.push(`Dítě: ${childName}${birth ? ` (narozeno ${birth})` : ''}`);
+  }
+  const mother = cleanValue(data.motherName);
+  if (mother) lines.push(`Matka: ${mother}`);
+  const father = cleanValue(data.fatherName);
+  if (father) lines.push(`Otec: ${father}`);
+  const guardian = cleanValue(data.guardian);
+  if (guardian) lines.push(`Opatrovník: ${guardian}`);
+
   const custody = custodyLabel(data.custodyType);
   if (custody) lines.push(`Typ péče: ${custody}`);
+  const custodyDetail = cleanValue(data.custodyDetail);
+  if (custodyDetail && custodyDetail.length > 12) lines.push(`Úprava péče: ${custodyDetail}`);
   const schedule = scheduleLabel(data.scheduleType);
   if (schedule) lines.push(`Rozvrh: ${schedule}`);
 
-  const handoverDay = cleanValue(data.handoverDay);
-  const handoverTime = cleanValue(data.handoverTime);
-  if (handoverDay && handoverTime) lines.push(`Předání: ${handoverDay} v ${handoverTime}`);
-  else if (handoverDay) lines.push(`Předání: ${handoverDay}`);
-  else if (handoverTime) lines.push(`Předání: v ${handoverTime}`);
-
-  const location = cleanValue(data.handoverLocation);
-  if (location) lines.push(`Místo předání: ${location}`);
-
-  const alimony = Number(data.alimonyAmount);
-  if (Number.isFinite(alimony) && alimony > 0) {
-    const due = cleanValue(data.alimonyDueDate);
-    lines.push(`Výživné: ${alimony.toLocaleString('cs-CZ')} Kč${due ? ` (splatné ${due}. den v měsíci)` : ''}`);
-  }
-
-  const holidays = cleanValue(data.holidaysRule);
-  lines.push(`Pravidla pro prázdniny: ${holidays ?? 'není určeno'}`);
-
-  if (data.scheduleType === 'EVEN_ODD_WEEKS') {
+  if (data.scheduleType === 'EVEN_ODD_WEEKS' || data.evenWeek?.summary || data.oddWeek?.summary) {
     const even = cleanValue(data.evenWeek?.summary);
     const odd = cleanValue(data.oddWeek?.summary);
     if (even) lines.push(`Sudý týden: ${even}`);
     if (odd) lines.push(`Lichý týden: ${odd}`);
-    const from = cleanValue(data.handoverStartTime);
-    const to = cleanValue(data.handoverEndTime);
-    if (from && to) lines.push(`Čas předání: od ${from} do ${to}`);
-    else if (from) lines.push(`Čas předání: od ${from}`);
-    else if (to) lines.push(`Čas předání: do ${to}`);
+  }
+
+  const location = cleanValue(data.handoverLocation);
+  if (location) lines.push(`Místo předání: ${location}`);
+  const day = cleanValue(data.handoverDay);
+  const from = cleanValue(data.handoverStartTime) || cleanValue(data.handoverTime);
+  const to = cleanValue(data.handoverEndTime);
+  if (day && from && to && from !== to) lines.push(`Předání: ${day.toLowerCase()} od ${from} do ${to}`);
+  else if (day && from) lines.push(`Předání: ${day.toLowerCase()} v ${from}`);
+  else if (from && to && from !== to) lines.push(`Čas předání: od ${from} do ${to}`);
+  else if (from) lines.push(`Čas předání: ${from}`);
+
+  const alimony = Number(data.alimonyAmount);
+  if (Number.isFinite(alimony) && alimony > 0) {
+    const due = cleanValue(data.alimonyDueDate);
+    const payer = cleanValue(data.alimonyPayer);
+    const recipient = cleanValue(data.alimonyRecipient);
+    const start = cleanValue(data.alimonyStart);
+    const method = cleanValue(data.alimonyPaymentMethod);
+    lines.push(
+      `Výživné: ${alimony.toLocaleString('cs-CZ').replace(/[\u00a0\u202f]/g, ' ')} Kč` +
+      `${due ? ` (splatné ${due}. den v měsíci)` : ''}, placeno měsíčně` +
+      `${payer ? ` (platí ${payer})` : ''}` +
+      `${recipient ? `, k rukám: ${recipient}` : ''}` +
+      `${start ? `, ${start}` : ''}` +
+      `${method ? `, způsob: ${method}` : ''}`,
+    );
+  }
+
+  const debt = Number(data.alimonyDebtAmount);
+  if (Number.isFinite(debt) && debt > 0) {
+    const period = cleanValue(data.alimonyDebtPeriod);
+    const debtDue = cleanValue(data.alimonyDebtDueDate);
+    lines.push(
+      `Dlužné výživné: ${debt.toLocaleString('cs-CZ').replace(/[\u00a0\u202f]/g, ' ')} Kč` +
+      `${period ? ` za ${period}` : ''}` +
+      `${debtDue ? `, splatnost: ${debtDue}` : ''}`,
+    );
+  }
+
+  const infoDuty = cleanValue(data.informationDuty);
+  if (infoDuty) lines.push(`Informační povinnost: ${infoDuty}`);
+  const otherDuties = cleanValue(data.otherDuties);
+  if (otherDuties) lines.push(`Další povinnosti: ${otherDuties}`);
+
+  const holidays = cleanValue(data.holidaysRule);
+  lines.push(`Pravidla pro prázdniny: ${holidays ?? 'není určeno'}`);
+  const christmas = cleanValue(data.christmasRule);
+  if (christmas) lines.push(`Vánoce: ${christmas}`);
+  const easter = cleanValue(data.easterRule);
+  if (easter) lines.push(`Velikonoce: ${easter}`);
+  const summer = cleanValue(data.summerRule);
+  if (summer) lines.push(`Letní prázdniny: ${summer}`);
+
+  const enforceability = cleanValue(data.preliminaryEnforceability);
+  if (enforceability) lines.push(`Předběžná vykonatelnost: ${enforceability}`);
+  const costs = cleanValue(data.costsRule);
+  if (costs) lines.push(`Náklady řízení: ${costs}`);
+  const appeal = cleanValue(data.appealInfo);
+  if (appeal) lines.push(`Odvolání: ${appeal}`);
+
+  const operativePart = cleanValue(data.operativePart);
+  if (operativePart) {
+    lines.push('', 'Výrok rozsudku:', operativePart);
   }
   return lines.join('\n');
 }

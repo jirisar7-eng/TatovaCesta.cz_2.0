@@ -11,6 +11,7 @@ import type { JudgmentExtractedData } from './judgmentParserService';
  */
 
 import { TRAINING, type JudgmentSentenceCategory } from '../data/judgmentMlTraining';
+import { splitJudgmentSections } from './judgmentParser/judgmentOperative';
 
 export type { JudgmentSentenceCategory };
 
@@ -151,14 +152,19 @@ export class JudgmentMlFallback {
       }
     };
 
-    for (const sentence of splitJudgmentSentences(text)) {
+    // ML čte jen výrok, když ho dokument má — odůvodnění obsahuje návrhy
+    // rodičů a staré dohody, ze kterých by doplnilo špatné hodnoty.
+    const sections = splitJudgmentSections(text);
+    const scopedText = sections.hasOperative ? sections.operative : text;
+    for (const sentence of splitJudgmentSentences(scopedText)) {
       const { category, confidence, margin } = classifyJudgmentSentence(sentence);
       // Slabý nebo nerozhodný signál se nepoužije — radši prázdné pole než hádání.
       if (category === 'OTHER' || confidence < 0.55 || margin < 1.0) continue;
       const n = normalize(sentence);
 
       if (category === 'CUSTODY') {
-        if (/stridav|spolecn|rovnym dilem|oba rodice/.test(n)) fill('custodyType', 'SHARED', sentence, confidence);
+        if (/spolecn\w* pec/.test(n)) fill('custodyType', 'JOINT', sentence, confidence);
+        else if (/stridav|rovnym dilem|oba rodice/.test(n)) fill('custodyType', 'SHARED', sentence, confidence);
         else if (/vyhradni peci otce|v peci otce|pecovat otec|u otce/.test(n)) fill('custodyType', 'SOLE_FATHER', sentence, confidence);
         else if (/vyhradni peci matky|v peci matky|pecovat matka|u matky/.test(n)) fill('custodyType', 'SOLE_MOTHER', sentence, confidence);
       }

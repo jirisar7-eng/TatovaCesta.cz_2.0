@@ -100,7 +100,7 @@ export const USER_MANUAL_SECTIONS: ManualSection[] = [
         'Nahrávání dokumentů, katalog důkazů a import rozsudku. Osobní dokumenty se nikdy neukládají do offline cache.',
         'dokumenty nahrát důkaz trezor rozsudek import soubor'),
       a('import-rozsudku-ml', 'Import rozsudku a lokální strojové učení', '/coparent-hub',
-        'Rozsudek nebo dohodu o péči nahrajete v CoParentu i v Mém případě. Když externí AI není dostupná, dokument přečte lokální parser a malé lokální strojové učení na serveru doplní chybějící údaje ke kontrole — nic se kvůli tomu neposílá dalšímu poskytovateli a model se z vašeho dokumentu neučí. Doplněné údaje vždy zkontrolujte před importem.',
+        'Rozsudek nebo dohodu o péči nahrajete v CoParentu i v Mém případě. Údaje se čtou z výroku rozsudku — péče (i společná), rozvrh sudý/lichý týden včetně přespání, místo a časy předání, výživné i dlužné výživné a informační povinnost; odůvodnění s návrhy rodičů se pro údaje nepoužívá. Když externí AI není dostupná, dokument přečte lokální parser a malé lokální strojové učení na serveru doplní chybějící údaje ke kontrole — nic se kvůli tomu neposílá dalšímu poskytovateli a model se z vašeho dokumentu neučí. Všechny údaje včetně celého výroku před uložením zkontrolujete a můžete upravit.',
         'import rozsudku dohody ai extractor strojové učení ml fallback lokální parser výživné předání'),
       a('kalendar-pece', 'Kalendář péče a Rodinný kalendář', '/kalendar',
         'Termíny péče a předávání ve spisu. Kalendář péče jde propojit s Rodinným kalendářem a rituály: export termínů ve zvoleném rozsahu a import rituálů zpět bez duplicit.',

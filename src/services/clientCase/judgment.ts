@@ -4,6 +4,8 @@ import { AuditService } from '../auditService';
 import { CarePlanService } from '../care/carePlanService';
 import { CareOccurrenceEngine } from '../care/careOccurrenceEngine';
 import { DeterministicJudgmentParser } from '../deterministicJudgmentParser';
+import { buildAgreementContent, custodyLabel, scheduleLabel } from '../coparent/agreementText';
+import { generateCareEvents } from '../care/careEventsFromJudgment';
 import {
   User, ClientCase, CaseParticipant, CaseChild, CaseEvent, CaseDeadline,
   CaseTask, CaseNote, CaseDocument, CaseEvidence, CaseCommunication,
@@ -169,7 +171,7 @@ export class JudgmentCase extends CaseCore {
         const parts = cleanChildName.split(' ');
         const firstName = parts[0] || 'Dítě';
         const existingChildren = await tx.child.findMany({ where: { caseId } });
-        const lastName = parts.slice(1).join(' ') || (existingChildren[0]?.lastName || 'Šár');
+        const lastName = parts.slice(1).join(' ') || (existingChildren[0]?.lastName || '');
         const birthDateStr = extractedData.childBirthDate ? (typeof extractedData.childBirthDate === 'string' ? extractedData.childBirthDate : (extractedData.childBirthDate as any)?.value) : null;
 
         if (existingChildren && existingChildren.length > 0) {
@@ -179,7 +181,7 @@ export class JudgmentCase extends CaseCore {
               firstName,
               lastName: lastName || existingChildren[0].lastName,
               dateOfBirth: birthDateStr || existingChildren[0].dateOfBirth,
-              notes: `Zdroj: JUDGMENT. Režim: ${extractedData.custodyType || 'N/A'}, Rozvrh: ${extractedData.scheduleType || 'N/A'}`
+              notes: `Zdroj: rozsudek. Režim: ${custodyLabel(extractedData.custodyType) || 'neuvedeno'}, Rozvrh: ${scheduleLabel(extractedData.scheduleType) || 'neuvedeno'}`
             }
           });
         } else {
@@ -189,7 +191,7 @@ export class JudgmentCase extends CaseCore {
               firstName,
               lastName,
               dateOfBirth: birthDateStr,
-              notes: `Zdroj: JUDGMENT. Režim: ${extractedData.custodyType || 'N/A'}, Rozvrh: ${extractedData.scheduleType || 'N/A'}`
+              notes: `Zdroj: rozsudek. Režim: ${custodyLabel(extractedData.custodyType) || 'neuvedeno'}, Rozvrh: ${scheduleLabel(extractedData.scheduleType) || 'neuvedeno'}`
             }
           });
         }
@@ -199,7 +201,7 @@ export class JudgmentCase extends CaseCore {
           firstName,
           lastName,
           dateOfBirth: birthDateStr,
-          notes: `Zdroj: JUDGMENT. Režim: ${extractedData.custodyType || 'N/A'}, Rozvrh: ${extractedData.scheduleType || 'N/A'}`
+          notes: `Zdroj: rozsudek. Režim: ${custodyLabel(extractedData.custodyType) || 'neuvedeno'}, Rozvrh: ${scheduleLabel(extractedData.scheduleType) || 'neuvedeno'}`
         };
 
         // Also sync to UserChild
@@ -363,26 +365,40 @@ export class JudgmentCase extends CaseCore {
       };
 
       // Create Legal Facts
-      const factsToCreate: Array<{ category: string; key: string; val: any }> = [
-        { category: 'CUSTODY', key: 'CUSTODY_TYPE', val: extractedData.custodyType },
-        { category: 'HANDOVER_SCHEDULE', key: 'SCHEDULE_TYPE', val: extractedData.scheduleType },
-        { category: 'HANDOVER_SCHEDULE', key: 'HANDOVER_DAY', val: extractedData.handoverDay },
-        { category: 'HANDOVER_SCHEDULE', key: 'HANDOVER_TIME', val: extractedData.handoverTime },
-        { category: 'HANDOVER_SCHEDULE', key: 'HANDOVER_LOCATION', val: extractedData.handoverLocation },
-        { category: 'SPECIAL_HOLIDAY_SCHEDULE', key: 'HOLIDAYS_RULE', val: extractedData.holidaysRule },
-        { category: 'SPECIAL_HOLIDAY_SCHEDULE', key: 'CHRISTMAS_RULE', val: extractedData.christmasRule },
-        { category: 'SPECIAL_HOLIDAY_SCHEDULE', key: 'EASTER_RULE', val: extractedData.easterRule },
-        { category: 'SPECIAL_HOLIDAY_SCHEDULE', key: 'SUMMER_RULE', val: extractedData.summerRule },
-        { category: 'CHILD_SUPPORT', key: 'ALIMONY_AMOUNT', val: extractedData.alimonyAmount },
-        { category: 'CHILD_SUPPORT', key: 'ALIMONY_DUE_DATE', val: extractedData.alimonyDueDate },
-        { category: 'CHILD_SUPPORT_ARREARS', key: 'ALIMONY_DEBT_AMOUNT', val: extractedData.alimonyDebtAmount },
-        { category: 'PARENTAL_DUTY', key: 'INFORMATION_DUTY', val: extractedData.informationDuty },
-        { category: 'OTHER', key: 'OTHER_DUTIES', val: extractedData.otherDuties }
+      const factsToCreate: Array<{ category: string; key: string; val: any; metaKey?: string }> = [
+        { category: 'CUSTODY', key: 'CUSTODY_TYPE', val: extractedData.custodyType, metaKey: 'custodyType' },
+        { category: 'CUSTODY', key: 'CUSTODY_DETAIL', val: extractedData.custodyDetail, metaKey: 'custodyDetail' },
+        { category: 'HANDOVER_SCHEDULE', key: 'SCHEDULE_TYPE', val: extractedData.scheduleType, metaKey: 'scheduleType' },
+        { category: 'HANDOVER_SCHEDULE', key: 'EVEN_WEEK', val: extractedData.evenWeek ? JSON.stringify(extractedData.evenWeek) : null, metaKey: 'evenWeek' },
+        { category: 'HANDOVER_SCHEDULE', key: 'ODD_WEEK', val: extractedData.oddWeek ? JSON.stringify(extractedData.oddWeek) : null, metaKey: 'oddWeek' },
+        { category: 'HANDOVER_SCHEDULE', key: 'HANDOVER_DAY', val: extractedData.handoverDay, metaKey: 'handoverDay' },
+        { category: 'HANDOVER_SCHEDULE', key: 'HANDOVER_TIME', val: extractedData.handoverTime, metaKey: 'handoverTime' },
+        { category: 'HANDOVER_SCHEDULE', key: 'HANDOVER_START_TIME', val: extractedData.handoverStartTime, metaKey: 'handoverStartTime' },
+        { category: 'HANDOVER_SCHEDULE', key: 'HANDOVER_END_TIME', val: extractedData.handoverEndTime, metaKey: 'handoverEndTime' },
+        { category: 'HANDOVER_SCHEDULE', key: 'HANDOVER_LOCATION', val: extractedData.handoverLocation, metaKey: 'handoverLocation' },
+        { category: 'SPECIAL_HOLIDAY_SCHEDULE', key: 'HOLIDAYS_RULE', val: extractedData.holidaysRule, metaKey: 'holidaysRule' },
+        { category: 'SPECIAL_HOLIDAY_SCHEDULE', key: 'CHRISTMAS_RULE', val: extractedData.christmasRule, metaKey: 'christmasRule' },
+        { category: 'SPECIAL_HOLIDAY_SCHEDULE', key: 'EASTER_RULE', val: extractedData.easterRule, metaKey: 'easterRule' },
+        { category: 'SPECIAL_HOLIDAY_SCHEDULE', key: 'SUMMER_RULE', val: extractedData.summerRule, metaKey: 'summerRule' },
+        { category: 'CHILD_SUPPORT', key: 'ALIMONY_AMOUNT', val: extractedData.alimonyAmount, metaKey: 'alimonyAmount' },
+        { category: 'CHILD_SUPPORT', key: 'ALIMONY_DUE_DATE', val: extractedData.alimonyDueDate, metaKey: 'alimonyDueDate' },
+        { category: 'CHILD_SUPPORT', key: 'ALIMONY_PAYER', val: extractedData.alimonyPayer, metaKey: 'alimonyPayer' },
+        { category: 'CHILD_SUPPORT', key: 'ALIMONY_RECIPIENT', val: extractedData.alimonyRecipient, metaKey: 'alimonyRecipient' },
+        { category: 'CHILD_SUPPORT', key: 'ALIMONY_START', val: extractedData.alimonyStart, metaKey: 'alimonyStart' },
+        { category: 'CHILD_SUPPORT_ARREARS', key: 'ALIMONY_DEBT_AMOUNT', val: extractedData.alimonyDebtAmount, metaKey: 'alimonyDebtAmount' },
+        { category: 'CHILD_SUPPORT_ARREARS', key: 'ALIMONY_DEBT_PERIOD', val: extractedData.alimonyDebtPeriod, metaKey: 'alimonyDebtPeriod' },
+        { category: 'CHILD_SUPPORT_ARREARS', key: 'ALIMONY_DEBT_DUE_DATE', val: extractedData.alimonyDebtDueDate, metaKey: 'alimonyDebtDueDate' },
+        { category: 'PARENTAL_DUTY', key: 'INFORMATION_DUTY', val: extractedData.informationDuty, metaKey: 'informationDuty' },
+        { category: 'OTHER', key: 'OTHER_DUTIES', val: extractedData.otherDuties, metaKey: 'otherDuties' },
+        { category: 'OTHER', key: 'OPERATIVE_PART', val: extractedData.operativePart, metaKey: 'operativePart' },
+        { category: 'OTHER', key: 'PRELIMINARY_ENFORCEABILITY', val: extractedData.preliminaryEnforceability, metaKey: 'preliminaryEnforceability' },
+        { category: 'OTHER', key: 'COSTS_RULE', val: extractedData.costsRule, metaKey: 'costsRule' },
+        { category: 'OTHER', key: 'APPEAL_INFO', val: extractedData.appealInfo, metaKey: 'appealInfo' }
       ];
 
       for (const fact of factsToCreate) {
         if (fact.val !== null && fact.val !== undefined && String(fact.val).trim() !== '') {
-          const metaField = extractedData.metadata?.fields?.[fact.key] || {};
+          const metaField = extractedData.metadata?.fields?.[fact.metaKey || fact.key] || {};
           const sentenceId = findSentenceForText(metaField.sourceText);
           await tx.judgmentLegalFact.create({
             data: {
@@ -394,7 +410,7 @@ export class JudgmentCase extends CaseCore {
               factValue: typeof fact.val === 'object' ? JSON.stringify(fact.val) : String(fact.val),
               confidence: metaField.confidence || 0.9,
               source: metaField.source || 'LOCAL_PDF',
-              verificationStatus: 'VERIFIED',
+              verificationStatus: metaField.status || 'NEEDS_REVIEW',
               rawSourceText: metaField.sourceText || null
             }
           });
@@ -416,8 +432,8 @@ export class JudgmentCase extends CaseCore {
             sentenceId,
             childId: child?.id || null,
             type: 'REGULAR_CHILD_SUPPORT',
-            debtorRole: 'OTEC',
-            creditorRole: 'MATKA',
+            debtorRole: extractedData.alimonyPayer === 'matka' ? 'MATKA' : 'OTEC',
+            creditorRole: extractedData.alimonyRecipient === 'otec' ? 'OTEC' : 'MATKA',
             monthlyAmount: alimonyAmt,
             paymentDueDate: alimonyDue,
             status: 'ACTIVE',
@@ -436,8 +452,8 @@ export class JudgmentCase extends CaseCore {
             sentenceId,
             childId: child?.id || null,
             type: 'CHILD_SUPPORT_ARREARS',
-            debtorRole: 'OTEC',
-            creditorRole: 'MATKA',
+            debtorRole: extractedData.alimonyPayer === 'matka' ? 'MATKA' : 'OTEC',
+            creditorRole: extractedData.alimonyRecipient === 'otec' ? 'OTEC' : 'MATKA',
             totalArrears: debtAmt,
             arrearsPeriod: extractedData.alimonyDebtPeriod || null,
             status: 'ACTIVE',
@@ -468,7 +484,7 @@ export class JudgmentCase extends CaseCore {
               title: alimonyTitle,
               dueDate: nextDue,
               priority: 'HIGH',
-              description: `Pravidelné měsíční výživné ve výši ${alimonyAmt} Kč. Příjemce: ${extractedData.alimonyRecipient || 'k rukám matky'}. Způsob: ${extractedData.alimonyPaymentMethod || 'Bankovní převod'}.`,
+              description: `Pravidelné měsíční výživné ve výši ${alimonyAmt} Kč. Příjemce: ${extractedData.alimonyRecipient || 'neuveden v rozsudku'}. Způsob: ${extractedData.alimonyPaymentMethod || 'neuveden v rozsudku'}.`,
               updatedAt: new Date()
             }
           });
@@ -482,7 +498,7 @@ export class JudgmentCase extends CaseCore {
               type: 'FINANCIAL',
               isCompleted: false,
               priority: 'HIGH',
-              description: `Pravidelné měsíční výživné ve výši ${alimonyAmt} Kč. Příjemce: ${extractedData.alimonyRecipient || 'k rukám matky'}. Způsob: ${extractedData.alimonyPaymentMethod || 'Bankovní převod'}.`
+              description: `Pravidelné měsíční výživné ve výši ${alimonyAmt} Kč. Příjemce: ${extractedData.alimonyRecipient || 'neuveden v rozsudku'}. Způsob: ${extractedData.alimonyPaymentMethod || 'neuveden v rozsudku'}.`
             }
           });
         }
@@ -798,7 +814,7 @@ export class JudgmentCase extends CaseCore {
               where: { id: existingCoChild.id },
               data: {
                 birthDate: birthDateFormatted,
-                notes: `Režim péče: ${extractedData.custodyType || 'SHARED'}, Rozvrh: ${extractedData.scheduleType || 'N/A'}`
+                notes: `Režim péče: ${custodyLabel(extractedData.custodyType) || 'neuvedeno'}, Rozvrh: ${scheduleLabel(extractedData.scheduleType) || 'neuvedeno'}${extractedData.evenWeek?.summary ? `. Sudý týden: ${extractedData.evenWeek.summary}` : ''}${extractedData.oddWeek?.summary ? `. Lichý týden: ${extractedData.oddWeek.summary}` : ''}`
               }
             });
           } else {
@@ -808,7 +824,7 @@ export class JudgmentCase extends CaseCore {
                 firstName: child.firstName,
                 lastName: child.lastName,
                 birthDate: birthDateFormatted,
-                notes: `Režim péče: ${extractedData.custodyType || 'SHARED'}, Rozvrh: ${extractedData.scheduleType || 'N/A'}`
+                notes: `Režim péče: ${custodyLabel(extractedData.custodyType) || 'neuvedeno'}, Rozvrh: ${scheduleLabel(extractedData.scheduleType) || 'neuvedeno'}${extractedData.evenWeek?.summary ? `. Sudý týden: ${extractedData.evenWeek.summary}` : ''}${extractedData.oddWeek?.summary ? `. Lichý týden: ${extractedData.oddWeek.summary}` : ''}`
               }
             });
           }
@@ -856,49 +872,22 @@ export class JudgmentCase extends CaseCore {
           data: {
             spaceId: space.id,
             title: `Soudní rozsudek / Dohoda (${extractedData.court || 'Soud'} ${extractedData.caseNumber || ''})`,
-            content: `Typ péče: ${extractedData.custodyType || 'SHARED'}\nRozvrh: ${extractedData.scheduleType || '7/7'}\nMísto předání: ${handoverLocation}\nČas předání: ${handoverTime}\nVýživné: ${alimonyAmt} Kč (splatné ${alimonyDue}. dne, příjemce: ${extractedData.alimonyRecipient || 'matka'})\n${debtAmt > 0 ? `Dlužné výživné: ${debtAmt} Kč (${extractedData.alimonyDebtDueDate || 'do 1 měsíce od PM'})\n` : ''}${extractedData.informationDuty ? `Informační povinnost: ${extractedData.informationDuty}\n` : ''}Povinnosti: ${extractedData.otherDuties || 'Dle rozsudku'}`,
+            content: buildAgreementContent(extractedData),
             status: 'ACCEPTED'
           }
         });
 
-        if (isEvenOdd && (extractedData.evenWeek?.days || extractedData.oddWeek?.days)) {
-          for (let i = 0; i < 60; i++) {
-            const curDate = new Date(now.getTime() + i * 24 * 60 * 60 * 1000);
-            const weekInfo = CareOccurrenceEngine.getIsoWeekInfo(curDate);
-            const isEven = weekInfo.isEven;
-            const dayName = CareOccurrenceEngine.CZECH_DAY_NAMES[curDate.getDay()];
-
-            let shouldHaveCare = false;
-            if (isEven && extractedData.evenWeek?.days && Array.isArray(extractedData.evenWeek.days)) {
-              shouldHaveCare = extractedData.evenWeek.days.some((d: string) => d.toLowerCase() === dayName);
-            } else if (!isEven && extractedData.oddWeek?.days && Array.isArray(extractedData.oddWeek.days)) {
-              shouldHaveCare = extractedData.oddWeek.days.some((d: string) => d.toLowerCase() === dayName);
+        for (const event of generateCareEvents(extractedData, now, 60)) {
+          await tx.coParentEvent.create({
+            data: {
+              spaceId: space.id,
+              title: event.title,
+              description: event.description,
+              startDate: event.startDate,
+              endDate: event.endDate,
+              category: event.category
             }
-
-            if (shouldHaveCare) {
-              const startTime = extractedData.handoverStartTime || '08:45';
-              const endTime = extractedData.handoverEndTime || '15:30';
-
-              const startDate = new Date(curDate);
-              const [sh, sm] = startTime.split(':');
-              startDate.setHours(parseInt(sh || '8', 10), parseInt(sm || '45', 10), 0, 0);
-
-              const endDate = new Date(curDate);
-              const [eh, em] = endTime.split(':');
-              endDate.setHours(parseInt(eh || '15', 10), parseInt(em || '30', 10), 0, 0);
-
-              await tx.coParentEvent.create({
-                data: {
-                  spaceId: space.id,
-                  title: `Péče (${isEven ? 'Sudý' : 'Lichý'} týden)`,
-                  description: isEven ? extractedData.evenWeek?.summary : extractedData.oddWeek?.summary,
-                  startDate,
-                  endDate,
-                  category: 'CARE'
-                }
-              });
-            }
-          }
+          });
         }
       }
 
@@ -929,7 +918,7 @@ export class JudgmentCase extends CaseCore {
       const cleanChildName = rawChildName.replace(/\s+(?:se\s+svěřuje|nar\.?|dne|bytem|zastoupený|zastoupená|v\s+péči).*/i, '').trim();
       const parts = cleanChildName.split(' ');
       const firstName = parts[0] || 'Dítě';
-      const lastName = parts.slice(1).join(' ') || 'Šár';
+      const lastName = parts.slice(1).join(' ') || '';
       const birthDateStr = extractedData.childBirthDate ? (typeof extractedData.childBirthDate === 'string' ? extractedData.childBirthDate : (extractedData.childBirthDate as any)?.value) : null;
 
       const child = extractedData.childName ? {
@@ -938,7 +927,7 @@ export class JudgmentCase extends CaseCore {
         firstName,
         lastName,
         dateOfBirth: birthDateStr,
-        notes: `Zdroj: JUDGMENT. Režim: ${extractedData.custodyType || 'N/A'}, Rozvrh: ${extractedData.scheduleType || 'N/A'}`
+        notes: `Zdroj: rozsudek. Režim: ${custodyLabel(extractedData.custodyType) || 'neuvedeno'}, Rozvrh: ${scheduleLabel(extractedData.scheduleType) || 'neuvedeno'}`
       } : null;
 
       const handoverTime = extractedData.handoverTime || extractedData.handoverStartTime || '08:45';

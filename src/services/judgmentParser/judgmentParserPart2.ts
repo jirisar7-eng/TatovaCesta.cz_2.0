@@ -9,28 +9,28 @@ export interface ParseMatch<T> {
 import { extractParticipantsImpl, extractChildImpl, extractCustodyTypeImpl, extractScheduleTypeImpl } from '../judgmentParserExtract';
 
 import { DeterministicJudgmentParserPart1 } from './judgmentParserPart1';
+import { parseCareIntervals, daysFromIntervals, summarizeIntervals, CareInterval } from './judgmentOperative';
 
 export class DeterministicJudgmentParserPart2 extends DeterministicJudgmentParserPart1 {
   protected static extractJudgmentDate(text: string): ParseMatch<string> | null {
-    const dateRegexes = [
-      /(?:dne|ze\s+dne|vyhlášeno\s+dne|v\s+[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž]+\s+dne)\s+([0-9]{1,2}\.\s*(?:[0-9]{1,2}\.|[a-záčďéěíňóřšťúůýž]+)\s*[0-9]{4})/i,
-      /(?:rozsudek\s+ze\s+dne)\s+([0-9]{1,2}\.\s*(?:[0-9]{1,2}\.|[a-záčďéěíňóřšťúůýž]+)\s*[0-9]{4})/i
+    const DATE = String.raw`([0-9]{1,2}\.\s*(?:[0-9]{1,2}\.|[a-záčďéěíňóřšťúůýž]+)\s*[0-9]{4})`;
+    const candidates: Array<{ re: RegExp; confidence: number }> = [
+      // Podpisový blok na konci: „Pardubice 9. června 2026“ / „Pardubice dne 15. 08. 2024“
+      { re: new RegExp(String.raw`(?:^|\n)\s*[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž]+(?:\s+[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž]+)?\s+(?:dne\s+)?${DATE}\s*(?:\n|$)`, 'gim'), confidence: 0.94 },
+      { re: new RegExp(String.raw`(?:vyhlášeno\s+dne|rozsudek\s+ze\s+dne|rozhodnutí\s+ze\s+dne|ze\s+dne)\s+${DATE}`, 'gi'), confidence: 0.92 },
+      // „dne“ jen když před ním není narozen/nar. (datum narození není datum rozsudku)
+      { re: new RegExp(String.raw`(?<!nar(?:ozen[áéíóúý]?)?\.?\s)(?:^|\s)dne\s+${DATE}`, 'gi'), confidence: 0.85 },
     ];
-
-    for (const r of dateRegexes) {
-      const m = text.match(r);
-      if (m && m[1]) {
+    for (const { re, confidence } of candidates) {
+      const matches = Array.from(text.matchAll(re));
+      // Podpis je na konci dokumentu — bereme poslední shodu.
+      for (let i = matches.length - 1; i >= 0; i--) {
+        const m = matches[i];
+        if (!m?.[1]) continue;
         const iso = this.normalizeCzechDate(m[1]);
-        if (iso) {
-          return {
-            value: iso,
-            confidence: 0.92,
-            sourceText: m[0]
-          };
-        }
+        if (iso) return { value: iso, confidence, sourceText: m[0].trim() };
       }
     }
-
     return null;
   }
 
@@ -58,7 +58,7 @@ export class DeterministicJudgmentParserPart2 extends DeterministicJudgmentParse
     return null;
   }
 
-  protected static extractParticipants(text: string): ParseMatch<string[]> | null {
+  protected static extractParticipants(text: string) {
     return extractParticipantsImpl(text);
   }
 
@@ -66,7 +66,7 @@ export class DeterministicJudgmentParserPart2 extends DeterministicJudgmentParse
     return extractChildImpl(text);
   }
 
-  protected static extractCustodyType(text: string): ParseMatch<'SHARED' | 'SOLE_FATHER' | 'SOLE_MOTHER' | 'CUSTOM'> | null {
+  protected static extractCustodyType(text: string): ParseMatch<'SHARED' | 'JOINT' | 'SOLE_FATHER' | 'SOLE_MOTHER' | 'CUSTOM'> | null {
     return extractCustodyTypeImpl(text);
   }
 
@@ -74,100 +74,77 @@ export class DeterministicJudgmentParserPart2 extends DeterministicJudgmentParse
     return extractScheduleTypeImpl(text);
   }
 
-  protected static parseDaysAndTimesFromSection(sectionText: string): { days: string[]; summary: string; start: string | null; end: string | null } {
-    const days: string[] = [];
-    const dayMap: Array<{ regex: RegExp; code: string; label: string }> = [
-      { regex: /pondělí|po\b/i, code: 'MON', label: 'Pondělí' },
-      { regex: /úterý|út\b/i, code: 'TUE', label: 'Úterý' },
-      { regex: /střed[au]|st\b/i, code: 'WED', label: 'Středa' },
-      { regex: /čtvrtek|čt\b/i, code: 'THU', label: 'Čtvrtek' },
-      { regex: /pátek|pá\b/i, code: 'FRI', label: 'Pátek' },
-      { regex: /sobot[au]|so\b/i, code: 'SAT', label: 'Sobota' },
-      { regex: /neděl[ei]|ne\b/i, code: 'SUN', label: 'Neděle' }
-    ];
-
-    const foundLabels: string[] = [];
-    for (const d of dayMap) {
-      if (d.regex.test(sectionText)) {
-        if (!days.includes(d.code)) {
-          days.push(d.code);
-          foundLabels.push(d.label);
-        }
-      }
-    }
-
-    // Time regex: od 08:45 do 15:30 or od 8:00 do 18:00
-    const timeMatch = sectionText.match(/od\s*(\d{1,2}[:.]\d{2})\s*(?:hodin|hod\.)?\s*do\s*(\d{1,2}[:.]\d{2})\s*(?:hodin|hod\.)?/i);
-    let start: string | null = null;
-    let end: string | null = null;
-
-    if (timeMatch) {
-      start = timeMatch[1].replace('.', ':').padStart(5, '0');
-      end = timeMatch[2].replace('.', ':').padStart(5, '0');
-    }
-
-    let summary = foundLabels.join(', ');
-    if (start && end) {
-      summary += ` ${start}-${end}`;
-    }
-
-    return { days, summary, start, end };
-  }
-
   protected static extractEvenOddWeeks(text: string): {
-    even: ParseMatch<{ days: string[]; summary: string }> | null;
-    odd: ParseMatch<{ days: string[]; summary: string }> | null;
+    even: ParseMatch<{ days: string[]; summary: string; intervals: CareInterval[] }> | null;
+    odd: ParseMatch<{ days: string[]; summary: string; intervals: CareInterval[] }> | null;
     startTime: string | null;
     endTime: string | null;
   } {
-    let even: ParseMatch<{ days: string[]; summary: string }> | null = null;
-    let odd: ParseMatch<{ days: string[]; summary: string }> | null = null;
+    let even: ParseMatch<{ days: string[]; summary: string; intervals: CareInterval[] }> | null = null;
+    let odd: ParseMatch<{ days: string[]; summary: string; intervals: CareInterval[] }> | null = null;
     let startTime: string | null = null;
     let endTime: string | null = null;
 
-    // Search for even week specification
-    const evenMatch = text.match(/(?:v\s+sud[eé]m\s+t[yý]dnu|sud[eé]\s+t[yý]dny?|sud[ýé]\s+kalendářní\s+týden)[^.;\n]+(?:od[^.;\n]+do[^.;\n]+)?/i);
-    if (evenMatch) {
-      const parsed = this.parseDaysAndTimesFromSection(evenMatch[0]);
-      if (parsed.days.length > 0) {
-        even = {
-          value: { days: parsed.days, summary: parsed.summary },
-          confidence: 0.92,
-          sourceText: evenMatch[0]
-        };
-        if (parsed.start) startTime = parsed.start;
-        if (parsed.end) endTime = parsed.end;
-      }
+    // Úsek výroku pro sudý týden končí začátkem lichého (a naopak);
+    // konec úseku je konec výroku, ne první tečka — časy obsahují dvojtečky
+    // a výrok pokračuje přes zalomení řádků.
+    const paritySegment = (parity: 'sud' | 'lich'): string | null => {
+      const marker = new RegExp(String.raw`\b${parity}[ýéáýchm]+\s+(?:kalendářní(?:ch|m)?\s+)?týdn\w*`, 'i');
+      const m = text.match(marker);
+      if (!m || m.index === undefined) return null;
+      const rest = text.slice(m.index);
+      const other = parity === 'sud' ? 'lich' : 'sud';
+      const otherMatch = rest.slice(m[0].length).match(
+        new RegExp(String.raw`\b${other}[ýéáýchm]+\s+(?:kalendářní(?:ch|m)?\s+)?týdn\w*`, 'i'),
+      );
+      const nextItem = rest.slice(m[0].length).match(/\s(?:I{1,3}|IV|V|VI{1,3}|IX|X{1,3})\.\s+(?=[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ])/);
+      let end = rest.length;
+      if (otherMatch?.index !== undefined) end = Math.min(end, m[0].length + otherMatch.index);
+      if (nextItem?.index !== undefined) end = Math.min(end, m[0].length + nextItem.index);
+      return rest.slice(0, end);
+    };
+
+    const build = (segment: string | null) => {
+      if (!segment) return null;
+      const intervals = parseCareIntervals(segment);
+      if (intervals.length === 0) return null;
+      return {
+        match: {
+          value: { days: daysFromIntervals(intervals), summary: summarizeIntervals(intervals), intervals },
+          confidence: 0.95,
+          sourceText: segment.replace(/\s+/g, ' ').trim(),
+        } as ParseMatch<{ days: string[]; summary: string; intervals: CareInterval[] }>,
+        intervals,
+      };
+    };
+
+    const evenBuilt = build(paritySegment('sud'));
+    if (evenBuilt) {
+      even = evenBuilt.match;
+      startTime = evenBuilt.intervals[0].startTime;
+      endTime = evenBuilt.intervals[evenBuilt.intervals.length - 1].endTime;
+    }
+    const oddBuilt = build(paritySegment('lich'));
+    if (oddBuilt) {
+      odd = oddBuilt.match;
+      if (!startTime) startTime = oddBuilt.intervals[0].startTime;
+      if (!endTime) endTime = oddBuilt.intervals[oddBuilt.intervals.length - 1].endTime;
     }
 
-    // Search for odd week specification
-    const oddMatch = text.match(/(?:v\s+lich[eé]m\s+t[yý]dnu|lich[eé]\s+t[yý]dny?|lich[ýé]\s+kalendářní\s+týden)[^.;\n]+(?:od[^.;\n]+do[^.;\n]+)?/i);
-    if (oddMatch) {
-      const parsed = this.parseDaysAndTimesFromSection(oddMatch[0]);
-      if (parsed.days.length > 0) {
-        odd = {
-          value: { days: parsed.days, summary: parsed.summary },
-          confidence: 0.92,
-          sourceText: oddMatch[0]
-        };
-        if (!startTime && parsed.start) startTime = parsed.start;
-        if (!endTime && parsed.end) endTime = parsed.end;
-      }
-    }
-
-    // Fallback for full 7/7 alternating without explicit even/odd day breakdown:
-    if (!even && !odd && /(?:střídavě\s+po\s+týdnu|7\s*\/\s*7)/i.test(text)) {
+    // Střídání po celém týdnu 7/7 bez rozpisů dnů: celý týden u jednoho rodiče.
+    if (!even && !odd && /(?:střídavě\s+po\s+týdnu|7\s*\/\s*7|v\s+každém\s+(?:lichém|sudém)\s+týdnu)/i.test(text)) {
       const allDays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-      even = {
-        value: { days: allDays, summary: 'Celý týden (7/7)' },
+      const wholeWeek = (label: string) => ({
+        value: {
+          days: allDays,
+          summary: 'Celý týden (7/7)',
+          intervals: [{ startDay: 'MON', startTime: startTime || '17:00', endDay: 'SUN', endTime: endTime || '17:00' }],
+        },
         confidence: 0.85,
-        sourceText: 'střídavě po týdnu'
-      };
-      odd = {
-        value: { days: allDays, summary: 'Celý týden (7/7)' },
-        confidence: 0.85,
-        sourceText: 'střídavě po týdnu'
-      };
+        sourceText: label,
+      });
+      even = wholeWeek('sudý týden celý');
+      odd = wholeWeek('lichý týden celý');
     }
 
     return { even, odd, startTime, endTime };

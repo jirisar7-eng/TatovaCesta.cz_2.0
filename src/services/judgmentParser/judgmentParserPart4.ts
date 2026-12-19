@@ -20,62 +20,51 @@ export class DeterministicJudgmentParserPart4 extends DeterministicJudgmentParse
     let period: ParseMatch<string> | null = null;
     let dueDate: ParseMatch<string> | null = null;
 
-    // Alimony Debt: "dlužné výživné za období od ... do ... ve výši 18 000 Kč" or "dlužné výživné ve výši 200 Kč za květen 2026"
-    const debtRegexes = [
-      /(?:dlužn[ée]\s+výživn[ée])(?:\s+za\s+období\s+(?:od\s+([0-9.\s]+)\s+do\s+([0-9.\s]+)|([^,.;\n]+)))?\s*(?:ve\s+výši\s+|činí\s+)?([0-9\s.,]+)\s*(?:,-)?\s*(?:Kč|CZK)/i,
-      /(?:dlužn[ée]\s+výživn[ée]\s+(?:ve\s+výši\s+|činí\s+)?)([0-9\s.,]+)\s*(?:,-)?\s*(?:Kč|CZK)(?:\s+za\s+období\s+([^,.;\n]+)|\s+za\s+([a-záčďéěíňóřšťúůýž\s0-9]+))?/i
-    ];
+    // „Dlužné výživné za měsíc květen 2026 ve výši 200 Kč … uhradit k rukám
+    // matky do 1 měsíce od právní moci“ / „za období od … do … ve výši …“
+    const debtMatch = text.match(
+      /dlužn[ée]\s+výživn[ée]\s+(?:za\s+(?:měsíc\s+)?(.{0,80}?))?\s*ve\s+výši\s+([0-9\s.,]+)\s*(?:,-)?\s*(?:Kč|CZK)/i,
+    ) || text.match(
+      /dlužn[ée]\s+výživn[ée]\s+(?:ve\s+výši\s+|činí\s+)?([0-9\s.,]+)\s*(?:,-)?\s*(?:Kč|CZK)(?:\s+za\s+(?:období\s+|měsíc\s+)?([^,.;\n]+))?/i,
+    );
 
-    for (const r of debtRegexes) {
-      const m = text.match(r);
-      if (m) {
-        const numStr = m[4] || m[1];
-        if (numStr) {
-          const num = this.normalizeAmount(numStr);
-          if (num && num > 0) {
-            amount = {
-              value: num,
-              confidence: 0.95,
-              sourceText: m[0]
-            };
-
-            const rawPeriod = (m[1] && m[2]) ? `od ${m[1].trim()} do ${m[2].trim()}` : (m[3] || '').trim();
-            if (rawPeriod) {
-              period = {
-                value: rawPeriod,
-                confidence: 0.9,
-                sourceText: rawPeriod
-              };
-            }
-            break;
-          }
+    if (debtMatch) {
+      const hasPeriodFirst = debtMatch.length > 2 && /ve\s+výši/i.test(debtMatch[0]) && debtMatch[2] !== undefined && /[0-9]/.test(debtMatch[2]);
+      const numStr = hasPeriodFirst ? debtMatch[2] : debtMatch[1];
+      const rawPeriod = (hasPeriodFirst ? debtMatch[1] : debtMatch[2] || '').trim().replace(/\s+/g, ' ');
+      const num = numStr ? this.normalizeAmount(numStr) : null;
+      if (num && num > 0) {
+        amount = { value: num, confidence: 0.96, sourceText: debtMatch[0].trim() };
+        if (rawPeriod && !/^ve\s+výši/i.test(rawPeriod)) {
+          period = {
+            value: rawPeriod.replace(/^období\s+/i, ''),
+            confidence: 0.92,
+            sourceText: rawPeriod,
+          };
         }
       }
     }
 
-    // Repayment term / due date for debt: e.g. "ve lhátě do 31. 12. 2024" or "do 1 měsíce od právní moci"
-    const debtLines = text.split('\n').filter(l => /dlužn[ée]\s+výživn[ée]/i.test(l));
-    const debtScope = debtLines.length > 0 ? debtLines.join(' ') : text;
+    // Lhůta doplacení v úseku od „dlužné výživné“ do konce výroku.
+    const debtIndex = text.search(/dlužn[ée]\s+výživn[ée]/i);
+    const debtScope = debtIndex === -1 ? text : text.slice(debtIndex, debtIndex + 500);
 
-    // Scan after the debt amount / period for repayment deadline
-    const debtDateMatch = debtScope.match(/(?:uhradit|zaplatit|splatit|splatn[ée]|uhradit\s+ve\s+lhátě|ve\s+lhátě)\s+(?:do|nejpozději\s+do)\s+([0-9]{1,2}\.\s*[0-9]{1,2}\.\s*[0-9]{4})/i);
-    if (debtDateMatch && debtDateMatch[1]) {
-      const iso = this.normalizeCzechDate(debtDateMatch[1]);
-      if (iso) {
-        dueDate = {
-          value: iso,
-          confidence: 0.95,
-          sourceText: debtDateMatch[0]
-        };
-      }
+    const termMatch = debtScope.match(
+      /do\s+([0-9]+\s+(?:měsíců|měsíce|měsíc|dnů|dne|týdnů|týdne))\s+od\s+právní\s+moci[^.;\n]*/i,
+    );
+    if (termMatch) {
+      dueDate = {
+        value: termMatch[0].trim().replace(/\s+/g, ' '),
+        confidence: 0.94,
+        sourceText: termMatch[0].trim(),
+      };
     } else {
-      const termMatch = debtScope.match(/(?:zaplatit\s+do|splatné\s+do|ve\s+lhátě\s+do|uhradit\s+do)\s+([0-9]+\s+(?:měsíců|měsíce|dnů))\s+od\s+právní\s+moci/i);
-      if (termMatch && termMatch[1]) {
-        dueDate = {
-          value: `do ${termMatch[1]} od právní moci`,
-          confidence: 0.9,
-          sourceText: termMatch[0]
-        };
+      const dateMatch = debtScope.match(
+        /(?:uhradit|zaplatit|splatit|splatn[ée])[^.;\n]{0,60}?(?:do|nejpozději\s+do)\s+([0-9]{1,2}\.\s*[0-9]{1,2}\.\s*[0-9]{4})/i,
+      );
+      if (dateMatch?.[1]) {
+        const iso = this.normalizeCzechDate(dateMatch[1]);
+        if (iso) dueDate = { value: iso, confidence: 0.95, sourceText: dateMatch[0].trim() };
       }
     }
 
@@ -83,13 +72,19 @@ export class DeterministicJudgmentParserPart4 extends DeterministicJudgmentParse
   }
 
   protected static extractInformationDuty(text: string): ParseMatch<string> | null {
-    const infoMatch = text.match(/(?:informační\s+povinnost|rodiče\s+jsou\s+povinni\s+se\s+(?:vzájemně\s+)?informovat|povinnost\s+informovat)[^.;\n]+(?:[.;][^.;\n]+)?/i);
-    if (infoMatch) {
-      return {
-        value: infoMatch[0].trim().replace(/\s+/g, ' '),
-        confidence: 0.9,
-        sourceText: infoMatch[0]
-      };
+    const patterns = [
+      // „Matka a otec jsou povinni v době, kdy pečují o nezletilého 1 x denně
+      // zaslat informativní zprávu o nezletilém druhému rodiči.“
+      /(?:matka\s+a\s+otec|rodiče|otec\s+a\s+matka)\s+jsou\s+povinni[^.;\n]*informativní\s+zprávu[^.;\n]*/i,
+      /(?:informační\s+povinnost|rodiče\s+jsou\s+povinni\s+se\s+(?:vzájemně\s+)?informovat|povinnost\s+informovat)[^.;\n]+(?:[.;][^.;\n]+)?/i,
+      /[^.;\n]*informativní\s+zprávu[^.;\n]*/i,
+    ];
+    for (const re of patterns) {
+      const m = text.match(re);
+      if (m) {
+        const value = m[0].trim().replace(/\s+/g, ' ');
+        return { value, confidence: 0.94, sourceText: value };
+      }
     }
     return null;
   }
@@ -100,7 +95,7 @@ export class DeterministicJudgmentParserPart4 extends DeterministicJudgmentParse
       return {
         value: dutiesMatch[0].trim().replace(/\s+/g, ' '),
         confidence: 0.85,
-        sourceText: dutiesMatch[0]
+        sourceText: dutiesMatch[0],
       };
     }
     return null;

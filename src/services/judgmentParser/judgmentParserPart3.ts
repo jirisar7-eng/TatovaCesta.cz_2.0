@@ -82,21 +82,26 @@ export class DeterministicJudgmentParserPart3 extends DeterministicJudgmentParse
       }
     }
 
-    // Location
-    const locRegexes = [
-      /(?:předání\s+(?:dítěte|nezletilého)?\s*(?:se\s+uskuteční|proběhne)?\s*(?:v|ve|u)\s+)([^,.;\n]+)/i,
+    // Location — jen z výroku (volající předává operativeText).
+    // „K předávání nezletilého bude docházet v Přelouči, železniční stanici.“
+    const locRegexes: RegExp[] = [
+      /předáván[íi][^.;\n]{0,80}?docházet\s+((?:v|ve|u|na)\s+[^.;\n]+)/i,
       /(?:v\s+místě\s+bydliště\s+(?:matky|otce|dítěte))/i,
-      /(?:v\s+předškolním\s+zařízení|ve\s+škole|v\s+MŠ|v\s+ZŠ)/i
+      /(?:předání\s+(?:dítěte|nezletilého)?\s*(?:se\s+uskuteční|proběhne)?[^.;\n]{0,60}?\b(?:v|ve|u|na)\s+)((?:místě|škole|školce|nádraží|stanici|bydlišti|domě)[^.;\n]*)/i,
+      /(?:v\s+předškolním\s+zařízení|ve\s+škole|v\s+MŠ|v\s+ZŠ|u\s+školy|před\s+školou|na\s+neutrálním\s+místě|u\s+nádraží)/i,
+      /(?:předání\s+(?:dítěte|nezletilého)?\s*(?:se\s+uskuteční|proběhne)?\s*(?:v|ve|u|na)\s+)([^,.;\n]+)/i,
     ];
 
     for (const r of locRegexes) {
       const m = text.match(r);
       if (m) {
-        const val = (m[1] ? m[1] : m[0]).trim().replace(/\s+/g, ' ');
+        let val = (m[1] ? m[1] : m[0]).trim().replace(/\s+/g, ' ').replace(/[,\s]+$/, '');
+        // Obecný vzor nesmí zachytit den ani čas („v pondělí v 17:00“).
+        if (/^(pondělí|úterý|středu|čtvrtek|pátek|sobotu|neděli|\d)/i.test(val)) continue;
         location = {
           value: val,
-          confidence: 0.88,
-          sourceText: m[0]
+          confidence: 0.92,
+          sourceText: m[0].trim(),
         };
         break;
       }
@@ -168,74 +173,80 @@ export class DeterministicJudgmentParserPart3 extends DeterministicJudgmentParse
     dueDate: ParseMatch<number> | null;
     paymentMethod: ParseMatch<string> | null;
     recipient: ParseMatch<string> | null;
+    payer: ParseMatch<string> | null;
+    start: ParseMatch<string> | null;
   } {
     let amount: ParseMatch<number> | null = null;
     let dueDate: ParseMatch<number> | null = null;
     let paymentMethod: ParseMatch<string> | null = null;
     let recipient: ParseMatch<string> | null = null;
+    let payer: ParseMatch<string> | null = null;
+    let start: ParseMatch<string> | null = null;
 
-    // Alimony amount: "výživné ve výši 1 500 Kč měsíčně", "1.500 Kč", "1500,- Kč", "částkou ve výši 6 500 Kč"
-    const alimonyRegexes = [
-      /(?:výživn[ée]\s+(?:pro\s+nezletil[ého\s]+)?(?:ve\s+výši\s+|částkou\s+(?:ve\s+výši\s+)?|sumu\s+)?)([0-9\s.,]+)\s*(?:,-)?\s*(?:Kč|CZK)\s*(?:měsíčně|každý\s+měsíc)?/i,
+    // Částka z výroku: „platit výživné na nezletilého Štěpána ve výši 1 500 Kč
+    // měsíčně“, „přispívat na výživu částkou 6 500 Kč“, „výživné činí …“.
+    // Dlužné výživné má vlastní extrakci a sem nepatří.
+    const amountRegexes = [
+      /(?:platit\s+výživn[ée]\s+(?:na\s+nezletil[ého\s\wáéíóúýčďěňřšťůž]+?\s+)?ve\s+výši\s+)([0-9\s.,]+)\s*(?:,-)?\s*(?:Kč|CZK)/i,
+      /(?:výživn[ée]\s+(?:na\s+nezletil[ého\s\wáéíóúýčďěňřšťůž]+?\s+)?(?:ve\s+výši\s+|částkou\s+(?:ve\s+výši\s+)?))([0-9\s.,]+)\s*(?:,-)?\s*(?:Kč|CZK)/i,
       /(?:přispívat\s+na\s+výživu\s+(?:nezletil[ého\s]+)?(?:částkou\s+(?:ve\s+výši\s+)?|ve\s+výši\s+)?)([0-9\s.,]+)\s*(?:,-)?\s*(?:Kč|CZK)/i,
-      /(?:výživné\s+činí\s+)([0-9\s.,]+)\s*(?:,-)?\s*(?:Kč|CZK)/i
+      /(?:výživné\s+činí\s+)([0-9\s.,]+)\s*(?:,-)?\s*(?:Kč|CZK)/i,
+      /(?:výživn[ée]\s+)([0-9][0-9\s.,]*)\s*(?:,-)?\s*(?:Kč|CZK)\s+měsíčně/i,
     ];
 
-    for (const r of alimonyRegexes) {
+    for (const r of amountRegexes) {
       const m = text.match(r);
-      if (m && m[1]) {
+      if (m && m[1] && !/dlužn/i.test(m[0])) {
         const num = this.normalizeAmount(m[1]);
         if (num && num > 0) {
-          amount = {
-            value: num,
-            confidence: 0.95,
-            sourceText: m[0]
-          };
+          amount = { value: num, confidence: 0.96, sourceText: m[0].trim() };
           break;
         }
       }
     }
 
-    // Due date: "vždy do 15. dne v měsíci", "do 20. dne v každém měsíci", "splatnou vždy do každého 15. dne v měsíci"
+    // Plátce: „Otec je povinen platit výživné“ / „Matka je povinna …“
+    const payerMatch = text.match(/(otec|matka)\s+je\s+povin[a-záéíóúýčďěňřšťůž]*\s+(?:platit|přispívat)[^.;\n]{0,60}?výživ/i);
+    if (payerMatch?.[1]) {
+      payer = { value: payerMatch[1].toLowerCase(), confidence: 0.95, sourceText: payerMatch[0].trim() };
+    }
+
+    // Splatnost: „vždy do 15. dne v měsíci“, „splatnou vždy do každého 15. dne“
     const dueMatch = text.match(/(?:splatn[ouéy]+\s+)?(?:vždy\s+)?do\s+(?:každého\s+)?([0-9]{1,2})\.\s*dne\s+(?:v\s+měsíci|každého\s+měsíce|předem)?/i);
     if (dueMatch && dueMatch[1]) {
       const dayNum = parseInt(dueMatch[1], 10);
       if (dayNum >= 1 && dayNum <= 31) {
-        dueDate = {
-          value: dayNum,
-          confidence: 0.92,
-          sourceText: dueMatch[0]
-        };
+        dueDate = { value: dayNum, confidence: 0.94, sourceText: dueMatch[0].trim() };
       }
     }
 
-    // Recipient: "k rukám matky", "k rukám otce"
+    // Příjemce: „k rukám matky/otce“ — v úseku pravidelného výživného,
+    // ne u dluhu (ten má stejného příjemce, ale hledáme první výskyt po částce).
     const recMatch = text.match(/k\s+rukám\s+(matky|otce)/i);
     if (recMatch && recMatch[1]) {
-      const rec = recMatch[1].toLowerCase() === 'matky' ? 'matka' : 'otec';
       recipient = {
-        value: rec,
+        value: recMatch[1].toLowerCase() === 'matky' ? 'matka' : 'otec',
         confidence: 0.95,
-        sourceText: recMatch[0]
+        sourceText: recMatch[0],
       };
     }
 
-    // Payment method
-    if (/(?:na\s+účet|bankovním\s+převodem|převodem\s+z\s+účtu)/i.test(text)) {
-      paymentMethod = {
-        value: 'BANK_TRANSFER',
-        confidence: 0.9,
-        sourceText: 'bankovním převodem na účet'
-      };
-    } else {
-      paymentMethod = {
-        value: 'BANK_TRANSFER',
-        confidence: 0.8,
-        sourceText: 'standardní bezhotovostní převod'
-      };
+    // Začátek placení: „od právní moci výroku tohoto rozsudku“, „s účinností od 1. 9. 2024“
+    const startMatch =
+      text.match(/od\s+právní\s+moci[^.;\n]*/i) ||
+      text.match(/(?:s\s+účinností\s+od|počínaje\s+dne|od)\s+[0-9]{1,2}\.\s*[0-9]{1,2}\.\s*[0-9]{4}/i);
+    if (startMatch) {
+      start = { value: startMatch[0].trim().replace(/\s+/g, ' '), confidence: 0.92, sourceText: startMatch[0].trim() };
     }
 
-    return { amount, dueDate, paymentMethod, recipient };
+    // Způsob placení jen když je v rozsudku výslovně uvedený — nevymýšlet.
+    if (/(?:na\s+účet|bankovním\s+převodem|převodem\s+z\s+účtu|bezhotovostně)/i.test(text)) {
+      paymentMethod = { value: 'bankovním převodem na účet', confidence: 0.92, sourceText: 'bankovním převodem na účet' };
+    } else if (/v\s+hotovosti/i.test(text)) {
+      paymentMethod = { value: 'v hotovosti', confidence: 0.92, sourceText: 'v hotovosti' };
+    }
+
+    return { amount, dueDate, paymentMethod, recipient, payer, start };
   }
 
 }

@@ -196,7 +196,7 @@ export const JudgmentImportModal: React.FC<JudgmentImportModalProps> = ({
             <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-start gap-3">
               <FileText className="w-5 h-5 text-indigo-700 shrink-0 mt-0.5" />
               <div className="text-xs text-indigo-900">
-                Nahrajte soudní rozsudek, dohodu o péči nebo vložte text. Naše AI automaticky extrahuje jméno dítěte, režim střídavé péče, časy předání, výživné a termíny.
+                Nahrajte soudní rozsudek, dohodu o péči nebo vložte text. Údaje se čtou z výroku rozsudku (péče, rozvrh sudý/lichý týden, předání, výživné i dlužné výživné) a před uložením je zkontrolujete.
               </div>
             </div>
 
@@ -294,10 +294,12 @@ export const JudgmentImportModal: React.FC<JudgmentImportModalProps> = ({
               <div>
                 <label className="block text-2xs font-bold uppercase tracking-wider text-slate-500 mb-1">Typ péče</label>
                 <select
-                  value={extractedData.custodyType || 'SHARED'}
-                  onChange={(e) => setExtractedData({ ...extractedData, custodyType: e.target.value })}
+                  value={extractedData.custodyType || ''}
+                  onChange={(e) => setExtractedData({ ...extractedData, custodyType: e.target.value || null })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
                 >
+                  <option value="">Neuvedeno — vyberte</option>
+                  <option value="JOINT">Společná péče</option>
                   <option value="SHARED">Střídavá péče</option>
                   <option value="SOLE_FATHER">Výhradní péče otce</option>
                   <option value="SOLE_MOTHER">Výhradní péče matky</option>
@@ -308,10 +310,11 @@ export const JudgmentImportModal: React.FC<JudgmentImportModalProps> = ({
               <div>
                 <label className="block text-2xs font-bold uppercase tracking-wider text-slate-500 mb-1">Rozvrh střídání</label>
                 <select
-                  value={extractedData.scheduleType || 'WEEK_A_B'}
-                  onChange={(e) => setExtractedData({ ...extractedData, scheduleType: e.target.value })}
+                  value={extractedData.scheduleType || ''}
+                  onChange={(e) => setExtractedData({ ...extractedData, scheduleType: e.target.value || null })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
                 >
+                  <option value="">Neuvedeno — vyberte</option>
                   <option value="WEEK_A_B">Týden A / Týden B</option>
                   <option value="EVEN_ODD_WEEKS">Sudý / Lichý týden</option>
                   <option value="EVERY_OTHER_WEEKEND">Lichý víkend</option>
@@ -401,8 +404,9 @@ export const JudgmentImportModal: React.FC<JudgmentImportModalProps> = ({
                 <label className="block text-2xs font-bold uppercase tracking-wider text-slate-500 mb-1">Výživné (Kč)</label>
                 <input
                   type="number"
-                  value={extractedData.alimonyAmount || 0}
-                  onChange={(e) => setExtractedData({ ...extractedData, alimonyAmount: Number(e.target.value) })}
+                  value={extractedData.alimonyAmount ?? ''}
+                  placeholder="Neuvedeno"
+                  onChange={(e) => setExtractedData({ ...extractedData, alimonyAmount: e.target.value === '' ? null : Number(e.target.value) })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-emerald-700"
                 />
               </div>
@@ -411,10 +415,48 @@ export const JudgmentImportModal: React.FC<JudgmentImportModalProps> = ({
                 <label className="block text-2xs font-bold uppercase tracking-wider text-slate-500 mb-1">Splatnost výživného (den v měsíci)</label>
                 <input
                   type="number"
-                  value={extractedData.alimonyDueDate || 15}
-                  onChange={(e) => setExtractedData({ ...extractedData, alimonyDueDate: Number(e.target.value) })}
+                  value={extractedData.alimonyDueDate ?? ''}
+                  placeholder="Neuvedeno"
+                  onChange={(e) => setExtractedData({ ...extractedData, alimonyDueDate: e.target.value === '' ? null : Number(e.target.value) })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
                 />
+              </div>
+
+              <div>
+                <label className="block text-2xs font-bold uppercase tracking-wider text-slate-500 mb-1">Soud</label>
+                <input type="text" value={extractedData.court || ''} onChange={(e) => setExtractedData({ ...extractedData, court: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label className="block text-2xs font-bold uppercase tracking-wider text-slate-500 mb-1">Spisová značka</label>
+                <input type="text" value={extractedData.caseNumber || ''} onChange={(e) => setExtractedData({ ...extractedData, caseNumber: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label className="block text-2xs font-bold uppercase tracking-wider text-slate-500 mb-1">Datum rozsudku</label>
+                <input type="date" value={extractedData.judgmentDate || ''} onChange={(e) => setExtractedData({ ...extractedData, judgmentDate: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label className="block text-2xs font-bold uppercase tracking-wider text-slate-500 mb-1">Účastníci (matka / otec / opatrovník)</label>
+                <input type="text" value={[extractedData.motherName, extractedData.fatherName, extractedData.guardian].filter(Boolean).join(' · ')} readOnly className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs" />
+              </div>
+              <div>
+                <label className="block text-2xs font-bold uppercase tracking-wider text-slate-500 mb-1">Výživné platí / k rukám</label>
+                <input type="text" value={[extractedData.alimonyPayer, extractedData.alimonyRecipient].filter(Boolean).join(' → ')} onChange={(e) => setExtractedData({ ...extractedData, alimonyRecipient: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" placeholder="např. otec → matka" />
+              </div>
+              <div>
+                <label className="block text-2xs font-bold uppercase tracking-wider text-slate-500 mb-1">Dlužné výživné (Kč)</label>
+                <input type="number" value={extractedData.alimonyDebtAmount ?? ''} placeholder="Neuvedeno" onChange={(e) => setExtractedData({ ...extractedData, alimonyDebtAmount: e.target.value === '' ? null : Number(e.target.value) })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label className="block text-2xs font-bold uppercase tracking-wider text-slate-500 mb-1">Dlužné výživné za období</label>
+                <input type="text" value={extractedData.alimonyDebtPeriod || ''} onChange={(e) => setExtractedData({ ...extractedData, alimonyDebtPeriod: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div>
+                <label className="block text-2xs font-bold uppercase tracking-wider text-slate-500 mb-1">Splatnost dlužného výživného</label>
+                <input type="text" value={extractedData.alimonyDebtDueDate || ''} onChange={(e) => setExtractedData({ ...extractedData, alimonyDebtDueDate: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-2xs font-bold uppercase tracking-wider text-slate-500 mb-1">Informační povinnost</label>
+                <input type="text" value={extractedData.informationDuty || ''} onChange={(e) => setExtractedData({ ...extractedData, informationDuty: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
               </div>
 
               <div className="sm:col-span-2">
@@ -425,6 +467,10 @@ export const JudgmentImportModal: React.FC<JudgmentImportModalProps> = ({
                   onChange={(e) => setExtractedData({ ...extractedData, holidaysRule: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
                 />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-2xs font-bold uppercase tracking-wider text-slate-500 mb-1">Výrok rozsudku (uloží se celý)</label>
+                <textarea rows={6} value={extractedData.operativePart || ''} onChange={(e) => setExtractedData({ ...extractedData, operativePart: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
               </div>
             </div>
 

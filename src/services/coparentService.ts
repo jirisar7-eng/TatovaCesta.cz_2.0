@@ -7,6 +7,7 @@ import {
   coparentAgreementPush, coparentInviteAcceptedPush,
 } from './pushEvents';
 import { buildAgreementContent, custodyLabel, scheduleLabel } from './coparent/agreementText';
+import { generateCareEvents } from './care/careEventsFromJudgment';
 
 // CoParent P0/P1 (18. 12. 2026):
 // - každá operace nad prostorem ověřuje členství volajícího (owner nebo member),
@@ -695,7 +696,7 @@ export class CoParentService {
 
     const nameParts = (data.childName || 'Dítě Novák').trim().split(' ');
     const firstName = nameParts[0] || 'Dítě';
-    const lastName = nameParts.slice(1).join(' ') || 'Nováková';
+    const lastName = nameParts.slice(1).join(' ') || '';
 
     const childDelegate = delegate(p, 'coParentChild');
     const child = await childDelegate.create({
@@ -707,6 +708,10 @@ export class CoParentService {
         notes: [
           custodyLabel(data.custodyType) ? `Režim péče: ${custodyLabel(data.custodyType)}` : null,
           scheduleLabel(data.scheduleType) ? `Rozvrh: ${scheduleLabel(data.scheduleType)}` : null,
+          data.evenWeek?.summary ? `Sudý týden: ${data.evenWeek.summary}` : null,
+          data.oddWeek?.summary ? `Lichý týden: ${data.oddWeek.summary}` : null,
+          data.court ? `Soud: ${data.court}` : null,
+          data.caseNumber ? `Spisová značka: ${data.caseNumber}` : null,
           `Prázdniny: ${data.holidaysRule || 'není určeno'}`,
         ].filter(Boolean).join('. '),
       },
@@ -732,9 +737,12 @@ export class CoParentService {
         scheduledAt: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000),
         location: data.handoverLocation || 'Předávací místo / Bydliště',
         status: 'SCHEDULED',
-        notes: data.handoverTime || data.handoverDay
-          ? `Čas předání dle rozsudku: ${[data.handoverDay, data.handoverTime].filter(Boolean).join(' ')}`
-          : 'Předání dle rozsudku',
+        notes: [
+          data.handoverStartTime || data.handoverTime
+            ? `Čas předání dle rozsudku: od ${data.handoverStartTime || data.handoverTime}${data.handoverEndTime ? ` do ${data.handoverEndTime}` : ''}`
+            : 'Předání dle rozsudku',
+          data.informationDuty ? `Informační povinnost: ${data.informationDuty}` : null,
+        ].filter(Boolean).join('. '),
       },
     });
 
@@ -753,6 +761,20 @@ export class CoParentService {
       });
     }
 
+    if (data.alimonyDebtAmount && data.alimonyDebtAmount > 0) {
+      await expenseDelegate.create({
+        data: {
+          spaceId,
+          title: `Dlužné výživné na ${firstName}${data.alimonyDebtPeriod ? ` za ${data.alimonyDebtPeriod}` : ''}${data.alimonyDebtDueDate ? ` (${data.alimonyDebtDueDate})` : ''}`,
+          amount: Number(data.alimonyDebtAmount),
+          currency: 'CZK',
+          category: 'ALIMONY',
+          status: 'PENDING',
+          createdBy: userId,
+        },
+      });
+    }
+
     const contentStr = buildAgreementContent(data);
 
     const agreementDelegate = delegate(p, 'coParentAgreement');
@@ -766,51 +788,17 @@ export class CoParentService {
     });
 
     const eventDelegate = delegate(p, 'coParentEvent');
-    if (data.scheduleType === 'EVEN_ODD_WEEKS' && (data.evenWeek?.days || data.oddWeek?.days)) {
-      const getWeekNumber = (d: Date) => {
-        const date = new Date(d.getTime());
-        date.setHours(0, 0, 0, 0);
-        date.setDate(date.getDate() + 3 - (date.getDay() + 6) % 7);
-        const week1 = new Date(date.getFullYear(), 0, 4);
-        return 1 + Math.round(((date.getTime() - week1.getTime()) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
-      };
-      const dayNamesCZ = ['neděle', 'pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota'];
-
-      for (let i = 0; i < 60; i++) {
-        const curDate = new Date(now.getTime() + i * 24 * 60 * 60 * 1000);
-        const weekNum = getWeekNumber(curDate);
-        const isEven = weekNum % 2 === 0;
-        const dayName = dayNamesCZ[curDate.getDay()];
-
-        let shouldHaveCare = false;
-        if (isEven && data.evenWeek?.days && Array.isArray(data.evenWeek.days)) {
-          shouldHaveCare = data.evenWeek.days.some((d: string) => d.toLowerCase() === dayName);
-        } else if (!isEven && data.oddWeek?.days && Array.isArray(data.oddWeek.days)) {
-          shouldHaveCare = data.oddWeek.days.some((d: string) => d.toLowerCase() === dayName);
-        }
-
-        if (shouldHaveCare) {
-          const startTime = data.handoverStartTime || '08:00';
-          const endTime = data.handoverEndTime || '18:00';
-          const startDate = new Date(curDate);
-          const [sh, sm] = startTime.split(':');
-          startDate.setHours(parseInt(sh || '8', 10), parseInt(sm || '0', 10), 0, 0);
-          const endDate = new Date(curDate);
-          const [eh, em] = endTime.split(':');
-          endDate.setHours(parseInt(eh || '18', 10), parseInt(em || '0', 10), 0, 0);
-
-          await eventDelegate.create({
-            data: {
-              spaceId,
-              title: `Péče (${isEven ? 'Sudý' : 'Lichý'} týden)`,
-              description: isEven ? data.evenWeek?.summary : data.oddWeek?.summary,
-              startDate,
-              endDate,
-              category: 'CARE',
-            },
-          });
-        }
-      }
+    for (const event of generateCareEvents(data, now, 60)) {
+      await eventDelegate.create({
+        data: {
+          spaceId,
+          title: event.title,
+          description: event.description,
+          startDate: event.startDate,
+          endDate: event.endDate,
+          category: event.category,
+        },
+      });
     }
 
     await audit(p, spaceId, userId, 'JUDGMENT_IMPORTED', 'CoParentChild', child?.id || null,

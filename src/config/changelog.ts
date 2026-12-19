@@ -132,6 +132,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Odpověď Sofie přihlášenému tazateli do soukromých zpráv, dotaz i odpověď se po 7 dnech mažou',
           'AI právní asistent, AI průvodce procesními kroky a AI analýza spisu (Case Manager)',
           'Kontextová nabídka pomoci podle stránky, na které právě jste',
+          'Import rozsudku čte údaje z výroku (péče včetně společné, rozvrh sudý/lichý týden i přes noc, předání, výživné i dlužné výživné, informační povinnost), ne z odůvodnění s návrhy rodičů; celý výrok se ukládá k dohodě',
           'Import rozsudku má lokální ML fallback: když externí AI selže, malé strojové učení na serveru doplní chybějící údaje ke kontrole (bez odeslání dokumentu dalšímu poskytovateli a bez učení z dokumentů uživatelů)',
         ],
       },
