@@ -242,13 +242,17 @@ export function privateMessagesWhere(userId: string, now = new Date()) {
 export interface PrivateMessagesPageOptions {
   limit?: number;
   offset?: number;
+  // Jen pro serverové slučování schránek; veřejné API dál drží limit 50.
+  maxLimit?: number;
 }
 
 export function normalizePrivateMessagesPage(options: PrivateMessagesPageOptions = {}) {
   const rawLimit = Number(options.limit);
   const rawOffset = Number(options.offset);
   return {
-    limit: Number.isFinite(rawLimit) ? Math.min(50, Math.max(1, Math.floor(rawLimit))) : 50,
+    limit: Number.isFinite(rawLimit)
+      ? Math.min(Math.min(10050, Math.max(50, Math.floor(options.maxLimit || 50))), Math.max(1, Math.floor(rawLimit)))
+      : 50,
     offset: Number.isFinite(rawOffset) ? Math.min(10000, Math.max(0, Math.floor(rawOffset))) : 0,
   };
 }

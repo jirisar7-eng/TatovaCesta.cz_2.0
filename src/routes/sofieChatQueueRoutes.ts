@@ -10,7 +10,11 @@ import { requireAuth } from '../middleware/authMiddleware';
 import {
   authenticateAgentToken, agentCan, auditAgentAction, AgentScope,
 } from '../services/agentTokenService';
-import { notifyPush, sofieAnswerPush } from '../services/pushEvents';
+import { notifyPush, privateMessagePush, sofieAnswerPush } from '../services/pushEvents';
+import {
+  listUserPrivateMessages, markUserPrivateMessageRead,
+  replyToUserPrivateMessage, sendUserPrivateMessage,
+} from '../services/userPrivateMessages';
 
 // Fronta dotazů pro Sofii (Muse). Veřejná část jen zařadí dotaz a čte
 // odpověď s poll tokenem; agentní část (vyzvednutí + odpověď) vyžaduje
@@ -54,20 +58,109 @@ router.post('/sofie-chat/questions', enqueueLimiter as any, async (req: any, res
   }
 });
 
-// Soukromé zprávy přihlášeného uživatele: odpovědi Sofie na jeho dotazy.
+// Soukromé zprávy přihlášeného uživatele: odpovědi Sofie i vzájemné zprávy uživatelů.
 // Jen vlastní zprávy, server vynucuje podle přihlášeného účtu.
 const privateNoStore = (res: Response) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Vary', 'Authorization, Cookie');
 };
 
+// Odesílání mezi uživateli omezujeme podle účtu, ne jen IP adresy.
+const privateMessageSendLimiter = process.env.NODE_ENV === 'test'
+  ? ((_req: Request, _res: Response, next: () => void) => next())
+  : rateLimit({
+      windowMs: 60 * 60 * 1000,
+      max: 60,
+      keyGenerator: (req: any) => `private-message:${req.user?.id || 'anon'}`,
+      message: { error: 'Příliš mnoho soukromých zpráv. Zkuste to prosím znovu za hodinu.' },
+      standardHeaders: true,
+      legacyHeaders: false,
+    });
+
 router.get('/private-messages', requireAuth as any, async (req: any, res: Response) => {
   privateNoStore(res);
   try {
-    return res.json(await listPrivateMessages(req.user.id, undefined, new Date(), {
-      limit: Number(req.query.limit),
-      offset: Number(req.query.offset),
-    }));
+    const limit = Number(req.query.limit);
+    const offset = Number(req.query.offset);
+    const safeLimit = Number.isFinite(limit) ? Math.min(50, Math.max(1, Math.floor(limit))) : 50;
+    const safeOffset = Number.isFinite(offset) ? Math.min(10000, Math.max(0, Math.floor(offset))) : 0;
+    // Jedna schránka: zprávy od Sofie i vzájemné zprávy uživatelů.
+    // Z každého zdroje načteme limit+offset nejnovějších a sloučíme je,
+    // aby stránkování nad spojeným seznamem nic nepřeskočilo.
+    const fetchCount = safeLimit + safeOffset;
+    const [sofie, users] = await Promise.all([
+      listPrivateMessages(req.user.id, undefined, new Date(), { limit: fetchCount, offset: 0, maxLimit: fetchCount }),
+      listUserPrivateMessages(req.user.id, undefined, { limit: fetchCount, offset: 0, maxLimit: fetchCount }),
+    ]);
+    const items = [...sofie.items, ...users.items]
+      .sort((a: any, b: any) => {
+        const byDate = new Date(b.answeredAt || b.createdAt).getTime()
+          - new Date(a.answeredAt || a.createdAt).getTime();
+        return byDate || String(b.id).localeCompare(String(a.id));
+      })
+      .slice(safeOffset, safeOffset + safeLimit);
+    const totalCount = sofie.totalCount + users.totalCount;
+    return res.json({
+      items,
+      unreadCount: sofie.unreadCount + users.unreadCount,
+      totalCount,
+      limit: safeLimit,
+      offset: safeOffset,
+      hasMore: safeOffset + items.length < totalCount,
+    });
+  } catch {
+    return res.status(503).json({ error: 'Soukromé zprávy jsou právě nedostupné.' });
+  }
+});
+
+router.post('/private-messages', requireAuth as any, privateMessageSendLimiter as any, async (req: any, res: Response) => {
+  privateNoStore(res);
+  try {
+    const sent = await sendUserPrivateMessage({
+      senderId: req.user.id,
+      to: req.body?.to,
+      subject: req.body?.subject,
+      body: req.body?.body,
+    });
+    if ('error' in sent) {
+      if (sent.error === 'INVALID') {
+        return res.status(400).json({ error: 'Zadejte platný e-mail příjemce a text zprávy 1 až 8000 znaků.' });
+      }
+      if (sent.error === 'SELF') {
+        return res.status(400).json({ error: 'Soukromou zprávu si nemůžete poslat sami sobě.' });
+      }
+      if (sent.error === 'SENDER_NOT_ACTIVE') {
+        return res.status(403).json({ error: 'Váš účet není aktivní.' });
+      }
+      return res.status(404).json({ error: 'Aktivní účet s tímto e-mailem neexistuje.' });
+    }
+    void notifyPush(sent.userId, privateMessagePush());
+    return res.status(201).json({ success: true, id: sent.id, createdAt: sent.createdAt });
+  } catch {
+    return res.status(503).json({ error: 'Soukromé zprávy jsou právě nedostupné.' });
+  }
+});
+
+router.post('/private-messages/:id/reply', requireAuth as any, privateMessageSendLimiter as any, async (req: any, res: Response) => {
+  privateNoStore(res);
+  try {
+    const sent = await replyToUserPrivateMessage({
+      senderId: req.user.id,
+      messageId: String(req.params.id),
+      subject: req.body?.subject,
+      body: req.body?.body,
+    });
+    if ('error' in sent) {
+      if (sent.error === 'INVALID') {
+        return res.status(400).json({ error: 'Text odpovědi musí mít 1 až 8000 znaků.' });
+      }
+      if (sent.error === 'SENDER_NOT_ACTIVE') {
+        return res.status(403).json({ error: 'Váš účet není aktivní.' });
+      }
+      return res.status(404).json({ error: 'Zpráva nebo aktivní účet druhého účastníka neexistuje.' });
+    }
+    void notifyPush(sent.userId, privateMessagePush());
+    return res.status(201).json({ success: true, id: sent.id, createdAt: sent.createdAt });
   } catch {
     return res.status(503).json({ error: 'Soukromé zprávy jsou právě nedostupné.' });
   }
@@ -76,7 +169,9 @@ router.get('/private-messages', requireAuth as any, async (req: any, res: Respon
 router.post('/private-messages/:id/read', requireAuth as any, async (req: any, res: Response) => {
   privateNoStore(res);
   try {
-    const done = await markPrivateMessageRead(req.user.id, String(req.params.id));
+    const id = String(req.params.id);
+    const done = await markUserPrivateMessageRead(req.user.id, id)
+      || await markPrivateMessageRead(req.user.id, id);
     if (!done) return res.status(404).json({ error: 'Zpráva nenalezena.' });
     return res.json({ success: true, ...done });
   } catch {

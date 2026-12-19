@@ -1,20 +1,24 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Mail, MailOpen, RefreshCw } from 'lucide-react';
+import { Mail, MailOpen, RefreshCw, Send } from 'lucide-react';
 import { apiFetch, getAuthHeaders, safeJsonResponse } from '../../../utils/apiClient';
 
-// Soukromé zprávy portálu: odpovědi Sofie na dotazy přihlášeného
-// uživatele. Server vrací jen vlastní zprávy; obsah se po 7 dnech maže
-// stejně jako dotaz ve frontě, proto tu pravdivě ukazujeme i platnost.
+// Soukromé zprávy portálu: odpovědi Sofie i vzájemné zprávy přihlášených
+// uživatelů. Server vrací jen zprávy, kde je uživatel odesílatel nebo
+// příjemce. Zprávy od Sofie se mažou po 7 dnech; zprávy mezi uživateli
+// zůstávají ve schránce.
 
 interface PrivateMessage {
   id: string;
   sender: string;
-  kind?: 'answer' | 'direct';
+  recipient?: string;
+  kind?: 'answer' | 'direct' | 'user';
+  direction?: 'incoming' | 'outgoing';
+  canReply?: boolean;
   subject: string;
   question: string;
   body: string;
   answeredAt: string | null;
-  expiresAt: string;
+  expiresAt: string | null;
   readAt: string | null;
   unread: boolean;
 }
@@ -34,6 +38,13 @@ export const PrivateMessagesTab: React.FC = () => {
   const [unreadTotal, setUnreadTotal] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [composeTo, setComposeTo] = useState('');
+  const [composeSubject, setComposeSubject] = useState('');
+  const [composeBody, setComposeBody] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sendState, setSendState] = useState<{ ok: boolean; text: string } | null>(null);
+  const [replyBody, setReplyBody] = useState<Record<string, string>>({});
+  const [replyingId, setReplyingId] = useState<string | null>(null);
 
   const load = useCallback(async (offset = 0) => {
     if (offset === 0) setState('loading'); else setLoadingMore(true);
@@ -77,6 +88,51 @@ export const PrivateMessagesTab: React.FC = () => {
     }
   };
 
+  const sendMessage = async () => {
+    setSending(true);
+    setSendState(null);
+    try {
+      const res = await apiFetch('/api/private-messages', {
+        method: 'POST',
+        headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: composeTo, subject: composeSubject, body: composeBody }),
+      });
+      const data = await safeJsonResponse<any>(res);
+      if (!res.ok) throw new Error(data?.error || 'Zprávu se nepodařilo odeslat.');
+      setComposeTo('');
+      setComposeSubject('');
+      setComposeBody('');
+      setSendState({ ok: true, text: 'Zpráva byla odeslána.' });
+      await load(0);
+    } catch (error) {
+      setSendState({ ok: false, text: error instanceof Error ? error.message : 'Zprávu se nepodařilo odeslat.' });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const sendReply = async (message: PrivateMessage) => {
+    const body = replyBody[message.id] || '';
+    setReplyingId(message.id);
+    setSendState(null);
+    try {
+      const res = await apiFetch(`/api/private-messages/${encodeURIComponent(message.id)}/reply`, {
+        method: 'POST',
+        headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body }),
+      });
+      const data = await safeJsonResponse<any>(res);
+      if (!res.ok) throw new Error(data?.error || 'Odpověď se nepodařilo odeslat.');
+      setReplyBody((prev) => ({ ...prev, [message.id]: '' }));
+      setSendState({ ok: true, text: 'Odpověď byla odeslána.' });
+      await load(0);
+    } catch (error) {
+      setSendState({ ok: false, text: error instanceof Error ? error.message : 'Odpověď se nepodařilo odeslat.' });
+    } finally {
+      setReplyingId(null);
+    }
+  };
+
   const unreadCount = unreadTotal;
 
   return (
@@ -93,8 +149,9 @@ export const PrivateMessagesTab: React.FC = () => {
             )}
           </h3>
           <p className="text-sm text-slate-600 mt-1">
-            Odpovědi Sofie na vaše dotazy i její přímé zprávy vám přijdou sem.
-            Zpráva se maže po 7 dnech stejně jako dotaz. Nejde o právní poradenství.
+            Sem chodí odpovědi Sofie i soukromé zprávy od ostatních uživatelů.
+            Zprávy od Sofie se mažou po 7 dnech; zprávy mezi uživateli zůstávají
+            ve schránce. Nejde o právní poradenství.
           </p>
         </div>
         <button
@@ -106,6 +163,67 @@ export const PrivateMessagesTab: React.FC = () => {
         </button>
       </div>
 
+      <form
+        className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3"
+        onSubmit={(event) => { event.preventDefault(); void sendMessage(); }}
+      >
+        <h4 className="text-sm font-bold text-slate-900">Napsat soukromou zprávu</h4>
+        <p className="text-sm text-slate-600">
+          Zadejte přesný e-mail, kterým se příjemce přihlašuje na portál.
+          Seznam uživatelů ani jejich e-maily veřejně neukazujeme.
+        </p>
+        <div>
+          <label htmlFor="sz-prijemce" className="block text-sm font-bold text-slate-700">E-mail příjemce</label>
+          <input
+            id="sz-prijemce"
+            type="email"
+            required
+            autoComplete="email"
+            value={composeTo}
+            onChange={(event) => setComposeTo(event.target.value)}
+            className="mt-1 w-full min-h-11 rounded-xl border border-slate-300 px-3 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-900"
+            placeholder="prijemce@example.cz"
+          />
+        </div>
+        <div>
+          <label htmlFor="sz-predmet" className="block text-sm font-bold text-slate-700">Předmět</label>
+          <input
+            id="sz-predmet"
+            type="text"
+            maxLength={200}
+            value={composeSubject}
+            onChange={(event) => setComposeSubject(event.target.value)}
+            className="mt-1 w-full min-h-11 rounded-xl border border-slate-300 px-3 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-900"
+            placeholder="Soukromá zpráva"
+          />
+        </div>
+        <div>
+          <label htmlFor="sz-text" className="block text-sm font-bold text-slate-700">Zpráva</label>
+          <textarea
+            id="sz-text"
+            required
+            maxLength={8000}
+            rows={4}
+            value={composeBody}
+            onChange={(event) => setComposeBody(event.target.value)}
+            className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-900"
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={sending}
+          className="min-h-11 px-4 rounded-xl bg-blue-900 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-60 flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-900"
+        >
+          <Send className="w-4 h-4" aria-hidden="true" />
+          {sending ? 'Odesílám…' : 'Odeslat zprávu'}
+        </button>
+        {sendState && (
+          <p className={`text-sm ${sendState.ok ? 'text-green-700' : 'text-red-700'}`} role={sendState.ok ? 'status' : 'alert'}>
+            {sendState.text}
+          </p>
+        )}
+      </form>
+
       {state === 'loading' && <p className="text-sm text-slate-600" aria-live="polite">Načítám zprávy…</p>}
       {state === 'error' && (
         <p className="text-sm text-red-700" role="alert">
@@ -114,8 +232,8 @@ export const PrivateMessagesTab: React.FC = () => {
       )}
       {state === 'ready' && items.length === 0 && (
         <p className="text-sm text-slate-600">
-          Zatím tu žádnou zprávu nemáte. Když se Sofie zeptáte v přihlášeném režimu,
-          její odpověď vám přijde sem.
+          Zatím tu žádnou zprávu nemáte. Můžete napsat jinému uživateli podle
+          jeho e-mailu, nebo se zeptat Sofie v přihlášeném režimu.
         </p>
       )}
 
@@ -134,7 +252,7 @@ export const PrivateMessagesTab: React.FC = () => {
                   {message.unread
                     ? <Mail className="w-4 h-4 shrink-0 text-blue-700" aria-hidden="true" />
                     : <MailOpen className="w-4 h-4 shrink-0 text-slate-400" aria-hidden="true" />}
-                  {message.sender}: {message.subject}
+                  {message.direction === 'outgoing' ? `Vy → ${message.recipient || 'uživatel'}: ${message.subject}` : `${message.sender}: ${message.subject}`}
                   {message.unread && <span className="text-xs font-bold text-blue-800">nová</span>}
                 </span>
                 <span className="block text-sm text-slate-600 mt-1">{formatDate(message.answeredAt)}</span>
@@ -148,12 +266,45 @@ export const PrivateMessagesTab: React.FC = () => {
                     </div>
                   )}
                   <div>
-                    <p className="font-bold text-slate-700">{message.kind === 'direct' ? 'Zpráva od Sofie' : 'Odpověď Sofie'}</p>
+                    <p className="font-bold text-slate-700">
+                      {message.kind === 'user'
+                        ? (message.direction === 'outgoing' ? 'Vaše zpráva' : `Zpráva od uživatele ${message.sender}`)
+                        : message.kind === 'direct' ? 'Zpráva od Sofie' : 'Odpověď Sofie'}
+                    </p>
                     <p className="whitespace-pre-wrap text-slate-900">{message.body}</p>
                   </div>
-                  <p className="text-xs text-slate-500">
-                    Zpráva je dostupná do {formatDate(message.expiresAt)}, pak se smaže.
-                  </p>
+                  {message.expiresAt && (
+                    <p className="text-xs text-slate-500">
+                      Zpráva je dostupná do {formatDate(message.expiresAt)}, pak se smaže.
+                    </p>
+                  )}
+                  {message.kind === 'user' && message.canReply && (
+                    <form
+                      className="space-y-2"
+                      onSubmit={(event) => { event.preventDefault(); void sendReply(message); }}
+                    >
+                      <label htmlFor={`sz-odpoved-${message.id}`} className="block text-sm font-bold text-slate-700">
+                        Odpovědět
+                      </label>
+                      <textarea
+                        id={`sz-odpoved-${message.id}`}
+                        required
+                        maxLength={8000}
+                        rows={3}
+                        value={replyBody[message.id] || ''}
+                        onChange={(event) => setReplyBody((prev) => ({ ...prev, [message.id]: event.target.value }))}
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-900"
+                      />
+                      <button
+                        type="submit"
+                        disabled={replyingId === message.id}
+                        className="min-h-11 px-4 rounded-xl bg-blue-900 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-60 flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-900"
+                      >
+                        <Send className="w-4 h-4" aria-hidden="true" />
+                        {replyingId === message.id ? 'Odesílám…' : 'Odeslat odpověď'}
+                      </button>
+                    </form>
+                  )}
                 </div>
               )}
             </li>

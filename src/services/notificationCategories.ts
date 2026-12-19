@@ -1,6 +1,6 @@
 // Jediny zdroj pravdy pro kategorie notifikaci (klient i server).
 export type NotificationCategoryKey =
-  | 'system' | 'caseReminders' | 'caseUpdates' | 'coparent' | 'sofie'
+  | 'system' | 'caseReminders' | 'caseUpdates' | 'coparent' | 'sofie' | 'privateMessages'
   | 'community' | 'articles' | 'legal' | 'security' | 'admin';
 export interface NotificationCategory { key: NotificationCategoryKey; label: string; description: string; defaultEmail: boolean; defaultPush: boolean; locked?: boolean; adminOnly?: boolean }
 export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [
@@ -9,6 +9,7 @@ export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [
   { key: 'caseUpdates', label: 'Změny v mém spisu', description: 'Nové dokumenty, události, úkoly a změny v osobním spisu.', defaultEmail: true, defaultPush: true },
   { key: 'coparent', label: 'Spolurodič (CoParent)', description: 'Zprávy, žádosti o schválení výdajů a změny v CoParent Hubu.', defaultEmail: true, defaultPush: true },
   { key: 'sofie', label: 'Odpověď Sofie', description: 'Když Sofie odpoví na dotaz z fronty nebo dokončí zadanou analýzu.', defaultEmail: true, defaultPush: true },
+  { key: 'privateMessages', label: 'Soukromé zprávy', description: 'Nová soukromá zpráva od jiného uživatele portálu.', defaultEmail: false, defaultPush: true },
   { key: 'community', label: 'Komunita a fórum', description: 'Odpovědi na vaše příspěvky a nové reakce v komunitě.', defaultEmail: false, defaultPush: true },
   { key: 'articles', label: 'Nové články a témata', description: 'Nové články o vývoji portálu, tématech, komunitě a partnerech.', defaultEmail: false, defaultPush: false },
   { key: 'legal', label: 'Právo a judikatura', description: 'Změny zákonů a nová judikatura k opatrovnickým věcem.', defaultEmail: false, defaultPush: false },

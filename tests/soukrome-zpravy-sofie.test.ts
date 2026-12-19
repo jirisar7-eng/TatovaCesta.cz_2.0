@@ -115,7 +115,7 @@ assert.match(routes, /\/private-messages\/:id\/read', requireAuth/);
 assert.match(routes, /privateMessage: Boolean\(askerId\)/);
 assert.match(routes, /sofieAnswerPush\(PRIVATE_MESSAGES_URL\)/);
 assert.match(routes, /Cache-Control', 'no-store'/);
-assert.match(routes, /limit: Number\(req\.query\.limit\)/);
+assert.match(routes, /const limit = Number\(req\.query\.limit\)/);
 assert.match(routes, /req\.user\.status !== 'BANNED'/);
 assert.match(routes, /Výpadek databáze není/);
 
@@ -134,7 +134,7 @@ const tab = readFileSync('src/components/private/profile/PrivateMessagesTab.tsx'
 assert.match(tab, /\/api\/private-messages/);
 assert.match(tab, /min-h-11/);
 assert.match(tab, /text-sm/);
-assert.match(tab, /maže po 7 dnech/);
+assert.match(tab, /mažou po 7 dnech/);
 assert.match(tab, /Načíst starší zprávy/);
 assert.match(tab, /if \(!res\.ok\) throw new Error\('mark read failed'\)/);
 const chatWindow = readFileSync('src/components/sofie/SofieChatWindow.tsx', 'utf8');

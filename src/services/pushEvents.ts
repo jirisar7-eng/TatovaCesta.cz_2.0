@@ -46,6 +46,11 @@ export function sofieAnswerPush(route?: string | null): PushPayload {
   return { title: 'Sofie odpověděla', body: 'Odpověď na váš dotaz máte v soukromých zprávách portálu. Nejde o právní poradenství.', url, category: 'sofie', tag: 'sofie-answer' };
 }
 
+export function privateMessagePush(): PushPayload {
+  // Bez jména odesílatele, předmětu i obsahu: jen že zpráva přišla.
+  return { title: 'Nová soukromá zpráva', body: 'Máte novou soukromou zprávu na portálu Táta má právo.', url: '/portal/zpravy', category: 'privateMessages', tag: 'private-message' };
+}
+
 function formatWhen(d: Date): string {
   return d.toLocaleString('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 }

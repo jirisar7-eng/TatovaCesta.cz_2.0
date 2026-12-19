@@ -74,6 +74,8 @@ model User {
   articles                 Article[]                  @relation("UserArticles")
   auditLogs                AuditLog[]
   secretVaultEntries       SecretVaultEntry[] @relation("SecretVaultOwner")
+  sentPrivateMessages      UserPrivateMessage[] @relation("PrivateMessageSender")
+  receivedPrivateMessages  UserPrivateMessage[] @relation("PrivateMessageRecipient")
   consents                 Consent[]
   cases                    UserCase[]
   children                 UserChild[]
@@ -3279,6 +3281,25 @@ model SofieChatQuestion {
 
   @@index([status, createdAt])
   @@index([userId, status, answeredAt])
+}
+
+// Soukromé zprávy mezi přihlášenými uživateli. Příjemce se zadává přesným
+// e-mailem, portál nezveřejňuje seznam uživatelů. Obsah vidí jen
+// odesílatel a příjemce; při smazání účtu se zprávy mažou s ním.
+model UserPrivateMessage {
+  id          String    @id @default(uuid())
+  senderId    String
+  sender      User      @relation("PrivateMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipientId String
+  recipient   User      @relation("PrivateMessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  subject     String
+  body        String
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([recipientId, readAt, createdAt])
+  @@index([senderId, createdAt])
+  @@index([recipientId, createdAt])
 }
 
 // Zabezpečená složka tajemství majitele (19. 12. 2026).
