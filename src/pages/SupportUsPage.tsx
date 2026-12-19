@@ -3,6 +3,7 @@ import { Heart, Building2, ChevronRight, Users, Sparkles, HandHeart, ShieldCheck
 import { SupportInterestModal } from '../components/support/SupportInterestModal';
 import { AssociationDocumentsModal } from '../components/support/AssociationDocumentsModal';
 import { AssociationDemoModal } from '../components/support/AssociationDemoModal';
+import { PartnerBanners } from '../components/public/PartnerBanners';
 
 const SupportUsPage: React.FC<{ interactiveOnly?: boolean }> = ({ interactiveOnly }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -147,6 +148,11 @@ const SupportUsPage: React.FC<{ interactiveOnly?: boolean }> = ({ interactiveOnl
               </div>
             </div>
 
+          </div>
+
+          {/* Bannery: vlastni sekce, podpora sdilenim na cizim webu */}
+          <div id="bannery" className="max-w-5xl mx-auto mt-16 bg-white rounded-[2rem] p-6 sm:p-10 shadow-xl shadow-slate-200/50 border border-slate-100">
+            <PartnerBanners />
           </div>
         </div>
       </main>

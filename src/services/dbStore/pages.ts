@@ -1024,6 +1024,13 @@ export const defaultPages: Page[] = [
             ctaText: 'Chci podpořit projekt',
             ctaUrl: '#support'
           }
+        },
+        {
+          type: 'PartnerBannersBlock',
+          props: {
+            id: 'bannery-podpora',
+            title: 'Bannery pro partnery',
+          },
         }
       ],
       root: { props: {} }

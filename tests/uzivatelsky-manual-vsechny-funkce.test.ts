@@ -33,8 +33,9 @@ for (const query of ['Banner', 'banner', 'bannery', 'reklama na web', 'kód pro 
   );
 }
 const banner = USER_MANUAL_SECTIONS.flatMap((s) => s.articles).find((a) => a.id === 'bannery');
-assert.equal(banner?.link, '/partneri');
+assert.equal(banner?.link, '/podporte-nas');
 assert.ok(banner?.summary.includes('8 rozměrech'));
+assert.ok(banner?.summary.includes('6 stylech'));
 assert.ok(banner?.summary.includes('HTML kód'));
 
 // Hledání funguje bez diakritiky a přes shrnutí i klíčová slova.

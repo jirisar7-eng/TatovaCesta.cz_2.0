@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Copy, Check, Download, ImageIcon } from 'lucide-react';
-import { PARTNER_BANNERS, BANNER_THEMES, bannerPath, bannerEmbedCode, type BannerTheme, type PartnerBanner } from './partnerBanners';
+import { PARTNER_BANNERS, BANNER_THEMES, bannerPath, bannerEmbedCode, bannerThemeInfo, type BannerTheme, type PartnerBanner } from './partnerBanners';
 
 /** Bannery pro partnery: náhled, stažení a kód pro vložení na vlastní web. */
 export const PartnerBanners: React.FC = () => {
@@ -24,24 +24,28 @@ export const PartnerBanners: React.FC = () => {
         <ImageIcon className="w-6 h-6 text-blue-700" /> Bannery pro partnery
       </h2>
       <p className="text-sm md:text-base text-slate-600 mt-2 leading-relaxed">
-        Podporujete projekt Táta má právo? Dejte si na svůj web náš banner. Vyberte rozměr a variantu,
-        zkopírujte kód a vložte ho do stránky – obrázek se načte z tatovacesta.cz a odkazuje na úvodní stránku.
+        Podporujete projekt Táta má právo? Dejte si na svůj web náš banner. Vyberte si z šesti stylů
+        a osmi rozměrů, zkopírujte kód a vložte ho do stránky – obrázek se načte z tatovacesta.cz.
         Banner si můžete i stáhnout jako obrázek.
       </p>
 
-      <div className="flex gap-2 mt-5" role="group" aria-label="Varianta banneru">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-5" role="group" aria-label="Styl banneru">
         {BANNER_THEMES.map(t => (
           <button
             key={t.id}
             type="button"
             aria-pressed={theme === t.id}
             onClick={() => setTheme(t.id)}
-            className={`min-h-11 px-5 rounded-xl text-sm font-bold border ${theme === t.id ? 'bg-blue-700 text-white border-blue-700' : 'bg-white text-slate-700 border-slate-300'}`}
+            className={`min-h-11 px-4 py-3 rounded-xl text-left border ${theme === t.id ? 'bg-blue-700 text-white border-blue-700' : 'bg-white text-slate-700 border-slate-300'}`}
           >
-            {t.label}
+            <span className="block text-sm font-bold">{t.label}</span>
+            <span className={`block text-sm mt-1 ${theme === t.id ? 'text-blue-100' : 'text-slate-500'}`}>{t.description}</span>
           </button>
         ))}
       </div>
+      <p className="text-sm text-slate-600 mt-3">
+        Zvolený styl: <strong>{bannerThemeInfo(theme).label}</strong> – náhledy níže se přepnou podle něj.
+      </p>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
         {PARTNER_BANNERS.map(b => {
@@ -50,12 +54,12 @@ export const PartnerBanners: React.FC = () => {
             <article key={key} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
               <h3 className="text-base font-bold text-slate-900">{b.label} px</h3>
               <p className="text-sm text-slate-600 mt-1">{b.usage}</p>
-              <div className={`mt-4 rounded-xl p-3 flex items-center justify-center overflow-x-auto ${theme === 'tmavy' ? 'bg-slate-100' : 'bg-slate-50'}`}>
+              <div className={`mt-4 rounded-xl p-3 flex items-center justify-center overflow-x-auto ${'bg-slate-50'}`}>
                 <img
                   src={bannerPath(b, theme)}
                   width={b.width}
                   height={b.height}
-                  alt={`Banner Táta má právo ${b.label}`}
+                  alt={`Banner ${bannerThemeInfo(theme).label}, ${b.label} px`}
                   loading="lazy"
                   className="max-w-full h-auto"
                   style={{ maxHeight: 220, width: 'auto' }}

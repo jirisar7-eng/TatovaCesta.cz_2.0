@@ -85,7 +85,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Projekty ekosystému Synthesis — přehled všech 14 projektů se stavem a verzemi',
           'Dobrovolnictví: hledáme dobrovolníky, kodex dobrovolníka a e-dohoda o spolupráci',
           'Podpořte nás a vznik připravovaného spolku',
-          'Sponzoři a partneři včetně bannerů pro partnery s kódem pro vložení',
+          'Sponzoři a partneři a sekce bannerů na stránce Podpořte nás: 6 stylů (klasický světlý/tmavý, Dítě potřebuje oba rodiče, fotka otce se synem, Nejsi v tom sám, Spravedlnost pro děti i rodiče) v 8 rozměrech s kódem pro vložení',
           'Kontakt, uživatelský manuál všech funkcí s hledáním bez diakritiky (včetně bannerů pro partnery) a mapa stránek',
           'Veřejný changelog všech funkcí (tato stránka)',
         ],

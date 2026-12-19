@@ -212,8 +212,8 @@ export const USER_MANUAL_SECTIONS: ManualSection[] = [
     description: 'Fórum, příběhy, dobrovolnictví, podpora projektu a bannery.',
     iconType: 'lifebuoy',
     articles: [
-      a('bannery', 'Bannery pro partnery — kód pro vložení na web', '/partneri',
-        'Na stránce Sponzoři a partneři si vyberete banner v 8 rozměrech (728×90 až 300×600) ve světlé a tmavé variantě. Zkopírujete si HTML kód pro vložení na svůj web, nebo si banner stáhnete jako PNG. Banner prosím neupravujte; jeho uvedení samo o sobě neznamená partnerskou dohodu.',
+      a('bannery', 'Bannery pro partnery — kód pro vložení na web', '/podporte-nas',
+        'V sekci Bannery na stránce Podpořte nás (a také na stránce Sponzoři a partneři) si vyberete banner v 8 rozměrech (728×90 až 300×600) a 6 stylech: klasický světlý a tmavý, Dítě potřebuje oba rodiče, fotka otce se synem, Nejsi v tom sám a Spravedlnost pro děti i rodiče. Zkopírujete si HTML kód pro vložení na svůj web, nebo si banner stáhnete jako PNG. Banner prosím neupravujte; jeho uvedení samo o sobě neznamená partnerskou dohodu.',
         'banner bannery reklama logo na web vložit kód embed partner sponzor propagace obrázek png'),
       a('partneri', 'Sponzoři a partneři', '/partneri',
         'Kdo projekt podporuje a jak se stát partnerem. Partnery eviduje administrace projektu.',
