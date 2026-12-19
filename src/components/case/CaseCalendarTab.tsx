@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ClientCase, CaseEvent } from '../../types';
+import { FamilyCalendarPanel } from './FamilyCalendarPanel';
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -18,12 +19,14 @@ interface CaseCalendarTabProps {
   activeCase: ClientCase;
   onAddEvent: (event: Partial<CaseEvent>) => Promise<void>;
   onDeleteEvent: (eventId: string) => Promise<void>;
+  onRefreshCase?: () => Promise<void> | void;
 }
 
 export const CaseCalendarTab: React.FC<CaseCalendarTabProps> = ({
   activeCase,
   onAddEvent,
   onDeleteEvent,
+  onRefreshCase,
 }) => {
   const events = activeCase.events || [];
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -84,6 +87,8 @@ export const CaseCalendarTab: React.FC<CaseCalendarTabProps> = ({
         return 'bg-red-100 text-red-800 border-red-200';
       case 'COMMUNICATION':
         return 'bg-cyan-100 text-cyan-800 border-cyan-200';
+      case 'RITUAL':
+        return 'bg-pink-100 text-pink-800 border-pink-200';
       default:
         return 'bg-slate-100 text-slate-800 border-slate-200';
     }
@@ -103,6 +108,8 @@ export const CaseCalendarTab: React.FC<CaseCalendarTabProps> = ({
         return '🩺 Lékař';
       case 'COMMUNICATION':
         return '💬 Komunikace';
+      case 'RITUAL':
+        return '🕯️ Rodinný rituál';
       default:
         return '📌 Ostatní';
     }
@@ -158,6 +165,8 @@ export const CaseCalendarTab: React.FC<CaseCalendarTabProps> = ({
         </div>
       </div>
 
+      <FamilyCalendarPanel activeCase={activeCase} onImported={onRefreshCase} />
+
       {/* Add Event Form */}
       {isAdding && (
         <form onSubmit={handleSubmit} className="bg-white p-6 sm:p-8 rounded-3xl border-2 border-blue-600 shadow-lg space-y-6 animate-in fade-in duration-200">
@@ -205,6 +214,7 @@ export const CaseCalendarTab: React.FC<CaseCalendarTabProps> = ({
                 <option value="SCHOOL">🏫 Škola / Kroužky</option>
                 <option value="MEDICAL">🩺 Lékař / Psycholog</option>
                 <option value="COMMUNICATION">💬 Komunikace s protistranou</option>
+                <option value="RITUAL">🕯️ Rodinný rituál</option>
                 <option value="OTHER">📌 Ostatní</option>
               </select>
             </div>
@@ -294,6 +304,7 @@ export const CaseCalendarTab: React.FC<CaseCalendarTabProps> = ({
           { key: 'SCHOOL', label: '🏫 Škola' },
           { key: 'MEDICAL', label: '🩺 Lékař' },
           { key: 'COMMUNICATION', label: '💬 Komunikace' },
+          { key: 'RITUAL', label: '🕯️ Rituály' },
         ].map((f) => (
           <button
             key={f.key}

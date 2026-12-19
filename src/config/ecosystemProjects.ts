@@ -167,9 +167,9 @@ const ECOSYSTEM_PROJECTS_BASE: Omit<EcosystemProject, 'controlUrl' | 'statusUrl'
     description: 'Společný rodinný kalendář a každodenní rituály.',
     group: 'sam', status: 'pripravujeme',
     audience: 'Rodiny s dětmi, včetně střídavé péče.',
-    features: ['Společný kalendář rodiny', 'Rituály a připomínky pro děti i rodiče'],
+    features: ['Společný kalendář rodiny', 'Rituály a připomínky pro děti i rodiče', 'Propojení s osobní složkou Táta má právo: termíny předávání a rituály obousměrně, rozsah volí majitel spisu'],
     platform: 'Android aplikace a web',
-    statusNote: 'Připravujeme: vrstva 0.3.0 hotová lokálně, nic nasazené.',
+    statusNote: 'Připravujeme: vrstva 0.3.0 hotová lokálně, nic nasazené; propojení ze strany Táta má právo je připravené (export/import termínů).',
   },
   {
     slug: 'ai-council', name: 'AI Council',

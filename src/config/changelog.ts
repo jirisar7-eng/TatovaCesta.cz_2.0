@@ -114,6 +114,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Deník a incidenty, úkoly a lhůty, strategické zápisy',
           'Zabezpečení a export spisu, offline trezor a synchronizace',
           'Fiktivní ukázkový spis jedním tlačítkem — všechny záložky naplněné vymyšlenými údaji',
+          'Propojení kalendáře péče s Rodinným kalendářem a rituály: export termínů ve zvoleném rozsahu a import rituálů zpět do spisu bez duplicit',
         ],
       },
       {

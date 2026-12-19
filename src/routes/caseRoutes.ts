@@ -16,6 +16,7 @@ import { requireOrionAuth } from '../middleware/orionAuthMiddleware';
 // Limit velikosti: bez něj šlo jedním požadavkem zaplnit paměť serveru.
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 1 } });
 import { registerCaseCareRoutes } from './caseCareRoutes';
+import { normalizeFamilyCalendarScope, familyCalendarToIcs } from '../services/familyCalendar/familyCalendarModel';
 const router = Router();
 
 // Apply requireAuth to all /api/cases routes
@@ -402,6 +403,48 @@ router.get('/:caseId/export', async (req: AuthenticatedRequest, res) => {
     res.json({ success: true, data: exported });
   } catch (err: any) {
     res.status(err.message?.includes('Přístup odepřen') ? 403 : 500).json({ error: err.message });
+  }
+});
+
+// ----------------------------------------------------
+// RODINNÝ KALENDÁŘ A RITUÁLY — propojení s osobní složkou.
+// Export i import jen pro majitele spisu; rozsah sdílení volí uživatel.
+// ----------------------------------------------------
+router.get('/:caseId/family-calendar', async (req: AuthenticatedRequest, res) => {
+  try {
+    const feed = await ClientCaseService.exportFamilyCalendar(
+      req.params.caseId, req.user!, normalizeFamilyCalendarScope(req.query.scope),
+    );
+    res.json({ success: true, data: feed });
+  } catch (err: any) {
+    res.status(err.message?.includes('Přístup odepřen') ? 403 : 500).json({ error: err.message });
+  }
+});
+
+router.get('/:caseId/family-calendar.ics', async (req: AuthenticatedRequest, res) => {
+  try {
+    const feed = await ClientCaseService.exportFamilyCalendar(
+      req.params.caseId, req.user!, normalizeFamilyCalendarScope(req.query.scope),
+    );
+    res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="rodinny-kalendar.ics"');
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(familyCalendarToIcs(feed));
+  } catch (err: any) {
+    res.status(err.message?.includes('Přístup odepřen') ? 403 : 500).json({ error: err.message });
+  }
+});
+
+router.post('/:caseId/family-calendar/import', async (req: AuthenticatedRequest, res) => {
+  try {
+    const input = typeof req.body?.content === 'string' ? req.body.content : req.body;
+    if (typeof input === 'string' && input.length > 1024 * 1024) {
+      return res.status(413).json({ error: 'Import je příliš velký (max. 1 MB).' });
+    }
+    const result = await ClientCaseService.importFamilyCalendar(req.params.caseId, req.user!, input);
+    res.status(201).json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(err.message?.includes('Přístup odepřen') ? 403 : 400).json({ error: err.message });
   }
 });
 

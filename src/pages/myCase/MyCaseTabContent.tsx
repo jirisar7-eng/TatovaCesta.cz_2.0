@@ -124,6 +124,7 @@ export const MyCaseTabContent: React.FC<MyCaseTabContentProps> = ({
             activeCase={activeCase}
             onAddEvent={handleAddEvent}
             onDeleteEvent={handleDeleteEvent}
+            onRefreshCase={loadCases}
           />
         )}
 

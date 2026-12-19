@@ -29,6 +29,7 @@ const PORADNA: CaseRelatedLink = { label: 'Právní poradna', path: '/pravni-por
 const JUDIKATURA: CaseRelatedLink = { label: 'Judikatura', path: '/judikatura', hint: 'Nálezy k péči a styku' };
 const KRIZE: CaseRelatedLink = { label: 'Krizová pomoc', path: '/krizova-pomoc', hint: 'Okamžitá pomoc a kontakty' };
 const KOMUNITA: CaseRelatedLink = { label: 'Komunita', path: '/komunita', hint: 'Zkušenosti ostatních otců' };
+const RODINNY_KALENDAR: CaseRelatedLink = { label: 'Rodinný kalendář a rituály', path: '/projekty', hint: 'Propojení termínů spisu s rodinným kalendářem' };
 
 export const CASE_TAB_GROUPS = ['Spis', 'Péče a děti', 'Dokumenty a důkazy', 'Organizace', 'Zabezpečení'] as const;
 
@@ -38,7 +39,7 @@ export const CASE_TABS: CaseTabDef[] = [
   { key: 'timeline', label: 'Časová osa', group: 'Spis', topic: 'Chronologie událostí, dokumentů a lhůt', related: [PORADNA, DOKUMENTY] },
   { key: 'care', label: 'Péče & Harmonogram', group: 'Péče a děti', topic: 'Plán péče, simulátor a předávání', related: [COPARENT, KALKULACKA] },
   { key: 'children', label: 'Děti ve spisu', group: 'Péče a děti', topic: 'Profily dětí evidovaných ve spisu', related: [COPARENT, KALKULACKA] },
-  { key: 'calendar', label: 'Kalendář péče', group: 'Péče a děti', topic: 'Termíny, jednání a předávání v kalendáři', related: [COPARENT] },
+  { key: 'calendar', label: 'Kalendář péče', group: 'Péče a děti', topic: 'Termíny, jednání a předávání v kalendáři, propojení s Rodinným kalendářem', related: [COPARENT, RODINNY_KALENDAR] },
   { key: 'documents', label: 'Trezor dokumentů', group: 'Dokumenty a důkazy', topic: 'Nahrané dokumenty spisu', related: [DOKUMENTY, PORADNA] },
   { key: 'evidence', label: 'Katalog důkazů', group: 'Dokumenty a důkazy', topic: 'Důkazy zařazené ke spisu', related: [DOKUMENTY, JUDIKATURA] },
   { key: 'events', label: 'Deník & Incidenty', group: 'Organizace', topic: 'Záznamy událostí a incidentů', related: [COPARENT, KOMUNITA] },
