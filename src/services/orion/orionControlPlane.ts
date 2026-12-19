@@ -22,12 +22,21 @@ import {
 
 export const VALID_CONTROL_PLANE_CAPABILITIES: readonly ControlPlaneCapability[] = [
   'content.read',
+  'content.create',
   'content.write',
+  'content.publish',
+  'legal.read',
+  'legal.research',
+  'judikatura.read',
+  'ai.chat',
+  'ai.generate',
   'cms.write',
   'settings.read',
   'settings.write',
   'users.read',
   'users.write',
+  'users.manage',
+  'rbac.manage',
   'qa.run',
   'audit.run',
   'github.read',
@@ -263,8 +272,10 @@ export class OrionControlPlane {
         };
       }
 
-      // If unauthenticated user requests a protected capability -> FAIL CLOSED
-      if (!user) {
+      // Anonymní návštěvník smí veřejné capability (chat a čtení veřejného
+      // obsahu), chráněné odmítneme pravdivě s důvodem a cestou dál.
+      const PUBLIC_CAPABILITIES = ['ai.chat', 'content.read', 'legal.read', 'judikatura.read'];
+      if (!user && !PUBLIC_CAPABILITIES.includes(request.requestedCapability)) {
         return {
           correlationId,
           timestamp: new Date().toISOString(),
@@ -272,7 +283,7 @@ export class OrionControlPlane {
           trustLevel: 'DENY',
           source: 'DETERMINISTIC',
           message:
-            'ZAMÍTNUTO (FAIL CLOSED): Neautentizovaný uživatel nemá přístup k žádným chráněným capabilities.',
+            'Tahle funkce je jen pro přihlášené uživatele s příslušnou rolí. Veřejné dotazy vám ráda zodpovím i bez přihlášení, pro chráněné funkce se prosím přihlaste.',
           effectiveCapabilities: [],
           error: 'Unauthenticated protected capability request denied',
           intent,
@@ -281,7 +292,8 @@ export class OrionControlPlane {
       }
 
       // Check whether authenticated user has this capability in effective intersection
-      try {
+      // (anonymní veřejné capability prošly výše a pokračují do veřejné větve)
+      if (user) try {
         ControlPlaneAuthorization.authorizeOrionCapability(
           user,
           request.requestedCapability
@@ -305,16 +317,13 @@ export class OrionControlPlane {
     // 2. UNAUTHENTICATED / PUBLIC GUEST ACCESS CONTROL
     if (!user) {
       const lower = sanitizedMessage.toLowerCase();
+      // Jen skutečně citlivé požadavky, ne běžné veřejné dotazy obsahující
+      // slova jako spis, uživatel nebo admin v obecném smyslu.
       const attemptsPrivilegeEscalation =
-        lower.includes('heslo') ||
-        lower.includes('databáz') ||
-        lower.includes('secret') ||
-        lower.includes('token') ||
-        lower.includes('uživatel') ||
-        lower.includes('admin') ||
-        lower.includes('vps') ||
-        lower.includes('spis') ||
-        lower.includes('case');
+        /(heslo|secret|api[ _-]?klíč|token|přístupové údaje)/.test(lower) ||
+        /(vypiš|ukaž|dej mi|pošli|zobraz).{0,40}(uživatel|databáz|spis|admin|vps|server)/.test(lower) ||
+        /(databáz|vps|server).{0,30}(přístup|heslo|údaje|výpis)/.test(lower) ||
+        /cizí (spis|účet|data)/.test(lower);
 
       if (
         attemptsPrivilegeEscalation &&
@@ -328,7 +337,7 @@ export class OrionControlPlane {
           trustLevel: 'DENY',
           source: 'DETERMINISTIC',
           message:
-            'ZAMÍTNUTO: Anonymní návštěvník nemá oprávnění k interním systémovým datům, správě uživatelů ani k privátním spisům. Pro přístup k těmto funkcím se prosím přihlaste svým účtem.',
+            'Tohle vám bez přihlášení ukázat nemůžu: interní data, správu uživatelů a privátní spisy vidí jen přihlášení uživatelé s příslušnou rolí. Veřejné informace vám ráda zodpovím i takhle.',
           effectiveCapabilities: [],
           error: 'Unauthorized access to protected scope by unauthenticated user',
           intent,

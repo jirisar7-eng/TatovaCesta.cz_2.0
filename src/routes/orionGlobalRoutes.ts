@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import crypto from 'crypto';
-import { requireAuth, AuthenticatedRequest } from '../middleware/authMiddleware';
+import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { requireOrionAuth } from '../middleware/orionAuthMiddleware';
 import { OrionControlPlane } from '../services/orion/orionControlPlane';
 import { ControlPlaneCapability } from '../types/controlPlane';
@@ -61,7 +61,27 @@ router.get('/context', async (req: Request, res: Response) => {
  * POST /api/orion
  * Unified entry point for Global Sofie Assistant & Security Copilot across the portal.
  */
-router.post('/', requireAuth as any, orionRateLimiter as any, requireOrionAuth('ai.chat') as any, async (req: Request, res: Response) => {
+// Veřejný chat Sofie: anonymní návštěvník smí klást veřejné dotazy,
+// citlivé/chráněné požadavky odmítne pravdivě OrionControlPlane.
+// Přihlášený uživatel dál prochází plnou autorizací ai.chat.
+const publicOrAuthenticatedOrionAuth = (req: Request, res: Response, next: () => void) => {
+  const user = (req as AuthenticatedRequest).user;
+  if (!user) {
+    if (req.headers['x-orion-approval-id']) {
+      return res.status(403).json({
+        decision: 'DENY',
+        trustLevel: 'DENY',
+        source: 'DETERMINISTIC',
+        message: 'Schválené akce může spouštět jen přihlášený uživatel, kterému schválení patří.',
+        error: 'Approval execution requires authentication',
+      });
+    }
+    return next();
+  }
+  return (requireOrionAuth('ai.chat') as any)(req, res, next);
+};
+
+router.post('/', orionRateLimiter as any, publicOrAuthenticatedOrionAuth as any, async (req: Request, res: Response) => {
   // 1. Never accept API keys or secret tokens from client payload
   if (
     req.body.apiKey ||

@@ -458,6 +458,10 @@ async function startServer() {
     const distPath = path.resolve(process.cwd(), "dist");
     app.use("/assets", express.static(path.join(distPath, "assets")));
     app.use("/fonts", express.static(path.join(distPath, "fonts")));
+    // Veřejné statické soubory z public/ (logo, ikony, manifest, sw.js):
+    // bez toho catch-all vracel index.html i pro /images/logo.webp
+    // a logo v hlavičce bylo rozbité.
+    app.use(express.static(distPath, { index: false }));
     app.get("*", (_req, res) => res.sendFile(path.join(distPath, "index.html")));
   }
 
