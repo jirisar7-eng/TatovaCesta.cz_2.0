@@ -61,6 +61,55 @@ export class SubjektServiceCore {
     return null;
   }
 
+  // Hledání bez diakritiky: „usti nad labem“ najde Ústí nad Labem,
+  // „ospod prelouč“ i „ospod prelouč“ bez háčků. Každé slovo dotazu
+  // musí sedět v některém z prohledávaných polí.
+  static normalizeSearch(value: string): string {
+    return (value || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  static matchesSearch(item: any, search: string): boolean {
+    const haystack = SubjektServiceCore.normalizeSearch(
+      [item.name, item.city, item.region, item.institution, item.position, item.address]
+        .filter(Boolean)
+        .join(' '),
+    );
+    return SubjektServiceCore.normalizeSearch(search)
+      .split(' ')
+      .filter(Boolean)
+      .every((word) => haystack.includes(word));
+  }
+
+  // Počty ověřených subjektů podle kategorie pro záložky registru.
+  async getSubjektCounts(): Promise<{ total: number; byType: Record<string, number> }> {
+    const byType: Record<string, number> = {};
+    if (!isPrismaAvailable()) {
+      for (const item of dbStore.subjekty) {
+        if (item.status !== 'VERIFIED') continue;
+        byType[item.type] = (byType[item.type] || 0) + 1;
+      }
+    } else {
+      try {
+        const prismaClient = getPrismaClient();
+        const grouped = await prismaClient.subjekt.groupBy({
+          by: ['type'],
+          where: { status: 'VERIFIED' },
+          _count: { _all: true },
+        });
+        for (const row of grouped) byType[row.type] = row._count._all;
+      } catch (error) {
+        markPrismaUnavailable(error);
+        return this.getSubjektCounts();
+      }
+    }
+    return { total: Object.values(byType).reduce((a, b) => a + b, 0), byType };
+  }
+
   /**
    * Get filtered subjekty with optional type, region, or search term
    */
@@ -98,13 +147,7 @@ export class SubjektServiceCore {
       }
 
       if (params?.search) {
-        const searchLower = params.search.toLowerCase();
-        list = list.filter(item => 
-          item.name.toLowerCase().includes(searchLower) ||
-          item.city?.toLowerCase().includes(searchLower) ||
-          item.institution?.toLowerCase().includes(searchLower) ||
-          item.position?.toLowerCase().includes(searchLower)
-        );
+        list = list.filter(item => SubjektServiceCore.matchesSearch(item, params.search!));
       }
 
       list = list.map(item => {
@@ -153,14 +196,8 @@ export class SubjektServiceCore {
     if (params?.minRating) {
       whereClause.avgRating = { gte: Number(params.minRating) };
     }
-    if (params?.search) {
-      whereClause.OR = [
-        { name: { contains: params.search, mode: 'insensitive' } },
-        { city: { contains: params.search, mode: 'insensitive' } },
-        { institution: { contains: params.search, mode: 'insensitive' } },
-        { position: { contains: params.search, mode: 'insensitive' } },
-      ];
-    }
+    // Hledání se filtruje až v JS bez diakritiky (viz matchesSearch);
+    // registr má stovky záznamů, ne statisíce.
 
     try {
       const subjekty = await prisma.subjekt.findMany({
@@ -189,7 +226,10 @@ export class SubjektServiceCore {
         orderBy: [{ avgRating: 'desc' }, { reviewCount: 'desc' }, { name: 'asc' }],
       });
 
-      return subjekty.map((item: any) => {
+      const searched = params?.search
+        ? subjekty.filter((item: any) => SubjektServiceCore.matchesSearch(item, params.search!))
+        : subjekty;
+      return searched.map((item: any) => {
         const pendingCount = item.informationSources ? item.informationSources.length : 0;
         const { informationSources: _src, ...rest } = item;
         return {

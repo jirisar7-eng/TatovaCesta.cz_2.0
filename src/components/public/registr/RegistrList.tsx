@@ -25,6 +25,8 @@ export const RegistrList: React.FC<{ registr: RegistrState }> = ({ registr }) =>
     setSelectedSubjekt,
     setShowAddSubjektModal,
     setShowReviewModal,
+    sortMode,
+    onlyWithContact,
   } = registr;
   const PAGE_SIZE = 24;
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -33,12 +35,19 @@ export const RegistrList: React.FC<{ registr: RegistrState }> = ({ registr }) =>
     <>
       {/* Subjekty List */}
       {(() => {
-        const filteredSubjekty = subjekty.filter((item) => {
-          if (!selectedRegion || selectedRegion === "Všechny kraje") return true;
-          const selectedNorm = selectedRegion.trim().toLowerCase();
-          const itemRegion = (item.region || "").trim().toLowerCase();
-          return itemRegion === selectedNorm || itemRegion.includes(selectedNorm);
-        });
+        const filteredSubjekty = subjekty
+          .filter((item) => {
+            if (onlyWithContact && !item.phone && !item.email) return false;
+            if (!selectedRegion || selectedRegion === "Všechny kraje") return true;
+            const selectedNorm = selectedRegion.trim().toLowerCase();
+            const itemRegion = (item.region || "").trim().toLowerCase();
+            return itemRegion === selectedNorm || itemRegion.includes(selectedNorm);
+          })
+          .sort((a, b) => {
+            if (sortMode === 'NAME') return a.name.localeCompare(b.name, 'cs');
+            if (sortMode === 'REVIEWS') return (b.reviewCount || 0) - (a.reviewCount || 0) || a.name.localeCompare(b.name, 'cs');
+            return (b.avgRating || 0) - (a.avgRating || 0) || (b.reviewCount || 0) - (a.reviewCount || 0) || a.name.localeCompare(b.name, 'cs');
+          });
 
         return (
           <div className="space-y-4">

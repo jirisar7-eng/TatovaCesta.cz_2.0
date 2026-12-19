@@ -1,6 +1,7 @@
 import { Subjekt } from '../../types';
 import ospodDataset from '../../data/ospodDataset.json';
 import { nonOspodSubjekty } from '../../data/nonOspodSubjekty';
+import { registrRozsireniSubjekty } from '../../data/registrRozsireni';
 
 export const defaultNonOspodSubjekty: Subjekt[] = nonOspodSubjekty.map((s, idx) => ({
   id: `subj-nonospod-${idx + 1}`,
@@ -73,3 +74,24 @@ export const defaultOspodSubjekty: Subjekt[] = (ospodDataset as any[]).map((item
 });
 
 // Initial Seed Data for "Táta má právo"
+
+// Rozšíření registru 19. 12. 2026 (policie, státní zastupitelství,
+// celostátní instituce) pro režim bez databáze; v produkci je do DB
+// doplňuje ensureRegistrRozsireniSubjekty.
+export const defaultRegistrRozsireniSubjekty: Subjekt[] = registrRozsireniSubjekty.map((s, idx) => ({
+  id: `subj-rozsireni-${idx + 1}`,
+  type: s.type,
+  name: s.name,
+  position: s.position,
+  institution: s.institution,
+  city: s.city,
+  region: s.region,
+  address: s.address,
+  website: s.website,
+  avgRating: 0.0,
+  reviewCount: 0,
+  isVerified: true,
+  status: 'VERIFIED' as const,
+  createdAt: new Date('2026-12-19'),
+  reviews: [],
+}));

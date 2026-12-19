@@ -34,6 +34,7 @@ import { ensureAcademyContentSeed } from './src/services/academySeed.ts';
 import { ensureShortHomepage } from './src/services/homepageSync.ts';
 import { ensurePublishedSeedArticles } from './src/services/articlesSync.ts';
 import { ensurePublishedSeedStudies } from './src/services/studiesSync.ts';
+import { ensureRegistrRozsireniSubjekty } from './src/services/subjektySync.ts';
 import { aiModelRegistry } from './src/services/ai/aiModelRegistry.ts';
 import { ensureAllModulePagesExist, convertAllPagesToPuck } from './src/services/PageService.ts';
 import { seedSystemTemplates } from './src/services/templateService';
@@ -529,6 +530,7 @@ async function startServer() {
             await ensureShortHomepage();
             await ensurePublishedSeedArticles();
             await ensurePublishedSeedStudies();
+            await ensureRegistrRozsireniSubjekty();
             await ensureAcademyContentSeed();
             await aiModelRegistry.init();
           } catch (syncErr) {

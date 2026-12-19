@@ -46,7 +46,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Mezinárodní spory a únosy dětí',
           'Judikatura Ústavního a Nejvyššího soudu',
           'Zákony a e-Sbírka předpisů, kalendář zákonných procesních lhůt',
-          'Registr a hodnocení subjektů (soudy, OSPOD, poradny) a mapa institucí',
+          'Registr a hodnocení subjektů rozšířený o policii, státní zastupitelství a celostátní instituce (ÚMPOD, ombudsman, Probační a mediační služba) včetně počtů podle kategorie, řazení, hledání bez diakritiky a sdílitelných odkazů na kategorii',
           'Memento otců',
         ],
       },

@@ -9,6 +9,9 @@ const ENTITY_LABELS: Record<EntityType, string> = {
   ZNALEC: 'Znalec',
   ADVOKAT: 'Advokát',
   PORADNA_CHARITA: 'Poradna / Mediace',
+  POLICIE: 'Policie ČR',
+  STATNI_ZASTUPITELSTVI: 'Státní zastupitelství',
+  STATNI_INSTITUCE: 'Státní instituce',
 };
 
 export const UserSubmissionsTab: React.FC = () => {

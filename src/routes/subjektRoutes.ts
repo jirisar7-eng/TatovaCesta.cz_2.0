@@ -20,6 +20,17 @@ export const geocodeRateLimiter = rateLimit({
 // GET /api/subjekty - Get all subjekty with optional filtering
 // P1: Public endpoint strictly enforces status = 'VERIFIED' for unprivileged callers.
 
+// GET /api/subjekty/prehled - Počty ověřených subjektů podle kategorie
+// (záložky registru). Jen souhrny, žádná osobní data.
+router.get('/prehled', async (req, res) => {
+  try {
+    return res.json(await subjektService.getSubjektCounts());
+  } catch (error) {
+    console.error('Error fetching subjekt counts:', error);
+    return res.status(500).json({ error: 'Chyba při načítání přehledu registru' });
+  }
+});
+
 // GET /api/subjekty/lookup?name=...
 router.get('/lookup', async (req, res) => {
   try {

@@ -24,6 +24,11 @@ export const RegistrHeader: React.FC<{ registr: RegistrState }> = ({ registr }) 
     setSearchQuery,
     minRatingFilter,
     setMinRatingFilter,
+    counts,
+    sortMode,
+    setSortMode,
+    onlyWithContact,
+    setOnlyWithContact,
     setShowAddSubjektModal,
     successMessage,
   } = registr;
@@ -41,7 +46,7 @@ export const RegistrHeader: React.FC<{ registr: RegistrState }> = ({ registr }) 
             Registr & Hodnocení Opatrovnických Subjektů
           </h1>
           <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-            Vyhledávejte opatrovnické soudce, orgány OSPOD, soudní znalce, psychology, rodinné advokáty i odborné poradny. Získejte věcnou zpětnou vazbu zaměřenou na podporu rovnocenné péče, odbornost a rychlost jednání.
+            Vyhledávejte opatrovnické soudy, orgány OSPOD, soudní znalce, rodinné advokáty, poradny, policii, státní zastupitelství i celostátní instituce pro rodinu (ÚMPOD, ombudsman). Získejte věcnou zpětnou vazbu zaměřenou na podporu rovnocenné péče, odbornost a rychlost jednání.
           </p>
           <div className="pt-2 flex flex-wrap gap-3">
             <button
@@ -84,7 +89,7 @@ export const RegistrHeader: React.FC<{ registr: RegistrState }> = ({ registr }) 
           }`}
         >
           <MapPin className="w-4 h-4 text-indigo-400" />
-          <span>Všechny subjekty</span>
+          <span>Všechny subjekty{counts ? ` (${counts.total})` : ''}</span>
         </button>
 
         {(Object.keys(ENTITY_CONFIG) as EntityType[]).map((typeKey) => {
@@ -102,7 +107,7 @@ export const RegistrHeader: React.FC<{ registr: RegistrState }> = ({ registr }) 
               }`}
             >
               <Icon className="w-4 h-4 text-indigo-400" />
-              <span>{cfg.label}</span>
+              <span>{cfg.label}{counts?.byType[typeKey] ? ` (${counts.byType[typeKey]})` : ''}</span>
             </button>
           );
         })}
@@ -149,6 +154,30 @@ export const RegistrHeader: React.FC<{ registr: RegistrState }> = ({ registr }) 
             <option value={4.5}>4.5+ hvězdiček ★</option>
           </select>
         </div>
+
+        {/* Řazení */}
+        <div className="w-full md:w-52">
+          <select
+            value={sortMode}
+            onChange={(e) => setSortMode(e.target.value as 'RATING' | 'NAME' | 'REVIEWS')}
+            aria-label="Řazení subjektů"
+            className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+          >
+            <option value="RATING">Řadit podle hodnocení</option>
+            <option value="NAME">Řadit podle názvu</option>
+            <option value="REVIEWS">Řadit podle počtu recenzí</option>
+          </select>
+        </div>
+
+        <label className="flex items-center gap-2 text-sm font-medium text-slate-700 min-h-11 cursor-pointer whitespace-nowrap">
+          <input
+            type="checkbox"
+            checked={onlyWithContact}
+            onChange={(e) => setOnlyWithContact(e.target.checked)}
+            className="w-5 h-5 accent-indigo-600"
+          />
+          Jen s telefonem nebo e-mailem
+        </label>
       </div>
     </>
   );

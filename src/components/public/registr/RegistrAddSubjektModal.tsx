@@ -71,6 +71,9 @@ export const RegistrAddSubjektModal: React.FC<{ registr: RegistrState }> = ({ re
                   <option value="ZNALEC">Soudní znalec / Psycholog</option>
                   <option value="ADVOKAT">Advokát pro rodinné právo</option>
                   <option value="PORADNA_CHARITA">Poradna / Mediátor</option>
+                  <option value="POLICIE">Policie ČR</option>
+                  <option value="STATNI_ZASTUPITELSTVI">Státní zastupitelství</option>
+                  <option value="STATNI_INSTITUCE">Státní instituce pro rodinu</option>
                 </select>
               </div>
 

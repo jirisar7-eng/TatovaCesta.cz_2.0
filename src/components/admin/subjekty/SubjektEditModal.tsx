@@ -155,6 +155,9 @@ export const SubjektEditModal: React.FC<{ c: SubjektManagerState }> = ({ c }) =>
                   <option value="ZNALEC">Znalec / Psycholog</option>
                   <option value="ADVOKAT">Advokát</option>
                   <option value="PORADNA_CHARITA">Poradna / Mediace</option>
+                  <option value="POLICIE">Policie ČR</option>
+                  <option value="STATNI_ZASTUPITELSTVI">Státní zastupitelství</option>
+                  <option value="STATNI_INSTITUCE">Státní instituce pro rodinu</option>
                 </select>
               </div>
 

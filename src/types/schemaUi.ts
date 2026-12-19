@@ -67,7 +67,7 @@ export interface SchemaDrivenContent {
   sections?: SchemaComponent[];
 }
 
-export type EntityType = 'SOUD' | 'OSPOD' | 'ZNALEC' | 'ADVOKAT' | 'PORADNA_CHARITA';
+export type EntityType = 'SOUD' | 'OSPOD' | 'ZNALEC' | 'ADVOKAT' | 'PORADNA_CHARITA' | 'POLICIE' | 'STATNI_ZASTUPITELSTVI' | 'STATNI_INSTITUCE';
 
 export interface Pracovnik {
   id: string;

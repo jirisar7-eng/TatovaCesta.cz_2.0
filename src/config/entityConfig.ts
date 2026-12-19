@@ -1,4 +1,4 @@
-import { Scale, Users, Award, Briefcase, HeartHandshake, MapPin, Building2 } from 'lucide-react';
+import { Scale, Award, Briefcase, HeartHandshake, Building2, Shield, Landmark, Globe2 } from 'lucide-react';
 import React from 'react';
 import { EntityType } from '../types';
 
@@ -63,6 +63,36 @@ export const ENTITY_CONFIG: Record<EntityType, EntityConfigItem> = {
     pinColorBgClass: 'bg-emerald-600',
     desc: 'Manželské a rodinné poradny, krizové centrum a akreditovaní mediátoři',
     svgPath: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 5 9.04 7.96a2.17 2.17 0 0 0 0 3.08v0c.82.82 2.13.85 3 .07l2.07-1.9a2.82 2.82 0 0 1 3.79 0l2.96 2.66"/><path d="m18 15-2-2"/><path d="m15 18-2-2"/>'
+  },
+  POLICIE: {
+    label: 'Policie ČR',
+    icon: Shield,
+    badgeBg: 'bg-sky-100 text-sky-900 border-sky-200',
+    badgeText: 'Policie',
+    pinColorHex: '#0369a1',
+    pinColorBgClass: 'bg-sky-700',
+    desc: 'Krajská ředitelství policie — trestní oznámení, maření styku, domácí násilí; v ohrožení 158 / 112',
+    svgPath: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>'
+  },
+  STATNI_ZASTUPITELSTVI: {
+    label: 'Státní zastupitelství',
+    icon: Landmark,
+    badgeBg: 'bg-stone-200 text-stone-900 border-stone-300',
+    badgeText: 'Státní zastupitelství',
+    pinColorHex: '#44403c',
+    pinColorBgClass: 'bg-stone-700',
+    desc: 'Krajská, vrchní a Nejvyšší státní zastupitelství — dohled nad trestním řízením a postupem policie',
+    svgPath: '<line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/>'
+  },
+  STATNI_INSTITUCE: {
+    label: 'Státní instituce pro rodinu',
+    icon: Globe2,
+    badgeBg: 'bg-teal-100 text-teal-900 border-teal-200',
+    badgeText: 'Státní instituce',
+    pinColorHex: '#0f766e',
+    pinColorBgClass: 'bg-teal-700',
+    desc: 'ÚMPOD (mezinárodní únosy a styk), veřejný ochránce práv a Probační a mediační služba',
+    svgPath: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>'
   },
 };
 

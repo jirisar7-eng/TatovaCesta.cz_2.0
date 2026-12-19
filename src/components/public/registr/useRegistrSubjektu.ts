@@ -29,7 +29,31 @@ export const useRegistrSubjektu = (onNavigate?: (path: string) => void) => {
   const [subjekty, setSubjekty] = useState<Subjekt[]>([]);
   const { currentUser } = useAuth();
   const [loading, setLoading] = useState<boolean>(true);
-  const [activeType, setActiveType] = useState<string>('ALL');
+  // Přímý odkaz na kategorii (?type=SOUD z průvodců) registr dřív
+  // ignoroval a vždy ukazoval všechny subjekty.
+  const [activeType, setActiveTypeState] = useState<string>(() => {
+    try {
+      const t = new URLSearchParams(window.location.search).get('type');
+      return t && /^[A-Z_]+$/.test(t) ? t : 'ALL';
+    } catch { return 'ALL'; }
+  });
+  const setActiveType = (t: string) => {
+    setActiveTypeState(t);
+    try {
+      const url = new URL(window.location.href);
+      if (t === 'ALL') url.searchParams.delete('type'); else url.searchParams.set('type', t);
+      window.history.replaceState({}, '', url.toString());
+    } catch { /* sdílení odkazu je bonus, ne podmínka */ }
+  };
+  const [counts, setCounts] = useState<{ total: number; byType: Record<string, number> } | null>(null);
+  const [sortMode, setSortMode] = useState<'RATING' | 'NAME' | 'REVIEWS'>('RATING');
+  const [onlyWithContact, setOnlyWithContact] = useState(false);
+  useEffect(() => {
+    apiFetch('/api/subjekty/prehled')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => { if (data && typeof data.total === 'number') setCounts(data); })
+      .catch(() => {});
+  }, []);
   const [selectedRegion, setSelectedRegion] = useState<string>('Všechny kraje');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [minRatingFilter, setMinRatingFilter] = useState<number>(0);
@@ -402,6 +426,11 @@ export const useRegistrSubjektu = (onNavigate?: (path: string) => void) => {
     loading,
     activeType,
     setActiveType,
+    counts,
+    sortMode,
+    setSortMode,
+    onlyWithContact,
+    setOnlyWithContact,
     selectedRegion,
     setSelectedRegion,
     searchQuery,

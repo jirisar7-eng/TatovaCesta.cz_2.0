@@ -99,6 +99,9 @@ export const SubjektListSection: React.FC<{ c: SubjektManagerState }> = ({ c }) 
             <option value="ZNALEC">Znalci / Psychologové</option>
             <option value="ADVOKAT">Advokáti</option>
             <option value="PORADNA_CHARITA">Poradny / Mediátoři</option>
+            <option value="POLICIE">Policie ČR</option>
+            <option value="STATNI_ZASTUPITELSTVI">Státní zastupitelství</option>
+            <option value="STATNI_INSTITUCE">Státní instituce pro rodinu</option>
           </select>
 
           <select
