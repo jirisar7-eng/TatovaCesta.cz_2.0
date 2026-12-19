@@ -24,7 +24,7 @@ export const androidApp = {
   downloadUrl: 'https://status.tatovacesta.cz/tata-ma-pravo-2.0.2.apk',
   minAndroid: 'Android 8.0 (API 26) a novější',
   targetAndroid: 'Android 15 (API 35)',
-  signature: 'Trvalý debug podpis projektu (APK Signature Scheme v2 a v3)',
+  signature: 'Trvalý debug podpis projektu (mimo Google Play) — instalujte jen z této stránky a ověřte SHA-256 níže',
   deviceTest:
     'Instalace a první spuštění předchozího buildu byly ověřeny na zařízení; tento přebalený soubor s offline režimem a opravenou horní lištou čeká na opakovaný test na zařízení.',
   summary:

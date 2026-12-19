@@ -25,7 +25,7 @@ export const AiFormsView: React.FC<AiFormsViewProps> = ({ onNavigate }) => {
     selectedTemplateId, handleSelectTemplate,
     loadingEsbirka, esbirkaClause,
     customPrompt, setCustomPrompt, loadingAi, aiRefineError, lastCustomPrompt, handleAiRefine,
-    copied, compiledText,
+    copied, compiledText, generationError,
     handleGenerateDocument, handlePrintPdf, handleCopy, handleDownloadTxt, handleDownloadDocx,
   } = useAiForms();
 
@@ -70,6 +70,7 @@ export const AiFormsView: React.FC<AiFormsViewProps> = ({ onNavigate }) => {
             courtAddress={courtAddress}
             setCourtAddress={setCourtAddress}
             handleGenerateDocument={handleGenerateDocument}
+            generationError={generationError}
           />
           <AiRefineBar
             customPrompt={customPrompt}

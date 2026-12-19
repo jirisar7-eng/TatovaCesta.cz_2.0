@@ -185,7 +185,10 @@ export const StartupInitializer: React.FC<{ children: ReactNode }> = ({ children
   useEffect(() => {
     let isMounted = true;
     
-    // Initialize random info
+    // Obsah stránky se nesmí schovávat za úvodní obrazovkou, dokud
+    // doběhnou všechny inicializační dotazy. Preloader odstraníme hned
+    // po prvním vykreslení a data dotáhneme na pozadí.
+    removePreloader();
     setRandomLoadingInfo();
     
     // Rotate every 4 seconds if loading is taking a while
@@ -204,7 +207,7 @@ export const StartupInitializer: React.FC<{ children: ReactNode }> = ({ children
         ]);
 
         // Safety timeout to prevent infinite loading on slow connections or unresponsive APIs
-        const timeoutPromise = new Promise((resolve) => setTimeout(resolve, 6000));
+        const timeoutPromise = new Promise((resolve) => setTimeout(resolve, 2500));
 
         await Promise.race([initPromise, timeoutPromise]);
 

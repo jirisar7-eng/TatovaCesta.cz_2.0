@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Subjekt, EntityType } from '../../../types';
 import { useAuth } from '../../../context/AuthContext';
 import { useVerifiedProfile } from './useVerifiedProfile';
+import { cleanSubjekty } from './registrText';
 
 export const CZECH_REGIONS = [
   'Všechny kraje',
@@ -199,7 +200,7 @@ export const useRegistrSubjektu = (onNavigate?: (path: string) => void) => {
       const res = await apiFetch(`/api/subjekty?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
-        setSubjekty(data);
+        setSubjekty(cleanSubjekty(Array.isArray(data) ? data : []));
       }
     } catch (err) {
       console.error('Error loading subjekty:', err);

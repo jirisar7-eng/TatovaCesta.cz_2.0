@@ -15,6 +15,11 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
   className = '',
 }) => {
   const targetUrl = `/clanky/${article.slug || article.id}`;
+  const categoryLabel = ({
+    'help-support': 'Pomoc a podpora',
+    'obecne': 'Obecné',
+    'general': 'Obecné',
+  } as Record<string, string>)[article.category || ''] || article.category || 'Článek';
 
   const cleanPerex = article.summary
     ? truncateText(article.summary, 160)
@@ -23,14 +28,15 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
     : '';
 
   return (
-    <div
-      onClick={() => onNavigate?.(targetUrl)}
+    <a
+      href={targetUrl}
+      onClick={(e) => { if (onNavigate && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); onNavigate(targetUrl); } }}
       className={`bg-[var(--color-surface,#ffffff)] border border-[var(--color-border,#e2e8f0)] rounded-2xl p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between cursor-pointer group hover:border-blue-300 ${className}`}
     >
       <div>
         <div className="flex items-center justify-between mb-3 text-xs text-slate-500">
           <span className="bg-blue-50 text-blue-700 px-2.5 py-1 rounded-md font-semibold tracking-wide">
-            {article.category || 'Článek'}
+            {categoryLabel}
           </span>
           {article.createdAt && (
             <span className="flex items-center gap-1 font-medium text-slate-500">
@@ -55,17 +61,11 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
           {article.authorName || 'Redakce'}
         </span>
 
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onNavigate?.(targetUrl);
-          }}
-          className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1.5 transition-colors cursor-pointer"
-        >
+        <span className="text-xs font-semibold text-blue-600 group-hover:text-blue-800 flex items-center gap-1.5 transition-colors">
           <span>Číst celý článek</span>
           <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-        </button>
+        </span>
       </div>
-    </div>
+    </a>
   );
 };

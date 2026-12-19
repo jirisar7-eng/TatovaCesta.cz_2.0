@@ -257,10 +257,10 @@ export const VideothequeView: React.FC<VideothequeViewProps> = ({ onNavigate }) 
               <Film className="w-3.5 h-3.5 text-indigo-400" /> Akademie Opatrovnictví
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-              Videotéka & Metodické Záznamy
+              Studijní záznamy a připravovaná videotéka
             </h1>
             <p className="text-slate-300 text-xs sm:text-sm mt-1 max-w-2xl leading-relaxed">
-              Strukturované studijní lekce, rozbory rozhovorů s dětskými psychology, advokáty a soudci s kompletními textovými rešeršemi a kapitolami.
+              Zatím tu nejsou žádná přehrávatelná videa. Najdete tu textové studijní záznamy a kapitoly; videozáznamy doplníme až po jejich skutečném nahrání a autorizaci.
             </p>
           </div>
 
@@ -326,7 +326,7 @@ export const VideothequeView: React.FC<VideothequeViewProps> = ({ onNavigate }) 
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent flex items-center justify-center">
                   <div className="w-12 h-12 rounded-2xl bg-indigo-600/90 text-white flex items-center justify-center group-hover:scale-110 transition-transform shadow-lg backdrop-blur-sm">
-                    <Play className="w-5 h-5 fill-white ml-0.5" />
+                    {video.videoEmbedUrl ? <Play className="w-5 h-5 fill-white ml-0.5" /> : <FileText className="w-5 h-5" />}
                   </div>
                 </div>
 
@@ -335,9 +335,13 @@ export const VideothequeView: React.FC<VideothequeViewProps> = ({ onNavigate }) 
                   <span className="bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-md font-bold">
                     {video.categoryLabel}
                   </span>
-                  <span className="bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-md font-bold flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> {video.duration}
-                  </span>
+                  {video.videoEmbedUrl ? (
+                    <span className="bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-md font-bold flex items-center gap-1">
+                      <Clock className="w-3 h-3" /> {video.duration}
+                    </span>
+                  ) : (
+                    <span className="bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-md font-bold">Video zatím není nahrané</span>
+                  )}
                 </div>
               </div>
 
@@ -374,13 +378,13 @@ export const VideothequeView: React.FC<VideothequeViewProps> = ({ onNavigate }) 
             {/* Card Footer */}
             <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
               <span className="text-[11px] text-slate-500 font-bold">
-                {video.chapters.length} kapitol lekce
+                {video.chapters.length} {video.chapters.length === 1 ? 'kapitola' : video.chapters.length >= 2 && video.chapters.length <= 4 ? 'kapitoly' : 'kapitol'} lekce
               </span>
               <button
                 onClick={() => setActiveVideo(video)}
                 className="px-3.5 py-1.5 bg-slate-900 hover:bg-indigo-600 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
               >
-                <span>Otevřít záznam</span>
+                <span>Otevřít textový záznam</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -435,7 +439,7 @@ export const VideothequeView: React.FC<VideothequeViewProps> = ({ onNavigate }) 
                       </p>
                     </div>
                     <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-500/30">
-                      <Clock className="w-3.5 h-3.5" /> Stopáž lekce: {activeVideo.duration} • {activeVideo.chapters.length} kapitol
+                      <Clock className="w-3.5 h-3.5" /> Textový záznam • {activeVideo.chapters.length} {activeVideo.chapters.length === 1 ? 'kapitola' : activeVideo.chapters.length >= 2 && activeVideo.chapters.length <= 4 ? 'kapitoly' : 'kapitol'}
                     </div>
                   </div>
                 )}

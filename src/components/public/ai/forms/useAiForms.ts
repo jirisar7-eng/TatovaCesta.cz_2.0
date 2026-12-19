@@ -55,6 +55,7 @@ export const useAiForms = () => {
 
   // Generated Text State
   const [compiledText, setCompiledText] = useState<string>('');
+  const [generationError, setGenerationError] = useState<string | null>(null);
   const [editedTemplateContent, setEditedTemplateContent] = useState<string>('');
 
   const selectedTemplate = COURT_TEMPLATES.find((t) => t.id === selectedTemplateId) || COURT_TEMPLATES[0];
@@ -341,7 +342,13 @@ export const useAiForms = () => {
     if (text.includes('[Příjmení dítěte]')) missing.push('Příjmení dítěte');
     if (text.includes('[Datum nar. dítěte]')) missing.push('Datum nar. dítěte');
     if (text.includes('[Adresa dítěte]')) missing.push('Adresa dítěte');
-    return missing;
+    if (text.includes('[Telefon]')) missing.push('Telefon');
+    if (text.includes('[E-mail]')) missing.push('E-mail');
+    // Jakýkoli další nevyplněný zástupný text v šabloně.
+    for (const m of text.matchAll(/\[([^\]\n]{2,60})\]/g)) {
+      if (!missing.some((x) => m[1].toLowerCase().includes(x.toLowerCase()))) missing.push(m[1]);
+    }
+    return [...new Set(missing)];
   };
 
   const handleGenerateDocument = () => {
@@ -349,10 +356,16 @@ export const useAiForms = () => {
     const result = compileDocumentText(raw);
 
     const missingFields = validateGeneratedDocument(result);
-    if (missingFields.length > 0) {
-      alert('Dokument obsahuje nevyplněné povinné údaje:\n- ' + missingFields.join('\n- ') + '\n\nProsím doplňte je v levém panelu.');
+    if (profile.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email.trim())) {
+      missingFields.unshift('Platný e-mail');
     }
-
+    if (missingFields.length > 0) {
+      // Nevygenerujeme hotové podání z prázdného formuláře a neodskočíme
+      // od formuláře pryč; chyba zůstane viditelná u tlačítka.
+      setGenerationError('Dokument zatím nelze vygenerovat. Doplňte prosím: ' + missingFields.join(', ') + '.');
+      return;
+    }
+    setGenerationError(null);
     setCompiledText(result);
 
     // Scroll smooth to document preview area
@@ -441,6 +454,7 @@ export const useAiForms = () => {
     loadingEsbirka, esbirkaClause,
     customPrompt, setCustomPrompt, loadingAi, aiRefineError, lastCustomPrompt, handleAiRefine,
     copied, compiledText,
+    generationError,
     handleGenerateDocument, handlePrintPdf, handleCopy, handleDownloadTxt, handleDownloadDocx,
   };
 };

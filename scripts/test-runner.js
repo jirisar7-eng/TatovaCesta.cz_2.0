@@ -62,6 +62,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/sofie-chat-fronta.test.ts'], name: 'Sofie Chat Queue, Scopes & Retention Sweep' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/hybridni-chat.test.ts'], name: 'Hybrid Chat (Instant AI + Sofie Queue)' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/sofie-chat-okno.test.ts'], name: 'Sofie Chat Window on Queue (Polling, Truthful States)' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/audit-realneho-uzivatele-2026-12-19.test.ts'], name: 'Audit reálného uživatele 19. 12. 2026 (nálezy a opravy)' }
 ];
 
 let failed = false;

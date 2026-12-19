@@ -49,7 +49,7 @@ export const PRIVACY_TEXT =
 export const welcomeMessage = (isAuthenticated: boolean): SofieMessage => ({
   id: 'sofie-welcome',
   sender: 'sofie',
-  text: (isAuthenticated ? 'Dobrý den. ' : 'Dobrý den, ve veřejném režimu odpovídáme na obecné otázky. ') + 'Hned vám odpoví AI asistent portálu (není to Sofie). ' +
+  text: (isAuthenticated ? 'Dobrý den. ' : 'Dobrý den, ve veřejném režimu odpovídáme na obecné otázky. ') + 'Okamžitou odpověď může dát AI asistent portálu (není to Sofie), pokud je právě dostupný. ' +
     'Složitější dotaz můžete jedním tlačítkem předat Sofii, která odpoví osobně. ' +
     (isAuthenticated ? 'Odpověď vám přijde sem i do soukromých zpráv v profilu. ' : '') +
     WAITING_TEXT,
@@ -148,5 +148,5 @@ export const isComplexQuestion = (q: string): boolean =>
   /(můj případ|muj pripad|rozsudek|spis|podání|podani|odvolání|odvolani|předběžné|predbezne|znalec|posudek)/i.test(q);
 
 export const INSTANT_UNAVAILABLE_TEXT =
-  'AI asistent portálu teď není dostupný (model není schválený v registru, nebo chybí klíč). ' +
-  'Dotaz můžete předat Sofii do fronty.';
+  'Okamžitá odpověď teď není k dispozici. Dotaz můžete jedním tlačítkem předat Sofii, ' +
+  'která odpoví osobně.';

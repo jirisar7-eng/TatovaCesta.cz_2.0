@@ -15,7 +15,9 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
 }) => {
   useEffect(() => {
     const defaultTitle = 'Táta má právo • Pro nejlepší zájem dítěte';
-    const fullTitle = title ? `${title} | Táta má právo` : defaultTitle;
+    // Název webu přidáváme právě jednou, i když ho stránka už obsahuje.
+    const cleanTitle = title?.replace(/(\s*[|•·-]\s*Táta má právo)+\s*$/i, '').trim();
+    const fullTitle = cleanTitle ? `${cleanTitle} | Táta má právo` : defaultTitle;
     document.title = fullTitle;
 
     // Meta Description

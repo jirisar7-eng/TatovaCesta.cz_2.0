@@ -184,12 +184,14 @@ export const SitemapPage: React.FC<SitemapPageProps> = ({ onNavigate }) => {
     if (selectedSection !== 'all' && section.id !== selectedSection) {
       return { ...section, items: [] };
     }
+    const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const q = norm(searchQuery.trim());
     const matchingItems = section.items.filter(
       (item) =>
-        searchQuery.trim() === '' ||
-        item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.path.toLowerCase().includes(searchQuery.toLowerCase())
+        q === '' ||
+        norm(item.title).includes(q) ||
+        norm(item.description).includes(q) ||
+        norm(item.path).includes(q)
     );
     return { ...section, items: matchingItems };
   }).filter((section) => section.items.length > 0);
@@ -233,7 +235,7 @@ export const SitemapPage: React.FC<SitemapPageProps> = ({ onNavigate }) => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Search and Section Filters */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="flex flex-wrap items-center gap-2 pb-1">
             <button
               onClick={() => setSelectedSection('all')}
               className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
@@ -272,6 +274,13 @@ export const SitemapPage: React.FC<SitemapPageProps> = ({ onNavigate }) => {
         </div>
 
         {/* Sitemap Sections Grid */}
+        {filteredSections.length === 0 && (
+          <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-3" role="status">
+            <h2 className="text-lg font-bold text-slate-900">Nic jsme nenašli</h2>
+            <p className="text-sm text-slate-600">Pro „{searchQuery}“ tu žádná stránka není. Zkuste kratší slovo, nebo filtr zrušte.</p>
+            <button onClick={() => { setSearchQuery(''); setSelectedSection('all'); }} className="min-h-11 px-5 py-2.5 rounded-xl bg-slate-900 text-white font-bold text-sm cursor-pointer">Zobrazit všechny stránky</button>
+          </div>
+        )}
         <div className="space-y-10">
           {filteredSections.map((section) => {
             const Icon = section.icon;
@@ -293,10 +302,11 @@ export const SitemapPage: React.FC<SitemapPageProps> = ({ onNavigate }) => {
                 {/* Items Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {section.items.map((item) => (
-                    <div
+                    <a
                       key={item.path}
-                      onClick={() => onNavigate && onNavigate(item.path)}
-                      className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:border-indigo-400 hover:shadow-md transition-all flex flex-col justify-between group cursor-pointer"
+                      href={item.path}
+                      onClick={(e) => { if (onNavigate && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); onNavigate(item.path); } }}
+                      className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:border-indigo-400 hover:shadow-md transition-all flex flex-col justify-between group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
@@ -319,7 +329,7 @@ export const SitemapPage: React.FC<SitemapPageProps> = ({ onNavigate }) => {
                           {item.description}
                         </p>
                       </div>
-                    </div>
+                    </a>
                   ))}
                 </div>
               </div>

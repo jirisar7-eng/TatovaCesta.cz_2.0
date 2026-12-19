@@ -74,7 +74,7 @@ export const RegistrHeader: React.FC<{ registr: RegistrState }> = ({ registr }) 
       )}
 
       {/* Filter Tabs (Entity Types) */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+      <div className="flex flex-wrap items-center gap-2 pb-2">
         <button
           onClick={() => setActiveType('ALL')}
           className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
@@ -112,7 +112,7 @@ export const RegistrHeader: React.FC<{ registr: RegistrState }> = ({ registr }) 
       <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-xs space-y-4 md:space-y-0 md:flex md:items-center md:gap-4">
         {/* Search */}
         <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-12 text-slate-400 pointer-events-none" />
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}

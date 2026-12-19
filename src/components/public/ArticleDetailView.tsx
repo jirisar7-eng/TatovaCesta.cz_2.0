@@ -62,6 +62,16 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({ slug, onNa
   }
 
   const cleanSummary = article.summary ? stripMarkdown(article.summary) : '';
+  const categoryLabel = ({ 'help-support': 'Pomoc a podpora', 'obecne': 'Obecné', 'general': 'Obecné' } as Record<string, string>)[article.category || ''] || article.category;
+  // Starší články mají mezititulky jako prosté řádky bez markdownu;
+  // krátký řádek bez interpunkce mezi odstavci je nadpis.
+  const normalizedContent = String(article.content || '').split('\n').map((line, i, lines) => {
+    const t = line.trim();
+    const prevBlank = i === 0 || lines[i - 1].trim() === '';
+    const nextBlank = i === lines.length - 1 || lines[i + 1].trim() === '';
+    if (prevBlank && nextBlank && t.length >= 3 && t.length <= 80 && !/[.!?:;,]$/.test(t) && !t.startsWith('#') && !t.startsWith('-') && i > 0) return `## ${t}`;
+    return line;
+  }).join('\n');
 
   return (
     <article className="max-w-4xl mx-auto px-4 py-12 sm:px-6 lg:px-8">
@@ -83,7 +93,7 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({ slug, onNa
         <div className="flex items-center gap-3 mb-4">
           <span className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide flex items-center gap-1.5">
             <Tag className="w-3 h-3" />
-            {article.category}
+            {categoryLabel}
           </span>
         </div>
 
@@ -113,7 +123,7 @@ export const ArticleDetailView: React.FC<ArticleDetailViewProps> = ({ slug, onNa
       )}
 
       <div className="prose prose-slate prose-lg max-w-none text-slate-800 leading-relaxed dark:prose-invert space-y-4">
-        <ReactMarkdown>{article.content}</ReactMarkdown>
+        <ReactMarkdown components={{ h2: ({children}) => <h2 className="text-2xl font-extrabold text-slate-900 mt-8 mb-3">{children}</h2> }}>{normalizedContent}</ReactMarkdown>
       </div>
     </article>
   );

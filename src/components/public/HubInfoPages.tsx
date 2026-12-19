@@ -1,21 +1,24 @@
 import React from 'react';
+import { SeoHead } from './SeoHead';
 
 // Obsahové stránky pro slugy, které dřív ukazovaly generickou
 // placeholder šablonu z CMS (/synthesis-hub, /zivotni-situace).
 interface Props { onNavigate?: (path: string) => void }
 
 const LinkCard: React.FC<{ title: string; description: string; path: string; onNavigate?: (p: string) => void }> = ({ title, description, path, onNavigate }) => (
-  <button
-    onClick={() => onNavigate && onNavigate(path)}
+  <a
+    href={path}
+    onClick={(e) => { if (onNavigate && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); onNavigate(path); } }}
     className="text-left bg-white rounded-2xl p-5 border border-slate-200 hover:border-blue-300 hover:shadow-sm transition-all cursor-pointer"
   >
     <span className="font-bold text-slate-900 block mb-1">{title}</span>
     <span className="text-sm text-slate-600 block">{description}</span>
-  </button>
+  </a>
 );
 
 export const ZivotniSituacePage: React.FC<Props> = ({ onNavigate }) => (
   <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <SeoHead title="Životní situace" description="Rozcestník podle životní situace: rozchod, péče o dítě, OSPOD a krizová pomoc." canonicalPath="/zivotni-situace" />
     <h1 className="text-3xl sm:text-4xl font-black text-slate-900 mb-4">Životní situace</h1>
     <p className="text-slate-600 leading-relaxed mb-8 max-w-3xl">
       Každá rodinná situace má svůj postup. Vyberte tu, která se vás právě týká,

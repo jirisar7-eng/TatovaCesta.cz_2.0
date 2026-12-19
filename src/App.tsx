@@ -23,6 +23,7 @@ const TeamCenterDashboard = lazy(() => import('./components/team/TeamCenterDashb
 import SupportUsPage from './pages/SupportUsPage';
 import { PWAInstallPrompt } from './components/common/PWAInstallPrompt';
 import { OfflineBanner } from './components/common/OfflineBanner';
+import { CookieConsentBanner } from './components/common/CookieConsentBanner';
 import { OrionGlobalShell } from './components/orion/OrionGlobalShell';
 
 
@@ -148,6 +149,7 @@ function MainApp() {
         activeDocKey={activeComplianceDoc}
         onClose={() => setActiveComplianceDoc(null)}
       />
+      <CookieConsentBanner />
       <PWAInstallPrompt />
       <OrionGlobalShell currentPath={currentPath} onNavigate={handleNavigate} />
     </div>

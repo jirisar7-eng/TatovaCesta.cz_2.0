@@ -239,7 +239,7 @@ export const LegalDocsPage: React.FC<LegalDocsPageProps> = ({ onNavigate, initia
     <div className="py-12 bg-slate-50 min-h-screen font-sans">
       <SeoHead
         title="Právní dokumenty & Compliance centrum"
-        description="Oficiální podmínky užívání, zásady ochrany osobních údajů (GDPR), dobrovolnický kodex a právní výhrady projektu Táta má právo."
+        description="Podmínky užívání, zásady ochrany osobních údajů (GDPR), dobrovolnický kodex a právní výhrady projektu Táta má právo. Pracovní verze čeká na odbornou revizi."
         canonicalPath="/pravni-dokumenty"
       />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -264,7 +264,7 @@ export const LegalDocsPage: React.FC<LegalDocsPageProps> = ({ onNavigate, initia
             </span>
             <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              OFICIÁLNÍ ZNĚNÍ
+              PRACOVNÍ VERZE — ČEKÁ NA ODBORNOU REVIZI
             </span>
           </div>
         </div>

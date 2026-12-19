@@ -3,9 +3,9 @@ import { UserCheck, Play } from 'lucide-react';
 import { apiFetch } from '../../../../utils/apiClient';
 import { AiFormsState } from './useAiForms';
 
-type ProfileFormProps = Pick<AiFormsState, 'profile' | 'setProfile' | 'childrenList' | 'selectedChildId' | 'handleSelectChild' | 'childFirstName' | 'setChildFirstName' | 'childLastName' | 'setChildLastName' | 'childBirthDate' | 'setChildBirthDate' | 'childAddressMode' | 'setChildAddressMode' | 'childAddress' | 'setChildAddress' | 'courtAddress' | 'setCourtAddress' | 'handleGenerateDocument'>;
+type ProfileFormProps = Pick<AiFormsState, 'profile' | 'setProfile' | 'childrenList' | 'selectedChildId' | 'handleSelectChild' | 'childFirstName' | 'setChildFirstName' | 'childLastName' | 'setChildLastName' | 'childBirthDate' | 'setChildBirthDate' | 'childAddressMode' | 'setChildAddressMode' | 'childAddress' | 'setChildAddress' | 'courtAddress' | 'setCourtAddress' | 'handleGenerateDocument' | 'generationError'>;
 
-export const ProfileForm: React.FC<ProfileFormProps> = ({ profile, setProfile, childrenList, selectedChildId, handleSelectChild, childFirstName, setChildFirstName, childLastName, setChildLastName, childBirthDate, setChildBirthDate, childAddressMode, setChildAddressMode, childAddress, setChildAddress, courtAddress, setCourtAddress, handleGenerateDocument }) => (
+export const ProfileForm: React.FC<ProfileFormProps> = ({ profile, setProfile, childrenList, selectedChildId, handleSelectChild, childFirstName, setChildFirstName, childLastName, setChildLastName, childBirthDate, setChildBirthDate, childAddressMode, setChildAddressMode, childAddress, setChildAddress, courtAddress, setCourtAddress, handleGenerateDocument, generationError }) => (
   <>
     {/* 2. Profile & Children Variables Form */}
     <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4 text-xs">
@@ -70,6 +70,18 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile, setProfile, c
               placeholder="15. 04. 1988"
               value={profile.birthDate}
               onChange={(e) => setProfile({ ...profile, birthDate: e.target.value })}
+              className="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white"
+            />
+          </div>
+
+          <div>
+            <label className="block text-slate-600 font-bold mb-1">E-mail:</label>
+            <input
+              type="email"
+              autoComplete="email"
+              placeholder="např. jan.novak@email.cz"
+              value={profile.email}
+              onChange={(e) => setProfile({ ...profile, email: e.target.value })}
               className="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white"
             />
           </div>
@@ -272,6 +284,12 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ profile, setProfile, c
           </div>
         </div>
       </div>
+
+      {generationError && (
+        <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
+          {generationError}
+        </div>
+      )}
 
       {/* GENERATE DOCUMENT MAIN BUTTON */}
       <button

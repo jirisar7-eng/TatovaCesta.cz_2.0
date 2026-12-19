@@ -4,6 +4,7 @@ import { SupportInterestModal } from '../components/support/SupportInterestModal
 import { AssociationDocumentsModal } from '../components/support/AssociationDocumentsModal';
 import { AssociationDemoModal } from '../components/support/AssociationDemoModal';
 import { PartnerBanners } from '../components/public/PartnerBanners';
+import { SeoHead } from '../components/public/SeoHead';
 
 const SupportUsPage: React.FC<{ interactiveOnly?: boolean }> = ({ interactiveOnly }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -30,6 +31,7 @@ const SupportUsPage: React.FC<{ interactiveOnly?: boolean }> = ({ interactiveOnl
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900 flex flex-col">
+      <SeoHead title="Podpořte nás" description="Jak podpořit projekt Táta má právo a vznik připravovaného spolku." canonicalPath="/podporte-nas" />
       <main className="flex-grow pt-8 pb-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           

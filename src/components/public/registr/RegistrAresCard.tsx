@@ -22,7 +22,7 @@ export const RegistrAresCard: React.FC<{ registr: RegistrState }> = ({ registr }
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-indigo-600" />
             <h2 className="text-sm font-bold text-slate-900">
-              P3 – Ověření subjektu v ARES v3 (IČO advokáta, znalce, poradenství)
+              Ověření subjektu v ARES (IČO advokáta, znalce, poradenství)
             </h2>
           </div>
           <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full border border-slate-200">

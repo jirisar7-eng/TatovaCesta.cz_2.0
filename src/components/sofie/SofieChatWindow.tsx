@@ -343,7 +343,7 @@ export const SofieChatWindow: React.FC<Props> = ({ currentPath = '/' }) => {
             </button>
           </div>
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Rychlé volby</p>
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
+          <div className="flex flex-wrap gap-1.5 pb-1">
             {quickChoices(ctx).map((q) => (
               <button key={q} type="button" disabled={sending} onClick={() => send(q)}
                 className="min-h-11 shrink-0 rounded-full border border-slate-700 bg-slate-800 px-3 py-2 text-xs text-slate-100 hover:bg-slate-700 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">

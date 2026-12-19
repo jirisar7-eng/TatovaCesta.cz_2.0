@@ -12,17 +12,17 @@ export const FormsHeader: React.FC<FormsHeaderProps> = ({ currentUser, handlePri
         <div>
           <div className="flex items-center gap-2 mb-2">
             <span className="px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 border border-indigo-400/30">
-              <FileCode className="w-3.5 h-3.5 text-indigo-400" /> Oficiální Vzory MS ČR & Opatrovnických Soudů
+              <FileCode className="w-3.5 h-3.5 text-indigo-400" /> Orientační vzory podání — čekají na odbornou revizi
             </span>
             <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 border border-emerald-400/30">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> e-Sbírka Verified
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Citace ověřte v e-Sbírce
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
             AI Generátor Právních Formulářů & Podání
           </h1>
           <p className="text-slate-300 text-xs sm:text-sm mt-1 max-w-2xl leading-relaxed">
-            Vyberte vzor podání, načtěte údaje ze svého profilu a vygenerujte formálně přesný návrh s ověřenou citací platné legislativy z e-Sbírky.
+            Vyberte vzor podání, načtěte údaje ze svého profilu a připravte orientační návrh. Před odesláním si údaje i právní citace ověřte v e-Sbírce; vzory čekají na odbornou revizi a nejsou právním poradenstvím.
           </p>
         </div>
 

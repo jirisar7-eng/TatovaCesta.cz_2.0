@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useText } from '../../context/TextContext';
 import { Mail, Lock, LogIn, AlertCircle, ArrowRight, Shield, CheckCircle2, Fingerprint, Key } from 'lucide-react';
 import { Logo } from '../common/Logo';
+import { SeoHead } from './SeoHead';
 
 interface LoginPageProps {
   onNavigate: (path: string) => void;
@@ -249,6 +250,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
     return (
       <div className="min-h-[calc(100vh-12rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-[var(--color-background,#f8fafc)]">
         <div className="max-w-md w-full space-y-8 bg-[var(--color-surface,#ffffff)] p-8 sm:p-10 rounded-3xl border border-[var(--color-border,#e2e8f0)] shadow-xl">
+          <SeoHead title="Dvoufázové ověření" canonicalPath="/login" />
           {/* Header */}
           <div className="text-center space-y-2">
             <div className="w-14 h-14 bg-blue-900 text-white rounded-2xl flex items-center justify-center mx-auto shadow-md font-extrabold text-2xl flex items-center justify-center">
@@ -322,6 +324,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
   return (
     <div className="min-h-[calc(100vh-12rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-[var(--color-background,#f8fafc)]">
       <div className="max-w-md w-full space-y-8 bg-[var(--color-surface,#ffffff)] p-8 sm:p-10 rounded-3xl border border-[var(--color-border,#e2e8f0)] shadow-xl">
+        <SeoHead title="Přihlášení" canonicalPath="/login" />
         {/* Header */}
         <div className="text-center space-y-2">
           <Logo size="lg" variant="icon" className="mx-auto" />
@@ -354,7 +357,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="např. admin@tatovacesta.cz"
+                placeholder="např. jan.novak@email.cz"
+                autoComplete="email"
                 className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 text-sm outline-hidden transition-all bg-slate-50/50 focus:bg-white"
               />
             </div>
@@ -449,6 +453,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
         {/* Footer & Registration Link */}
         <div className="pt-4 border-t border-slate-100 text-center text-xs space-y-3">
           <p className="text-slate-600">
+            Zapomněli jste heslo?{' '}
+            <button
+              onClick={() => onNavigate('/kontakt')}
+              className="text-[var(--color-primary,#1e3a8a)] font-bold hover:underline"
+            >
+              Napište nám z e-mailu svého účtu
+            </button>{' '}
+            a pomůžeme vám s obnovením přístupu. Heslo do zprávy nepište.
+          </p>
+          <p className="text-slate-600">
             {t('auth.login.noAccount', 'Nemáte ještě účet?')}
             <button
               onClick={() => onNavigate('/registrace')}
@@ -462,9 +476,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
           <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 text-left text-[11px] text-slate-500 space-y-1">
             <div className="font-bold text-slate-700 flex items-center gap-1">
               <Shield className="w-3.5 h-3.5 text-blue-600" />
-              <span>Bezpečné ověření skrze Prisma/PostgreSQL DB</span>
+              <span>Vaše přihlášení je chráněné</span>
             </div>
-            <p>Přihlášení vytváří bezpečný JWT token s kontrolou rolí (RBAC) na straně serveru.</p>
+            <p>Heslo nikdy neposílejte e-mailem ani do chatu. Portál si ho od vás nikdy nevyžádá.</p>
           </div>
         </div>
       </div>

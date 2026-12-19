@@ -9,14 +9,14 @@ export const BetaNoticeModal: React.FC<BetaNoticeModalProps> = ({ onNavigate }) 
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
-    const isAcknowledged = localStorage.getItem('tatovacesta_beta_notice_1_0_acknowledged');
+    const isAcknowledged = localStorage.getItem('tatovacesta_pracovni_verze_2_0_2_acknowledged');
     if (!isAcknowledged) {
       setIsVisible(true);
     }
   }, []);
 
   const handleClose = () => {
-    localStorage.setItem('tatovacesta_beta_notice_1_0_acknowledged', 'true');
+    localStorage.setItem('tatovacesta_pracovni_verze_2_0_2_acknowledged', 'true');
     setIsVisible(false);
   };
 
@@ -35,10 +35,10 @@ export const BetaNoticeModal: React.FC<BetaNoticeModalProps> = ({ onNavigate }) 
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-6 border-b border-slate-100 gap-4">
           <div>
             <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800 mb-2">
-              PROJEKT V BETA PROVOZU • VERZE 1.0
+              PROJEKT V PRACOVNÍ VERZE • 2.0.2
             </span>
             <h2 id="beta-modal-title" className="text-2xl font-bold text-slate-900 leading-tight">
-              Oznámení k verzi Beta 1.0 portálu Táta má právo
+              Oznámení k verzi pracovní verze 2.0.2 portálu Táta má právo
             </h2>
           </div>
           <button
@@ -57,9 +57,9 @@ export const BetaNoticeModal: React.FC<BetaNoticeModalProps> = ({ onNavigate }) 
               <span>📢</span> Vítejte na portálu Táta má právo
             </h3>
             <p className="mb-3">Vítejte na nové verzi portálu Táta má právo.</p>
-            <p className="mb-3">Po dlouhém období vývoje, testování a postupného rozšiřování projektu se dostáváme do důležité fáze – Beta verze 1.0.</p>
+            <p className="mb-3">Po dlouhém období vývoje, testování a postupného rozšiřování projektu se dostáváme do důležité fáze – pracovní verze 2.0.2.</p>
             <p className="mb-3">Portál nyní přechází z vývojového prostředí do produkčního provozu na hlavní doméně tatovacesta.cz.</p>
-            <p>Neznamená to konec vývoje. Naopak. Beta 1.0 představuje základ platformy, na kterém budeme dál stavět, rozšiřovat obsah, přidávat nové nástroje a reagovat na potřeby otců, kterým má portál sloužit.</p>
+            <p>Neznamená to konec vývoje. Naopak. pracovní verze 2.0.2 představuje základ platformy, na kterém budeme dál stavět, rozšiřovat obsah, přidávat nové nástroje a reagovat na potřeby otců, kterým má portál sloužit.</p>
           </section>
 
           <hr className="border-slate-100" />
@@ -82,7 +82,7 @@ export const BetaNoticeModal: React.FC<BetaNoticeModalProps> = ({ onNavigate }) 
             <h3 className="text-lg font-semibold text-slate-900 mb-3 flex items-center gap-2">
               <span>📚</span> Co portál nabízí
             </h3>
-            <p className="mb-4">Beta 1.0 propojuje na jednom místě informace, praktické návody, právní zdroje a nástroje, které mohou otci pomoci při řešení jeho konkrétní situace.</p>
+            <p className="mb-4">pracovní verze 2.0.2 propojuje na jednom místě informace, praktické návody, právní zdroje a nástroje, které mohou otci pomoci při řešení jeho konkrétní situace.</p>
             <p className="mb-3">Postupně zde najdete a využijete například:</p>
             <ul className="list-disc pl-5 space-y-1 mb-4 text-slate-600">
               <li>Životní situace po rozchodu</li>
@@ -128,10 +128,10 @@ export const BetaNoticeModal: React.FC<BetaNoticeModalProps> = ({ onNavigate }) 
 
           <section>
             <h3 className="text-lg font-semibold text-slate-900 mb-3 flex items-center gap-2">
-              <span>🚀</span> Beta 1.0 není konec
+              <span>🚀</span> pracovní verze 2.0.2 není konec
             </h3>
             <p className="mb-3">Dostáváme se do první skutečně důležité produkční fáze.</p>
-            <p className="mb-3">To, že portál vstupuje do Beta 1.0, neznamená, že je dokončený navždy.</p>
+            <p className="mb-3">To, že portál vstupuje do pracovní verze 2.0.2, neznamená, že je dokončený navždy.</p>
             <p className="mb-3">Naopak.</p>
             <p className="mb-3">Budeme dál:</p>
             <ul className="list-disc pl-5 space-y-1 mb-4 text-slate-600">
@@ -168,7 +168,7 @@ export const BetaNoticeModal: React.FC<BetaNoticeModalProps> = ({ onNavigate }) 
             <p className="mb-3 italic font-medium text-slate-800">Dítě potřebuje rodiče. A rodič potřebuje vědět, jak své dítě chránit, jak za něj bojovat a jak přitom neztratit sám sebe.</p>
             <p className="mb-3">Chceme vytvořit místo, kde otec v těžké životní situaci najde nejen informace, ale také praktické nástroje, ověřitelné zdroje a cestu, jak se v celé situaci zorientovat.</p>
             <p className="mb-3">Děkuji všem, kteří projekt sledují, používají, podporují a dávají nám zpětnou vazbu.</p>
-            <p className="mb-3 font-medium text-slate-900">Vítejte v Beta 1.0.</p>
+            <p className="mb-3 font-medium text-slate-900">Vítejte v pracovní verzi 2.0.2.</p>
             <p className="font-bold text-slate-900">Vítejte na Táta má právo.</p>
           </section>
         </div>

@@ -81,7 +81,7 @@ export const NewsHubView: React.FC = () => {
               className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all"
             />
           </div>
-          <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-2 sm:pb-0 hide-scrollbar">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <Filter className="w-4 h-4 text-slate-400 mr-2 shrink-0" />
             {['all', 'legislativa', 'judikatura', 'projekt', 'studie'].map(cat => (
               <button
@@ -147,7 +147,7 @@ export const NewsHubView: React.FC = () => {
                 </div>
                 
                 <h2 className="text-xl sm:text-2xl font-black text-slate-900 mb-3 group-hover:text-blue-700 transition-colors">
-                  {news.title}
+                  {news.url ? <a href={news.url} {...(news.url.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{news.title}</a> : news.title}
                 </h2>
                 
                 <p className="text-sm sm:text-base text-slate-600 leading-relaxed mb-6">
@@ -163,8 +163,8 @@ export const NewsHubView: React.FC = () => {
                     ))}
                   </div>
                   {news.url && (
-                    <a href={news.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors bg-blue-50 hover:bg-blue-100 px-4 py-2 rounded-xl">
-                      Přečíst celý článek <ExternalLink className="w-3.5 h-3.5" />
+                    <a href={news.url} {...(news.url.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="flex items-center gap-2 text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors bg-blue-50 hover:bg-blue-100 px-4 py-2 rounded-xl">
+                      Přečíst celý článek {news.url.startsWith('http') && <ExternalLink className="w-3.5 h-3.5" />}
                     </a>
                   )}
                 </div>

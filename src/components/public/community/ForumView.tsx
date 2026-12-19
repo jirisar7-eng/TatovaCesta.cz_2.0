@@ -16,6 +16,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { ForumThread, ForumPost } from '../../../types';
+import { useAuth } from '../../../context/AuthContext';
 
 interface ForumViewProps {
   onNavigate: (path: string) => void;
@@ -30,6 +31,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 export const ForumView: React.FC<ForumViewProps> = ({ onNavigate }) => {
+  const { currentUser } = useAuth();
   const categories = [
     { id: 'all', name: 'Všechny diskuze', icon: '🌐' },
     { id: 'care', name: 'Péče & Styk', icon: '👨‍👦' },
@@ -169,6 +171,7 @@ export const ForumView: React.FC<ForumViewProps> = ({ onNavigate }) => {
 
   const handleCreateThread = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!currentUser) { onNavigate('/login'); return; }
     if (!newTitle.trim() || !newContent.trim()) return;
 
     const warning = checkSensitiveData(newContent) || checkSensitiveData(newTitle);
@@ -209,6 +212,7 @@ export const ForumView: React.FC<ForumViewProps> = ({ onNavigate }) => {
   };
 
   const handleAddReply = async (threadId: string) => {
+    if (!currentUser) { onNavigate('/login'); return; }
     if (!replyText.trim()) return;
 
     const warning = checkSensitiveData(replyText);
@@ -265,11 +269,11 @@ export const ForumView: React.FC<ForumViewProps> = ({ onNavigate }) => {
       {/* Header Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
         <button
-          onClick={() => onNavigate('/krizova-pomoc')}
+          onClick={() => onNavigate('/')}
           className="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors mb-4 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Zpět na rozcestník Krizové pomoci</span>
+          <span>Zpět na úvodní stránku</span>
         </button>
 
         <div className="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
@@ -287,11 +291,11 @@ export const ForumView: React.FC<ForumViewProps> = ({ onNavigate }) => {
           </div>
 
           <button
-            onClick={() => setShowNewThreadModal(true)}
+            onClick={() => currentUser ? setShowNewThreadModal(true) : onNavigate('/login')}
             className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs sm:text-sm transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0"
           >
             <PlusCircle className="w-5 h-5" />
-            <span>Založit nové téma</span>
+            <span>{currentUser ? 'Založit nové téma' : 'Přihlásit se a založit téma'}</span>
           </button>
         </div>
       </div>
@@ -432,8 +436,14 @@ export const ForumView: React.FC<ForumViewProps> = ({ onNavigate }) => {
 
                   {/* Add Reply Form */}
                   <div className="pt-4 border-t border-slate-100">
+                    {!currentUser ? (
+                      <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-100 text-xs text-indigo-950 space-y-3">
+                        <p>Odpovídat mohou jen přihlášení uživatelé. Vaše odpověď se zobrazí pod přezdívkou, nepište do ní citlivé údaje.</p>
+                        <button onClick={() => onNavigate('/login')} className="min-h-11 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl cursor-pointer">Přihlásit se a odpovědět</button>
+                      </div>
+                    ) : (<>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Přidat vaši anonymní odpověď
+                      Přidat odpověď pod přezdívkou
                     </label>
                     <div className="flex gap-2">
                       <textarea
@@ -456,6 +466,7 @@ export const ForumView: React.FC<ForumViewProps> = ({ onNavigate }) => {
                         <span>Odeslat</span>
                       </button>
                     </div>
+                    </>)}
                   </div>
                 </div>
               </div>
@@ -504,11 +515,11 @@ export const ForumView: React.FC<ForumViewProps> = ({ onNavigate }) => {
                   </p>
                 </div>
                 <button
-                  onClick={() => setShowNewThreadModal(true)}
+                  onClick={() => currentUser ? setShowNewThreadModal(true) : onNavigate('/login')}
                   className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold text-xs cursor-pointer shadow-md inline-flex items-center gap-2 transition-all"
                 >
                   <PlusCircle className="w-4 h-4" />
-                  <span>Založit první diskusi</span>
+                  <span>{currentUser ? 'Založit první diskusi' : 'Přihlásit se a založit diskusi'}</span>
                 </button>
               </div>
             ) : (

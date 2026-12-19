@@ -21,6 +21,12 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({ forceO
   });
 
   useEffect(() => {
+    const openSettings = () => { setIsVisible(true); setShowSettings(true); };
+    window.addEventListener('tatovacesta:cookie-settings', openSettings);
+    return () => window.removeEventListener('tatovacesta:cookie-settings', openSettings);
+  }, []);
+
+  useEffect(() => {
     const savedConsent = localStorage.getItem('cookie_consent_v1');
     if (savedConsent) {
       try {
@@ -141,7 +147,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({ forceO
                 <span className="px-2 py-0.5 rounded text-[8px] bg-slate-200 text-slate-600 font-bold uppercase">Aktivní</span>
               </div>
               <p className="text-[10px] text-slate-500 leading-relaxed">
-                Nezbytné pro přihlášení, uložení bezpečnostních tokenů (JWT) a správný chod portálu. Nelze je vypnout.
+                Nezbytné pro přihlášení, bezpečnost a správný chod portálu. Nelze je vypnout.
               </p>
             </div>
 

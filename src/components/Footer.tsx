@@ -44,12 +44,12 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
             <span className="hidden sm:inline"> · Pro nejlepší zájem dítěte</span>
           </span>
           <div className="ml-auto flex items-center gap-2">
-            <button
-              onClick={() => handleNav('/sos-plan')}
+            <a href="/sos-plan"
+              onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/sos-plan'); } }}
               className="min-h-[44px] inline-flex items-center gap-2 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-lg shadow-rose-900/40 transition-all cursor-pointer"
             >
               <span>🚨 Potřebuji pomoc</span>
-            </button>
+            </a>
             <button
               type="button"
               onClick={() => setExpanded((v) => !v)}
@@ -90,13 +90,13 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
                 Praktická pomoc otcům v náročných rodinných situacích. Informace, dokumenty, zkušenosti a podpora na jednom místě.
               </p>
               <div>
-                <button
-                  onClick={() => handleNav('/o-projektu')}
+                <a href="/o-projektu"
+                  onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/o-projektu'); } }}
                   className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-750 text-blue-400 hover:text-blue-300 border border-slate-700/80 text-xs font-semibold transition-all shadow-sm cursor-pointer"
                 >
                   <Shield className="w-4 h-4 text-blue-400" />
                   <span>🛡️ Nejlepší zájem dítěte</span>
-                </button>
+                </a>
               </div>
             </div>
 
@@ -114,12 +114,12 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
                     </p>
                   </div>
                   <div>
-                    <button
-                      onClick={() => handleNav('/sos-plan')}
+                    <a href="/sos-plan"
+                      onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/sos-plan'); } }}
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-lg shadow-rose-900/40 hover:shadow-rose-900/60 transition-all cursor-pointer"
                     >
                       <span>🚨 Potřebuji pomoc</span>
-                    </button>
+                    </a>
                   </div>
                 </div>
               </div>
@@ -135,28 +135,28 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
               </h4>
               <ul className="space-y-2.5 text-slate-300">
                 <li>
-                  <button onClick={() => handleNav('/sos-plan')} className="hover:text-rose-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
+                  <a href="/sos-plan" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/sos-plan'); } }} className="hover:text-rose-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
                     <span>🚨</span>
                     <span className="font-semibold text-rose-300 group-hover:text-rose-400">Krizová pomoc</span>
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => handleNav('/pravni-poradna')} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
+                  <a href="/pravni-poradna" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/pravni-poradna'); } }} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
                     <span>⚖️</span>
                     <span>Právní poradna</span>
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => handleNav('/forum')} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
+                  <a href="/forum" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/forum'); } }} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
                     <span>👥</span>
                     <span>Komunitní fórum</span>
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => handleNav('/podpora')} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
+                  <a href="/podpora" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/podpora'); } }} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
                     <span>🤝</span>
                     <span>Táta-Parťák</span>
-                  </button>
+                  </a>
                 </li>
                 <li>
                   <a href={FACEBOOK_PAGE_URL} target="_blank" rel="noopener noreferrer" className="min-h-[44px] hover:text-blue-400 transition-colors flex items-center gap-2 group text-left">
@@ -180,28 +180,28 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
               </h4>
               <ul className="space-y-2.5 text-slate-300">
                 <li>
-                  <button onClick={() => handleNav('/')} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
+                  <a href="/" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/'); } }} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
                     <span>🏠</span>
                     <span>Domů</span>
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => handleNav('/judikatura')} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
+                  <a href="/judikatura" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/judikatura'); } }} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
                     <span>📚</span>
                     <span>Judikatura</span>
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => handleNav('/dokumenty')} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
+                  <a href="/dokumenty" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/dokumenty'); } }} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
                     <span>📁</span>
                     <span>Dokumenty</span>
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => handleNav('/kalendar')} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
+                  <a href="/kalendar" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/kalendar'); } }} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
                     <span>📅</span>
                     <span>Kalendář</span>
-                  </button>
+                  </a>
                 </li>
               </ul>
             </div>
@@ -213,28 +213,28 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
               </h4>
               <ul className="space-y-2.5 text-slate-300">
                 <li>
-                  <button onClick={() => handleNav('/podporte-nas')} className="hover:text-rose-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
+                  <a href="/podporte-nas" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/podporte-nas'); } }} className="hover:text-rose-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
                     <span>❤️</span>
                     <span className="font-semibold text-rose-300 group-hover:text-rose-400">Podpořte nás & Vznik připravovaného spolku</span>
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => handleNav('/clanky')} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
+                  <a href="/clanky" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/clanky'); } }} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
                     <span>📄</span>
                     <span>Články</span>
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => handleNav('/changelog')} className="min-h-[44px] hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
+                  <a href="/changelog" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/changelog'); } }} className="min-h-[44px] hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
                     <span>🧾</span>
                     <span>Changelog — co je nového</span>
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button onClick={() => handleNav('/aplikace')} className="min-h-[44px] hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
+                  <a href="/aplikace" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/aplikace'); } }} className="min-h-[44px] hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
                     <span>📱</span>
                     <span>Android aplikace — APK</span>
-                  </button>
+                  </a>
                 </li>
                 <li>
                   <button onClick={() => handleCompliance('gdpr', '/zasady-ochrany-osobnich-udaju')} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
@@ -265,16 +265,16 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
             </p>
             <p className="text-sm text-slate-400">
               Táta má právo zastřešuje projekty Synthesis včetně rodiny Sama.{' '}
-              <button onClick={() => handleNav('/projekty')} className="text-blue-400 hover:text-blue-300 font-semibold cursor-pointer">
+              <a href="/projekty" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/projekty'); } }} className="text-blue-400 hover:text-blue-300 font-semibold cursor-pointer">
                 Přehled projektů
-              </button>
+              </a>
             </p>
           </div>
 
           {/* Sponsors Attribution Block */}
           <div className="pt-6 border-t border-slate-800 text-center space-y-2">
             <p className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
-              <button onClick={() => handleNav('/partneri')} className="hover:text-white cursor-pointer">Děkujeme našim sponzorům a technologickým partnerům</button>
+              <a href="/partneri" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/partneri'); } }} className="hover:text-white cursor-pointer">Děkujeme našim sponzorům a technologickým partnerům</a>
             </p>
             <div className="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 text-sm text-slate-400 font-medium">
               <a href="https://www.algotech.cz" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">ALGOTECH a.s.</a>
@@ -294,9 +294,9 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
                 <span>Projekt zaměřený na podporu otců a nejlepší zájem dítěte.</span>
               </div>
               <div className="flex items-center gap-3 text-slate-400 font-medium">
-                <button onClick={() => handleNav('/kontakt')} className="hover:text-slate-200 transition-colors cursor-pointer">
+                <a href="/kontakt" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/kontakt'); } }} className="hover:text-slate-200 transition-colors cursor-pointer">
                   Kontakt
-                </button>
+                </a>
                 <span>·</span>
                 <button onClick={() => handleCompliance('terms', '/podminky-uzivani')} className="hover:text-slate-200 transition-colors cursor-pointer">
                   Podmínky
@@ -306,6 +306,8 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
                   Ochrana osobních údajů
                 </button>
                 <span>·</span>
+                <button onClick={() => window.dispatchEvent(new Event('tatovacesta:cookie-settings'))} className="hover:text-slate-200 transition-colors cursor-pointer">Nastavení cookies</button>
+                <span>·</span>
                 <button onClick={() => handleCompliance('cookies')} className="hover:text-slate-200 transition-colors cursor-pointer">
                   Cookies
                 </button>
@@ -313,8 +315,8 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
             </div>
 
             <div className="text-center text-[11px] text-slate-500 pt-2 border-t border-slate-800/60">
-              <span>Vytvořeno s </span>
-              <Heart className="w-3 h-3 text-rose-500 fill-rose-500 inline mx-0.5" />
+              <span>Vytvořeno s láskou </span>
+              <Heart aria-hidden="true" className="w-3 h-3 text-rose-500 fill-rose-500 inline mx-0.5" />
               <span> pro spravedlivou péči o děti v ČR.</span>
             </div>
           </div>
@@ -334,23 +336,23 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
 
           {/* 2. Badge / Button */}
           <div>
-            <button
-              onClick={() => handleNav('/o-projektu')}
+            <a href="/o-projektu"
+              onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/o-projektu'); } }}
               className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-750 text-blue-400 border border-slate-700/80 text-xs font-semibold cursor-pointer"
             >
               <Shield className="w-4 h-4 text-blue-400" />
               <span>🛡️ Nejlepší zájem dítěte</span>
-            </button>
+            </a>
           </div>
 
           {/* 3. Prominent Crisis Button */}
           <div>
-            <button
-              onClick={() => handleNav('/sos-plan')}
+            <a href="/sos-plan"
+              onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/sos-plan'); } }}
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-lg shadow-rose-900/40 cursor-pointer"
             >
               <span>🚨 Potřebuji pomoc</span>
-            </button>
+            </a>
           </div>
 
           {/* 4. Rychlá navigace */}
@@ -359,66 +361,66 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
               Rychlá navigace
             </h5>
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <button
-                onClick={() => handleNav('/')}
+              <a href="/"
+                onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/'); } }}
                 className="p-2.5 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-left text-slate-300 hover:text-white transition-colors cursor-pointer"
               >
                 🏠 Domů
-              </button>
-              <button
-                onClick={() => handleNav('/sos-plan')}
+              </a>
+              <a href="/sos-plan"
+                onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/sos-plan'); } }}
                 className="p-2.5 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-left text-rose-300 hover:text-rose-200 font-medium transition-colors cursor-pointer"
               >
                 🚨 Krizová pomoc
-              </button>
-              <button
-                onClick={() => handleNav('/podporte-nas')}
+              </a>
+              <a href="/podporte-nas"
+                onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/podporte-nas'); } }}
                 className="col-span-2 p-2.5 rounded-lg bg-rose-900/30 border border-rose-800/30 hover:bg-rose-900/50 text-center text-rose-300 hover:text-rose-200 font-medium transition-colors cursor-pointer"
               >
                 ❤️ Podpořte nás & Vznik připravovaného spolku
-              </button>
-              <button
-                onClick={() => handleNav('/pravni-poradna')}
+              </a>
+              <a href="/pravni-poradna"
+                onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/pravni-poradna'); } }}
                 className="p-2.5 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-left text-slate-300 hover:text-white transition-colors cursor-pointer"
               >
                 ⚖️ Právní poradna
-              </button>
-              <button
-                onClick={() => handleNav('/judikatura')}
+              </a>
+              <a href="/judikatura"
+                onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/judikatura'); } }}
                 className="p-2.5 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-left text-slate-300 hover:text-white transition-colors cursor-pointer"
               >
                 📚 Judikatura
-              </button>
-              <button
-                onClick={() => handleNav('/forum')}
+              </a>
+              <a href="/forum"
+                onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/forum'); } }}
                 className="p-2.5 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-left text-slate-300 hover:text-white transition-colors cursor-pointer"
               >
                 👥 Komunita
-              </button>
-              <button
-                onClick={() => handleNav('/dokumenty')}
+              </a>
+              <a href="/dokumenty"
+                onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/dokumenty'); } }}
                 className="p-2.5 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-left text-slate-300 hover:text-white transition-colors cursor-pointer"
               >
                 📁 Dokumenty
-              </button>
-              <button
-                onClick={() => handleNav('/projekty')}
+              </a>
+              <a href="/projekty"
+                onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/projekty'); } }}
                 className="p-2.5 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-left text-slate-300 hover:text-white transition-colors cursor-pointer"
               >
                 🧩 Projekty Synthesis
-              </button>
-              <button
-                onClick={() => handleNav('/changelog')}
+              </a>
+              <a href="/changelog"
+                onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/changelog'); } }}
                 className="min-h-[44px] p-2.5 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-left text-slate-300 hover:text-white transition-colors cursor-pointer"
               >
                 🧾 Changelog — co je nového
-              </button>
-              <button
-                onClick={() => handleNav('/aplikace')}
+              </a>
+              <a href="/aplikace"
+                onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/aplikace'); } }}
                 className="min-h-[44px] p-2.5 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-left text-slate-300 hover:text-white transition-colors cursor-pointer"
               >
                 📱 Android aplikace — APK
-              </button>
+              </a>
               <a
                 href={FACEBOOK_PAGE_URL}
                 target="_blank"
@@ -462,6 +464,12 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
               >
                 🍪 Cookies
               </button>
+              <button
+                onClick={() => window.dispatchEvent(new Event('tatovacesta:cookie-settings'))}
+                className="text-left hover:text-slate-200 transition-colors cursor-pointer"
+              >
+                ⚙️ Nastavení cookies
+              </button>
             </div>
           </div>
 
@@ -470,7 +478,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
             {/* Sponsors Attribution Block */}
             <div className="pb-2 space-y-1">
               <p className="text-[9px] text-slate-500 uppercase tracking-wider font-semibold">
-                <button onClick={() => handleNav('/partneri')} className="hover:text-white cursor-pointer">Děkujeme našim sponzorům a technologickým partnerům</button>
+                <a href="/partneri" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/partneri'); } }} className="hover:text-white cursor-pointer">Děkujeme našim sponzorům a technologickým partnerům</a>
               </p>
               <div className="flex flex-col sm:flex-row justify-center items-center gap-x-3 gap-y-1 text-[11px] text-slate-400 font-medium">
                 <a href="https://www.algotech.cz" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">ALGOTECH a.s.</a>

@@ -13,6 +13,7 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate, formOnly }
   const [submitted, setSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
+  const [privacyConsent, setPrivacyConsent] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -23,6 +24,7 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate, formOnly }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!privacyConsent) { setSendError('Pro odeslání prosím potvrďte souhlas se zpracováním údajů pro vyřízení zprávy.'); return; }
     if (!formData.name || !formData.email || !formData.message || sending) return;
     setSending(true);
     setSendError('');
@@ -79,7 +81,7 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate, formOnly }
               </div>
               <div>
                 <span className="text-xs text-slate-400 block">E-mailová podpora</span>
-                <strong className="text-slate-900 text-sm">info@tatovacesta.cz</strong>
+                <a href="mailto:info@tatovacesta.cz" className="text-slate-900 text-sm font-bold hover:text-blue-800 underline decoration-blue-300 underline-offset-2">info@tatovacesta.cz</a>
               </div>
             </div>
           </div>
@@ -193,9 +195,6 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate, formOnly }
                 </div>
               </div>
 
-              {sendError && (
-                <div role="alert" className="bg-rose-50 border border-rose-200 text-rose-800 text-sm rounded-xl px-4 py-3">{sendError}</div>
-              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">Telefonní číslo (nepovinné)</label>
@@ -234,6 +233,11 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate, formOnly }
                   className="w-full px-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 />
               </div>
+              <label className="flex items-start gap-3 text-sm text-slate-700 cursor-pointer">
+                <input type="checkbox" required checked={privacyConsent} onChange={(e) => setPrivacyConsent(e.target.checked)} className="mt-1 w-4 h-4 shrink-0" />
+                <span>Souhlasím se zpracováním uvedených údajů pro vyřízení této zprávy. Podrobnosti najdete v <button type="button" onClick={() => onNavigate('/zasady-ochrany-osobnich-udaju')} className="underline font-semibold text-blue-800">zásadách ochrany osobních údajů</button>. Citlivé údaje o dětech do zprávy prosím nepište.</span>
+              </label>
+
 
               <button
                 type="submit"

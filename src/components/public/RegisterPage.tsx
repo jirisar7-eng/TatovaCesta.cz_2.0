@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useText } from '../../context/TextContext';
+import { SeoHead } from './SeoHead';
 import {
   UserCheck,
   Mail,
@@ -189,6 +190,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate }) => {
 
   return (
     <div className="min-h-[calc(100vh-12rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-[var(--color-background,#f8fafc)]">
+      <SeoHead title="Registrace" canonicalPath="/registrace" />
       <div className="max-w-2xl w-full bg-[var(--color-surface,#ffffff)] rounded-3xl border border-[var(--color-border,#e2e8f0)] shadow-xl p-6 sm:p-10 space-y-8">
         {/* Header */}
         <div className="text-center space-y-2">

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Star,
   MapPin,
@@ -26,6 +26,9 @@ export const RegistrList: React.FC<{ registr: RegistrState }> = ({ registr }) =>
     setShowAddSubjektModal,
     setShowReviewModal,
   } = registr;
+  const PAGE_SIZE = 24;
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [subjekty, selectedRegion, viewMode]);
   return (
     <>
       {/* Subjekty List */}
@@ -82,8 +85,12 @@ export const RegistrList: React.FC<{ registr: RegistrState }> = ({ registr }) =>
                 </button>
               </div>
             ) : (
+              <>
+              <p className="text-sm text-slate-600" role="status">
+                Zobrazeno {Math.min(visibleCount, filteredSubjekty.length)} z {filteredSubjekty.length} subjektů.
+              </p>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredSubjekty.map((item) => {
+                {filteredSubjekty.slice(0, visibleCount).map((item) => {
                   const cfg = ENTITY_CONFIG[item.type] || ENTITY_CONFIG.SOUD;
                   const Icon = cfg.icon;
                   return (
@@ -182,7 +189,18 @@ export const RegistrList: React.FC<{ registr: RegistrState }> = ({ registr }) =>
               </div>
             );
           })}
-        </div>
+              </div>
+              {visibleCount < filteredSubjekty.length && (
+                <div className="text-center pt-2">
+                  <button
+                    onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
+                    className="min-h-11 px-6 py-2.5 rounded-2xl bg-slate-900 hover:bg-indigo-600 text-white font-bold text-sm cursor-pointer"
+                  >
+                    Zobrazit další subjekty ({filteredSubjekty.length - visibleCount} zbývá)
+                  </button>
+                </div>
+              )}
+              </>
             )}
           </div>
         );

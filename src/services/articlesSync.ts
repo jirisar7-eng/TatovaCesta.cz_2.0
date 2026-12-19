@@ -35,7 +35,7 @@ export function hasUnprovenClaim(text: string): boolean {
   return UNPROVEN_CLAIM_MARKERS.some((marker) => lower.includes(marker));
 }
 
-export type SeedArticleAction = 'create' | 'publish' | 'keep';
+export type SeedArticleAction = 'create' | 'publish' | 'refresh' | 'keep';
 
 export function seedArticleAction(
   existing: { published: boolean; title: string; content: string } | null | undefined,
@@ -43,6 +43,9 @@ export function seedArticleAction(
 ): SeedArticleAction {
   if (!existing) return 'create';
   if (!existing.published && existing.title === seed.title && existing.content === seed.content) return 'publish';
+  // Veřejný článek nesmí popisovat interní administátorské nástroje;
+  // starší znění s těmito markery nahradíme aktuálním seedem.
+  if (existing.content !== seed.content && /(Mailcow|Cockpit|GitHub Publisher|1227 položek)/.test(existing.content)) return 'refresh';
   return 'keep';
 }
 
@@ -90,6 +93,9 @@ export async function ensurePublishedSeedArticles(): Promise<{ created: string[]
         } else if (action === 'publish') {
           await prismaClient.article.update({ where: { slug: seed.slug }, data: { published: true } });
           result.published.push(seed.slug);
+        } else if (action === 'refresh') {
+          await prismaClient.article.update({ where: { slug: seed.slug }, data: { title: seed.title, summary: seed.summary, content: seed.content } });
+          result.published.push(seed.slug);
         }
       } catch (err) {
         console.warn(`[ArticlesSync] Prisma sync error pro ${seed.slug}:`, err);
@@ -98,6 +104,7 @@ export async function ensurePublishedSeedArticles(): Promise<{ created: string[]
     const inStore = dbStore.articles.find((a) => a.slug === seed.slug);
     if (!inStore) dbStore.articles.unshift({ ...seed, published: true });
     else if (seedArticleAction(inStore, seed) === 'publish') inStore.published = true;
+    else if (seedArticleAction(inStore, seed) === 'refresh') { inStore.title = seed.title; inStore.summary = seed.summary; inStore.content = seed.content; }
   }
 
   for (const slug of REPLACED_ARTICLE_SLUGS) {

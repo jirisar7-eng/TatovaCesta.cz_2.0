@@ -166,7 +166,7 @@ router.get('/threads/:id', async (req: Request, res: Response) => {
  * POST /api/forum/threads
  * Založení nové diskuse v databázi.
  */
-router.post('/threads', publicWriteRateLimiter as any, async (req: Request, res: Response) => {
+router.post('/threads', requireAuth, publicWriteRateLimiter as any, async (req: Request, res: Response) => {
   const { title, category, content, author } = req.body || {};
 
   if (typeof title !== 'string' || !title.trim() || title.length > 200 ||
@@ -319,8 +319,8 @@ const handleAddPost = async (req: Request, res: Response) => {
   }
 };
 
-router.post('/threads/:id/posts', publicWriteRateLimiter as any, handleAddPost);
-router.post('/threads/:id/replies', publicWriteRateLimiter as any, handleAddPost);
+router.post('/threads/:id/posts', requireAuth, publicWriteRateLimiter as any, handleAddPost);
+router.post('/threads/:id/replies', requireAuth, publicWriteRateLimiter as any, handleAddPost);
 
 // Moderace fóra: oprávnění moderator.moderate
 router.delete('/threads/:id', requireAuth, requirePermission('moderator.moderate'), async (req: Request, res: Response) => {

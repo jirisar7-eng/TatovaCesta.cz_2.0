@@ -45,9 +45,22 @@ export const AlimonyCalculatorView: React.FC<AlimonyCalculatorViewProps> = ({ on
     setError(null);
     setResult(null);
 
-    const parsedIncome = parseInt(netIncome.replace(/\D/g, ''), 10);
-    if (isNaN(parsedIncome) || parsedIncome < 0) {
+    const incomeText = netIncome.trim().replace(/[\s\u00a0]/g, '');
+    if (!/^\d+$/.test(incomeText)) {
+      setError('Zadejte platný čistý měsíční příjem jako celé nezáporné číslo v Kč (bez znaménka a desetinných míst).');
+      return;
+    }
+    const parsedIncome = Number(incomeText);
+    if (!Number.isSafeInteger(parsedIncome) || parsedIncome < 0) {
       setError('Zadejte platný čistý měsíční příjem.');
+      return;
+    }
+    if (!Number.isInteger(otherObligations) || otherObligations < 0 || otherObligations > 10) {
+      setError('Počet dalších vyživovacích povinností musí být celé číslo od 0 do 10.');
+      return;
+    }
+    if (children.some((c) => !Number.isFinite(Number(c.careDays)) || Number(c.careDays) < 0 || Number(c.careDays) > 30.4)) {
+      setError('Počet dní vaší péče musí být od 0 do 30,4 dne měsíčně.');
       return;
     }
 
@@ -199,7 +212,7 @@ export const AlimonyCalculatorView: React.FC<AlimonyCalculatorViewProps> = ({ on
                         onChange={(e) => updateChild(child.id, { careDays: parseFloat(e.target.value) || 0 })}
                         className="w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
                       />
-                      <p className="text-xs text-slate-500 mt-1">Průměrný měsíc má 30.4 dní. (Např. běžný víkend = 4 dny, střídavá = 15.2 dní)</p>
+                      <p className="text-xs text-slate-500 mt-1">Průměrný měsíc má 30,4 dne. (Např. běžný víkend = 4 dny, střídavá péče = 15,2 dne.)</p>
                     </div>
                   </div>
                 </div>
@@ -209,7 +222,7 @@ export const AlimonyCalculatorView: React.FC<AlimonyCalculatorViewProps> = ({ on
         </div>
 
         {error && (
-          <div className="mt-6 p-4 bg-red-50 text-red-700 rounded-xl border border-red-200">
+          <div role="alert" className="mt-6 p-4 bg-red-50 text-red-700 rounded-xl border border-red-200">
             {error}
           </div>
         )}
@@ -238,7 +251,7 @@ export const AlimonyCalculatorView: React.FC<AlimonyCalculatorViewProps> = ({ on
                   <div>
                     <h3 className="font-bold text-slate-800 text-lg">Dítě {idx + 1}</h3>
                     <div className="text-sm text-slate-500 flex flex-col gap-1 mt-1">
-                      <span>Základní podíl z příjmu: {(cr.basePercentage * 100).toFixed(0)} % ({cr.baseAmount.toLocaleString('cs-CZ')} Kč)</span>
+                      <span>Základní podíl z příjmu: {(cr.basePercentage * 100).toLocaleString('cs-CZ', { maximumFractionDigits: 1 })} % ({cr.baseAmount.toLocaleString('cs-CZ')} Kč)</span>
                       {cr.careReduction > 0 && (
                         <span className="text-green-600">Sleva za osobní péči: -{cr.careReduction.toLocaleString('cs-CZ')} Kč</span>
                       )}

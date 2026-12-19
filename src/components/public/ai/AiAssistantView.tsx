@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { SeoHead } from '../SeoHead';
 import { AiLoginNotice } from './AiLoginNotice';
+import ReactMarkdown from 'react-markdown';
 
 interface Message {
   id: string;
@@ -323,7 +324,9 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({ onNavigate }) 
                       ? 'bg-blue-900 text-white rounded-tr-none shadow-sm'
                       : 'bg-white text-slate-800 border border-slate-200 shadow-xs rounded-tl-none'
                   }`}>
-                    <div className="whitespace-pre-wrap font-sans">{msg.content}</div>
+                    <div className="font-sans [&_p]:mb-2 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5">
+                        {msg.role === 'assistant' ? <ReactMarkdown>{msg.content}</ReactMarkdown> : <span className="whitespace-pre-wrap">{msg.content}</span>}
+                      </div>
                     <div className="flex items-center justify-between gap-4 mt-2 pt-2 border-t border-slate-100/20 text-[10px] opacity-75">
                       <span>{msg.timestamp}</span>
                       {msg.role === 'assistant' && (
@@ -448,7 +451,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({ onNavigate }) 
                 <span>Potřebujete vytvořit oficiální návrh?</span>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Přejděte do náho AI Generátoru formulářů, kde vygenerujete předvyplněné právní podání pro opatrovnický soud.
+                Přejděte do našeho generátoru formulářů, kde vygenerujete předvyplněné právní podání pro opatrovnický soud.
               </p>
               <button
                 onClick={() => onNavigate?.('/ai-formulare')}

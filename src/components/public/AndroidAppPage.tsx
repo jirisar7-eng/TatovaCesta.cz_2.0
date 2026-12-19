@@ -123,8 +123,8 @@ export const AndroidAppPage: React.FC<AndroidAppPageProps> = ({ onNavigate }) =>
         </p>
       </div>
       <div className="space-y-2 text-base text-slate-800 leading-relaxed">
-        <p><strong>Poznámky k verzi:</strong> {androidApp.notesCs}</p>
-        <p lang="sk"><strong>Poznámky k verzii:</strong> {androidApp.notesSk}</p>
+        <p><strong>Poznámky k verzi (česky):</strong> {androidApp.notesCs}</p>
+        <p lang="sk"><strong>Poznámky k verzii (slovensky):</strong> {androidApp.notesSk}</p>
       </div>
     </section>
 

@@ -139,6 +139,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Mobilní rozložení s dotykovými cíli minimálně 44 px',
           'Vysouvací patička: výchozí kompaktní lišta s krizovým tlačítkem, plné odkazy, ekosystém Synthesis a sponzoři po rozbalení tlačítkem',
           'Tlačítko Zeptat se Sofie už nepřekrývá tlačítka patičky, má pod ní vlastní volnou zónu',
+          'Opravy po simulaci reálného návštěvníka: validace kalkulačky a generátoru formulářů, fórum jen pro přihlášené, cookie banner a nastavení cookies v patičce, stránkování registru, sjednocené novinky, pravdivé označení studijních záznamů bez videa a rychlejší start bez úvodní obrazovky',
         ],
       },
       {
