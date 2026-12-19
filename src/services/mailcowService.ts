@@ -11,6 +11,10 @@ export interface MailcowConfig {
   effectiveHost: string;
   effectiveTargetIp?: string;
   effectivePort: number;
+  internalHost?: string;
+  internalPort?: number;
+  internalProtocol?: 'http:' | 'https:';
+  discoveryHost?: string;
 }
 
 export interface MailcowMailbox {
@@ -26,6 +30,16 @@ export interface MailcowMailbox {
   messages?: number;
 }
 
+export type MailcowTargetKind = 'internal' | 'public';
+export type MailcowErrorCategory = 'timeout' | 'dns' | 'connect' | 'tls' | 'http' | 'misconfigured' | 'unknown';
+
+export interface MailcowAttemptDiagnostic {
+  target: MailcowTargetKind;
+  category: MailcowErrorCategory | 'ok';
+  durationMs: number;
+  httpStatus?: number;
+}
+
 export interface MailcowHealthResult {
   status: 'OK' | 'UNAVAILABLE' | 'UNAUTHORIZED' | 'MISCONFIGURED' | 'TIMEOUT';
   healthy: boolean;
@@ -34,11 +48,25 @@ export interface MailcowHealthResult {
   publicUrl: string;
   dnsHostname: string;
   targetPort: number;
+  targetKind: MailcowTargetKind;
+  errorCategory?: MailcowErrorCategory;
+  attempts: MailcowAttemptDiagnostic[];
   sniHostname: string;
   tlsValidation: boolean;
   apiKeyConfigured: boolean;
   mailboxesCount?: number;
   message: string;
+}
+
+export class MailcowRequestError extends Error {
+  readonly category: MailcowErrorCategory;
+  readonly attempts: MailcowAttemptDiagnostic[];
+  constructor(message: string, category: MailcowErrorCategory, attempts: MailcowAttemptDiagnostic[] = []) {
+    super(message);
+    this.name = 'MailcowRequestError';
+    this.category = category;
+    this.attempts = attempts;
+  }
 }
 
 export const translateMailcowError = (msg: string | string[]): string => {
@@ -78,25 +106,7 @@ export const getMailcowConfig = (): MailcowConfig => {
   const internalUrlRaw = process.env.MAILCOW_INTERNAL_URL || '';
   const cleanInternalUrl = internalUrlRaw ? internalUrlRaw.trim().replace(/\/api\/v1\/?$/, '').replace(/\/+$/, '') : undefined;
 
-  let internalIp = (process.env.MAILCOW_INTERNAL_IP || process.env.MAILCOW_IP || '').trim() || undefined;
-
-  // Interní cíl se používá jen tehdy, když ho provozovatel výslovně nastaví
-  // (MAILCOW_INTERNAL_IP / MAILCOW_INTERNAL_URL). Žádná natvrdo zadaná IP:
-  // adresa kontejneru na bridge síti se mění a zastaralá hodnota způsobovala
-  // ECONNREFUSED i při běžícím Mailcow. Bez nastavení se použije veřejné DNS.
-  let effectiveTargetIp: string | undefined = internalIp;
-
-  if (cleanInternalUrl) {
-    try {
-      const parsedInternal = new URL(cleanInternalUrl);
-      // Check if hostname is an IPv4 address
-      if (/^(\d{1,3}\.){3}\d{1,3}$/.test(parsedInternal.hostname)) {
-        effectiveTargetIp = parsedInternal.hostname;
-      }
-    } catch {
-      // Keep default
-    }
-  }
+  const internalIp = (process.env.MAILCOW_INTERNAL_IP || process.env.MAILCOW_IP || '').trim() || undefined;
 
   let parsedPublic: URL;
   try {
@@ -104,10 +114,45 @@ export const getMailcowConfig = (): MailcowConfig => {
   } catch {
     parsedPublic = new URL('https://mail.tatovacesta.cz');
   }
-
   const effectiveHost = (process.env.MAILCOW_SNI || process.env.MAILCOW_HOST || parsedPublic.hostname || 'mail.tatovacesta.cz').trim();
-  const effectivePort = parseInt(parsedPublic.port || '443', 10);
+  const effectivePort = parseInt(parsedPublic.port || (parsedPublic.protocol === 'http:' ? '80' : '443'), 10);
   const apiKey = (process.env.MAILCOW_API_KEY || '').trim();
+
+  // Explicitní interní URL musí skutečně určit cíl spojení. Dřív se z ní
+  // četla jen IP a hostname/port/protokol se zahodily, takže požadavek vždy
+  // mířil na veřejný hostname — z kontejneru na interní Mailcow síti pak
+  // visel na veřejné cestě (hairpin/firewall) až do timeoutu.
+  let internalHost: string | undefined;
+  let internalPort: number | undefined;
+  let internalProtocol: 'http:' | 'https:' | undefined;
+  let effectiveTargetIp: string | undefined = internalIp;
+  if (cleanInternalUrl) {
+    try {
+      const parsedInternal = new URL(cleanInternalUrl);
+      internalHost = parsedInternal.hostname;
+      internalProtocol = parsedInternal.protocol === 'http:' ? 'http:' : 'https:';
+      internalPort = parseInt(parsedInternal.port || (internalProtocol === 'http:' ? '80' : '443'), 10);
+      if (/^(\d{1,3}\.){3}\d{1,3}$/.test(parsedInternal.hostname)) {
+        effectiveTargetIp = parsedInternal.hostname;
+      }
+    } catch {
+      // Neplatná interní URL se ignoruje; diagnostika pak pravdivě ukáže veřejný cíl.
+    }
+  } else if (internalIp) {
+    internalHost = effectiveHost;
+    internalProtocol = 'https:';
+    internalPort = effectivePort;
+  }
+
+  // Aplikace běží na sdílené Docker síti s Mailcow (viz compose), kde je
+  // nginx Mailcow dostupný pod názvem služby. Bez explicitní interní adresy
+  // se v produkci zkusí nejdřív tato interní cesta (TLS se dál ověřuje proti
+  // veřejnému hostname) a teprve při selhání veřejná adresa.
+  const discoveryDisabled = ['0', 'false', 'no'].includes((process.env.MAILCOW_INTERNAL_DISCOVERY || '').trim().toLowerCase());
+  const explicitDiscoveryHost = (process.env.MAILCOW_INTERNAL_HOST || '').trim() || undefined;
+  const discoveryHost = !internalHost && !discoveryDisabled
+    ? explicitDiscoveryHost || (process.env.NODE_ENV === 'production' ? 'nginx-mailcow' : undefined)
+    : undefined;
 
   return {
     publicUrl: cleanPublicUrl,
@@ -118,6 +163,10 @@ export const getMailcowConfig = (): MailcowConfig => {
     effectiveHost,
     effectiveTargetIp,
     effectivePort,
+    internalHost,
+    internalPort,
+    internalProtocol,
+    discoveryHost,
   };
 };
 
@@ -151,7 +200,64 @@ interface HttpResponse {
   statusText: string;
   data: any;
   durationMs: number;
+  targetKind: MailcowTargetKind;
+  attempts: MailcowAttemptDiagnostic[];
 }
+
+interface MailcowTarget {
+  kind: MailcowTargetKind;
+  protocol: 'http:' | 'https:';
+  hostname: string;
+  port: number;
+  lookupIp?: string;
+}
+
+const buildMailcowTargets = (config: MailcowConfig): MailcowTarget[] => {
+  const targets: MailcowTarget[] = [];
+  if (config.internalHost) {
+    targets.push({
+      kind: 'internal',
+      protocol: config.internalProtocol || 'https:',
+      hostname: config.internalHost,
+      port: config.internalPort || 443,
+      lookupIp: config.effectiveTargetIp,
+    });
+  } else if (config.discoveryHost) {
+    targets.push({ kind: 'internal', protocol: 'https:', hostname: config.discoveryHost, port: 443 });
+  }
+  const publicProtocol = config.publicUrl.startsWith('http://') ? 'http:' : 'https:';
+  const publicTarget: MailcowTarget = {
+    kind: 'public',
+    protocol: publicProtocol as 'http:' | 'https:',
+    hostname: config.effectiveHost,
+    port: config.effectivePort,
+  };
+  if (!targets.some((t) => t.hostname === publicTarget.hostname && t.port === publicTarget.port && t.protocol === publicTarget.protocol && !t.lookupIp)) {
+    targets.push(publicTarget);
+  }
+  return targets;
+};
+
+export const describeMailcowTargets = (): MailcowTargetKind[] =>
+  buildMailcowTargets(getMailcowConfig()).map((t) => t.kind);
+
+const classifyMailcowError = (err: any): MailcowErrorCategory => {
+  const code = String(err?.code || '');
+  if (err?.message === 'MAILCOW_TIMEOUT' || code === 'ETIMEDOUT') return 'timeout';
+  if (['ENOTFOUND', 'EAI_AGAIN', 'ENODATA'].includes(code)) return 'dns';
+  if (['ECONNREFUSED', 'ECONNRESET', 'EHOSTUNREACH', 'ENETUNREACH', 'EPIPE'].includes(code)) return 'connect';
+  if (code.startsWith('ERR_TLS') || code.startsWith('CERT_') || code === 'DEPTH_ZERO_SELF_SIGNED_CERT' || code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' || code === 'SELF_SIGNED_CERT_IN_CHAIN') return 'tls';
+  return 'unknown';
+};
+
+const mailcowErrorMessage = (category: MailcowErrorCategory): string => {
+  switch (category) {
+    case 'timeout': return 'Mailcow API neodpovědělo včas (vypršel časový limit spojení).';
+    case 'dns': return 'Nepodařilo se přeložit adresu Mailcow serveru (DNS). Služba je momentálně nedostupná.';
+    case 'tls': return 'Nepodařilo se ověřit zabezpečené spojení s Mailcow serverem (TLS). Služba je momentálně nedostupná.';
+    default: return 'Nepodařilo se připojit k Mailcow serveru. Služba je momentálně nedostupná.';
+  }
+};
 
 /**
  * Creates a compliant lookup function for Node.js https/http requests that routes
@@ -188,8 +294,11 @@ export const createTargetLookup = (targetIp: string) => {
 };
 
 /**
- * Performs a secure HTTP/HTTPS request to Mailcow API with strict TLS certificate verification,
- * explicit timeout, and support for internal Docker IP routing without certificate mismatch.
+ * Performs a request to Mailcow API. Interní cíl (explicitní interní URL/IP,
+ * případně název služby na sdílené Docker síti) se zkouší první, veřejná
+ * adresa je fallback. TLS certifikát se ověřuje proti veřejnému hostname
+ * (SNI + Host), i když spojení míří na interní službu. Celkový časový limit
+ * platí pro všechny pokusy dohromady, ne jen pro nečinnost socketu.
  */
 export const makeMailcowRequest = async (opts: HttpRequestOptions): Promise<HttpResponse> => {
   const config = getMailcowConfig();
@@ -197,88 +306,96 @@ export const makeMailcowRequest = async (opts: HttpRequestOptions): Promise<Http
 
   if (!config.apiKey) {
     safeLogMailcow(opts.endpoint, 'CONFIG_MISSING', { errorMsg: 'MAILCOW_API_KEY is not defined in environment' });
-    throw new Error('Mailcow API není nakonfigurováno (chybí MAILCOW_API_KEY v .env).');
+    throw new MailcowRequestError('Mailcow API není nakonfigurováno (chybí MAILCOW_API_KEY v .env).', 'misconfigured');
   }
 
-  const fullUrlString = `${config.apiUrl.replace(/\/api\/v1$/, '')}${opts.endpoint}`;
-  const url = new URL(fullUrlString);
-  const isHttps = url.protocol === 'https:';
-  const transport = isHttps ? https : http;
-
   const payload = opts.body ? JSON.stringify(opts.body) : undefined;
-  const timeoutMs = opts.timeoutMs || 8000; // 8 seconds default timeout
+  const totalTimeoutMs = opts.timeoutMs || 8000;
+  const deadline = startTime + totalTimeoutMs;
+  const targets = buildMailcowTargets(config);
+  const attempts: MailcowAttemptDiagnostic[] = [];
+  let lastError: MailcowRequestError | null = null;
 
-  return new Promise((resolve, reject) => {
-    const reqOptions: https.RequestOptions = {
-      method: opts.method,
-      hostname: config.effectiveHost,
-      port: config.effectivePort,
-      path: url.pathname + url.search,
-      headers: {
-        'X-API-Key': config.apiKey,
-        'Accept': 'application/json',
-        'Host': config.effectiveHost,
-        ...(payload
-          ? {
-              'Content-Type': 'application/json',
-              'Content-Length': Buffer.byteLength(payload),
-            }
-          : {}),
-      },
-      timeout: timeoutMs,
-    };
-
-    // If a direct internal IP is explicitly configured,
-    // map the DNS lookup to the internal IP while preserving standard strict TLS SNI & Cert validation.
-    if (config.effectiveTargetIp && isHttps) {
-      reqOptions.lookup = createTargetLookup(config.effectiveTargetIp);
-      reqOptions.servername = config.effectiveHost;
-    }
-
-    const req = transport.request(reqOptions, (res) => {
-      let rawData = '';
-      res.on('data', (chunk) => {
-        rawData += chunk;
-      });
-
-      res.on('end', () => {
-        const durationMs = Date.now() - startTime;
-        let parsedData: any = null;
-        try {
-          parsedData = rawData ? JSON.parse(rawData) : null;
-        } catch {
-          parsedData = rawData;
+  for (let i = 0; i < targets.length; i++) {
+    const target = targets[i];
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    // První (interní) pokus nesmí spotřebovat celý rozpočet, aby zbyl čas na fallback.
+    const attemptTimeout = i < targets.length - 1 ? Math.min(remaining, Math.max(300, Math.floor(totalTimeoutMs / 2))) : remaining;
+    const attemptStart = Date.now();
+    try {
+      const response = await new Promise<{ status: number; statusText: string; data: any }>((resolve, reject) => {
+        const transport = target.protocol === 'https:' ? https : http;
+        const reqOptions: https.RequestOptions = {
+          method: opts.method,
+          hostname: target.hostname,
+          port: target.port,
+          path: opts.endpoint,
+          headers: {
+            'X-API-Key': config.apiKey,
+            'Accept': 'application/json',
+            'Host': config.effectiveHost,
+            ...(payload
+              ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) }
+              : {}),
+          },
+          timeout: attemptTimeout,
+        };
+        if (target.protocol === 'https:') {
+          reqOptions.servername = config.effectiveHost;
+          if (target.lookupIp) reqOptions.lookup = createTargetLookup(target.lookupIp);
         }
 
-        resolve({
-          status: res.statusCode || 500,
-          statusText: res.statusMessage || '',
-          data: parsedData,
-          durationMs,
+        let settled = false;
+        const fail = (err: any) => { if (!settled) { settled = true; reject(err); } };
+        const req = transport.request(reqOptions, (res) => {
+          const chunks: Buffer[] = [];
+          let size = 0;
+          res.on('data', (chunk: Buffer) => {
+            size += chunk.length;
+            if (size > 5 * 1024 * 1024) {
+              req.destroy(new Error('MAILCOW_RESPONSE_TOO_LARGE'));
+              return;
+            }
+            chunks.push(chunk);
+          });
+          res.on('end', () => {
+            if (settled) return;
+            settled = true;
+            const rawData = Buffer.concat(chunks).toString('utf-8');
+            let parsedData: any = null;
+            try { parsedData = rawData ? JSON.parse(rawData) : null; } catch { parsedData = rawData; }
+            resolve({ status: res.statusCode || 500, statusText: res.statusMessage || '', data: parsedData });
+          });
+          res.on('error', fail);
         });
+        // Tvrdý deadline pokusu: socket timeout sám o sobě DNS ani pomalé
+        // stahování odpovědi neomezí.
+        const timer = setTimeout(() => req.destroy(new Error('MAILCOW_TIMEOUT')), attemptTimeout);
+        req.on('close', () => clearTimeout(timer));
+        req.on('timeout', () => req.destroy(new Error('MAILCOW_TIMEOUT')));
+        req.on('error', fail);
+        if (payload) req.write(payload);
+        req.end();
       });
-    });
 
-    req.on('timeout', () => {
-      req.destroy(new Error('TIMEOUT'));
-    });
-
-    req.on('error', (err: any) => {
-      const durationMs = Date.now() - startTime;
-      if (err.message === 'TIMEOUT' || err.code === 'ETIMEDOUT') {
-        safeLogMailcow(opts.endpoint, 'TIMEOUT', { errorMsg: `Timeout po ${timeoutMs}ms`, durationMs });
-        reject(new Error('Mailcow API neodpovědělo včas (vypršel časový limit spojení).'));
-      } else {
-        safeLogMailcow(opts.endpoint, 'NET_ERROR', { errorMsg: err.code || 'NET_ERROR', durationMs });
-        reject(new Error('Nepodařilo se připojit k Mailcow serveru. Služba je momentálně nedostupná.'));
-      }
-    });
-
-    if (payload) {
-      req.write(payload);
+      attempts.push({ target: target.kind, category: 'ok', durationMs: Date.now() - attemptStart, httpStatus: response.status });
+      return { ...response, durationMs: Date.now() - startTime, targetKind: target.kind, attempts };
+    } catch (err: any) {
+      const category = classifyMailcowError(err);
+      attempts.push({ target: target.kind, category, durationMs: Date.now() - attemptStart });
+      safeLogMailcow(opts.endpoint, category.toUpperCase(), { errorMsg: `${target.kind} target failed`, durationMs: Date.now() - attemptStart });
+      lastError = new MailcowRequestError(mailcowErrorMessage(category), category, [...attempts]);
+      // Zápisové operace se na další cíl opakují jen tehdy, když požadavek
+      // prokazatelně neodešel (DNS / odmítnuté spojení). Po timeoutu mohl
+      // Mailcow operaci provést a opakování by hlásilo falešnou chybu.
+      const safeToRetry = opts.method === 'GET' || category === 'dns' || category === 'connect';
+      if (!safeToRetry) break;
     }
-    req.end();
-  });
+  }
+
+  if (lastError) throw lastError;
+  throw new MailcowRequestError(mailcowErrorMessage('timeout'), 'timeout', attempts);
 };
 
 /**
@@ -470,16 +587,25 @@ export const updateMailcowPassword = async (email: string, password: string): Pr
  */
 export const checkMailcowHealth = async (): Promise<MailcowHealthResult> => {
   const config = getMailcowConfig();
+  const targets = buildMailcowTargets(config);
+  const firstTarget = targets[0];
+  const base = {
+    publicUrl: config.publicUrl,
+    dnsHostname: config.effectiveHost,
+    targetPort: firstTarget?.port ?? config.effectivePort,
+    targetKind: firstTarget?.kind ?? ('public' as MailcowTargetKind),
+    sniHostname: config.effectiveHost,
+    // TLS se ověřuje jen u https cílů; u http diagnostika nesmí tvrdit opak.
+    tlsValidation: targets.every((t) => t.protocol === 'https:'),
+  };
 
   if (!config.apiKey) {
     return {
+      ...base,
       status: 'MISCONFIGURED',
       healthy: false,
-      publicUrl: config.publicUrl,
-      dnsHostname: config.effectiveHost,
-      targetPort: config.effectivePort,
-      sniHostname: config.effectiveHost,
-      tlsValidation: true,
+      errorCategory: 'misconfigured',
+      attempts: [],
       apiKeyConfigured: false,
       message: 'Chybí konfigurace MAILCOW_API_KEY v proměnných prostředí.',
     };
@@ -491,19 +617,22 @@ export const checkMailcowHealth = async (): Promise<MailcowHealthResult> => {
       endpoint: '/api/v1/get/mailbox/all',
       timeoutMs: 6000,
     });
+    const common = {
+      ...base,
+      targetKind: response.targetKind,
+      targetPort: targets.find((t) => t.kind === response.targetKind)?.port ?? base.targetPort,
+      attempts: response.attempts,
+      latencyMs: response.durationMs,
+      apiKeyConfigured: true,
+    };
 
     if (response.status === 401 || response.status === 403) {
       return {
+        ...common,
         status: 'UNAUTHORIZED',
         healthy: false,
         httpStatus: response.status,
-        latencyMs: response.durationMs,
-        publicUrl: config.publicUrl,
-        dnsHostname: config.effectiveHost,
-        targetPort: config.effectivePort,
-        sniHostname: config.effectiveHost,
-        tlsValidation: true,
-        apiKeyConfigured: true,
+        errorCategory: 'http',
         message: 'Mailcow API odmítlo autorizaci (neplatný nebo odmítnutý API klíč).',
       };
     }
@@ -512,46 +641,34 @@ export const checkMailcowHealth = async (): Promise<MailcowHealthResult> => {
       let count = 0;
       if (Array.isArray(response.data)) count = response.data.length;
       else if (response.data && typeof response.data === 'object') count = Object.keys(response.data).length;
-
       return {
+        ...common,
         status: 'OK',
         healthy: true,
         httpStatus: 200,
-        latencyMs: response.durationMs,
-        publicUrl: config.publicUrl,
-        dnsHostname: config.effectiveHost,
-        targetPort: config.effectivePort,
-        sniHostname: config.effectiveHost,
-        tlsValidation: true,
-        apiKeyConfigured: true,
         mailboxesCount: count,
-        message: `Mailcow API je plně dostupné (načteno ${count} schránek za ${response.durationMs}ms).`,
+        message: `Mailcow API je dostupné přes ${response.targetKind === 'internal' ? 'interní síť' : 'veřejnou adresu'} (načteno ${count} schránek za ${response.durationMs}ms).`,
       };
     }
 
     return {
+      ...common,
       status: 'UNAVAILABLE',
       healthy: false,
       httpStatus: response.status,
-      latencyMs: response.durationMs,
-      publicUrl: config.publicUrl,
-      dnsHostname: config.effectiveHost,
-      targetPort: config.effectivePort,
-      sniHostname: config.effectiveHost,
-      tlsValidation: true,
-      apiKeyConfigured: true,
+      errorCategory: 'http',
       message: `Mailcow API vrátilo HTTP kód ${response.status}.`,
     };
   } catch (err: any) {
-    const isTimeout = err.message?.includes('včas') || err.message?.includes('limit');
+    const category: MailcowErrorCategory = err instanceof MailcowRequestError ? err.category : 'unknown';
+    const attempts: MailcowAttemptDiagnostic[] = err instanceof MailcowRequestError ? err.attempts : [];
     return {
-      status: isTimeout ? 'TIMEOUT' : 'UNAVAILABLE',
+      ...base,
+      status: category === 'timeout' ? 'TIMEOUT' : 'UNAVAILABLE',
       healthy: false,
-      publicUrl: config.publicUrl,
-      dnsHostname: config.effectiveHost,
-      targetPort: config.effectivePort,
-      sniHostname: config.effectiveHost,
-      tlsValidation: true,
+      errorCategory: category,
+      attempts,
+      latencyMs: attempts.reduce((sum, a) => sum + a.durationMs, 0) || undefined,
       apiKeyConfigured: true,
       message: err.message || 'Nepodařilo se navázat spojení s Mailcow serverem.',
     };

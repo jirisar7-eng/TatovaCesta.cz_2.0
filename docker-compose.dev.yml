@@ -21,6 +21,7 @@ services:
       - MAILCOW_PUBLIC_URL=${MAILCOW_PUBLIC_URL:-https://mail.tatovacesta.cz}
       - MAILCOW_URL=${MAILCOW_URL:-https://mail.tatovacesta.cz}
       - MAILCOW_INTERNAL_URL=${MAILCOW_INTERNAL_URL:-}
+      - MAILCOW_INTERNAL_HOST=${MAILCOW_INTERNAL_HOST:-nginx-mailcow}
       - MAILCOW_INTERNAL_IP=${MAILCOW_INTERNAL_IP:-}
       - MAILCOW_API_KEY=${MAILCOW_API_KEY:-}
     networks:

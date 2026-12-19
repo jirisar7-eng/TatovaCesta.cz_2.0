@@ -72,16 +72,32 @@ export const MailcowModals: React.FC<{ mailcow: MailcowState }> = ({ mailcow }) 
                     <span className="font-bold text-slate-800">{healthInfo.dnsHostname || 'mail.tatovacesta.cz'}</span>
                   </div>
                   <div className="flex justify-between">
+                    <span className="text-slate-500">Cesta spojení:</span>
+                    <span className="font-bold text-slate-800">{healthInfo.targetKind === 'internal' ? 'Interní síť Mailcow' : 'Veřejná adresa'}</span>
+                  </div>
+                  <div className="flex justify-between">
                     <span className="text-slate-500">Target port:</span>
                     <span className="text-slate-800">{healthInfo.targetPort || 443}</span>
                   </div>
+                  {healthInfo.errorCategory && (
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Kategorie chyby:</span>
+                      <span className="font-bold text-amber-700">{healthInfo.errorCategory}</span>
+                    </div>
+                  )}
+                  {(healthInfo.attempts || []).map((attempt, index) => (
+                    <div className="flex justify-between" key={index}>
+                      <span className="text-slate-500">Pokus {index + 1} ({attempt.target === 'internal' ? 'interní' : 'veřejný'}):</span>
+                      <span className="text-slate-800">{attempt.category}{attempt.httpStatus ? ` HTTP ${attempt.httpStatus}` : ''} · {attempt.durationMs} ms</span>
+                    </div>
+                  ))}
                   <div className="flex justify-between">
                     <span className="text-slate-500">TLS SNI / Servername:</span>
                     <span className="font-bold text-slate-800">{healthInfo.sniHostname || 'mail.tatovacesta.cz'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">TLS validace:</span>
-                    <span className="text-emerald-700 font-bold">ZAPNUTA (strict Let's Encrypt SAN)</span>
+                    <span className={healthInfo.tlsValidation ? 'text-emerald-700 font-bold' : 'text-red-700 font-bold'}>{healthInfo.tlsValidation ? 'ZAPNUTA (ověření certifikátu)' : 'NEOVĚŘUJE SE (http cíl)'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">API klíč:</span>
