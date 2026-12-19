@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { MessageCircle, RotateCcw, Send, X } from 'lucide-react';
-import { apiFetch, safeJsonResponse } from '../../utils/apiClient';
+import { apiFetch, getAuthHeaders, safeJsonResponse } from '../../utils/apiClient';
 import {
   ChatMode, FIRST_POLL_DELAY_MS, INSTANT_UNAVAILABLE_TEXT, PENDING_STORAGE_KEY, PRIVACY_TEXT, PendingQuestion, QueueStatus,
   SofieContext, SofieMessage, TRANSIENT_RETRY_DELAYS_MS, isTerminalStatus, isTransientStatus,
@@ -172,7 +172,7 @@ export const SofieChatWindow: React.FC<Props> = ({ currentPath = '/' }) => {
       for (let attempt = 0; ; attempt++) {
         try {
           res = await apiFetch('/api/orion', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
             body: JSON.stringify({ message: query, currentRoute: currentPath }),
           });
           data = await safeJsonResponse<any>(res);
@@ -223,7 +223,7 @@ export const SofieChatWindow: React.FC<Props> = ({ currentPath = '/' }) => {
         try {
           res = await apiFetch('/api/sofie-chat/questions', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
             body: JSON.stringify({ message: query, currentRoute: currentPath }),
           });
           data = await safeJsonResponse<any>(res);

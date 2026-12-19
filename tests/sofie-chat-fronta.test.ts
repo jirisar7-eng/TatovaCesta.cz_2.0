@@ -52,12 +52,12 @@ test('retence 7 dní: sweep maže obsah, zůstává prázdný EXPIRED záznam', 
   assert.equal(await sweepExpiredQuestions(now, null), 0);
 });
 
-test('sweep je throttlovaný a zapojený do zařazení/výpisu/claimu', () => {
+test('sweep je throttlovaný a zapojený do zařazení/výpisu/claimu/soukromých zpráv', () => {
   assert.equal(shouldSweep(1_000_000, 0), false);
   assert.equal(shouldSweep(SOFIE_CHAT_SWEEP_INTERVAL_MS, 0), true);
   assert.equal(shouldSweep(SOFIE_CHAT_SWEEP_INTERVAL_MS - 1, 0), false);
   const service = readFileSync('src/services/sofieChatQueue.ts', 'utf8');
-  assert.equal((service.match(/await maybeSweepExpired\(\)/g) || []).length, 3);
+  assert.equal((service.match(/await maybeSweepExpired\(\)/g) || []).length, 5);
 });
 
 test('chat scopes jen pro ADMIN/SUPER_ADMIN, dobrovolník ne', () => {

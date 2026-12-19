@@ -33,7 +33,11 @@ router.post('/sofie-chat/questions', enqueueLimiter as any, async (req: any, res
   if (!question) return res.status(400).json({ error: 'Dotaz musí mít 3 až 2000 znaků.' });
   try {
     // Přihlášenému tazateli přijde po odpovědi push; anonymnímu nemá kam.
-    const askerId = req.user?.id && req.user.id !== 'preview-actor' ? req.user.id : null;
+    const askerId = req.user?.id && req.user.id !== 'preview-actor'
+      && req.user.status !== 'BANNED' && req.user.status !== 'SUSPENDED'
+      && !(req.user.totpEnabled && !req.tokenMfaVerified)
+      ? req.user.id
+      : null;
     const created = await enqueueQuestion(question, String(req.body?.currentRoute || '/'), askerId);
     return res.status(202).json({
       id: created.id,
@@ -51,18 +55,33 @@ router.post('/sofie-chat/questions', enqueueLimiter as any, async (req: any, res
 
 // Soukromé zprávy přihlášeného uživatele: odpovědi Sofie na jeho dotazy.
 // Jen vlastní zprávy, server vynucuje podle přihlášeného účtu.
+const privateNoStore = (res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Vary', 'Authorization, Cookie');
+};
+
 router.get('/private-messages', requireAuth as any, async (req: any, res: Response) => {
+  privateNoStore(res);
   try {
-    return res.json(await listPrivateMessages(req.user.id));
+    return res.json(await listPrivateMessages(req.user.id, undefined, new Date(), {
+      limit: Number(req.query.limit),
+      offset: Number(req.query.offset),
+    }));
   } catch {
     return res.status(503).json({ error: 'Soukromé zprávy jsou právě nedostupné.' });
   }
 });
 
 router.post('/private-messages/:id/read', requireAuth as any, async (req: any, res: Response) => {
-  const done = await markPrivateMessageRead(req.user.id, String(req.params.id)).catch(() => null);
-  if (!done) return res.status(404).json({ error: 'Zpráva nenalezena.' });
-  return res.json({ success: true, ...done });
+  privateNoStore(res);
+  try {
+    const done = await markPrivateMessageRead(req.user.id, String(req.params.id));
+    if (!done) return res.status(404).json({ error: 'Zpráva nenalezena.' });
+    return res.json({ success: true, ...done });
+  } catch {
+    // Výpadek databáze není „zpráva nenalezena“.
+    return res.status(503).json({ error: 'Soukromé zprávy jsou právě nedostupné.' });
+  }
 });
 
 router.get('/sofie-chat/questions/:id', async (req: Request, res: Response) => {

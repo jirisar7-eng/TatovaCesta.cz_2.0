@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Mail, MailOpen, RefreshCw } from 'lucide-react';
-import { apiFetch, safeJsonResponse } from '../../../utils/apiClient';
+import { apiFetch, getAuthHeaders, safeJsonResponse } from '../../../utils/apiClient';
 
 // Soukromé zprávy portálu: odpovědi Sofie na dotazy přihlášeného
 // uživatele. Server vrací jen vlastní zprávy; obsah se po 7 dnech maže
@@ -18,14 +18,6 @@ interface PrivateMessage {
   unread: boolean;
 }
 
-const authHeaders = (): Record<string, string> => {
-  const token =
-    localStorage.getItem('tatovacesta_auth_token') ||
-    localStorage.getItem('token') ||
-    localStorage.getItem('auth_token');
-  return token ? { Authorization: `Bearer ${token}` } : {};
-};
-
 const formatDate = (value: string | null): string =>
   value
     ? new Date(value).toLocaleString('cs-CZ', {
@@ -38,17 +30,28 @@ export const PrivateMessagesTab: React.FC = () => {
   const [items, setItems] = useState<PrivateMessage[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [openId, setOpenId] = useState<string | null>(null);
+  const [unreadTotal, setUnreadTotal] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  const load = useCallback(async () => {
-    setState('loading');
+  const load = useCallback(async (offset = 0) => {
+    if (offset === 0) setState('loading'); else setLoadingMore(true);
     try {
-      const res = await apiFetch('/api/private-messages', { headers: authHeaders() });
+      const res = await apiFetch(`/api/private-messages?limit=50&offset=${offset}`, { headers: getAuthHeaders() });
       const data = await safeJsonResponse<any>(res);
       if (!res.ok || !Array.isArray(data?.items)) throw new Error('load failed');
-      setItems(data.items);
+      setItems((prev) => {
+        if (offset === 0) return data.items;
+        const seen = new Set(prev.map((m) => m.id));
+        return [...prev, ...data.items.filter((m: PrivateMessage) => !seen.has(m.id))];
+      });
+      setUnreadTotal(Number.isFinite(data.unreadCount) ? data.unreadCount : data.items.filter((m: PrivateMessage) => m.unread).length);
+      setHasMore(Boolean(data.hasMore));
       setState('ready');
     } catch {
-      setState('error');
+      if (offset === 0) setState('error');
+    } finally {
+      setLoadingMore(false);
     }
   }, []);
 
@@ -59,15 +62,21 @@ export const PrivateMessagesTab: React.FC = () => {
     setOpenId(opening ? message.id : null);
     if (opening && message.unread) {
       setItems((prev) => prev.map((m) => (m.id === message.id ? { ...m, unread: false, readAt: new Date().toISOString() } : m)));
+      setUnreadTotal((prev) => Math.max(0, prev - 1));
       try {
-        await apiFetch(`/api/private-messages/${encodeURIComponent(message.id)}/read`, {
-          method: 'POST', headers: authHeaders(),
+        const res = await apiFetch(`/api/private-messages/${encodeURIComponent(message.id)}/read`, {
+          method: 'POST', headers: getAuthHeaders(),
         });
-      } catch { /* označení přečtení nesmí bránit čtení zprávy */ }
+        if (!res.ok) throw new Error('mark read failed');
+      } catch {
+        // Nepovedlo se uložit: vrať pravdivý nepřečtený stav, čtení ale neblokuj.
+        setItems((prev) => prev.map((m) => (m.id === message.id ? { ...m, unread: true, readAt: null } : m)));
+        setUnreadTotal((prev) => prev + 1);
+      }
     }
   };
 
-  const unreadCount = items.filter((m) => m.unread).length;
+  const unreadCount = unreadTotal;
 
   return (
     <section aria-labelledby="soukrome-zpravy" className="space-y-4">
@@ -89,7 +98,7 @@ export const PrivateMessagesTab: React.FC = () => {
         </div>
         <button
           type="button"
-          onClick={() => void load()}
+          onClick={() => void load(0)}
           className="min-h-11 px-3 rounded-xl bg-slate-50 text-sm font-bold text-slate-700 hover:bg-slate-100 flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-900"
         >
           <RefreshCw className="w-4 h-4" aria-hidden="true" /> Obnovit
@@ -148,6 +157,16 @@ export const PrivateMessagesTab: React.FC = () => {
           );
         })}
       </ul>
+      {state === 'ready' && hasMore && (
+        <button
+          type="button"
+          disabled={loadingMore}
+          onClick={() => void load(items.length)}
+          className="min-h-11 px-4 rounded-xl bg-slate-50 text-sm font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-900"
+        >
+          {loadingMore ? 'Načítám…' : 'Načíst starší zprávy'}
+        </button>
+      )}
     </section>
   );
 };

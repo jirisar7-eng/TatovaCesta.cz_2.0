@@ -1,3 +1,12 @@
+export const getAuthHeaders = (): Record<string, string> => {
+  if (typeof window === 'undefined') return {};
+  const token =
+    window.localStorage.getItem('tatovacesta_auth_token') ||
+    window.localStorage.getItem('token') ||
+    window.localStorage.getItem('auth_token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
 export const apiFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
   const response = await fetch(input, init);
   if (response.status === 401) {

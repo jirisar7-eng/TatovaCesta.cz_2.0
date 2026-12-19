@@ -180,12 +180,13 @@ export async function claimQuestion(id: string, claimedBy: string) {
   });
 }
 
-export async function answerQuestion(id: string, claimedBy: string, answer: string) {
-  const prisma = db();
+export async function answerQuestion(id: string, claimedBy: string, answer: string, client?: any, now = new Date()) {
+  const prisma = client === undefined ? db() : client;
   if (!prisma) throw new Error('DATABASE_UNAVAILABLE');
   const result = await prisma.sofieChatQuestion.updateMany({
-    where: { id, status: 'CLAIMED', claimedBy },
-    data: { status: 'ANSWERED', answer, answeredAt: new Date(), claimedUntil: null },
+    // Po vypršení retence už odpověď nesmí oživit smazaný/expired záznam.
+    where: { id, status: 'CLAIMED', claimedBy, expiresAt: { gt: now } },
+    data: { status: 'ANSWERED', answer, answeredAt: now, claimedUntil: null },
   });
   if (result.count === 0) return null;
   // Pro push „Sofie odpověděla“ přihlášenému tazateli; obsah se nevrací.
@@ -228,30 +229,77 @@ export function privateMessagesWhere(userId: string, now = new Date()) {
   };
 }
 
-export async function listPrivateMessages(userId: string, client?: any, now = new Date()) {
+export interface PrivateMessagesPageOptions {
+  limit?: number;
+  offset?: number;
+}
+
+export function normalizePrivateMessagesPage(options: PrivateMessagesPageOptions = {}) {
+  const rawLimit = Number(options.limit);
+  const rawOffset = Number(options.offset);
+  return {
+    limit: Number.isFinite(rawLimit) ? Math.min(50, Math.max(1, Math.floor(rawLimit))) : 50,
+    offset: Number.isFinite(rawOffset) ? Math.min(10000, Math.max(0, Math.floor(rawOffset))) : 0,
+  };
+}
+
+export async function listPrivateMessages(
+  userId: string,
+  client?: any,
+  now = new Date(),
+  options: PrivateMessagesPageOptions = {},
+) {
   const prisma = client === undefined ? db() : client;
   if (!prisma || !userId) throw new Error('DATABASE_UNAVAILABLE');
+  if (client === undefined) await maybeSweepExpired();
   const where = privateMessagesWhere(userId, now);
+  const { limit, offset } = normalizePrivateMessagesPage(options);
   const records = await prisma.sofieChatQuestion.findMany({
     where,
-    orderBy: { answeredAt: 'desc' },
-    take: 50,
+    // Stabilní řazení i při stejné answeredAt, jinak stránkování může
+    // zprávu přeskočit nebo vrátit dvakrát.
+    orderBy: [{ answeredAt: 'desc' }, { id: 'desc' }],
+    skip: offset,
+    take: limit,
     select: {
       id: true, question: true, answer: true, route: true,
       answeredAt: true, expiresAt: true, messageReadAt: true,
     },
   });
   const items = records.map(privateMessageFromQuestion);
-  return { items, unreadCount: items.filter((i: any) => i.unread).length };
+  // Počty musí platit pro všechny zprávy, ne jen pro vrácenou stránku.
+  const count = prisma.sofieChatQuestion.count?.bind(prisma.sofieChatQuestion);
+  const [totalCount, unreadCount] = count
+    ? await Promise.all([
+        count({ where }),
+        count({ where: { ...where, messageReadAt: null } }),
+      ])
+    : [offset + items.length, items.filter((i: any) => i.unread).length];
+  return {
+    items,
+    unreadCount,
+    totalCount,
+    limit,
+    offset,
+    hasMore: offset + items.length < totalCount,
+  };
 }
 
 export async function markPrivateMessageRead(userId: string, id: string, client?: any, now = new Date()) {
   const prisma = client === undefined ? db() : client;
-  if (!prisma || !userId || !id) return null;
-  // Jen vlastní zpráva: cizí ID se tváří jako neexistující.
+  if (!prisma) throw new Error('DATABASE_UNAVAILABLE');
+  if (!userId || !id) return null;
+  if (client === undefined) await maybeSweepExpired();
+  const where = { ...privateMessagesWhere(userId, now), id };
+  // Idempotentní: první přečtení se nepřepisuje opakovaným požadavkem.
   const result = await prisma.sofieChatQuestion.updateMany({
-    where: { ...privateMessagesWhere(userId, now), id },
+    where: { ...where, messageReadAt: null },
     data: { messageReadAt: now },
   });
-  return result.count > 0 ? { id, readAt: now } : null;
+  if (result.count > 0) return { id, readAt: now };
+  const existing = await prisma.sofieChatQuestion.findFirst({
+    where,
+    select: { id: true, messageReadAt: true },
+  });
+  return existing?.messageReadAt ? { id, readAt: existing.messageReadAt } : null;
 }
