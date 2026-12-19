@@ -13,6 +13,7 @@ import {
 import { ENTITY_CONFIG } from '../../../config/entityConfig';
 import { SubjektyMap } from '../SubjektyMap';
 import type { RegistrState } from './useRegistrSubjektu';
+import { compareSubjektyByRating } from '../../../utils/registrSubjektu';
 
 export const RegistrList: React.FC<{ registr: RegistrState }> = ({ registr }) => {
   const {
@@ -46,7 +47,7 @@ export const RegistrList: React.FC<{ registr: RegistrState }> = ({ registr }) =>
           .sort((a, b) => {
             if (sortMode === 'NAME') return a.name.localeCompare(b.name, 'cs');
             if (sortMode === 'REVIEWS') return (b.reviewCount || 0) - (a.reviewCount || 0) || a.name.localeCompare(b.name, 'cs');
-            return (b.avgRating || 0) - (a.avgRating || 0) || (b.reviewCount || 0) - (a.reviewCount || 0) || a.name.localeCompare(b.name, 'cs');
+            return compareSubjektyByRating(a, b);
           });
 
         return (

@@ -3,6 +3,7 @@ import {
   X,
 } from 'lucide-react';
 import { EntityType } from '../../../types';
+import { ENTITY_CONFIG } from '../../../config/entityConfig';
 import { CZECH_REGIONS } from './useRegistrSubjektu';
 import type { RegistrState } from './useRegistrSubjektu';
 
@@ -66,14 +67,9 @@ export const RegistrAddSubjektModal: React.FC<{ registr: RegistrState }> = ({ re
                   onChange={(e) => setNewSubjektForm({ ...newSubjektForm, type: e.target.value as EntityType })}
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-2xl font-medium"
                 >
-                  <option value="SOUD">Opatrovnický soud</option>
-                  <option value="OSPOD">Orgán OSPOD</option>
-                  <option value="ZNALEC">Soudní znalec / Psycholog</option>
-                  <option value="ADVOKAT">Advokát pro rodinné právo</option>
-                  <option value="PORADNA_CHARITA">Poradna / Mediátor</option>
-                  <option value="POLICIE">Policie ČR</option>
-                  <option value="STATNI_ZASTUPITELSTVI">Státní zastupitelství</option>
-                  <option value="STATNI_INSTITUCE">Státní instituce pro rodinu</option>
+                  {(Object.keys(ENTITY_CONFIG) as EntityType[]).map((t) => (
+                    <option key={t} value={t}>{ENTITY_CONFIG[t].label}</option>
+                  ))}
                 </select>
               </div>
 

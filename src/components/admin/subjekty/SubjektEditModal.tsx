@@ -1,6 +1,7 @@
 import React from 'react';
 import { Search, CheckCircle2, ShieldCheck, MapPin, X, Loader2, Check, AlertCircle } from 'lucide-react';
 import type { EntityType } from '../../../types';
+import { ENTITY_CONFIG } from '../../../config/entityConfig';
 import { CZECH_REGIONS } from './subjektFormat';
 import type { SubjektManagerState } from './useSubjektManager';
 
@@ -150,14 +151,9 @@ export const SubjektEditModal: React.FC<{ c: SubjektManagerState }> = ({ c }) =>
                   onChange={(e) => setForm({ ...form, type: e.target.value as EntityType })}
                   className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl"
                 >
-                  <option value="SOUD">Soud</option>
-                  <option value="OSPOD">OSPOD</option>
-                  <option value="ZNALEC">Znalec / Psycholog</option>
-                  <option value="ADVOKAT">Advokát</option>
-                  <option value="PORADNA_CHARITA">Poradna / Mediace</option>
-                  <option value="POLICIE">Policie ČR</option>
-                  <option value="STATNI_ZASTUPITELSTVI">Státní zastupitelství</option>
-                  <option value="STATNI_INSTITUCE">Státní instituce pro rodinu</option>
+                  {(Object.keys(ENTITY_CONFIG) as EntityType[]).map((t) => (
+                    <option key={t} value={t}>{ENTITY_CONFIG[t].label}</option>
+                  ))}
                 </select>
               </div>
 

@@ -1,3 +1,5 @@
+import { compareSubjektyByRating } from './registrSubjektu';
+
 // Čisté pomocné funkce mapy subjektů (/mapa-subjektu).
 // Bez vedlejších účinků — testovatelné v tests/mapa-subjektu-propracovana.test.ts.
 
@@ -104,12 +106,7 @@ export const sortSubjekty = <T extends SearchableSubjekt & { avgRating?: number;
 ): T[] => {
   const copy = [...items];
   if (sort === 'hodnoceni') {
-    copy.sort(
-      (a, b) =>
-        (b.avgRating || 0) - (a.avgRating || 0) ||
-        (b.reviewCount || 0) - (a.reviewCount || 0) ||
-        String(a.name || '').localeCompare(String(b.name || ''), 'cs')
-    );
+    copy.sort(compareSubjektyByRating);
   } else if (sort === 'nejblizsi' && userLocation) {
     const dist = (s: T) =>
       hasValidCoords(s) ? distanceKm(userLocation, { lat: s.lat!, lng: s.lng! }) : Infinity;

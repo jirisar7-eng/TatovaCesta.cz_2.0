@@ -2,17 +2,11 @@ import { apiFetch } from '../../utils/apiClient';
 import React, { useState, useEffect } from 'react';
 import { Subjekt, EntityType } from '../../types';
 import { Clock, CheckCircle2, XCircle, MapPin, Briefcase } from 'lucide-react';
+import { ENTITY_CONFIG } from '../../config/entityConfig';
 
-const ENTITY_LABELS: Record<EntityType, string> = {
-  SOUD: 'Soud',
-  OSPOD: 'OSPOD',
-  ZNALEC: 'Znalec',
-  ADVOKAT: 'Advokát',
-  PORADNA_CHARITA: 'Poradna / Mediace',
-  POLICIE: 'Policie ČR',
-  STATNI_ZASTUPITELSTVI: 'Státní zastupitelství',
-  STATNI_INSTITUCE: 'Státní instituce',
-};
+const ENTITY_LABELS = Object.fromEntries(
+  (Object.keys(ENTITY_CONFIG) as EntityType[]).map((t) => [t, ENTITY_CONFIG[t].badgeText]),
+) as Record<EntityType, string>;
 
 export const UserSubmissionsTab: React.FC = () => {
   const [submissions, setSubmissions] = useState<any[]>([]);

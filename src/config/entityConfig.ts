@@ -1,4 +1,4 @@
-import { Scale, Award, Briefcase, HeartHandshake, Building2, Shield, Landmark, Globe2 } from 'lucide-react';
+import { Scale, Award, Briefcase, HeartHandshake, Building2, Shield, Landmark, Globe2, ShieldAlert, LifeBuoy, Home, GraduationCap, Sprout, Baby, Users, HandHeart } from 'lucide-react';
 import React from 'react';
 import { EntityType } from '../types';
 
@@ -93,6 +93,86 @@ export const ENTITY_CONFIG: Record<EntityType, EntityConfigItem> = {
     pinColorBgClass: 'bg-teal-700',
     desc: 'ÚMPOD (mezinárodní únosy a styk), veřejný ochránce práv a Probační a mediační služba',
     svgPath: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>'
+  },
+  INTERVENCNI_CENTRUM: {
+    label: 'Intervenční centra (domácí násilí)',
+    icon: ShieldAlert,
+    badgeBg: 'bg-rose-100 text-rose-900 border-rose-200',
+    badgeText: 'Intervenční centrum',
+    pinColorHex: '#be123c',
+    pinColorBgClass: 'bg-rose-700',
+    desc: 'Pomoc obětem domácího násilí po vykázání násilné osoby policií i bez něj',
+    svgPath: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/>'
+  },
+  KRIZOVE_CENTRUM: {
+    label: 'Krizová centra a linky pomoci',
+    icon: LifeBuoy,
+    badgeBg: 'bg-orange-100 text-orange-900 border-orange-200',
+    badgeText: 'Krizová pomoc',
+    pinColorHex: '#c2410c',
+    pinColorBgClass: 'bg-orange-700',
+    desc: 'Krizová pomoc a telefonická krizová pomoc pro rodiče i děti v akutní situaci',
+    svgPath: '<circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/><circle cx="12" cy="12" r="4"/>'
+  },
+  AZYLOVY_DUM: {
+    label: 'Azylové domy pro rodiče s dětmi',
+    icon: Home,
+    badgeBg: 'bg-lime-100 text-lime-900 border-lime-200',
+    badgeText: 'Azylový dům',
+    pinColorHex: '#4d7c0f',
+    pinColorBgClass: 'bg-lime-700',
+    desc: 'Přechodné ubytování a podpora pro rodiče s dětmi v tíživé situaci',
+    svgPath: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>'
+  },
+  PEDAGOGICKO_PSYCHOLOGICKA_PORADNA: {
+    label: 'Pedagogicko-psychologické poradny',
+    icon: GraduationCap,
+    badgeBg: 'bg-cyan-100 text-cyan-900 border-cyan-200',
+    badgeText: 'PPP / SPC',
+    pinColorHex: '#0e7490',
+    pinColorBgClass: 'bg-cyan-700',
+    desc: 'Pedagogicko-psychologické poradny a speciálně pedagogická centra — vyšetření dítěte, doporučení pro školu',
+    svgPath: '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>'
+  },
+  STREDISKO_VYCHOVNE_PECE: {
+    label: 'Střediska výchovné péče',
+    icon: Sprout,
+    badgeBg: 'bg-green-100 text-green-900 border-green-200',
+    badgeText: 'Středisko výchovné péče',
+    pinColorHex: '#15803d',
+    pinColorBgClass: 'bg-green-700',
+    desc: 'Pomoc dětem s výchovnými problémy a jejich rodičům, ambulantně i pobytově',
+    svgPath: '<path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>'
+  },
+  DETSKY_DOMOV: {
+    label: 'Dětské domovy a ústavy',
+    icon: Baby,
+    badgeBg: 'bg-fuchsia-100 text-fuchsia-900 border-fuchsia-200',
+    badgeText: 'Dětský domov / ústav',
+    pinColorHex: '#a21caf',
+    pinColorBgClass: 'bg-fuchsia-700',
+    desc: 'Dětské domovy, dětské domovy se školou, diagnostické a výchovné ústavy',
+    svgPath: '<path d="M9 12h.01"/><path d="M15 12h.01"/><path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><path d="M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/>'
+  },
+  SOCIALNE_AKTIVIZACNI_SLUZBA: {
+    label: 'Služby pro rodiny s dětmi',
+    icon: Users,
+    badgeBg: 'bg-violet-100 text-violet-900 border-violet-200',
+    badgeText: 'Služba pro rodiny',
+    pinColorHex: '#6d28d9',
+    pinColorBgClass: 'bg-violet-700',
+    desc: 'Sociálně aktivizační služby pro rodiny s dětmi — podpora v domácím prostředí',
+    svgPath: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'
+  },
+  PROBACNI_STREDISKO: {
+    label: 'Probační a mediační střediska',
+    icon: HandHeart,
+    badgeBg: 'bg-amber-100 text-amber-900 border-amber-200',
+    badgeText: 'PMS středisko',
+    pinColorHex: '#b45309',
+    pinColorBgClass: 'bg-amber-700',
+    desc: 'Střediska Probační a mediační služby — mediace, probace a pomoc obětem',
+    svgPath: '<path d="M11 14h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16"/><path d="m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 15 6 6"/><path d="M19.5 12.5c1.7 0 3-1.3 3-3 0-1.3-.8-2.4-2-2.8-.3-.1-.7-.2-1-.2-1.1 0-2.1.6-2.6 1.5-.5-.9-1.5-1.5-2.6-1.5-.3 0-.7.1-1 .2-1.2.4-2 1.5-2 2.8 0 1.7 1.3 3 3 3"/>'
   },
 };
 

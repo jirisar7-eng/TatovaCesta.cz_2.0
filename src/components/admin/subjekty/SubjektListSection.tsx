@@ -1,6 +1,8 @@
 import React from 'react';
 import { Building2, Search, Plus, Edit2, Trash2, CheckCircle2, Star, ShieldCheck, Filter, RefreshCw, AlertCircle, Clock } from 'lucide-react';
 import { CZECH_REGIONS } from './subjektFormat';
+import { ENTITY_CONFIG } from '../../../config/entityConfig';
+import type { EntityType } from '../../../types';
 import type { SubjektManagerState } from './useSubjektManager';
 
 export const SubjektListSection: React.FC<{ c: SubjektManagerState }> = ({ c }) => {
@@ -94,14 +96,9 @@ export const SubjektListSection: React.FC<{ c: SubjektManagerState }> = ({ c }) 
             className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold text-slate-800"
           >
             <option value="ALL">Všechny typy</option>
-            <option value="SOUD">Soudy</option>
-            <option value="OSPOD">OSPOD</option>
-            <option value="ZNALEC">Znalci / Psychologové</option>
-            <option value="ADVOKAT">Advokáti</option>
-            <option value="PORADNA_CHARITA">Poradny / Mediátoři</option>
-            <option value="POLICIE">Policie ČR</option>
-            <option value="STATNI_ZASTUPITELSTVI">Státní zastupitelství</option>
-            <option value="STATNI_INSTITUCE">Státní instituce pro rodinu</option>
+            {(Object.keys(ENTITY_CONFIG) as EntityType[]).map((t) => (
+                    <option key={t} value={t}>{ENTITY_CONFIG[t].label}</option>
+                  ))}
           </select>
 
           <select

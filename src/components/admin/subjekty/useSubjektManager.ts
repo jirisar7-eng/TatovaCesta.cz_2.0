@@ -1,3 +1,4 @@
+import { ENTITY_CONFIG } from '../../../config/entityConfig';
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../../../utils/apiClient';
 import type { Subjekt, EntityType } from '../../../types';
@@ -163,7 +164,7 @@ export const useSubjektManager = () => {
       city: aresResult.city || prev.city,
       region: aresResult.region || prev.region,
       address: aresResult.address || prev.address,
-      type: (aresResult.suggestedType && ['SOUD', 'OSPOD', 'ZNALEC', 'ADVOKAT', 'PORADNA_CHARITA'].includes(aresResult.suggestedType))
+      type: (aresResult.suggestedType && Object.keys(ENTITY_CONFIG).includes(aresResult.suggestedType))
         ? (aresResult.suggestedType as EntityType)
         : prev.type,
       isVerified: true,

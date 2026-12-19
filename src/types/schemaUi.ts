@@ -67,7 +67,12 @@ export interface SchemaDrivenContent {
   sections?: SchemaComponent[];
 }
 
-export type EntityType = 'SOUD' | 'OSPOD' | 'ZNALEC' | 'ADVOKAT' | 'PORADNA_CHARITA' | 'POLICIE' | 'STATNI_ZASTUPITELSTVI' | 'STATNI_INSTITUCE';
+export type EntityType =
+  | 'SOUD' | 'OSPOD' | 'ZNALEC' | 'ADVOKAT' | 'PORADNA_CHARITA' | 'POLICIE'
+  | 'STATNI_ZASTUPITELSTVI' | 'STATNI_INSTITUCE' | 'INTERVENCNI_CENTRUM'
+  | 'KRIZOVE_CENTRUM' | 'AZYLOVY_DUM' | 'PEDAGOGICKO_PSYCHOLOGICKA_PORADNA'
+  | 'STREDISKO_VYCHOVNE_PECE' | 'DETSKY_DOMOV' | 'SOCIALNE_AKTIVIZACNI_SLUZBA'
+  | 'PROBACNI_STREDISKO';
 
 export interface Pracovnik {
   id: string;
@@ -76,6 +81,8 @@ export interface Pracovnik {
   telefon?: string | null;
   email?: string | null;
   kancelar?: string | null;
+  sourceUrl?: string | null;
+  sourceCheckedAt?: string | Date | null;
   subjektId: string;
   status?: 'PENDING' | 'APPROVED' | 'REJECTED' | string;
   createdById?: string | null;
@@ -118,6 +125,8 @@ export interface Subjekt {
   email?: string | null;
   phone?: string | null;
   website?: string | null;
+  sourceUrl?: string | null;
+  sourceCheckedAt?: string | Date | null;
   avgRating: number;
   reviewCount: number;
   isVerified: boolean;

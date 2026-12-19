@@ -3,6 +3,7 @@ import { Subjekt, Review } from '../../types';
 import { prisma, isPrismaAvailable, getPrismaClient, markPrismaUnavailable } from '../../db/prisma';
 import { AresApiClient, AresVerifyResult } from '../ares';
 import { dbStore } from '../dbStore';
+import { cleanSubjekt, cleanSubjekty, compareSubjektyByRating } from '../../utils/registrSubjektu';
 
 export class SubjektServiceCore {
   async recalculateRating(subjektId: string): Promise<any> { throw new Error("recalculateRating is implemented in a subclass part"); }
@@ -86,26 +87,30 @@ export class SubjektServiceCore {
   }
 
   // Počty ověřených subjektů podle kategorie pro záložky registru.
+  // Počítá se ze stejného deduplikovaného seznamu, jaký vrací
+  // getSubjekty pro veřejnost (registr i mapa), takže přehled,
+  // registr, mapa i API ukazují shodná čísla včetně subjektů
+  // bez souřadnic. Dřív přehled počítal surové řádky DB a registr
+  // duplicity slučoval (408 vs 405).
   async getSubjektCounts(): Promise<{ total: number; byType: Record<string, number> }> {
     const byType: Record<string, number> = {};
+    let verified: any[];
     if (!isPrismaAvailable()) {
-      for (const item of dbStore.subjekty) {
-        if (item.status !== 'VERIFIED') continue;
-        byType[item.type] = (byType[item.type] || 0) + 1;
-      }
+      verified = dbStore.subjekty.filter((item) => item.status === 'VERIFIED');
     } else {
       try {
         const prismaClient = getPrismaClient();
-        const grouped = await prismaClient.subjekt.groupBy({
-          by: ['type'],
+        verified = await prismaClient.subjekt.findMany({
           where: { status: 'VERIFIED' },
-          _count: { _all: true },
+          select: { type: true, name: true, city: true, email: true, phone: true, address: true, website: true, lat: true, lng: true, reviewCount: true, avgRating: true },
         });
-        for (const row of grouped) byType[row.type] = row._count._all;
       } catch (error) {
         markPrismaUnavailable(error);
         return this.getSubjektCounts();
       }
+    }
+    for (const item of cleanSubjekty(verified)) {
+      byType[item.type] = (byType[item.type] || 0) + 1;
     }
     return { total: Object.values(byType).reduce((a, b) => a + b, 0), byType };
   }
@@ -160,17 +165,10 @@ export class SubjektServiceCore {
         };
       });
 
-      list.sort((a, b) => {
-        if ((b.avgRating || 0) !== (a.avgRating || 0)) {
-          return (b.avgRating || 0) - (a.avgRating || 0);
-        }
-        if ((b.reviewCount || 0) !== (a.reviewCount || 0)) {
-          return (b.reviewCount || 0) - (a.reviewCount || 0);
-        }
-        return a.name.localeCompare(b.name);
-      });
-
-      return list;
+      const isPublicList = !params?.createdById && (!params?.status || params.status === 'VERIFIED');
+      const cleaned = isPublicList ? cleanSubjekty(list) : list.map((item) => cleanSubjekt(item));
+      cleaned.sort(compareSubjektyByRating);
+      return cleaned;
     }
 
     const whereClause: any = {};
@@ -229,7 +227,7 @@ export class SubjektServiceCore {
       const searched = params?.search
         ? subjekty.filter((item: any) => SubjektServiceCore.matchesSearch(item, params.search!))
         : subjekty;
-      return searched.map((item: any) => {
+      const mapped = searched.map((item: any) => {
         const pendingCount = item.informationSources ? item.informationSources.length : 0;
         const { informationSources: _src, ...rest } = item;
         return {
@@ -237,6 +235,10 @@ export class SubjektServiceCore {
           pendingSourcesCount: pendingCount,
         };
       });
+      const isPublicList = !params?.createdById && (!params?.status || params.status === 'VERIFIED');
+      const cleaned = isPublicList ? cleanSubjekty(mapped) : mapped.map((item: any) => cleanSubjekt(item));
+      cleaned.sort(compareSubjektyByRating);
+      return cleaned;
     } catch (error) {
       markPrismaUnavailable(error);
       return this.getSubjekty(params);
@@ -251,10 +253,10 @@ export class SubjektServiceCore {
       const found = dbStore.subjekty.find(item => item.id === id);
       if (!found) return null;
       const memProfile = dbStore.subjectVerifiedProfiles.find(p => p.subjektId === id);
-      return {
+      return cleanSubjekt({
         ...found,
         verifiedProfile: memProfile || null,
-      };
+      });
     }
 
     try {
@@ -278,7 +280,7 @@ export class SubjektServiceCore {
           verifiedProfile: true,
         },
       });
-      return item;
+      return item ? cleanSubjekt(item) : item;
     } catch (error) {
       markPrismaUnavailable(error);
       return this.getSubjektById(id);

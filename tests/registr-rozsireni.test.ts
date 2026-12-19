@@ -30,8 +30,9 @@ test('nové kategorie jsou v enumu, migraci, konfiguraci i formulářích', () =
     assert.ok(read('prisma/migrations/20261219_registr_rozsireni_kategorie/migration.sql').includes(t), t);
     assert.ok(read('src/config/entityConfig.ts').includes(`${t}:`), t);
     assert.ok(read('src/types/schemaUi.ts').includes(`'${t}'`), t);
-    assert.ok(read('src/components/public/registr/RegistrAddSubjektModal.tsx').includes(`value="${t}"`), t);
-    assert.ok(read('src/components/admin/subjekty/SubjektEditModal.tsx').includes(`value="${t}"`), t);
+    // formuláře odvozují volby z ENTITY_CONFIG, kategorie v něm je výše
+    assert.ok(read('src/components/public/registr/RegistrAddSubjektModal.tsx').includes('ENTITY_CONFIG'), t);
+    assert.ok(read('src/components/admin/subjekty/SubjektEditModal.tsx').includes('ENTITY_CONFIG'), t);
   }
   // synchronizace do DB při startu, existující záznamy se nepřepisují
   assert.ok(read('server.ts').includes('ensureRegistrRozsireniSubjekty()'));

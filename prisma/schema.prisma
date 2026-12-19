@@ -1062,6 +1062,14 @@ enum EntityType {
   POLICIE
   STATNI_ZASTUPITELSTVI
   STATNI_INSTITUCE
+  INTERVENCNI_CENTRUM
+  KRIZOVE_CENTRUM
+  AZYLOVY_DUM
+  PEDAGOGICKO_PSYCHOLOGICKA_PORADNA
+  STREDISKO_VYCHOVNE_PECE
+  DETSKY_DOMOV
+  SOCIALNE_AKTIVIZACNI_SLUZBA
+  PROBACNI_STREDISKO
 }
 
 enum SubjektStatus {
@@ -1085,6 +1093,8 @@ model Subjekt {
   email              String?                    @unique
   phone              String?
   website            String?
+  sourceUrl          String? // Oficiální zdroj ověření záznamu (registr/seznam úřadu)
+  sourceCheckedAt    DateTime? // Datum ověření proti zdroji
   avgRating          Float                      @default(0.0)
   reviewCount        Int                        @default(0)
   isVerified         Boolean                    @default(true)
@@ -1193,6 +1203,8 @@ model Pracovnik {
   telefon     String?
   email       String?
   kancelar    String?
+  sourceUrl   String? // Oficiální zdroj, kde úřad pracovníka zveřejnil
+  sourceCheckedAt DateTime?
   subjektId   String
   subjekt     Subjekt  @relation(fields: [subjektId], references: [id], onDelete: Cascade)
   status      String   @default("APPROVED")

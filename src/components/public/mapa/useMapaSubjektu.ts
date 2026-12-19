@@ -11,6 +11,7 @@ import {
   type MapaSort,
 } from '../../../utils/mapaSubjektu';
 import { useVerifiedProfile } from './useVerifiedProfile';
+import { cleanSubjekty } from '../../../utils/registrSubjektu';
 
 export const CZECH_REGIONS = [
   'Všechny kraje',
@@ -162,7 +163,7 @@ export const useMapaSubjektu = (currentPath: string, onNavigate?: (path: string)
       const res = await apiFetch('/api/subjekty');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data: Subjekt[] = await res.json();
-      setSubjekty(Array.isArray(data) ? data : []);
+      setSubjekty(cleanSubjekty(Array.isArray(data) ? data : []));
     } catch (err) {
       console.error('Error loading subjekty for map:', err);
       setLoadError('Subjekty se nepodařilo načíst. Zkontrolujte připojení a zkuste to znovu.');
