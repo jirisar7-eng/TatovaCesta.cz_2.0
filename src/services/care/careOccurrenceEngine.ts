@@ -367,8 +367,11 @@ export class CareOccurrenceEngine {
       days.push(careDay);
 
       // Generate Calendar Occurrences for matched intervals
+      const seenOccurrences = new Set<string>();
       for (const interval of matchedIntervals) {
         const startDt = this.createPragueDateTime(dateStr, interval.startTime);
+        // Interval, který už začal, není budoucí událost kalendáře.
+        if (startDt <= startDate && i === 0 && startDate.getHours() + startDate.getMinutes() > 0) continue;
         
         // Calculate End Date handling offsets and midnight crossing
         const endDayOffset = interval.endDayOffset ?? (interval.crossesMidnight ? 1 : 0);
@@ -383,6 +386,10 @@ export class CareOccurrenceEngine {
           endDt.setDate(endDt.getDate() + 1);
           durationMinutes = Math.round((endDt.getTime() - startDt.getTime()) / 60000);
         }
+
+        const occurrenceKey = `${startDt.getTime()}|${endDt.getTime()}`;
+        if (seenOccurrences.has(occurrenceKey)) continue;
+        seenOccurrences.add(occurrenceKey);
 
         const parentLabel = assignedParent === 'PARENT_A' ? parentAName : parentBName;
         const weekLabel = weekInfo.isEven ? 'Sudý týden' : 'Lichý týden';

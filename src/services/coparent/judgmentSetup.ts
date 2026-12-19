@@ -4,7 +4,7 @@
 
 import { buildAgreementContent, custodyLabel, scheduleLabel } from './agreementText';
 import { cleanChildName, displayChildName, projectChildName } from './childName';
-import { generateCareEvents } from '../care/careEventsFromJudgment';
+import { generateCareEvents, generateScheduledHandovers, GENERATED_HANDOVER_NOTE_PREFIX } from '../care/careEventsFromJudgment';
 
 /**
  * Import nového rozsudku/dohody do prostoru.
@@ -60,21 +60,43 @@ export async function applyJudgmentSetupToSpace(client: any, spaceId: string, us
         },
       });
 
+  // Naplánovaná předání jen z rozvrhu (začátky a konce intervalů péče,
+  // případně týdenní den a čas z výroku), jen do budoucna. Budoucí
+  // generovaná předání ze starého rozvrhu se nahradí novými, ať se
+  // nemíchají a neduplikují; ruční záznamy a minulost zůstávají.
   const handoverDelegate = p.coParentHandover;
-  const handover = await handoverDelegate.create({
-    data: {
-      spaceId,
-      scheduledAt: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000),
-      location: data.handoverLocation || 'Předávací místo / Bydliště',
-      status: 'SCHEDULED',
-      notes: [
-        data.handoverStartTime || data.handoverTime
-          ? `Čas předání dle rozsudku: od ${data.handoverStartTime || data.handoverTime}${data.handoverEndTime ? ` do ${data.handoverEndTime}` : ''}`
-          : 'Předání dle rozsudku',
-        data.informationDuty ? `Informační povinnost: ${data.informationDuty}` : null,
-      ].filter(Boolean).join('. '),
-    },
-  });
+  for (const notePrefix of [
+    GENERATED_HANDOVER_NOTE_PREFIX,
+    'Čas předání dle rozsudku',
+    'Předání dle rozsudku',
+  ]) {
+    await handoverDelegate.deleteMany({
+      where: {
+        spaceId,
+        status: 'SCHEDULED',
+        confirmedByFather: false,
+        confirmedByMother: false,
+        scheduledAt: { gte: now },
+        notes: { startsWith: notePrefix },
+      },
+    });
+  }
+  const generatedHandovers = generateScheduledHandovers(data, now, 60);
+  let handover: any = null;
+  for (const generated of generatedHandovers) {
+    const created = await handoverDelegate.create({
+      data: {
+        spaceId,
+        scheduledAt: generated.scheduledAt,
+        location: generated.location,
+        status: 'SCHEDULED',
+        confirmedByFather: false,
+        confirmedByMother: false,
+        notes: generated.notes,
+      },
+    });
+    if (!handover) handover = created;
+  }
 
   // Výživné: nové přepíše aktuální, předchozí zůstává v historii.
   // Když nový dokument částku neuvádí, starou nemažeme — extrakce ji
@@ -161,5 +183,5 @@ export async function applyJudgmentSetupToSpace(client: any, spaceId: string, us
     });
   }
 
-  return { success: true, child: projectChildName(child), handover, childFullName: clean.fullName };
+  return { success: true, child: projectChildName(child), handover, handoversCount: generatedHandovers.length, childFullName: clean.fullName };
 }
