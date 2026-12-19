@@ -32,6 +32,7 @@ import { QADashboard } from './qa/QADashboard';
 import { AiContextManager } from './AiContextManager';
 import { EsbirkaAdminPanel } from './EsbirkaAdminPanel';
 import { StateAdminManager } from './StateAdminManager';
+import { ExternalLegalPanel } from './ExternalLegalPanel';
 import { AnalyticsManager } from './AnalyticsManager';
 import { ContentProjectCenter } from './ContentProjectCenter';
 import { UnifiedOperationsCenter } from './operations/UnifiedOperationsCenter';
@@ -239,7 +240,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onN
 
           {/* ⚖️ Právo & Státní data */}
           {activeTab === 'esbirka' && <EsbirkaAdminPanel />}
-          {activeTab === 'state-admin' && <StateAdminManager />}
+          {activeTab === 'state-admin' && (<><StateAdminManager /><ExternalLegalPanel /></>)}
           {activeTab === 'subjekty' && <SubjektManager />}
           {activeTab === 'schvalovani-kontaktu' && <ContactModerationManager />}
 
