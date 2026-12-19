@@ -279,7 +279,7 @@ export const CareJudgmentImportModal: React.FC<CareJudgmentImportModalProps> = (
               <div className="p-3 bg-amber-50 border border-amber-300 rounded-2xl flex items-start gap-2.5 text-xs text-amber-900">
                 <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-bold">Lokální deterministické zpracování (AI fallback aktivován):</p>
+                  <p className="font-bold">{extractedData.mlFallbackUsed ? 'Lokální zpracování se strojovým učením (AI fallback aktivován):' : 'Lokální deterministické zpracování (AI fallback aktivován):'}</p>
                   <p className="text-amber-800 text-2xs mt-0.5">
                     {extractedData.userNotice || 'Externí AI analýza nebyla dostupná. Dokument byl přečten lokálním deterministickým parserem. Zkontrolujte prosím extrahované údaje před uložením do spisu.'}
                   </p>

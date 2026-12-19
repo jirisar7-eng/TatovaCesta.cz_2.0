@@ -257,7 +257,7 @@ export const JudgmentImportModal: React.FC<JudgmentImportModalProps> = ({
               <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 flex items-start gap-3">
                 <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                 <div className="text-xs text-amber-900">
-                  <span className="font-bold block">Lokální deterministické zpracování:</span>
+                  <span className="font-bold block">{extractedData.mlFallbackUsed ? 'Lokální zpracování se strojovým učením:' : 'Lokální deterministické zpracování:'}</span>
                   <span>{extractedData.userNotice || 'Externí AI analýza nebyla dostupná. Dokument byl přečten lokálním deterministickým parserem. Zkontrolujte prosím extrahované údaje před vytvořením kalendáře péče.'}</span>
                 </div>
               </div>

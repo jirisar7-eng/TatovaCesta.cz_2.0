@@ -71,6 +71,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/mapa-subjektu-propracovana.test.ts'], name: 'Mapa subjektů propracovaná (nejbližší, shluky, hledání)' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/registr-rozsireni.test.ts'], name: 'Registr rozšířený: policie, státní zastupitelství, instituce' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/registr-odbornici-overeni.test.ts'], name: 'Registr odborníci: ověření znalci, advokáti, poradny + souřadnice' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/judgment-ml-fallback.test.ts'], name: 'Import rozsudku: lokální ML fallback při selhání AI' }
 ];
 
 let failed = false;

@@ -1,6 +1,7 @@
 import { AiService } from './AiService';
 import { ClamAvService } from './clamAvService';
 import { DeterministicJudgmentParser } from './deterministicJudgmentParser';
+import { JudgmentMlFallback } from './judgmentMlFallback';
 import mammoth from 'mammoth';
 
 export type JudgmentErrorCode =
@@ -40,7 +41,7 @@ export interface FieldMeta {
   value: any;
   confidence: number;
   status: 'VERIFIED' | 'NEEDS_REVIEW' | 'NOT_FOUND';
-  source?: 'LOCAL_PDF' | 'AI' | 'OCR' | 'USER_CONFIRMED';
+  source?: 'LOCAL_PDF' | 'LOCAL_ML' | 'AI' | 'OCR' | 'USER_CONFIRMED';
   sourceText?: string | null;
 }
 
@@ -90,6 +91,8 @@ export interface JudgmentExtractedData {
   informationDuty?: string | null;
   otherDuties: string | null;
   aiEnrichmentFailed?: boolean;
+  mlFallbackUsed?: boolean;
+  mlFallbackFields?: string[];
   aiDiagnosticCode?: string | null;
   userNotice?: string | null;
   metadata?: {
@@ -301,11 +304,15 @@ export class JudgmentParserService {
     );
 
     if (!hasAiKeys) {
-      console.log('[JudgmentParserService] No AI API keys configured. Using deterministic local parser result directly.');
+      console.log('[JudgmentParserService] No AI API keys configured. Using deterministic parser + local ML fallback.');
+      const mlResult = JudgmentMlFallback.enrich(localResult, documentContent);
+      const mlCount = mlResult.mlFallbackFields?.length || 0;
       return {
-        ...localResult,
+        ...mlResult,
         aiEnrichmentFailed: false,
-        userNotice: 'Dokument byl úspěšně zpracován lokálním deterministickým parserem.'
+        userNotice: mlCount > 0
+          ? `Dokument byl zpracován lokálně bez externí AI. Lokální strojové učení doplnilo ${mlCount} údajů ke kontrole; zkontrolujte je před importem.`
+          : 'Dokument byl zpracován lokálně bez externí AI. Lokální strojové učení nenašlo další spolehlivé údaje; zkontrolujte hodnoty před importem.'
       };
     }
 
@@ -330,11 +337,15 @@ export class JudgmentParserService {
 
       console.warn(`[JudgmentParserService] AI enrichment failed (${errCode}: ${aiErr?.message}). Falling back safely to deterministic local extraction result.`);
 
+      const mlResult = JudgmentMlFallback.enrich(localResult, documentContent);
+      const mlCount = mlResult.mlFallbackFields?.length || 0;
       return {
-        ...localResult,
+        ...mlResult,
         aiEnrichmentFailed: true,
         aiDiagnosticCode: errCode,
-        userNotice: 'Externí AI analýza není momentálně dostupná. Dokument byl přečten lokálním parserem. Některé údaje nemusí být automaticky rozpoznány. Zkontrolujte údaje před importem.'
+        userNotice: mlCount > 0
+          ? `Externí AI analýza není momentálně dostupná. Dokument přečetl lokální parser a lokální strojové učení doplnilo ${mlCount} údajů ke kontrole. Zkontrolujte údaje před importem.`
+          : 'Externí AI analýza není momentálně dostupná. Dokument přečetl lokální parser; lokální strojové učení nenašlo další spolehlivé údaje. Zkontrolujte údaje před importem.'
       };
     }
   }
