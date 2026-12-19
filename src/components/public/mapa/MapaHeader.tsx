@@ -9,6 +9,8 @@ import {
   Accessibility,
   CalendarOff,
   RotateCcw,
+  LocateFixed,
+  ArrowDownWideNarrow,
 } from 'lucide-react';
 import { ENTITY_CONFIG } from '../../../config/entityConfig';
 import { EntityType } from '../../../types';
@@ -36,6 +38,15 @@ export const MapaHeader: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
     hasActiveAdvancedFilters,
     resetAdvancedFilters,
     filteredSubjekty,
+    typeCounts,
+    sortBy,
+    setSortBy,
+    userLocation,
+    locating,
+    locationError,
+    locateUser,
+    resetAllFilters,
+    hasAnyFilter,
   } = mapa;
   return (
     <>
@@ -101,24 +112,24 @@ export const MapaHeader: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
             <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
               <button
                 onClick={() => setActiveType('ALL')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+                className={`min-h-11 px-3.5 py-2 rounded-xl text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
                   activeType === 'ALL'
                     ? 'bg-slate-900 text-white shadow-xs'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
-                Všechny subjekty ({filteredSubjekty.length})
+                Všechny subjekty ({subjekty.length})
               </button>
 
               {(Object.keys(ENTITY_CONFIG) as EntityType[]).map((typeKey) => {
                 const cfg = ENTITY_CONFIG[typeKey];
                 const Icon = cfg.icon;
-                const count = filteredSubjekty.filter((s) => s.type === typeKey).length;
+                const count = typeCounts[typeKey] || 0;
                 return (
                   <button
                     key={typeKey}
                     onClick={() => setActiveType(typeKey)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 min-h-11 px-3.5 py-2 rounded-xl text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
                       activeType === typeKey
                         ? 'bg-indigo-600 text-white shadow-xs'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -141,12 +152,12 @@ export const MapaHeader: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Hledat podle názvu, města, jména znalce či instituce..."
-                  className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:bg-white transition-all"
+                  className="w-full min-h-11 pl-10 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:bg-white transition-all"
                 />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 min-w-11 min-h-11 flex items-center justify-center cursor-pointer" aria-label="Vymazat hledání"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -158,7 +169,7 @@ export const MapaHeader: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
                   value={selectedRegion}
                   onChange={(e) => setSelectedRegion(e.target.value)}
                   aria-label="Filtrovat podle kraje"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:bg-white cursor-pointer"
+                  className="w-full min-h-11 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:bg-white cursor-pointer"
                 >
                   {CZECH_REGIONS.map((r) => (
                     <option key={r} value={r}>
@@ -173,7 +184,7 @@ export const MapaHeader: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
                   value={minRatingFilter}
                   onChange={(e) => setMinRatingFilter(Number(e.target.value))}
                   aria-label="Filtrovat podle minimálního hodnocení"
-                  className="w-full sm:w-auto px-3 py-2 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:bg-white cursor-pointer"
+                  className="w-full sm:w-auto min-h-11 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:bg-white cursor-pointer"
                 >
                   <option value={0}>Všechna hodnocení</option>
                   <option value={4}>4.0+ ★★★★★</option>
@@ -181,6 +192,51 @@ export const MapaHeader: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
                   <option value={2}>2.0+ ★★★☆☆</option>
                 </select>
               </div>
+            </div>
+
+            {/* Řazení a nejbližší subjekty podle polohy */}
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-2 text-sm font-bold text-slate-600">
+                <ArrowDownWideNarrow className="w-4 h-4 text-slate-400" />
+                Řadit:
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                  aria-label="Řazení seznamu subjektů"
+                  className="min-h-11 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+                >
+                  <option value="nazev">Podle názvu</option>
+                  <option value="hodnoceni">Podle hodnocení</option>
+                  <option value="nejblizsi" disabled={!userLocation}>
+                    Nejbližší{userLocation ? '' : ' (nejdřív poloha)'}
+                  </option>
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={locateUser}
+                disabled={locating}
+                className="inline-flex items-center gap-1.5 min-h-11 px-4 py-2 rounded-2xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white transition-colors cursor-pointer"
+              >
+                <LocateFixed className="w-4 h-4" />
+                <span>{locating ? 'Zjišťuji polohu…' : userLocation ? 'Aktualizovat polohu' : 'Najít nejbližší podle polohy'}</span>
+              </button>
+              {hasAnyFilter && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="inline-flex items-center gap-1.5 min-h-11 px-4 py-2 rounded-2xl text-sm font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>Zrušit všechny filtry</span>
+                </button>
+              )}
+              {locationError && (
+                <span role="alert" className="text-sm font-medium text-rose-600">{locationError}</span>
+              )}
+              {userLocation && !locationError && (
+                <span className="text-sm text-slate-500">Seznam je seřazený od nejbližšího. Poloha se nikam neposílá.</span>
+              )}
             </div>
 
             {/* ADVANCED VERIFIED FILTERS (GAP-02) */}
@@ -194,7 +250,7 @@ export const MapaHeader: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
                 type="button"
                 id="filter-only-accessible"
                 onClick={() => setOnlyAccessible(!onlyAccessible)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 min-h-11 px-3 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer ${
                   onlyAccessible
                     ? 'bg-emerald-600 text-white shadow-xs'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -209,7 +265,7 @@ export const MapaHeader: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
                 type="button"
                 id="filter-no-appointment"
                 onClick={() => setNoAppointmentNeeded(!noAppointmentNeeded)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 min-h-11 px-3 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer ${
                   noAppointmentNeeded
                     ? 'bg-amber-600 text-white shadow-xs'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -224,7 +280,7 @@ export const MapaHeader: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
                 type="button"
                 id="filter-open-today"
                 onClick={() => setOpenToday(!openToday)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 min-h-11 px-3 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer ${
                   openToday
                     ? 'bg-indigo-600 text-white shadow-xs'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'

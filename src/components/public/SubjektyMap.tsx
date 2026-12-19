@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { Subjekt, EntityType } from '../../types/index';
 import { ENTITY_CONFIG } from '../../config/entityConfig';
-import { MapPin, Phone, Globe, ShieldCheck, Star, ArrowRight, ExternalLink } from 'lucide-react';
+import { MapPin, Phone, Globe, Star, ArrowRight, ExternalLink, Navigation } from 'lucide-react';
+import { escapeHtml, safeHttpUrl, directionsUrl, hasValidCoords } from '../../utils/mapaSubjektu';
 
 // Fix for default marker icon in leaflet with react
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -29,7 +30,7 @@ const createCustomPinIcon = (type: EntityType | string, isSelected: boolean, nam
   const size = isSelected ? 42 : 32;
   const strokeColor = isSelected ? '#fbbf24' : '#ffffff';
   const svgPath = config ? config.svgPath : '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>';
-  const ariaLabel = name ? `${config ? config.badgeText : type} - ${name}` : (config ? config.badgeText : type);
+  const ariaLabel = escapeHtml(name ? `${config ? config.badgeText : type} - ${name}` : (config ? config.badgeText : String(type)));
 
   return L.divIcon({
     className: 'custom-subjekt-marker-pin',
@@ -170,11 +171,11 @@ const SubjektMarker: React.FC<{
               </div>
             )}
 
-            {subjekt.website && (
+            {safeHttpUrl(subjekt.website) && (
               <div className="flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <a
-                  href={subjekt.website}
+                  href={safeHttpUrl(subjekt.website)!}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-indigo-600 hover:underline truncate max-w-[200px] inline-flex items-center gap-1"
@@ -185,6 +186,18 @@ const SubjektMarker: React.FC<{
               </div>
             )}
           </div>
+
+          {directionsUrl(subjekt) && (
+            <a
+              href={directionsUrl(subjekt)!}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full mt-2 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <Navigation className="w-3.5 h-3.5" />
+              <span>Navigovat sem</span>
+            </a>
+          )}
 
           {/* Action to view details */}
           {onSelect && (
@@ -203,6 +216,53 @@ const SubjektMarker: React.FC<{
   );
 };
 
+
+// Shlukování značek při oddálení: stovky bodů najednou mapu zahlcují.
+// Klik na shluk přiblíží na jeho body; vybraný subjekt je vždy samostatně.
+const ZoomWatcher: React.FC<{ onZoom: (z: number) => void }> = ({ onZoom }) => {
+  const map = useMapEvents({
+    zoomend: () => onZoom(map.getZoom()),
+  });
+  useEffect(() => onZoom(map.getZoom()), [map, onZoom]);
+  return null;
+};
+
+const ClusterMarker: React.FC<{ items: Subjekt[] }> = ({ items }) => {
+  const map = useMap();
+  const lat = items.reduce((a, s) => a + s.lat!, 0) / items.length;
+  const lng = items.reduce((a, s) => a + s.lng!, 0) / items.length;
+  const icon = useMemo(
+    () =>
+      L.divIcon({
+        className: 'custom-subjekt-cluster',
+        html: `<div style="width:44px;height:44px;border-radius:9999px;background:#4338ca;color:#fff;border:3px solid #fff;box-shadow:0 10px 15px -3px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px" title="${items.length} subjektů — kliknutím přiblížíte">${items.length}</div>`,
+        iconSize: [44, 44],
+        iconAnchor: [22, 22],
+      }),
+    [items.length]
+  );
+  return (
+    <Marker
+      position={[lat, lng]}
+      icon={icon}
+      eventHandlers={{
+        click: () => {
+          const bounds = L.latLngBounds(items.map((s) => [s.lat!, s.lng!] as [number, number]));
+          map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14 });
+        },
+      }}
+    />
+  );
+};
+
+const clusterCellDeg = (zoom: number): number => {
+  if (zoom >= 12) return 0;
+  if (zoom >= 10) return 0.05;
+  if (zoom >= 9) return 0.1;
+  if (zoom >= 8) return 0.25;
+  return 0.5;
+};
+
 export const SubjektyMap: React.FC<SubjektyMapProps> = ({
   subjekty,
   selectedSubjektId,
@@ -212,13 +272,7 @@ export const SubjektyMap: React.FC<SubjektyMapProps> = ({
 }) => {
   // Strictly filter out subjekty without valid numeric coordinates
   const validSubjekty = useMemo(() => {
-    return subjekty.filter(
-      (s) =>
-        typeof s.lat === 'number' &&
-        typeof s.lng === 'number' &&
-        !isNaN(s.lat) &&
-        !isNaN(s.lng)
-    );
+    return subjekty.filter((s) => hasValidCoords(s));
   }, [subjekty]);
 
   const selectedSubject = useMemo(() => {
@@ -242,6 +296,27 @@ export const SubjektyMap: React.FC<SubjektyMapProps> = ({
     return L.latLngBounds([minLat - 0.05, minLng - 0.05], [maxLat + 0.05, maxLng + 0.05]);
   }, [validSubjekty]);
 
+  const [zoom, setZoom] = useState(defaultZoom);
+  const { singles, clusters } = useMemo(() => {
+    const cell = clusterCellDeg(zoom);
+    if (!cell) return { singles: validSubjekty, clusters: [] as Subjekt[][] };
+    const groups = new Map<string, Subjekt[]>();
+    for (const s of validSubjekty) {
+      if (s.id === selectedSubjektId) continue;
+      const key = `${Math.floor(s.lat! / cell)}:${Math.floor(s.lng! / cell)}`;
+      const arr = groups.get(key) || [];
+      arr.push(s);
+      groups.set(key, arr);
+    }
+    const singles: Subjekt[] = validSubjekty.filter((s) => s.id === selectedSubjektId);
+    const clusters: Subjekt[][] = [];
+    for (const arr of groups.values()) {
+      if (arr.length === 1) singles.push(arr[0]);
+      else clusters.push(arr);
+    }
+    return { singles, clusters };
+  }, [validSubjekty, zoom, selectedSubjektId]);
+
   return (
     <div
       className={`w-full ${height} rounded-2xl md:rounded-3xl overflow-hidden border border-slate-200 shadow-sm relative z-0 ${className}`}
@@ -261,7 +336,10 @@ export const SubjektyMap: React.FC<SubjektyMapProps> = ({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        {validSubjekty.map((subjekt) => (
+        {clusters.map((items, i) => (
+          <ClusterMarker key={`cluster-${i}-${items.length}`} items={items} />
+        ))}
+        {singles.map((subjekt) => (
           <SubjektMarker
             key={subjekt.id}
             subjekt={subjekt}
@@ -269,6 +347,7 @@ export const SubjektyMap: React.FC<SubjektyMapProps> = ({
             onSelect={onSelectSubjekt}
           />
         ))}
+        <ZoomWatcher onZoom={setZoom} />
 
         <MapController selectedSubject={selectedSubject} bounds={bounds} />
       </MapContainer>

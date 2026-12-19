@@ -47,6 +47,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Judikatura Ústavního a Nejvyššího soudu',
           'Zákony a e-Sbírka předpisů, kalendář zákonných procesních lhůt',
           'Registr a hodnocení subjektů rozšířený o policii, státní zastupitelství a celostátní instituce (ÚMPOD, ombudsman, Probační a mediační služba) včetně počtů podle kategorie, řazení, hledání bez diakritiky a sdílitelných odkazů na kategorii',
+          'Mapa subjektů propracovaná: hledání bez diakritiky, pravdivé počty kategorií, řazení a nejbližší instituce podle polohy (jen po kliknutí, poloha se nikam neposílá), shlukování značek, navigace k subjektu a sdílitelná adresa s filtry',
           'Memento otců',
         ],
       },

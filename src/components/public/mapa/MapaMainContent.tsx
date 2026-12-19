@@ -6,10 +6,13 @@ import {
   Layers,
   Accessibility,
   CalendarOff,
+  Navigation,
+  RotateCcw,
 } from 'lucide-react';
 import { ENTITY_CONFIG } from '../../../config/entityConfig';
 import { SubjektyMap } from '../SubjektyMap';
 import type { MapaState } from './useMapaSubjektu';
+import { distanceKm, formatDistanceKm, directionsUrl, hasValidCoords } from '../../../utils/mapaSubjektu';
 
 export const MapaMainContent: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
   const {
@@ -24,11 +27,27 @@ export const MapaMainContent: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
     filteredSubjekty,
     mapSubjekty,
     handleSelectSubjektFromMap,
+    loadError,
+    fetchSubjekty,
+    userLocation,
+    visibleCount,
+    setVisibleCount,
+    resetAllFilters,
+    hasAnyFilter,
   } = mapa;
+  const visibleSubjekty = filteredSubjekty.slice(0, visibleCount);
   return (
     <>
       {/* MAIN CONTENT AREA: MAP & SIDEBAR LIST */}
       <div className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6">
+        {loadError && (
+          <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">
+            <span>{loadError}</span>
+            <button type="button" onClick={() => fetchSubjekty()} className="min-h-11 px-4 py-2 rounded-xl bg-rose-600 text-white font-bold cursor-pointer">
+              Zkusit znovu
+            </button>
+          </div>
+        )}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start h-[calc(100vh-280px)] min-h-[550px]">
           {/* MAP CONTAINER (8 or 12 cols) */}
           <div className="lg:col-span-8 h-full flex flex-col space-y-2">
@@ -40,7 +59,7 @@ export const MapaMainContent: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
               <div className="flex items-center gap-3">
                 <span className="hidden sm:inline-flex items-center gap-1.5 text-slate-400 text-[11px]">
                   <Layers className="w-3 h-3" />
-                  Kliknutím na značku otevřete vizitku
+                  Kliknutím na značku otevřete vizitku · barva značky = druh subjektu
                 </span>
                 <button
                   type="button"
@@ -87,29 +106,40 @@ export const MapaMainContent: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
 
             <div className="flex-1 overflow-y-auto space-y-3 pr-1 mt-3 scrollbar-thin">
               {filteredSubjekty.length === 0 ? (
-                <div className="py-12 text-center text-slate-400 text-xs">
-                  Nenalezeny žádné subjekty podle zadaných kritérií.
+                <div className="py-12 text-center space-y-3">
+                  <p className="text-slate-500 text-sm">Nenalezeny žádné subjekty podle zadaných kritérií.</p>
+                  {hasAnyFilter && (
+                    <button type="button" onClick={resetAllFilters} className="inline-flex items-center gap-1.5 min-h-11 px-4 py-2 rounded-2xl bg-indigo-600 text-white text-sm font-bold cursor-pointer">
+                      <RotateCcw className="w-4 h-4" /> Zrušit všechny filtry
+                    </button>
+                  )}
                 </div>
               ) : (
-                filteredSubjekty.map((s) => {
+                visibleSubjekty.map((s) => {
                   const isSelected = s.id === selectedSubjektId;
                   const cfg = ENTITY_CONFIG[s.type] || ENTITY_CONFIG.SOUD;
                   const Icon = cfg.icon;
-                  const hasCoords =
-                    typeof s.lat === 'number' &&
-                    typeof s.lng === 'number' &&
-                    !isNaN(s.lat) &&
-                    !isNaN(s.lng);
+                  const hasCoords = hasValidCoords(s);
+                  const distance =
+                    userLocation && hasCoords
+                      ? formatDistanceKm(distanceKm(userLocation, { lat: s.lat!, lng: s.lng! }))
+                      : null;
+                  const navUrl = directionsUrl(s);
 
                   return (
                     <div
                       key={s.id}
-                      onClick={() => {
-                        setSelectedSubjektId(s.id);
-                        if (hasCoords) {
-                          // Already set selectedSubjektId to center map
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={isSelected}
+                      aria-label={`${s.name}${s.city ? `, ${s.city}` : ''}`}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedSubjektId(s.id);
                         }
                       }}
+                      onClick={() => setSelectedSubjektId(s.id)}
                       className={`p-3.5 rounded-2xl border transition-all cursor-pointer ${
                         isSelected
                           ? 'bg-indigo-50/80 border-indigo-300 ring-2 ring-indigo-500/20 shadow-xs'
@@ -174,13 +204,31 @@ export const MapaMainContent: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
                             <span className="text-[10px] text-slate-400 italic">Bez polohy</span>
                           )}
 
+                          {distance && (
+                            <span className="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-1 rounded-md border border-indigo-200">
+                              {distance}
+                            </span>
+                          )}
+                          {navUrl && (
+                            <a
+                              href={navUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              aria-label={`Navigovat k ${s.name}`}
+                              title="Navigovat sem"
+                              className="inline-flex items-center justify-center min-w-11 min-h-11 text-indigo-600 hover:bg-indigo-100 rounded-lg"
+                            >
+                              <Navigation className="w-4 h-4" />
+                            </a>
+                          )}
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               setDetailSubjekt(s);
                             }}
-                            className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 p-1 hover:bg-indigo-100 rounded-lg transition-colors cursor-pointer"
+                            className="text-sm font-bold text-indigo-600 hover:text-indigo-800 min-h-11 px-3 hover:bg-indigo-100 rounded-lg transition-colors cursor-pointer"
                             title="Otevřít detail"
                           >
                             Detail
@@ -190,6 +238,15 @@ export const MapaMainContent: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
                     </div>
                   );
                 })
+              )}
+              {filteredSubjekty.length > visibleCount && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount(visibleCount + 30)}
+                  className="w-full min-h-11 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-sm font-bold text-slate-800 cursor-pointer"
+                >
+                  Zobrazit dalších {Math.min(30, filteredSubjekty.length - visibleCount)} z {filteredSubjekty.length}
+                </button>
               )}
             </div>
           </div>

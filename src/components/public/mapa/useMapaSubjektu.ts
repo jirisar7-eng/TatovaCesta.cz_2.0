@@ -3,6 +3,13 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import { Subjekt } from '../../../types';
 import { matchesAdvancedFilters } from '../../../utils/mapFilters';
+import {
+  hasValidCoords,
+  matchesSearchQuery,
+  sortSubjekty,
+  type GeoPoint,
+  type MapaSort,
+} from '../../../utils/mapaSubjektu';
 import { useVerifiedProfile } from './useVerifiedProfile';
 
 export const CZECH_REGIONS = [
@@ -32,6 +39,12 @@ export const useMapaSubjektu = (currentPath: string, onNavigate?: (path: string)
   const [selectedRegion, setSelectedRegion] = useState<string>('Všechny kraje');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [minRatingFilter, setMinRatingFilter] = useState<number>(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<MapaSort>('nazev');
+  const [userLocation, setUserLocation] = useState<GeoPoint | null>(null);
+  const [locating, setLocating] = useState<boolean>(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState<number>(30);
 
   // Advanced verified filters (GAP-02 FÁZE A)
   const [onlyAccessible, setOnlyAccessible] = useState<boolean>(false);
@@ -120,36 +133,109 @@ export const useMapaSubjektu = (currentPath: string, onNavigate?: (path: string)
     if (openTodayParam === '1' || openTodayParam === 'true') {
       setOpenToday(true);
     }
+    const typeParam = params.get('typ') || params.get('type');
+    if (typeParam) setActiveType(typeParam);
+    const regionParam = params.get('kraj') || params.get('region');
+    if (regionParam && CZECH_REGIONS.includes(regionParam)) setSelectedRegion(regionParam);
+    const searchParam = params.get('hledat') || params.get('search');
+    if (searchParam) setSearchQuery(searchParam);
+    const ratingParam = Number(params.get('hodnoceni') || params.get('minRating'));
+    if (ratingParam > 0) setMinRatingFilter(ratingParam);
+    const sortParam = params.get('razeni') || params.get('sort');
+    if (sortParam === 'hodnoceni' || sortParam === 'nejblizsi' || sortParam === 'nazev') {
+      setSortBy(sortParam);
+    }
   }, [currentPath]);
 
-  // Fetch subjects from backend API
+  // Subjekty načteme jednou celé; filtrování, hledání i řazení běží
+  // v prohlížeči — okamžitě, bez volání serveru při každém znaku
+  // a s pravdivými počty v záložkách kategorií.
   useEffect(() => {
     fetchSubjekty();
-  }, [activeType, selectedRegion, searchQuery, minRatingFilter]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const fetchSubjekty = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
-      const params = new URLSearchParams();
-      if (activeType !== 'ALL') params.append('type', activeType);
-      if (selectedRegion && selectedRegion !== 'Všechny kraje') {
-        params.append('region', selectedRegion);
-        params.append('kraj', selectedRegion);
-      }
-      if (searchQuery.trim()) params.append('search', searchQuery.trim());
-      if (minRatingFilter > 0) params.append('minRating', minRatingFilter.toString());
-
-      const res = await apiFetch(`/api/subjekty?${params.toString()}`);
-      if (res.ok) {
-        const data: Subjekt[] = await res.json();
-        setSubjekty(data);
-      }
+      const res = await apiFetch('/api/subjekty');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data: Subjekt[] = await res.json();
+      setSubjekty(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Error loading subjekty for map:', err);
+      setLoadError('Subjekty se nepodařilo načíst. Zkontrolujte připojení a zkuste to znovu.');
     } finally {
       setLoading(false);
     }
   };
+
+  // Poloha jen na výslovné kliknutí, nikam se neposílá ani neukládá.
+  const locateUser = () => {
+    if (!('geolocation' in navigator)) {
+      setLocationError('Toto zařízení polohu neposkytuje.');
+      return;
+    }
+    setLocating(true);
+    setLocationError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setSortBy('nejblizsi');
+        setLocating(false);
+      },
+      () => {
+        setLocationError('Polohu se nepodařilo zjistit. Zkontrolujte oprávnění prohlížeče.');
+        setLocating(false);
+      },
+      { timeout: 10000, maximumAge: 300000 }
+    );
+  };
+
+  const resetAllFilters = () => {
+    setActiveType('ALL');
+    setSelectedRegion('Všechny kraje');
+    setSearchQuery('');
+    setMinRatingFilter(0);
+    resetAdvancedFilters();
+    setSortBy('nazev');
+  };
+
+  const hasAnyFilter =
+    activeType !== 'ALL' ||
+    selectedRegion !== 'Všechny kraje' ||
+    searchQuery.trim() !== '' ||
+    minRatingFilter > 0 ||
+    onlyAccessible ||
+    noAppointmentNeeded ||
+    openToday;
+
+  // Sdílitelná adresa: filtry i vybraný subjekt v URL (replaceState,
+  // ať se nezaplní historie prohlížeče).
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams();
+    if (activeType !== 'ALL') params.set('typ', activeType);
+    if (selectedRegion !== 'Všechny kraje') params.set('kraj', selectedRegion);
+    if (searchQuery.trim()) params.set('hledat', searchQuery.trim());
+    if (minRatingFilter > 0) params.set('hodnoceni', String(minRatingFilter));
+    if (onlyAccessible) params.set('bezbarierove', '1');
+    if (noAppointmentNeeded) params.set('bez-objednani', '1');
+    if (openToday) params.set('otevreno-dnes', '1');
+    if (sortBy !== 'nazev') params.set('razeni', sortBy);
+    if (selectedSubjektId) params.set('subject', selectedSubjektId);
+    const qs = params.toString();
+    const next = `${window.location.pathname}${qs ? `?${qs}` : ''}`;
+    if (next !== `${window.location.pathname}${window.location.search}`) {
+      window.history.replaceState({}, '', next);
+    }
+  }, [activeType, selectedRegion, searchQuery, minRatingFilter, onlyAccessible, noAppointmentNeeded, openToday, sortBy, selectedSubjektId]);
+
+  // Při změně filtrů začni seznam zase od začátku.
+  useEffect(() => {
+    setVisibleCount(30);
+  }, [activeType, selectedRegion, searchQuery, minRatingFilter, onlyAccessible, noAppointmentNeeded, openToday, sortBy]);
 
   // Find targeted subject object
   const targetedSubject = useMemo(() => {
@@ -160,12 +246,7 @@ export const useMapaSubjektu = (currentPath: string, onNavigate?: (path: string)
   // Check if targeted subject has coordinates
   const targetedSubjectHasCoords = useMemo(() => {
     if (!targetedSubject) return false;
-    return (
-      typeof targetedSubject.lat === 'number' &&
-      typeof targetedSubject.lng === 'number' &&
-      !isNaN(targetedSubject.lat) &&
-      !isNaN(targetedSubject.lng)
-    );
+    return hasValidCoords(targetedSubject);
   }, [targetedSubject]);
 
   // Check if any advanced verified filter is active
@@ -177,28 +258,36 @@ export const useMapaSubjektu = (currentPath: string, onNavigate?: (path: string)
     setOpenToday(false);
   };
 
-  // Subjekty filtered by advanced verified attributes (fail-closed)
+  // Plné filtrování v prohlížeči: typ, kraj, hledání bez diakritiky,
+  // hodnocení, ověřené filtry (fail-closed) a řazení.
   const filteredSubjekty = useMemo(() => {
-    if (!hasActiveAdvancedFilters) return subjekty;
-    return subjekty.filter((s) =>
-      matchesAdvancedFilters(s, {
-        onlyAccessible,
-        noAppointmentNeeded,
-        openToday,
-      })
-    );
-  }, [subjekty, onlyAccessible, noAppointmentNeeded, openToday, hasActiveAdvancedFilters]);
+    const filtered = subjekty.filter((s) => {
+      if (activeType !== 'ALL' && s.type !== activeType) return false;
+      if (selectedRegion !== 'Všechny kraje' && s.region !== selectedRegion) return false;
+      if (minRatingFilter > 0 && (s.avgRating || 0) < minRatingFilter) return false;
+      if (!matchesSearchQuery(s, searchQuery)) return false;
+      if (
+        hasActiveAdvancedFilters &&
+        !matchesAdvancedFilters(s, { onlyAccessible, noAppointmentNeeded, openToday })
+      ) {
+        return false;
+      }
+      return true;
+    });
+    return sortSubjekty(filtered, sortBy, userLocation);
+  }, [subjekty, activeType, selectedRegion, minRatingFilter, searchQuery, onlyAccessible, noAppointmentNeeded, openToday, hasActiveAdvancedFilters, sortBy, userLocation]);
 
-  // Subjekty with valid coordinates for the map
-  const mapSubjekty = useMemo(() => {
-    return filteredSubjekty.filter(
-      (s) =>
-        typeof s.lat === 'number' &&
-        typeof s.lng === 'number' &&
-        !isNaN(s.lat) &&
-        !isNaN(s.lng)
-    );
-  }, [filteredSubjekty]);
+  // Pravdivé počty kategorií z celého načteného seznamu.
+  const typeCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const s of subjekty) counts[s.type] = (counts[s.type] || 0) + 1;
+    return counts;
+  }, [subjekty]);
+
+  const mapSubjekty = useMemo(
+    () => filteredSubjekty.filter((s) => hasValidCoords(s)),
+    [filteredSubjekty]
+  );
 
   const handleSelectSubjektFromMap = (s: Subjekt) => {
     setSelectedSubjektId(s.id);
@@ -336,6 +425,18 @@ export const useMapaSubjektu = (currentPath: string, onNavigate?: (path: string)
     formattedSubmissionMethods,
     renderedOpeningHours,
     fetchSubjekty,
+    loadError,
+    sortBy,
+    setSortBy,
+    userLocation,
+    locating,
+    locationError,
+    locateUser,
+    visibleCount,
+    setVisibleCount,
+    resetAllFilters,
+    hasAnyFilter,
+    typeCounts,
     targetedSubject,
     targetedSubjectHasCoords,
     hasActiveAdvancedFilters,
