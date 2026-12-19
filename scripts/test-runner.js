@@ -66,6 +66,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/otisk-passkey-bez-2fa.test.ts'], name: 'Otisk prstu (passkey) bez dalšího 2FA kódu' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/email-notifikace.test.ts'], name: 'E-mailové notifikace napojené na všechny události' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/studie-synchronizace-do-db.test.ts'], name: 'Studie: synchronizace publikovaných studií do DB (E2E oprava)' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/obsah-projekt-zastarele.test.ts'], name: 'Obsah & Projekt: žádná zastaralá tvrzení, majitel vidí data' }
 ];
 
 let failed = false;

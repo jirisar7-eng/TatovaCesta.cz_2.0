@@ -10,7 +10,7 @@ const requireAdminOrContentManager = (req: AuthenticatedRequest, res: Response, 
   if (!req.user) {
     return res.status(401).json({ success: false, error: 'Přihlášení vyžadováno.' });
   }
-  const allowedRoles = ['SUPER_ADMIN', 'ADMIN', 'SYSTEM_ADMIN', 'CONTENT_MANAGER', 'LEGAL_EDITOR'];
+  const allowedRoles = ['SUPER_ADMIN_OWNER', 'SUPER_ADMIN', 'ADMIN', 'SYSTEM_ADMIN', 'CONTENT_MANAGER', 'LEGAL_EDITOR'];
   if (allowedRoles.includes(req.user.role)) {
     return next();
   }

@@ -24,7 +24,7 @@ export const PORTAL_CONTENT_CATALOG: PortalContentItem[] = [
     features: ['Rychlá pomoc v krizi', 'Přehled kalkulaček', 'Doporučené vzory', 'Aktuální judikatura', 'Články a návody'],
     recommendations: ['Průběžná aktualizace bannerů v Text Manageru'],
     lastAudited: '2026-08-28',
-    completenessPercent: 100,
+    completenessPercent: 90,
   },
   {
     id: 'calc-vyzivne',
@@ -35,12 +35,12 @@ export const PORTAL_CONTENT_CATALOG: PortalContentItem[] = [
     status: 'DONE',
     dataSource: 'STATIC_ENGINE',
     dataSourceLabel: 'Matematický & Právní engine',
-    description: 'Oficiální metodika Ministerstva spravedlnosti ČR (2023) se zohledněním věkových kategorií dětí, čistého příjmu a kontrolní záchranné částky.',
+    description: 'Orientační výpočet podle doporučujících tabulek Ministerstva spravedlnosti ČR (2023), nejde o oficiální výpočet. se zohledněním věkových kategorií dětí, čistého příjmu a kontrolní záchranné částky.',
     auditVerification: 'Ověřeno ve Fázi 15 & Fázi 16 (Přesné pásma, validace vstupů, export PDF)',
     features: ['Výpočet dle 4 věkových pásem', 'Kontrolní částka rodiče', 'Porovnání obou rodičů', 'Export výsledku do PDF', 'Právní vysvětlení a kontext'],
     recommendations: ['Možnost automatického propsání výsledku do Opatrovnické složky'],
     lastAudited: '2026-08-28',
-    completenessPercent: 100,
+    completenessPercent: 90,
   },
   {
     id: 'calc-pece-stridava',
@@ -56,7 +56,7 @@ export const PORTAL_CONTENT_CATALOG: PortalContentItem[] = [
     features: ['Model 7/7 (Týden/Týden)', 'Model 2/2/3 (Krátký/Dlouhý)', 'Plánovač letních prázdnin a Vánoc', 'Export harmonogramu do iCal/PDF'],
     recommendations: ['Propojení s Co-Parenting kalendářem v klientském portálu'],
     lastAudited: '2026-08-28',
-    completenessPercent: 100,
+    completenessPercent: 90,
   },
   {
     id: 'module-judikatura',
@@ -72,7 +72,7 @@ export const PORTAL_CONTENT_CATALOG: PortalContentItem[] = [
     features: ['Kategorizace dle témat', 'Vyhledávání dle sp. zn.', 'Právní právní věty', 'Citace a odkazy na nalz.usoud.cz', 'AI Právní asistent'],
     recommendations: ['Automatický import nových judikátů přes RSS/API ÚS'],
     lastAudited: '2026-08-28',
-    completenessPercent: 100,
+    completenessPercent: 90,
   },
   {
     id: 'module-ospod-mapa',
@@ -83,12 +83,12 @@ export const PORTAL_CONTENT_CATALOG: PortalContentItem[] = [
     status: 'DONE',
     dataSource: 'DATABASE',
     dataSourceLabel: 'PostgreSQL Geo-databáze + Leaflet',
-    description: 'Interaktivní mapa a kompletní rejstřík všech 206 pracovišť OSPOD (ORP) a okresních/krajských soudů s kontakty, úředními hodinami a hodnocením.',
+    description: 'Mapa a rejstřík pracovišť OSPOD a soudů s kontakty a hodnocením; zdrojová data registru čekají na vyčištění u importu (duplicity, poškozené znaky).',
     auditVerification: 'Ověřeno ve Fázi 15 & Fázi 16 (Geo-lokace, filtrování krajů, ověřené kontakty)',
     features: ['206 OSPOD pracovišť', 'Okresní a krajské soudy', 'GPS lokalizace a vzdálenosti', 'Úřední hodiny a kontaktní osoby', 'Uživatelské recenze a hodnocení'],
     recommendations: ['Kontrola změn kontaktů přes státní registr ARES/ISVS'],
     lastAudited: '2026-08-28',
-    completenessPercent: 100,
+    completenessPercent: 90,
   },
   {
     id: 'module-vzory-smluv',
@@ -104,7 +104,7 @@ export const PORTAL_CONTENT_CATALOG: PortalContentItem[] = [
     features: ['Návrh na střídavou péči', 'Návrh na snížení/zvýšení výživného', 'Stížnost na postup OSPOD', 'Předběžné opatření', 'Automatické vyplnění z profilu'],
     recommendations: ['Přidání vzoru pro mezinárodní únos dítěte (Haagská úmluva)'],
     lastAudited: '2026-08-28',
-    completenessPercent: 100,
+    completenessPercent: 90,
   },
   {
     id: 'module-coparenting',
@@ -120,7 +120,7 @@ export const PORTAL_CONTENT_CATALOG: PortalContentItem[] = [
     features: ['Auditovaný chat s časovými razítky', 'Sdílený kalendář předávání', 'Evidence mimořádných výdajů', 'Export komunikace pro soud a OSPOD'],
     recommendations: ['AI asistent pro kontrolu agresivního tónu před odesláním'],
     lastAudited: '2026-08-28',
-    completenessPercent: 100,
+    completenessPercent: 90,
   },
   {
     id: 'module-opatrovnicka-slozka',
@@ -136,7 +136,7 @@ export const PORTAL_CONTENT_CATALOG: PortalContentItem[] = [
     features: ['Evidence případů a dětí', 'Deník předávání dětí s GPS polohou', 'Správa finančních závazků a plateb', 'Bezpečné úložiště rozsudků', '2FA / TOTP zabezpečení'],
     recommendations: ['Mobilní offline synchronizace (PWA IndexedDB)'],
     lastAudited: '2026-08-28',
-    completenessPercent: 100,
+    completenessPercent: 90,
   },
   {
     id: 'module-forum',
@@ -152,7 +152,7 @@ export const PORTAL_CONTENT_CATALOG: PortalContentItem[] = [
     features: ['Strukturovaná témata (Soudy, OSPOD, Výživné)', 'Možnost anonymního dotazu', 'Ověření přispěvatelé', 'Moderátorský dashboard'],
     recommendations: ['Rozšíření o lokální podpůrné skupiny dle krajů'],
     lastAudited: '2026-08-28',
-    completenessPercent: 100,
+    completenessPercent: 90,
   },
   {
     id: 'module-partneri',
@@ -168,7 +168,7 @@ export const PORTAL_CONTENT_CATALOG: PortalContentItem[] = [
     features: ['Advokáti se specializací na rodinné právo', 'Akreditovaní rodinní mediátoři', 'Dětští psychologové', 'Hodnocení a reference'],
     recommendations: ['Systém pro přímou rezervaci konzultace'],
     lastAudited: '2026-08-28',
-    completenessPercent: 100,
+    completenessPercent: 90,
   },
   {
     id: 'module-admin-shell',
@@ -184,7 +184,7 @@ export const PORTAL_CONTENT_CATALOG: PortalContentItem[] = [
     features: ['Přísná RBAC autorizace', 'Auditní logování všech akcí', 'e-Sbírka synchronizační engine', 'Mailcow správa domén a schránek', 'Audit Center & Synthesis Ticket Tracker'],
     recommendations: ['Přidání automatického zálohování DB do S3/GCS'],
     lastAudited: '2026-08-28',
-    completenessPercent: 100,
+    completenessPercent: 90,
   },
   {
     id: 'module-puck-cms',
@@ -200,7 +200,7 @@ export const PORTAL_CONTENT_CATALOG: PortalContentItem[] = [
     features: ['Vizuální komponentové bloky', 'Historie změn a rollback', 'Draft vs. Published režim', 'SEO meta tagy'],
     recommendations: ['Více specializovaných právních vizuálních komponent'],
     lastAudited: '2026-08-28',
-    completenessPercent: 100,
+    completenessPercent: 90,
   }
 ];
 

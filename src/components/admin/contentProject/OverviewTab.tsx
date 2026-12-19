@@ -26,7 +26,7 @@ export const OverviewTab: React.FC<Props> = ({ activeSubTab, overview }) => {
                 {overview.totalVerifiedPages} / {overview.totalContentItems}
               </div>
               <p className="text-xs text-slate-500 mt-1">
-                Všech {overview.totalContentItems} hlavních modulů a rozcestníků je plně funkčních a ověřených.
+                Evidované moduly a rozcestníky v katalogu; stav ověření je u každé položky zvlášť.
               </p>
               <div className="w-full bg-slate-100 h-2 rounded-full mt-4 overflow-hidden">
                 <div
@@ -49,7 +49,7 @@ export const OverviewTab: React.FC<Props> = ({ activeSubTab, overview }) => {
                 {overview.resolvedRecommendations} / {overview.totalRecommendations}
               </div>
               <p className="text-xs text-slate-500 mt-1">
-                Doporučení z Fází 13–18 úspěšně zapracována v kódu a otestována.
+                Historická doporučení z auditních fází 13–18; aktuální nálezy jsou v záložce Co máme vs. Co chybí.
               </p>
               <div className="w-full bg-slate-100 h-2 rounded-full mt-4 overflow-hidden">
                 <div
@@ -72,7 +72,7 @@ export const OverviewTab: React.FC<Props> = ({ activeSubTab, overview }) => {
                 {overview.completedPhasesCount} / {overview.totalPhasesCount}
               </div>
               <p className="text-xs text-slate-500 mt-1">
-                Fáze 1 až 18 plně uzavřeny a auditovány v docs/audit/.
+                Historické vývojové fáze evidované v katalogu; portál dál běží ve verzi 2.0.2.
               </p>
               <div className="w-full bg-slate-100 h-2 rounded-full mt-4 overflow-hidden">
                 <div
@@ -88,31 +88,31 @@ export const OverviewTab: React.FC<Props> = ({ activeSubTab, overview }) => {
             <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
               <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
                 <Database className="w-4 h-4 text-blue-900" />
-                Produkční datové zdroje (Nulová tolerance pro mock data)
+                Datové zdroje a jejich pravdivý stav
               </h3>
               <div className="space-y-2.5 text-xs">
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
                   <span className="font-semibold text-slate-800">Rejstřík OSPOD (ORP pracoviště)</span>
                   <span className="font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                    206 reálných ORP záznamů
+                    registr se stránkováním, data u zdroje k vyčištění
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
                   <span className="font-semibold text-slate-800">Soudní rejstřík (Okresní & Krajské soudy)</span>
                   <span className="font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                    86 soudů ČR s GPS a kontakty
+                    součást registru subjektů
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
                   <span className="font-semibold text-slate-800">Kalkulačka výživného</span>
                   <span className="font-mono font-bold text-blue-900 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
-                    Oficiální tabulky MS ČR 2023
+                    Orientační, doporučující tabulky MS ČR
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
                   <span className="font-semibold text-slate-800">Konektor e-Sbírka / MV ČR</span>
                   <span className="font-mono font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200">
-                    Scheduler 3x denně (Rate limit 1/s)
+                    konektor, stav v administraci Právo & Státní data
                   </span>
                 </div>
               </div>

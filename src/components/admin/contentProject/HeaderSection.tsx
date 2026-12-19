@@ -20,11 +20,11 @@ export const HeaderSection: React.FC<Props> = ({ overview, loading, fetchData, s
                   Obsah & Projekt – Control Center
                 </h1>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  FÁZE 19
+                  VERZE 2.0.2
                 </span>
               </div>
               <p className="text-xs text-slate-600 mt-1 max-w-2xl leading-relaxed">
-                Centrální přehled stavu portálu, evidovaného obsahu, doporučení z auditů (Fáze 13–18), roadmapy a interního projektového backlogu.
+                Centrální přehled stavu portálu k 19. 12. 2026: evidovaný obsah, historická doporučení z auditů, roadmapa a interní projektový backlog.
               </p>
             </div>
           </div>

@@ -156,6 +156,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Diagnostika pošty, DNS a GitHubu přímo v administraci',
           'Napojení na status a Synthesis Control včetně rozcestníku projektů',
           'Agentní napojení Sofie na oblasti administrace podle oprávnění (scopes) s auditem',
+          'Obsah & Projekt opravený: majitel vidí evidenci obsahu a backlog (dřív prázdné nuly), srovnání „co máme vs. co chybí“ ukazuje pravdivý stav místo zastaralých fází',
         ],
       },
     ],

@@ -44,7 +44,7 @@ describe('Phase 19: Content & Project Control Center Integration & Security', ()
 
     const vyzivne = catalog.find((c) => c.path === '/kalkulacka-vyzivneho');
     expect(vyzivne).toBeDefined();
-    expect(vyzivne?.completenessPercent).toBe(100);
+    expect(vyzivne?.completenessPercent).toBeLessThan(100);
     expect(vyzivne?.status).toBe('DONE');
 
     const ospod = catalog.find((c) => c.path === '/mapa-pomoci');
