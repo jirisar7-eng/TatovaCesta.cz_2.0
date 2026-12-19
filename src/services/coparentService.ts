@@ -14,6 +14,7 @@ import {
 import { isParentRole } from './coparent/roles';
 import { projectChildName } from './coparent/childName';
 import { applyJudgmentSetupToSpace } from './coparent/judgmentSetup';
+import { moneyDecimal } from './money';
 
 export { stripSensitive, stableStringify, sha256Hex, CoParentError, normalizeEmail, accountEmails, sortSpacesForUser };
 
@@ -424,6 +425,7 @@ export class CoParentService {
         createdBy: userId,
         title: String(data.title).trim().slice(0, 300),
         amount,
+        amountDecimal: moneyDecimal(amount),
         currency,
         category: String(data.category || 'GENERAL').slice(0, 50),
         receiptUrl: data.receiptUrl ? String(data.receiptUrl).slice(0, 2000) : null,
@@ -472,12 +474,45 @@ export class CoParentService {
         title: String(data.title).trim().slice(0, 300),
         content: String(data.content).trim(),
         status: 'PROPOSED',
+        version: 1,
+        contentHash: sha256Hex(String(data.content).trim()),
       },
     });
     await audit(p, spaceId, userId, 'AGREEMENT_CREATED', 'CoParentAgreement', agreement.id,
       `Navržena nová dohoda: ${agreement.title}.`);
     void notifyCoParentOthers(spaceId, userId, coparentAgreementPush());
     return stripSensitive(agreement);
+  }
+
+  /**
+   * Revize dohody: přijaté ani navržené znění se nikdy nepřepisuje.
+   * Vznikne nový řádek PROPOSED s version+1 a supersedesId na původní;
+   * původní řádek (vč. ACCEPTED) zůstává beze změny jako důkaz znění.
+   */
+  public static async reviseAgreement(agreementId: string, userId: string, data: any) {
+    const p = requireDb();
+    if (!data?.content?.trim() || data.content.length > 20000) {
+      throw new CoParentError('Revize dohody musí mít obsah (max. 20000 znaků).', 400);
+    }
+    const agreementDelegate = delegate(p, 'coParentAgreement');
+    const original = await agreementDelegate.findUnique({ where: { id: agreementId } });
+    if (!original?.spaceId) throw new CoParentError('Dohoda nenalezena.', 404);
+    await CoParentService.assertParent(original.spaceId, userId);
+    const content = String(data.content).trim();
+    const revision = await agreementDelegate.create({
+      data: {
+        spaceId: original.spaceId,
+        title: String(data.title || original.title).trim().slice(0, 300),
+        content,
+        status: 'PROPOSED',
+        version: Number(original.version || 1) + 1,
+        contentHash: sha256Hex(content),
+        supersedesId: original.id,
+      },
+    });
+    await audit(p, original.spaceId, userId, 'AGREEMENT_REVISED', 'CoParentAgreement', revision.id,
+      `Navržena revize dohody verze ${revision.version}; původní znění zachováno.`);
+    return stripSensitive(revision);
   }
 
   /**

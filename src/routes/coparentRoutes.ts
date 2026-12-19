@@ -39,6 +39,7 @@ router.get('/export', CoParentController.exportAuditData);
 router.post('/expenses', CoParentController.createExpense);
 router.put('/expenses/status', CoParentController.updateExpenseStatus);
 router.post('/agreements', CoParentController.createAgreement);
+router.post('/agreements/:id/revise', CoParentController.reviseAgreement);
 router.post('/invite/create', inviteCreateLimiter as any, CoParentController.createInvite);
 router.post('/invite/accept', inviteAcceptLimiter as any, CoParentController.acceptInvite);
 router.get('/members', CoParentController.getMembers);

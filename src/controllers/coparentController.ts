@@ -148,6 +148,17 @@ export class CoParentController {
     }
   }
 
+  public static async reviseAgreement(req: AuthenticatedRequest, res: Response) {
+    try {
+      const { title, content } = req.body || {};
+      if (!content) return res.status(400).json({ success: false, message: 'Chybí obsah revize dohody.' });
+      const agreement = await CoParentService.reviseAgreement(req.params.id, req.user!.id, { title, content });
+      res.status(201).json({ success: true, agreement });
+    } catch (err: any) {
+      handleError(res, err, 'Chyba při revizi dohody.');
+    }
+  }
+
   public static async createInvite(req: AuthenticatedRequest, res: Response) {
     try {
       let { spaceId, email, role } = req.body || {};

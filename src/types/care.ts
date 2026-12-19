@@ -412,7 +412,7 @@ export interface MediaItem {
   mimeType?: string;
   size: number;
   alt?: string;
-  scanStatus?: 'CLEAN' | 'PENDING' | 'INFECTED';
+  scanStatus?: 'CLEAN' | 'PENDING' | 'INFECTED' | 'NOT_SCANNED' | 'REJECTED';
   storageProvider?: 'MinIO' | 'Local' | 'S3';
   createdAt: string;
 }

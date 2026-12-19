@@ -1,3 +1,4 @@
+import { moneyDecimal } from '../money';
 import { prisma, isPrismaAvailable, markPrismaUnavailable, isFallbackAllowed } from '../../db/prisma';
 import { dbStore } from '../dbStore';
 import { AuditService } from '../auditService';
@@ -53,6 +54,8 @@ export class CareTimelineCase extends CaseCore {
         handoverDay: careObj.handoverDay,
         handoverLocation: careObj.handoverLocation,
         childSupportAmount: careObj.childSupportAmount,
+        childSupportAmountDecimal: moneyDecimal(careObj.childSupportAmount),
+        currency: 'CZK',
         notes: careObj.notes,
         validFrom: careObj.validFrom ? new Date(careObj.validFrom) : null,
         validTo: careObj.validTo ? new Date(careObj.validTo) : null,

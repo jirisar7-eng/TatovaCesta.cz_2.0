@@ -658,7 +658,7 @@ export class ContentCms {
           mimeType: m.mimeType || undefined,
           size: m.size || 1024,
           alt: m.alt || undefined,
-          scanStatus: 'CLEAN',
+          scanStatus: 'NOT_SCANNED',
           storageProvider: 'MinIO',
           createdAt: m.createdAt.toISOString(),
         }));
@@ -701,7 +701,7 @@ export class ContentCms {
           mimeType: created.mimeType || undefined,
           size: created.size,
           alt: created.alt || undefined,
-          scanStatus: 'CLEAN',
+          scanStatus: 'NOT_SCANNED',
           storageProvider: 'MinIO',
           createdAt: created.createdAt.toISOString(),
         };
@@ -713,7 +713,7 @@ export class ContentCms {
     const newItem: MediaItem = {
       ...itemData,
       id: 'med-' + Date.now(),
-      scanStatus: itemData.scanStatus || 'CLEAN',
+      scanStatus: itemData.scanStatus || 'NOT_SCANNED',
       storageProvider: itemData.storageProvider || 'MinIO',
       createdAt: new Date().toISOString(),
     };

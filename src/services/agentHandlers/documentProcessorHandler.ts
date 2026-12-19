@@ -205,7 +205,7 @@ export class DocumentProcessorHandler implements AgentCapabilityHandler {
             fileType: doc.fileType || 'pdf',
             mimeType: doc.mimeType || 'application/pdf',
             size: doc.size || 0,
-            scanStatus: doc.scanStatus || 'CLEAN',
+            scanStatus: doc.scanStatus || 'NOT_SCANNED',
             caseId: doc.caseId || null,
             uploadedBy: doc.uploadedBy || (doc as any).userId,
             createdAt: doc.createdAt,

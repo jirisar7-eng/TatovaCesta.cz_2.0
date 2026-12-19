@@ -1,3 +1,4 @@
+import { moneyDecimal } from '../money';
 import { prisma, isPrismaAvailable, markPrismaUnavailable, isFallbackAllowed } from '../../db/prisma';
 import { dbStore } from '../dbStore';
 import { AuditService } from '../auditService';
@@ -444,6 +445,8 @@ export class JudgmentCase extends CaseCore {
             debtorRole: extractedData.alimonyPayer === 'matka' ? 'MATKA' : 'OTEC',
             creditorRole: extractedData.alimonyRecipient === 'otec' ? 'OTEC' : 'MATKA',
             monthlyAmount: alimonyAmt,
+            monthlyAmountDecimal: moneyDecimal(alimonyAmt),
+            currency: 'CZK',
             paymentDueDate: alimonyDue,
             status: 'ACTIVE',
             source: extractedData.metadata?.fields?.alimonyAmount?.source || 'LOCAL_PDF',
@@ -468,6 +471,8 @@ export class JudgmentCase extends CaseCore {
             debtorRole: extractedData.alimonyPayer === 'matka' ? 'MATKA' : 'OTEC',
             creditorRole: extractedData.alimonyRecipient === 'otec' ? 'OTEC' : 'MATKA',
             totalArrears: debtAmt,
+            totalArrearsDecimal: moneyDecimal(debtAmt),
+            currency: 'CZK',
             arrearsPeriod: extractedData.alimonyDebtPeriod || null,
             status: 'ACTIVE',
             source: extractedData.metadata?.fields?.alimonyDebtAmount?.source || 'LOCAL_PDF',

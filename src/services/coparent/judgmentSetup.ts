@@ -5,6 +5,8 @@
 import { buildAgreementContent, custodyLabel, scheduleLabel } from './agreementText';
 import { cleanChildName, displayChildName, projectChildName } from './childName';
 import { generateCareEvents, generateScheduledHandovers, GENERATED_HANDOVER_NOTE_PREFIX } from '../care/careEventsFromJudgment';
+import { createHash } from 'crypto';
+import { moneyDecimal } from '../money';
 
 /**
  * Import nového rozsudku/dohody do prostoru.
@@ -138,6 +140,7 @@ export async function applyJudgmentSetupToSpace(client: any, spaceId: string, us
         spaceId,
         title: `Měsíční výživné na ${firstName} (${data.alimonyDueDate}. den v měsíci)`,
         amount: Number(data.alimonyAmount),
+        amountDecimal: moneyDecimal(data.alimonyAmount),
         currency: 'CZK',
         category: 'ALIMONY',
         status: 'APPROVED',
@@ -153,6 +156,7 @@ export async function applyJudgmentSetupToSpace(client: any, spaceId: string, us
         spaceId,
         title: `Dlužné výživné na ${firstName}${data.alimonyDebtPeriod ? ` za ${data.alimonyDebtPeriod}` : ''}${data.alimonyDebtDueDate ? ` (${data.alimonyDebtDueDate})` : ''}`,
         amount: Number(data.alimonyDebtAmount),
+        amountDecimal: moneyDecimal(data.alimonyDebtAmount),
         currency: 'CZK',
         category: 'ALIMONY',
         status: 'PENDING',
@@ -173,6 +177,9 @@ export async function applyJudgmentSetupToSpace(client: any, spaceId: string, us
       title: agreementTitle,
       content: agreementContent,
       status: 'ACCEPTED',
+      version: 1,
+      contentHash: createHash('sha256').update(agreementContent).digest('hex'),
+      acceptedAt: new Date(),
     },
   });
 

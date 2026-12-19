@@ -1478,7 +1478,7 @@ model CaseDocument {
   size            Int      @default(0)
   fileHash        String?
   storageProvider String   @default("MinIO")
-  scanStatus      String   @default("CLEAN")
+  scanStatus      String   @default("NOT_SCANNED") // NOT_SCANNED, PENDING, CLEAN, INFECTED, REJECTED; CLEAN jen po skutečném skenu
   notes           String?  @db.Text
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -1539,6 +1539,8 @@ model CareArrangement {
   handoverDay        String?   @default("Pátek 16:00")
   handoverLocation   String?
   childSupportAmount Float?    @default(0)
+  childSupportAmountDecimal Decimal? @db.Decimal(14, 2)
+  currency           String    @default("CZK")
   notes              String?   @db.Text
   validFrom          DateTime?
   validTo            DateTime?
@@ -1660,16 +1662,21 @@ model CoParentMessage {
 }
 
 model CoParentAgreement {
-  id        String         @id @default(uuid())
-  spaceId   String?
-  space     CoParentSpace? @relation(fields: [spaceId], references: [id], onDelete: SetNull)
-  title     String
-  content   String         @db.Text
-  status    String         @default("PROPOSED") // "PROPOSED", "ACCEPTED", "REJECTED"
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
+  id           String         @id @default(uuid())
+  spaceId      String?
+  space        CoParentSpace? @relation(fields: [spaceId], references: [id], onDelete: SetNull)
+  title        String
+  content      String         @db.Text
+  status       String         @default("PROPOSED") // "PROPOSED", "ACCEPTED", "REJECTED", "SUPERSEDED"
+  version      Int            @default(1)
+  contentHash  String?        // SHA-256 přesného znění; přijaté znění se nikdy nepřepisuje, revize = nový řádek
+  acceptedAt   DateTime?
+  supersedesId String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
 
   @@index([spaceId])
+  @@index([supersedesId])
 }
 
 model CoParentExpense {
@@ -1678,6 +1685,7 @@ model CoParentExpense {
   space      CoParentSpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   title      String
   amount     Float
+  amountDecimal Decimal?   @db.Decimal(14, 2)
   currency   String        @default("CZK")
   category   String        @default("GENERAL") // "SCHOOL", "DOCTOR", "CLOTHING", "EXTRA"
   receiptUrl String?
@@ -2357,7 +2365,7 @@ model Judgment {
   judgeName          String?
   status             String        @default("CONFIRMED") // DRAFT, CONFIRMED, SUPERSEDED, ARCHIVED
   sourceFileType     String        @default("PDF") // PDF, DOCX, TXT
-  scanStatus         String        @default("CLEAN")
+  scanStatus         String        @default("NOT_SCANNED") // NOT_SCANNED, PENDING, CLEAN, INFECTED, REJECTED
   aiEnriched         Boolean       @default(false)
   extractionQuality  Float         @default(1.0)
   rawText            String?       @db.Text
@@ -2440,10 +2448,13 @@ model FinancialObligation {
   debtorRole     String            @default("OTEC")
   creditorRole   String            @default("MATKA")
   monthlyAmount  Float?            @default(0)
+  monthlyAmountDecimal Decimal?    @db.Decimal(14, 2)
+  currency       String            @default("CZK")
   paymentDueDate Int?              @default(15) // Day of month 1-31
   bankAccount    String?
   paymentSymbol  String? // Variabilní symbol
   totalArrears   Float?            @default(0)
+  totalArrearsDecimal Decimal?     @db.Decimal(14, 2)
   arrearsPeriod  String?
   arrearsDueDate DateTime?
   status         String            @default("ACTIVE") // ACTIVE, PAID, DISPUTED, SUPERSEDED
