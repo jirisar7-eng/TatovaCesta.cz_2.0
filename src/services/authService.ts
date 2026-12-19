@@ -49,7 +49,7 @@ export class AuthService {
   }
 
   static generateToken(user: { id: string; role: string }, mfaVerified = false): string {
-    const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'SYSTEM_ADMIN';
+    const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'SUPER_ADMIN_OWNER' || user.role === 'SYSTEM_ADMIN';
     const expiresIn = isAdmin ? '2h' : '24h';
     return jwt.sign(
       {
@@ -389,8 +389,12 @@ export class AuthService {
         const target = await prisma.user.findUnique({ where: { id: userId } });
         if (!target) throw new Error('Uživatel nenalezen');
 
+        // Roli majitele nelze přes API snížit ani změnit, ani SUPER_ADMINem.
+        if (target.role === 'SUPER_ADMIN_OWNER') {
+          throw new Error('Přístup odepřen: Roli majitele nelze změnit přes API.');
+        }
         // ADMIN cannot modify a SUPER_ADMIN
-        if ((target.role === 'SUPER_ADMIN' || target.role === 'SUPER_ADMIN_OWNER') && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
+        if (target.role === 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
           throw new Error('Přístup odepřen: Administrátor nemůže upravovat účet SUPER_ADMIN.');
         }
 
@@ -427,7 +431,10 @@ export class AuthService {
     const user = dbStore.users.find((u) => u.id === userId);
     if (!user) throw new Error('Uživatel nenalezen');
 
-    if ((user.role === 'SUPER_ADMIN' || user.role === 'SUPER_ADMIN_OWNER') && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
+    if (user.role === 'SUPER_ADMIN_OWNER') {
+      throw new Error('Přístup odepřen: Roli majitele nelze změnit přes API.');
+    }
+    if (user.role === 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
       throw new Error('Přístup odepřen: Administrátor nemůže upravovat účet SUPER_ADMIN.');
     }
 
@@ -532,7 +539,10 @@ export class AuthService {
     const user = dbStore.users.find((u) => u.id === userId);
     if (!user) throw new Error('Uživatel nenalezen');
 
-    if ((user.role === 'SUPER_ADMIN' || user.role === 'SUPER_ADMIN_OWNER') && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
+    if (user.role === 'SUPER_ADMIN_OWNER') {
+      throw new Error('Přístup odepřen: Roli majitele nelze změnit přes API.');
+    }
+    if (user.role === 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
       throw new Error('Přístup odepřen: Administrátor nemůže upravovat účet SUPER_ADMIN.');
     }
 
@@ -559,7 +569,10 @@ export class AuthService {
         const target = await prisma.user.findUnique({ where: { id: userId } });
         if (!target) throw new Error('Uživatel nenalezen');
 
-        if ((target.role === 'SUPER_ADMIN' || target.role === 'SUPER_ADMIN_OWNER') && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
+        if (target.role === 'SUPER_ADMIN_OWNER') {
+          throw new Error('Přístup odepřen: Účet majitele nelze smazat přes API.');
+        }
+        if (target.role === 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
           throw new Error('Přístup odepřen: Administrátor nemůže smazat účet SUPER_ADMIN.');
         }
 

@@ -267,8 +267,8 @@ export function requireExperimentalAccess() {
         return res.status(401).json({ error: 'Uživatel nebyl nalezen v databázi.' });
       }
 
-      // 1. SUPER_ADMIN always has access
-      if (dbUser.role === 'SUPER_ADMIN') {
+      // 1. SUPER_ADMIN i majitel vždy mají přístup
+      if (dbUser.role === 'SUPER_ADMIN' || dbUser.role === 'SUPER_ADMIN_OWNER') {
         req.user = dbUser;
         return next();
       }
@@ -311,7 +311,7 @@ export function requireExperimentalAccess() {
 export async function userHasPermission(userId: string, permissionKey: string): Promise<boolean> {
   const dbUser = await AuthService.getUserById(userId);
   if (!dbUser) return false;
-  if (dbUser.role === 'SUPER_ADMIN') return true;
+  if (dbUser.role === 'SUPER_ADMIN' || dbUser.role === 'SUPER_ADMIN_OWNER') return true;
   if (!prisma) return false;
   const found = await (prisma as any).rolePermission.findFirst({
     where: { role: { key: dbUser.role }, permission: { key: permissionKey } },

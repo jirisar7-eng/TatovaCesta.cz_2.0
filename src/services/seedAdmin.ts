@@ -1,6 +1,7 @@
 import { prisma, isPrismaAvailable } from '../db/prisma.ts';
 import crypto from 'crypto';
 import { hash as argonHash } from '@node-rs/argon2';
+import { OWNER_ROLE, ownerAccountEmail } from './secretVaultCrypto.ts';
 
 export async function hashPassword(password: string): Promise<string> {
   return await argonHash(password, {
@@ -28,6 +29,7 @@ export async function ensureSuperAdminAccount(): Promise<{ action: 'created' | '
   try {
     // 1. Ensure Roles exist in DB so FK constraints work
     const rolesData = [
+      { key: 'SUPER_ADMIN_OWNER', name: 'Majitel (super administrátor)', description: 'Jediný majitel portálu, trezor tajemství (P0)', requiresMfa: true },
       { key: 'SUPER_ADMIN', name: 'Super Admin', description: 'Plný systémový přístup do všech vrstev (P0)', requiresMfa: true },
       { key: 'SYSTEM_ADMIN', name: 'System Admin', description: 'Správa systému a technické logy (P1)', requiresMfa: true },
       { key: 'CONTENT_MANAGER', name: 'Content Manager', description: 'Správa článků, navigace a CMS obsahu (P2)', requiresMfa: true },
@@ -48,31 +50,32 @@ export async function ensureSuperAdminAccount(): Promise<{ action: 'created' | '
       });
     }
 
-    // Check if ANY super admin user already exists
+    // Účet majitele (trezor tajemství) musí mít SUPER_ADMIN_OWNER a seed ho
+    // nikdy nesmí snížit zpět na SUPER_ADMIN — přesně to se dělo při každém
+    // restartu po migraci povýšení (19. 12. 2026). Hledá se nejdřív účet
+    // podle e-mailu, ne libovolný SUPER_ADMIN (Sofie).
+    const isOwnerAccount = targetEmail.trim().toLowerCase() === ownerAccountEmail();
+    const desiredRole = isOwnerAccount ? OWNER_ROLE : 'SUPER_ADMIN';
     const existingSuperAdmin = await prisma.user.findFirst({
-      where: {
-        OR: [
-          { role: 'SUPER_ADMIN' },
-          { email: targetEmail },
-        ]
-      },
+      where: { email: { equals: targetEmail, mode: 'insensitive' } },
     });
 
     // If super admin exists, DO NOT overwrite password or reset 2FA upon restart.
     if (existingSuperAdmin) {
       let roleUpdated = false;
 
-      // Ensure role is set to SUPER_ADMIN if email matched
-      if (existingSuperAdmin.role !== 'SUPER_ADMIN') {
+      // Povýšit majitele na SUPER_ADMIN_OWNER, nikdy nesnižovat.
+      if (existingSuperAdmin.role !== desiredRole && existingSuperAdmin.role !== OWNER_ROLE) {
         await prisma.user.update({
           where: { id: existingSuperAdmin.id },
-          data: { role: 'SUPER_ADMIN' },
+          data: { role: desiredRole as any },
         });
         roleUpdated = true;
       }
 
-      // Ensure UserRole relation exists
-      const superAdminRole = await prisma.role.findUnique({ where: { key: 'SUPER_ADMIN' } });
+      // Ensure UserRole relation exists (pro skutečnou roli účtu)
+      const effectiveRole = existingSuperAdmin.role === OWNER_ROLE ? OWNER_ROLE : desiredRole;
+      const superAdminRole = await prisma.role.findUnique({ where: { key: effectiveRole } });
       if (superAdminRole) {
         await prisma.userRole.upsert({
           where: { userId_roleId: { userId: existingSuperAdmin.id, roleId: superAdminRole.id } },
@@ -84,6 +87,11 @@ export async function ensureSuperAdminAccount(): Promise<{ action: 'created' | '
       const msg = `Super admin účet (${existingSuperAdmin.email}) již existuje. Heslo a 2FA zachovány bez úprav. (Role aktualizována: ${roleUpdated ? 'ano' : 'ne'}).`;
       console.log(`[Admin Seed] ${msg}`);
       return { action: 'updated', email: existingSuperAdmin.email, details: msg };
+    } else if (await prisma.user.findFirst({ where: { role: { in: ['SUPER_ADMIN', OWNER_ROLE] as any } } })) {
+      // Jiný super admin už existuje (např. Sofie), cizí účet nesaháme.
+      const msg = `Super admin účet již existuje, bootstrap pro ${targetEmail} přeskočen.`;
+      console.log(`[Admin Seed] ${msg}`);
+      return { action: 'skipped', email: targetEmail, details: msg };
     } else {
       // User does NOT exist yet - bootstrap only if ADMIN_INITIAL_PASSWORD is explicitly set
       if (!initialPassword || initialPassword.trim().length === 0) {
@@ -99,14 +107,14 @@ export async function ensureSuperAdminAccount(): Promise<{ action: 'created' | '
           id: newUserId,
           email: targetEmail,
           name: 'Super Admin',
-          role: 'SUPER_ADMIN',
+          role: desiredRole as any,
           passwordHash,
           avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=SuperAdmin',
         },
       });
 
       // Link UserRole mapping table
-      const superAdminRole = await prisma.role.findUnique({ where: { key: 'SUPER_ADMIN' } });
+      const superAdminRole = await prisma.role.findUnique({ where: { key: desiredRole } });
       if (superAdminRole) {
         await prisma.userRole.create({
           data: { userId: newUser.id, roleId: superAdminRole.id },
@@ -177,8 +185,8 @@ export async function ensureSofieProfile(): Promise<{ action: string; email: str
   try {
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
-      if (existing.role !== 'SUPER_ADMIN' || existing.status !== 'ACTIVE') {
-        await prisma.user.update({ where: { id: existing.id }, data: { role: 'SUPER_ADMIN', status: 'ACTIVE' } });
+      if ((existing.role !== 'SUPER_ADMIN' && existing.role !== OWNER_ROLE) || existing.status !== 'ACTIVE') {
+        await prisma.user.update({ where: { id: existing.id }, data: { role: existing.role === OWNER_ROLE ? OWNER_ROLE as any : 'SUPER_ADMIN', status: 'ACTIVE' } });
         return { action: 'updated', email };
       }
       return { action: 'exists', email };

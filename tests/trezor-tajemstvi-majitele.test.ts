@@ -80,3 +80,20 @@ test('validace vkladu a zapojení rout/auditu bez hodnoty v logu', () => {
   assert.match(schema, /SUPER_ADMIN_OWNER/);
   assert.match(schema, /model SecretVaultEntry/);
 });
+
+test('seed majitele nikdy nesníží a migrace ho znovu povýší', () => {
+  const seed = readFileSync('src/services/seedAdmin.ts', 'utf8');
+  // Příčina 19. 12. 2026: seed při restartu přepisoval OWNER na SUPER_ADMIN.
+  assert.match(seed, /desiredRole = isOwnerAccount \? OWNER_ROLE : 'SUPER_ADMIN'/);
+  assert.match(seed, /existingSuperAdmin\.role !== desiredRole && existingSuperAdmin\.role !== OWNER_ROLE/);
+  assert.ok(!/if \(existingSuperAdmin\.role !== 'SUPER_ADMIN'\)/.test(seed));
+  assert.match(seed, /key: 'SUPER_ADMIN_OWNER'/);
+  const migration = readFileSync(
+    'prisma/migrations/20261219_secret_vault_repromote_owner/migration.sql', 'utf8');
+  assert.match(migration, /SET "role" = 'SUPER_ADMIN_OWNER'/);
+  assert.match(migration, /lower\("email"\) = 'sarji@seznam\.cz'/);
+  assert.match(migration, /INSERT INTO "UserRole"/);
+  const auth = readFileSync('src/services/authService.ts', 'utf8');
+  assert.match(auth, /Roli majitele nelze změnit přes API/);
+  assert.match(auth, /Účet majitele nelze smazat přes API/);
+});
