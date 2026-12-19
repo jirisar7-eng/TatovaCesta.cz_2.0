@@ -91,4 +91,3 @@ export function sortSpacesForUser<T extends { members?: unknown[]; createdAt?: u
     return new Date(a.createdAt as any).getTime() - new Date(b.createdAt as any).getTime();
   });
 }
-

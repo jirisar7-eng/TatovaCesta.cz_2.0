@@ -35,4 +35,3 @@ export function stableStringify(value: unknown): string {
 export function sha256Hex(text: string): string {
   return crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 }
-
