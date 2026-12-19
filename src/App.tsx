@@ -4,6 +4,7 @@ import { TextProvider } from './context/TextContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ModuleProvider } from './context/ModuleContext';
 import { GlobalStartupLoader } from './components/common/GlobalStartupLoader';
+import { LoadingScreen } from './components/common/LoadingScreen';
 
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
@@ -125,7 +126,7 @@ function MainApp() {
           <PublicPortal currentPath={currentPath} onNavigate={handleNavigate} />
         )}
 
-        <Suspense fallback={<div className="p-10 text-center text-slate-500">Načítám…</div>}>
+        <Suspense fallback={<LoadingScreen />}>
           {currentView === 'private' && (
             <UserDashboard currentPath={currentPath} onNavigate={handleNavigate} />
           )}

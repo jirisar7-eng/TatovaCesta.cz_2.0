@@ -127,6 +127,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } else {
       root.classList.remove('dark');
     }
+    // Volbu si pamatujeme pro načítací obrazovku (index.html), aby příští
+    // start neblikl opačným režimem, než má uživatel nastavený.
+    try {
+      if (['light', 'dark', 'system'].includes(prefs.themeMode)) {
+        localStorage.setItem('tatovacesta_theme_mode', prefs.themeMode);
+      }
+    } catch { /* localStorage nemusí být dostupné */ }
 
     // Color presets: nejdriv uklidit predchozi volbu, jinak po prepnuti
     // napr. fialova -> vychozi zustavala stara primarni barva i kontrast.
@@ -184,6 +191,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       // Clear preferences if logged out
       const root = document.documentElement;
       root.classList.remove('dark', 'high-contrast');
+      try { localStorage.removeItem('tatovacesta_theme_mode'); } catch { /* ignore */ }
       root.removeAttribute('data-color-preset');
       root.style.removeProperty('font-family');
       root.style.removeProperty('font-size');

@@ -64,294 +64,152 @@
       ]
     }
     </script>
+    <script>
+      // Téma načítací obrazovky podle nastavení uživatele (uložená volba
+      // z profilu), jinak podle systému. Běží před vykreslením, aby
+      // loading nikdy neblikl cizí světlou/tmavou kartou.
+      (function () {
+        try {
+          var mode = localStorage.getItem('tatovacesta_theme_mode');
+          var dark = mode === 'dark' ||
+            (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.spTheme = dark ? 'dark' : 'light';
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) { /* bez localStorage rozhodne CSS media query */ }
+      })();
+    </script>
     <style>
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        font-style: normal; font-weight: 400 700; font-display: swap;
+        src: url('/fonts/plus-jakarta-sans-400.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Playfair Display';
+        font-style: normal; font-weight: 700; font-display: swap;
+        src: url('/fonts/playfair-display-700.woff2') format('woff2');
+      }
       :root {
-        --sp-bg: #f8fafc;
-        --sp-card: #ffffff;
-        --sp-title: #0f172a;
-        --sp-text: #64748b;
-        --sp-brand: #1e3a8a;
-        --sp-brand-light: #2563eb;
-        --sp-border: #e2e8f0;
+        --sp-bg: #f8fafc; --sp-card: #ffffff; --sp-title: #0f172a;
+        --sp-text: #475569; --sp-brand: #1e3a8a; --sp-brand-light: #2563eb;
+        --sp-border: #e2e8f0; --sp-tip-bg: #eff6ff; --sp-tip-border: #dbeafe;
+        --sp-tip-label: #1e3a8a;
+      }
+      :root[data-sp-theme="dark"] {
+        --sp-bg: #0f172a; --sp-card: #1e293b; --sp-title: #f8fafc;
+        --sp-text: #cbd5e1; --sp-brand: #93c5fd; --sp-brand-light: #60a5fa;
+        --sp-border: #334155; --sp-tip-bg: #0f172a; --sp-tip-border: #334155;
+        --sp-tip-label: #93c5fd;
       }
       @media (prefers-color-scheme: dark) {
-        :root {
-          --sp-bg: #0f172a;
-          --sp-card: #1e293b;
-          --sp-title: #f8fafc;
-          --sp-text: #94a3b8;
-          --sp-brand: #3b82f6;
-          --sp-brand-light: #60a5fa;
-          --sp-border: #334155;
+        :root:not([data-sp-theme="light"]) {
+          --sp-bg: #0f172a; --sp-card: #1e293b; --sp-title: #f8fafc;
+          --sp-text: #cbd5e1; --sp-brand: #93c5fd; --sp-brand-light: #60a5fa;
+          --sp-border: #334155; --sp-tip-bg: #0f172a; --sp-tip-border: #334155;
+          --sp-tip-label: #93c5fd;
         }
       }
       body {
-        margin: 0;
-        padding: 0;
-        background-color: var(--sp-bg);
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+        margin: 0; padding: 0; background-color: var(--sp-bg);
+        font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         -webkit-font-smoothing: antialiased;
       }
       #app-preloader {
-        position: fixed;
-        inset: 0;
-        z-index: 999999;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        background-color: var(--sp-bg);
-        padding: 1.5rem;
-        box-sizing: border-box;
-        transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.4s ease;
-        opacity: 1;
-        visibility: visible;
-        overflow-y: auto;
-        max-height: 100vh;
+        position: fixed; inset: 0; z-index: 999999;
+        display: flex; align-items: center; justify-content: center;
+        background-color: var(--sp-bg); padding: 1rem; box-sizing: border-box;
+        transition: opacity 0.35s ease, visibility 0.35s ease;
+        opacity: 1; visibility: visible; overflow-y: auto;
       }
-      #app-preloader.fade-out {
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-      }
+      #app-preloader.fade-out { opacity: 0; visibility: hidden; pointer-events: none; }
       .sp-card {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-        max-width: 400px;
-        width: 100%;
-        background: var(--sp-card);
-        padding: 2.5rem 2rem;
-        border-radius: 20px;
-        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
-        border: 1px solid var(--sp-border);
-      }
-      .sp-beta-badge {
-        font-size: 0.65rem;
-        font-weight: 800;
-        letter-spacing: 0.08em;
-        color: #2563eb;
-        background: rgba(37, 99, 235, 0.1);
-        border: 1px solid rgba(37, 99, 235, 0.2);
-        padding: 0.15rem 0.55rem;
-        border-radius: 9999px;
-        margin-bottom: 0.75rem;
-        display: inline-block;
-        text-transform: uppercase;
+        width: 100%; max-width: 400px; box-sizing: border-box;
+        background: var(--sp-card); border: 1px solid var(--sp-border);
+        border-radius: 24px; padding: 2rem 1.5rem; text-align: center;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
       }
       .sp-logo {
-        width: 64px;
-        height: 64px;
-        margin-bottom: 1.25rem;
-        border-radius: 16px;
-        background: linear-gradient(135deg, #1e3a8a, #2563eb);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 10px 20px -5px rgba(37, 99, 235, 0.3);
+        width: 64px; height: 64px; margin: 0 auto 1rem; border-radius: 16px;
+        overflow: hidden; display: block;
       }
-      .sp-logo svg {
-        width: 36px;
-        height: 36px;
-        color: #ffffff;
-      }
+      .sp-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
       .sp-title {
-        font-size: 1.5rem;
-        font-weight: 700;
-        color: var(--sp-title);
-        margin: 0 0 0.35rem 0;
-        letter-spacing: -0.025em;
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: 1.5rem; font-weight: 700; color: var(--sp-title); margin: 0;
       }
-      .sp-subtitle {
-        font-size: 0.925rem;
-        color: var(--sp-text);
-        margin: 0 0 1.25rem 0; /* Reduced from 1.75rem to fit the info box */
-        font-weight: 400;
-      }
+      .sp-subtitle { font-size: 0.875rem; color: var(--sp-text); margin: 0.25rem 0 0; }
       .sp-info-box {
-        min-height: 84px; /* Prevent layout shift */
-        margin: 0 0 1.5rem 0;
-        padding: 0.75rem 1rem;
-        background: rgba(37, 99, 235, 0.04);
-        border-radius: 12px;
-        border: 1px solid rgba(37, 99, 235, 0.1);
-        width: 100%;
-        box-sizing: border-box;
-        transition: opacity 0.3s ease;
+        min-height: 96px; box-sizing: border-box; margin-top: 1.25rem;
+        padding: 1rem; border-radius: 16px; text-align: center;
+        background: var(--sp-tip-bg); border: 1px solid var(--sp-tip-border);
+        opacity: 0; transition: opacity 0.3s ease;
       }
+      .sp-info-box.sp-visible { opacity: 1; }
       .sp-info-category {
-        font-size: 0.675rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: #1e3a8a;
-        background: rgba(37, 99, 235, 0.1);
-        padding: 0.15rem 0.55rem;
-        border-radius: 9999px;
-        display: inline-block;
-        margin-bottom: 0.35rem;
+        font-size: 0.875rem; font-weight: 700; letter-spacing: 0.04em;
+        text-transform: uppercase; color: var(--sp-tip-label); margin: 0;
       }
       .sp-info-title {
-        font-size: 0.875rem;
-        font-weight: 600;
-        color: var(--sp-title);
-        margin: 0 0 0.25rem 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.35rem;
+        font-size: 1rem; font-weight: 700; color: var(--sp-title);
+        margin: 0.25rem 0 0;
       }
       .sp-info-desc {
-        font-size: 0.8rem;
-        color: var(--sp-text);
-        margin: 0;
-        line-height: 1.4;
-      }
-      @media (prefers-color-scheme: dark) {
-        .sp-beta-badge {
-          color: #60a5fa;
-          background: rgba(96, 165, 250, 0.15);
-          border-color: rgba(96, 165, 250, 0.25);
-        }
-        .sp-info-box {
-          background: rgba(96, 165, 250, 0.05);
-          border-color: rgba(96, 165, 250, 0.1);
-        }
-        .sp-info-category {
-          color: #60a5fa;
-          background: rgba(96, 165, 250, 0.15);
-        }
-        .sp-info-title {
-          color: var(--sp-title);
-        }
-      }
-      @media (max-height: 580px) {
-        #app-preloader {
-          padding: 0.75rem;
-          justify-content: flex-start;
-        }
-        .sp-card {
-          padding: 1.25rem 1.25rem;
-          margin: auto 0;
-        }
-        .sp-beta-badge {
-          margin-bottom: 0.5rem;
-        }
-        .sp-logo {
-          width: 48px;
-          height: 48px;
-          margin-bottom: 0.5rem;
-        }
-        .sp-logo svg {
-          width: 28px;
-          height: 28px;
-        }
-        .sp-title {
-          font-size: 1.25rem;
-        }
-        .sp-subtitle {
-          font-size: 0.825rem;
-          margin-bottom: 0.75rem;
-        }
-        .sp-info-box {
-          min-height: 72px;
-          margin-bottom: 0.75rem;
-          padding: 0.5rem 0.75rem;
-        }
-        .sp-status-wrapper {
-          padding: 0.4rem 1rem;
-        }
+        font-size: 0.875rem; line-height: 1.55; color: var(--sp-text);
+        margin: 0.25rem 0 0;
       }
       .sp-status-wrapper {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        background: var(--sp-bg);
-        padding: 0.625rem 1.25rem;
-        border-radius: 9999px;
-        border: 1px solid var(--sp-border);
+        display: flex; align-items: center; justify-content: center;
+        gap: 0.75rem; margin-top: 1.25rem;
       }
       .sp-spinner {
-        width: 18px;
-        height: 18px;
-        border: 2.5px solid rgba(37, 99, 235, 0.2);
-        border-top-color: var(--sp-brand-light);
-        border-radius: 50%;
-        animation: sp-spin 0.75s linear infinite;
+        width: 20px; height: 20px; flex-shrink: 0; border-radius: 50%;
+        border: 3px solid var(--sp-tip-border); border-top-color: var(--sp-brand);
+        animation: sp-spin 0.9s linear infinite;
       }
-      @media (prefers-reduced-motion: reduce) {
-        .sp-spinner {
-          animation: sp-pulse 1.2s ease-in-out infinite;
-          border-top-color: var(--sp-brand-light);
-          background-color: var(--sp-brand-light);
-        }
-      }
-      @keyframes sp-spin {
-        to { transform: rotate(360deg); }
-      }
-      @keyframes sp-pulse {
-        0%, 100% { opacity: 0.2; }
-        50% { opacity: 1; }
-      }
-      .sp-status-text {
-        font-size: 0.875rem;
-        font-weight: 500;
-        color: var(--sp-title);
-      }
-      .sp-error-wrapper {
-        display: none;
-        flex-direction: column;
-        align-items: center;
-        gap: 1rem;
-        width: 100%;
-      }
+      @keyframes sp-spin { to { transform: rotate(360deg); } }
+      .sp-status-text { font-size: 0.875rem; font-weight: 500; color: var(--sp-title); }
+      .sp-long-wrapper { display: none; margin-top: 1rem; }
+      .sp-long-msg { font-size: 0.875rem; line-height: 1.55; color: var(--sp-text); margin: 0 0 0.75rem; }
+      .sp-error-wrapper { display: none; flex-direction: column; gap: 0.75rem; margin-top: 1rem; }
       .sp-error-msg {
-        font-size: 0.875rem;
-        color: #ef4444;
-        margin: 0;
-        line-height: 1.5;
-        background: rgba(239, 68, 68, 0.1);
-        padding: 0.75rem 1rem;
-        border-radius: 10px;
-        border: 1px solid rgba(239, 68, 68, 0.2);
-        width: 100%;
-        box-sizing: border-box;
+        font-size: 0.875rem; line-height: 1.55; color: #b91c1c; margin: 0;
+        background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25);
+        border-radius: 12px; padding: 0.75rem 1rem;
       }
+      :root[data-sp-theme="dark"] .sp-error-msg { color: #fca5a5; }
       .sp-retry-btn {
-        background-color: #1e3a8a;
-        color: #ffffff;
-        border: none;
-        border-radius: 10px;
-        padding: 0.625rem 1.5rem;
-        font-size: 0.875rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition: background-color 0.2s;
-        width: 100%;
+        min-height: 44px; width: 100%; border: none; border-radius: 12px;
+        background: #1e3a8a; color: #ffffff; font: inherit;
+        font-size: 0.875rem; font-weight: 700; cursor: pointer; padding: 0.625rem 1.25rem;
       }
-      .sp-retry-btn:hover {
-        background-color: #1d4ed8;
+      .sp-retry-btn:hover { background: #1d4ed8; }
+      @media (prefers-reduced-motion: reduce) {
+        #app-preloader, .sp-info-box { transition: none; }
+        .sp-spinner { animation: none; }
       }
     </style>
   </head>
   <body>
     <div id="app-preloader" role="status" aria-live="polite" aria-label="Načítání aplikace Táta má právo">
       <div class="sp-card">
-        <span class="sp-beta-badge">VERZE 2.0.2</span>
-        <div class="sp-logo"><img src="/images/logo.webp" alt="" width="512" height="512" style="width:100%;height:100%;object-fit:cover;border-radius:inherit" /></div>
+        <span class="sp-logo"><img src="/images/logo.webp" alt="" width="512" height="512" /></span>
         <h1 class="sp-title">Táta má právo</h1>
         <p class="sp-subtitle">Připravujeme obsah portálu</p>
 
-        <div id="sp-info-box" class="sp-info-box" style="opacity: 0;">
-          <span id="sp-info-category" class="sp-info-category">PORTÁL</span>
-          <h3 id="sp-info-title" class="sp-info-title"></h3>
+        <div id="sp-info-box" class="sp-info-box" aria-hidden="true">
+          <p class="sp-info-category">Tip na funkci portálu</p>
+          <h2 id="sp-info-title" class="sp-info-title"></h2>
           <p id="sp-info-desc" class="sp-info-desc"></p>
         </div>
 
         <div class="sp-status-wrapper" id="sp-loading-box">
           <div class="sp-spinner" aria-hidden="true"></div>
-          <span class="sp-status-text">Načítáme Táta má právo…</span>
+          <span class="sp-status-text" id="sp-status-text">Načítáme Táta má právo…</span>
+        </div>
+
+        <div class="sp-long-wrapper" id="sp-long-box">
+          <p class="sp-long-msg">Může jít o pomalé připojení. Zkuste stránku obnovit; když potíže trvají, zkuste to prosím za chvíli znovu.</p>
+          <button class="sp-retry-btn" onclick="window.location.reload()">Obnovit stránku</button>
         </div>
 
         <div class="sp-error-wrapper" id="sp-error-box">
@@ -360,6 +218,64 @@
         </div>
       </div>
     </div>
+    <script>
+      // Tipy na funkce portálu plníme hned tady, ne až po načtení aplikace:
+      // dřív je vyplňoval až React, který zároveň preloader okamžitě
+      // odstraňoval, takže se tip ukázal jen občas. Stejné tipy jsou
+      // v src/components/common/loadingTips.ts (hlídá test).
+      (function () {
+        var tips = [
+          ['CoParent Hub', 'Společný prostor obou rodičů: kalendář péče, deník předávání, výdaje, dohody a pozvánka druhého rodiče e-mailem.'],
+          ['Můj případ', 'Osobní spis s dětmi, dokumenty a důkazy, časovou osou, úkoly a lhůtami na jednom místě.'],
+          ['Import rozsudku', 'Nahrajte PDF rozsudku nebo dohody — údaje z výroku se předvyplní ke kontrole a nový dokument přepíše aktuální úpravu, původní zůstane v historii.'],
+          ['Registr a mapa subjektů', 'Soudy, OSPOD, poradny a další instituce z oficiálních seznamů; registr i mapa počítají ze stejných dat.'],
+          ['Kalkulačka výživného', 'Orientační výpočet výživného podle příjmů a režimu péče. Výsledek je orientační, rozhoduje soud.'],
+          ['Generátor formulářů', 'Vzory návrhů a podání k soudu i OSPOD, které si vyplníte a stáhnete.'],
+          ['Soukromé zprávy', 'Zprávy mezi uživateli portálu přímo v aplikaci, s upozorněním na nové zprávy.'],
+          ['Notifikace', 'V profilu si zapnete e-mailová i systémová upozornění na termíny, CoParent a odpovědi — bez obsahu zpráv a částek.'],
+          ['Jazyky a národnosti', 'Přehled jazyků portálu a informací pro cizince v českém opatrovnickém řízení.'],
+          ['Manuál portálu', 'Návod ke všem funkcím portálu s vyhledáváním — když nevíte, kde co najít.']
+        ];
+        var box = document.getElementById('sp-info-box');
+        var title = document.getElementById('sp-info-title');
+        var desc = document.getElementById('sp-info-desc');
+        if (!box || !title || !desc) return;
+        var index = Math.floor(Math.random() * tips.length);
+        var show = function () {
+          title.textContent = tips[index][0];
+          desc.textContent = tips[index][1];
+        };
+        show();
+        var timers = [];
+        // Tip vždy, když načítání trvá déle než krátký okamžik.
+        timers.push(setTimeout(function () {
+          box.classList.add('sp-visible');
+          box.removeAttribute('aria-hidden');
+        }, 400));
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduced) {
+          timers.push(setInterval(function () {
+            box.classList.remove('sp-visible');
+            timers.push(setTimeout(function () {
+              index = (index + 1) % tips.length;
+              show();
+              box.classList.add('sp-visible');
+            }, 300));
+          }, 5500));
+        }
+        // Dlouhé načítání: pravdivá hláška a možnost obnovit.
+        timers.push(setTimeout(function () {
+          var status = document.getElementById('sp-status-text');
+          var longBox = document.getElementById('sp-long-box');
+          if (status) status.textContent = 'Načítání trvá déle než obvykle…';
+          if (longBox) longBox.style.display = 'block';
+        }, 12000));
+        window.__spStopTimers = function () {
+          timers.forEach(function (t) { clearTimeout(t); clearInterval(t); });
+          timers = [];
+        };
+      })();
+    </script>
     <div id="root"></div>
     <noscript><p style="padding:1rem;font-family:system-ui,sans-serif">Portál Táta má právo potřebuje zapnutý JavaScript. V akutní krizi volejte 112, Linku bezpečí 116 111 nebo Bílý kruh bezpečí 116 006.</p></noscript>
     <script type="module" src="/src/main.tsx"></script>
