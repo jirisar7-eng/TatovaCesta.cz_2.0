@@ -14,6 +14,7 @@ import { CaseSecurityTab } from '../../components/case/CaseSecurityTab';
 import { OfflineVaultSyncTab } from '../../components/case/OfflineVaultSyncTab';
 import { CareHubTab } from '../../components/case/care/CareHubTab';
 import type { CaseTabKey } from './types';
+import { CaseRelatedLinks } from './CaseRelatedLinks';
 import type { useMyCasePage } from './useMyCasePage';
 
 type MyCasePageState = ReturnType<typeof useMyCasePage>;
@@ -49,7 +50,8 @@ type MyCaseTabContentProps = Pick<
   | 'handleDeleteNote'
   | 'handleAddEvidence'
   | 'handleDeleteEvidence'
->;
+  | 'handleAddCareArrangement'
+> & { onNavigate?: (path: string) => void };
 
 export const MyCaseTabContent: React.FC<MyCaseTabContentProps> = ({
   activeCase,
@@ -81,6 +83,8 @@ export const MyCaseTabContent: React.FC<MyCaseTabContentProps> = ({
   handleDeleteNote,
   handleAddEvidence,
   handleDeleteEvidence,
+  handleAddCareArrangement,
+  onNavigate,
 }) => {
   return (
     <>
@@ -90,7 +94,7 @@ export const MyCaseTabContent: React.FC<MyCaseTabContentProps> = ({
         {activeTab === 'overview' && (
           <CaseOverviewTab
             activeCase={activeCase}
-            onTabChange={(t) => setActiveTab(t as CaseTabKey)}
+            onTabChange={setActiveTab}
             onOpenNewEvent={() => setActiveTab('events')}
             onOpenNewTask={() => setActiveTab('tasks')}
             onOpenNewDoc={() => setActiveTab('documents')}
@@ -146,7 +150,7 @@ export const MyCaseTabContent: React.FC<MyCaseTabContentProps> = ({
             onAddParticipant={handleAddParticipant}
             onUpdateParticipant={handleUpdateParticipant}
             onDeleteParticipant={handleDeleteParticipant}
-            onAddCareArrangement={async () => {}}
+            onAddCareArrangement={handleAddCareArrangement}
           />
         )}
 
@@ -186,6 +190,9 @@ export const MyCaseTabContent: React.FC<MyCaseTabContentProps> = ({
         {activeTab === 'offline-sync' && (
           <OfflineVaultSyncTab activeCase={activeCase} syncHook={offlineSync} />
         )}
+        <div className="mt-6">
+          <CaseRelatedLinks activeTab={activeTab} onNavigate={onNavigate} />
+        </div>
       </div>
     ) : (
       <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-3">

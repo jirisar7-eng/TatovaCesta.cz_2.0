@@ -16,15 +16,17 @@ import { ProfileSecurityFootnote } from './profile/ProfileSecurityFootnote';
 interface UserProfileViewProps {
   user: User;
   onProfileUpdated: (updatedUser: User) => void;
+  onOpenCase?: () => void;
+  onLogout?: () => void;
 }
 
-export const UserProfileView: React.FC<UserProfileViewProps> = ({ user, onProfileUpdated }) => {
+export const UserProfileView: React.FC<UserProfileViewProps> = ({ user, onProfileUpdated, onOpenCase, onLogout }) => {
   const profile = useUserProfile(user, onProfileUpdated);
   const { activeTab, setActiveTab } = profile;
 
   return (
     <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs max-w-5xl mx-auto space-y-6">
-      <ProfileHeader user={user} />
+      <ProfileHeader user={user} onOpenCase={onOpenCase} onLogout={onLogout} />
 
       <ProfileTabsNav activeTab={activeTab} setActiveTab={setActiveTab} />
 

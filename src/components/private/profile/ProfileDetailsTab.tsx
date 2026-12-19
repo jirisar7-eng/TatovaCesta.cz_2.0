@@ -96,7 +96,7 @@ export const ProfileDetailsTab: React.FC<UseUserProfileReturn & { user: User }> 
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="+420 777 123 456"
+                placeholder="Nepovinné" autoComplete="tel"
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50/50"
               />
             </div>

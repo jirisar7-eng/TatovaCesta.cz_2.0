@@ -59,6 +59,7 @@ export const MyCasePage: React.FC<MyCasePageProps> = ({ onNavigate }) => {
     handleDeleteNote,
     handleAddEvidence,
     handleDeleteEvidence,
+    handleAddCareArrangement,
   } = useMyCasePage();
 
   if (!currentUser) {
@@ -104,7 +105,7 @@ export const MyCasePage: React.FC<MyCasePageProps> = ({ onNavigate }) => {
       {error && (
         <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2 font-medium">
           <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
-          <span>{error} (Aplikace běží v bezpečném lokálním režimu)</span>
+          <span>{error} Data se nenačetla ze serveru, zkuste obnovit stránku.</span>
         </div>
       )}
 
@@ -138,6 +139,8 @@ export const MyCasePage: React.FC<MyCasePageProps> = ({ onNavigate }) => {
         handleDeleteNote={handleDeleteNote}
         handleAddEvidence={handleAddEvidence}
         handleDeleteEvidence={handleDeleteEvidence}
+        handleAddCareArrangement={handleAddCareArrangement}
+        onNavigate={onNavigate}
       />
 
       {activeCase && (

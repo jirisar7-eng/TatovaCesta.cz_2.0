@@ -23,7 +23,7 @@ export const CaseTimelineTab: React.FC<CaseTimelineTabProps> = ({ activeCase }) 
   const timelineItems: Array<{
     id: string;
     date: Date;
-    type: 'EVENT' | 'DOCUMENT' | 'TASK' | 'DEADLINE' | 'NOTE';
+    type: 'EVENT' | 'DOCUMENT' | 'TASK' | 'DEADLINE' | 'NOTE' | 'EVIDENCE';
     title: string;
     description?: string;
     meta?: string;
@@ -77,6 +77,30 @@ export const CaseTimelineTab: React.FC<CaseTimelineTabProps> = ({ activeCase }) 
     });
   });
 
+  // Tasks (dříve v ose chyběly)
+  (activeCase.tasks || []).forEach((t) => {
+    timelineItems.push({
+      id: `task-${t.id}`,
+      date: new Date(t.dueDate || t.createdAt),
+      type: 'TASK',
+      title: `Úkol: ${t.title}`,
+      description: t.description,
+      meta: `Stav: ${t.status} • Priorita: ${t.priority}`,
+    });
+  });
+
+  // Evidence (dříve v ose chyběly)
+  (activeCase.evidence || []).forEach((ev) => {
+    timelineItems.push({
+      id: `evidence-${ev.id}`,
+      date: new Date(ev.date || ev.createdAt),
+      type: 'EVIDENCE',
+      title: `Důkaz: ${ev.title}`,
+      description: ev.description,
+      meta: ev.type,
+    });
+  });
+
   // Sort descending by date
   timelineItems.sort((a, b) => b.date.getTime() - a.date.getTime());
 
@@ -111,6 +135,18 @@ export const CaseTimelineTab: React.FC<CaseTimelineTabProps> = ({ activeCase }) 
           bg: 'bg-emerald-50 border-emerald-200 text-emerald-800',
           label: 'Poznámka / Zápis',
         };
+      case 'TASK':
+        return {
+          icon: <CheckSquare className="w-4 h-4 text-emerald-600" />,
+          bg: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+          label: 'Úkol',
+        };
+      case 'EVIDENCE':
+        return {
+          icon: <Search className="w-4 h-4 text-purple-600" />,
+          bg: 'bg-purple-50 border-purple-200 text-purple-800',
+          label: 'Důkaz',
+        };
       default:
         return {
           icon: <Clock className="w-4 h-4 text-slate-600" />,
@@ -141,11 +177,13 @@ export const CaseTimelineTab: React.FC<CaseTimelineTabProps> = ({ activeCase }) 
             { key: 'DOCUMENT', label: '📄 Dokumenty' },
             { key: 'DEADLINE', label: '⏰ Lhůty' },
             { key: 'NOTE', label: '📝 Zápisy' },
+            { key: 'TASK', label: 'Úkoly' },
+            { key: 'EVIDENCE', label: 'Důkazy' },
           ].map((f) => (
             <button
               key={f.key}
               onClick={() => setFilterType(f.key)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`px-3 min-h-11 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                 filterType === f.key
                   ? 'bg-blue-900 text-white'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'

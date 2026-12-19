@@ -25,7 +25,7 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
   // --- Profile Form State ---
   const [name, setName] = useState(user.name || '');
   const [email, setEmail] = useState(user.email || '');
-  const [phone, setPhone] = useState(user.phone || '');
+  const [phone, setPhone] = useState(user.phone && user.phone.replace(/\s+/g, '') !== '+420777123456' ? user.phone : '');
   const [avatar, setAvatar] = useState(user.avatar || '');
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMsg, setProfileMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -105,7 +105,7 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
     if (phone) {
       const cleanPhone = phone.replace(/\s+/g, '');
       if (!/^(\+?[0-9]{9,15})$/.test(cleanPhone)) {
-        setProfileMsg({ type: 'error', text: 'Zadejte platné telefonní číslo (např. +420777123456).' });
+        setProfileMsg({ type: 'error', text: 'Zadejte platné telefonní číslo, nebo pole nechte prázdné.' });
         setSavingProfile(false);
         return;
       }

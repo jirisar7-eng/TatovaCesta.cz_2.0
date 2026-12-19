@@ -8,6 +8,7 @@ import type {
   CaseNote,
   CaseParticipant,
   CaseTask,
+  CareArrangement,
   ClientCase,
 } from '../../types';
 
@@ -392,7 +393,27 @@ export const createMyCaseHandlers = ({
     setCases((prev) => prev.map((c) => (c.id === updatedCase.id ? updatedCase : c)));
   };
 
+  // Care arrangement handler (dříve prázdná funkce v UI)
+  const handleAddCareArrangement = async (careData: Partial<CareArrangement>) => {
+    if (!activeCase) return;
+    const res = await apiFetch(`/api/cases/${activeCase.id}/care-arrangements`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify(careData),
+    });
+    if (!res.ok) throw new Error('Nepodařilo se přidat režim péče.');
+    const result = await res.json();
+    const created = result.success ? result.data : result;
+    const updatedCase = {
+      ...activeCase,
+      careArrangements: [...(activeCase.careArrangements || []), created],
+    };
+    setActiveCase(updatedCase);
+    setCases((prev) => prev.map((c) => (c.id === updatedCase.id ? updatedCase : c)));
+  };
+
   return {
+    handleAddCareArrangement,
     handleAddChild,
     handleUpdateChild,
     handleDeleteChild,
