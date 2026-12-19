@@ -8,6 +8,10 @@ export const ROLE_LABELS: Record<string, string> = {
 };
 export const roleLabel = (role: string) => ROLE_LABELS[role] || role;
 
+/** Odkaz na trezor tajemství v profilu vidí jen majitel; server přístup dál ověřuje. */
+export const canSeeVaultLink = (user: Pick<User, 'role'>) => user.role === 'SUPER_ADMIN_OWNER';
+export const VAULT_PROFILE_LINK = '/administrace/trezor';
+
 export interface CompletenessItem { key: string; label: string; done: boolean; tab: string }
 export function profileCompleteness(user: User, form?: { name?: string; phone?: string; city?: string; address?: string }): { percent: number; items: CompletenessItem[] } {
   const p = user.profile;
