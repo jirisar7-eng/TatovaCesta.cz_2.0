@@ -37,7 +37,8 @@ test('nové kategorie jsou v enumu, migraci, konfiguraci i formulářích', () =
   assert.ok(read('server.ts').includes('ensureRegistrRozsireniSubjekty()'));
   const sync = read('src/services/subjektySync.ts');
   assert.ok(sync.includes('findFirst'));
-  assert.ok(!sync.includes('.update(') && !sync.includes('.delete('));
+  // rozšíření samo nic nemaže; update patří jen opravám odborníků
+  assert.ok(!sync.includes('.delete('));
 });
 
 test('hledání v registru funguje bez diakritiky a víceslovně', () => {

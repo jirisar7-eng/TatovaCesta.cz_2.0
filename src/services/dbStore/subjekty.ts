@@ -2,6 +2,7 @@ import { Subjekt } from '../../types';
 import ospodDataset from '../../data/ospodDataset.json';
 import { nonOspodSubjekty } from '../../data/nonOspodSubjekty';
 import { registrRozsireniSubjekty } from '../../data/registrRozsireni';
+import { registrOdbornici } from '../../data/registrOdbornici';
 
 export const defaultNonOspodSubjekty: Subjekt[] = nonOspodSubjekty.map((s, idx) => ({
   id: `subj-nonospod-${idx + 1}`,
@@ -87,6 +88,31 @@ export const defaultRegistrRozsireniSubjekty: Subjekt[] = registrRozsireniSubjek
   city: s.city,
   region: s.region,
   address: s.address,
+  website: s.website,
+  avgRating: 0.0,
+  reviewCount: 0,
+  isVerified: true,
+  status: 'VERIFIED' as const,
+  createdAt: new Date('2026-12-19'),
+  reviews: [],
+}));
+
+// Ověření odborníci (znalci, advokáti, poradny) se souřadnicemi pro
+// mapu; v produkci je do DB doplňuje ensureRegistrRozsireniSubjekty.
+export const defaultRegistrOdbornici: Subjekt[] = registrOdbornici.map((s, idx) => ({
+  id: `subj-odbornik-${idx + 1}`,
+  type: s.type,
+  name: s.name,
+  titleBefore: s.titleBefore || null,
+  position: s.position,
+  institution: s.institution,
+  city: s.city,
+  region: s.region,
+  address: s.address,
+  lat: s.lat,
+  lng: s.lng,
+  phone: s.phone || null,
+  email: s.email || null,
   website: s.website,
   avgRating: 0.0,
   reviewCount: 0,

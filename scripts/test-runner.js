@@ -70,6 +70,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/statni-data-sparql-jistic.test.ts'], name: 'Státní data: NKOD SPARQL jistič, bez 20s čekání' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/mapa-subjektu-propracovana.test.ts'], name: 'Mapa subjektů propracovaná (nejbližší, shluky, hledání)' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/registr-rozsireni.test.ts'], name: 'Registr rozšířený: policie, státní zastupitelství, instituce' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/registr-odbornici-overeni.test.ts'], name: 'Registr odborníci: ověření znalci, advokáti, poradny + souřadnice' }
 ];
 
 let failed = false;
