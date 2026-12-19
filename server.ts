@@ -33,6 +33,7 @@ import { seedDatabaseIfEmpty, ensureSuperAdminAccount } from './src/services/see
 import { ensureAcademyContentSeed } from './src/services/academySeed.ts';
 import { ensureShortHomepage } from './src/services/homepageSync.ts';
 import { ensurePublishedSeedArticles } from './src/services/articlesSync.ts';
+import { ensurePublishedSeedStudies } from './src/services/studiesSync.ts';
 import { aiModelRegistry } from './src/services/ai/aiModelRegistry.ts';
 import { ensureAllModulePagesExist, convertAllPagesToPuck } from './src/services/PageService.ts';
 import { seedSystemTemplates } from './src/services/templateService';
@@ -527,6 +528,7 @@ async function startServer() {
             console.log('[System] Legal Pack 2.0 pracovní drafty synchronizovány (DRAFT režim).');
             await ensureShortHomepage();
             await ensurePublishedSeedArticles();
+            await ensurePublishedSeedStudies();
             await ensureAcademyContentSeed();
             await aiModelRegistry.init();
           } catch (syncErr) {
