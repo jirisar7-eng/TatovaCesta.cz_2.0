@@ -134,7 +134,7 @@ export const InviteModal: React.FC<InviteModalProps> = ({
 
         {/* Description */}
         <p className="text-xs text-slate-600">
-          Pozvánku s kódem pošleme pozvanému e-mailem. Kód uvidíte i tady a v Nastavení u čekajících pozvánek, takže ho můžete předat i sami. Přijmout ji může jen účet se zadaným e-mailem (platí i propojený Google/Microsoft). Platnost kódu je 48 hodin.
+          Pozvánku s kódem pošleme pozvanému e-mailem. Kód uvidíte jednorázově tady po vytvoření, takže ho můžete předat i sami; později ho znovu nezobrazíme, nový vydá znovuposlání. Přijmout ji může jen účet se zadaným e-mailem (platí i propojený Google/Microsoft). Platnost kódu je 48 hodin.
         </p>
 
         {/* STEP 1: FORM */}
@@ -214,7 +214,7 @@ export const InviteModal: React.FC<InviteModalProps> = ({
             {/* Info text */}
             <p className="text-xs text-slate-600 font-medium">
               {emailSent
-                ? `Pozvánku s tímto kódem jsme odeslali e-mailem na ${email.trim()}. Kód tu máte i jako zálohu a najdete ho v Nastavení u čekajících pozvánek.`
+                ? `Pozvánku s tímto kódem jsme odeslali e-mailem na ${email.trim()}. Kód tu máte jednorázově jako zálohu; později ho znovu nezobrazíme.`
                 : `E-mail se nepodařilo odeslat${emailSkipped === 'smtp-not-configured' ? ' (odesílání e-mailů není na serveru nastavené)' : ''}. Kód proto předejte pozvanému sami — najdete ho i v Nastavení u čekajících pozvánek.`}
               {' '}Přijmout ji může jen účet se zadaným e-mailem (platí i propojený Google/Microsoft). Platnost je 48 hodin.
             </p>

@@ -49,15 +49,9 @@ export const OverviewSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
                     {dashboard.pendingInvites.map((i: any) => (
                       <p key={i.id}>
                         Čeká na přijetí: <span className="font-bold">{i.email}</span>
-                        {i.code && (
-                          <>
-                            {' '}· kód pozvánky:{' '}
-                            <code className="font-mono font-bold tracking-wider text-blue-900 bg-blue-50 border border-blue-200 rounded-lg px-2 py-0.5 select-all">{i.code}</code>
-                          </>
-                        )}
                       </p>
                     ))}
-                    <p>Pozvánku posíláme e-mailem; kód je tu i v Nastavení jako záloha. Přijmout ji může jen účet s pozvaným e-mailem.</p>
+                    <p>Kód se ukazuje jen jednorázově při vytvoření; nový získáte v Nastavení tlačítkem „Znovu poslat / nový kód“. Přijmout pozvánku může jen účet s pozvaným e-mailem.</p>
                   </div>
                 )}
               </div>

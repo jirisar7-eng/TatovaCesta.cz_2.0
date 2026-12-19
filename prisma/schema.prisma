@@ -719,7 +719,7 @@ model Law {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([code])
+  @@index([codeHash])
 }
 
 enum LegalActStatus {
@@ -1766,7 +1766,8 @@ model CoParentInvite {
   email     String
   // Roli určuje zvoucí při vytvoření pozvánky; přijímající si ji nemůže zvolit.
   role      String         @default("PARENT") // "PARENT", "FATHER", "MOTHER", "MEDIATOR", "LAWYER"
-  code      String         @unique
+  // Jen SHA-256 hash kódu; plaintext se ukazuje jednorázově při vytvoření/znovuposlání.
+  codeHash  String         @unique
   status    String         @default("PENDING") // "PENDING", "ACCEPTED", "EXPIRED", "REVOKED"
   expiresAt DateTime
   createdAt DateTime       @default(now())

@@ -60,6 +60,17 @@ export async function applyJudgmentSetupToSpace(client: any, spaceId: string, us
         },
       });
 
+  // Idempotence: opakovaný import téhož rozsudku nevytváří další
+  // dohodu, výživné ani historii. Pozná se podle aktuální ACCEPTED
+  // dohody se stejným názvem a obsahem.
+  const agreementTitle = `Soudní rozsudek / Dohoda o péči - ${clean.fullName}${(data.effectiveDate || data.judgmentDate) ? ` (platí od ${data.effectiveDate || data.judgmentDate})` : ''}`;
+  const agreementContent = buildAgreementContent(data);
+  const currentAgreements = p.coParentAgreement?.findMany
+    ? await p.coParentAgreement.findMany({ where: { spaceId, status: 'ACCEPTED' } }) : [];
+  if ((currentAgreements || []).some((a: any) => a.title === agreementTitle && a.content === agreementContent)) {
+    return { success: true, alreadyImported: true, child: projectChildName(child), handover: null, handoversCount: 0, childFullName: clean.fullName };
+  }
+
   // Naplánovaná předání jen z rozvrhu (začátky a konce intervalů péče,
   // případně týdenní den a čas z výroku), jen do budoucna. Budoucí
   // generovaná předání ze starého rozvrhu se nahradí novými, ať se
@@ -82,8 +93,15 @@ export async function applyJudgmentSetupToSpace(client: any, spaceId: string, us
     });
   }
   const generatedHandovers = generateScheduledHandovers(data, now, 60);
+  const existingHandovers = handoverDelegate.findMany
+    ? await handoverDelegate.findMany({ where: { spaceId, status: 'SCHEDULED', scheduledAt: { gte: now } } })
+    : [];
+  const existingTimes = new Set((existingHandovers || [])
+    .filter((h: any) => String(h.notes || '').startsWith(GENERATED_HANDOVER_NOTE_PREFIX))
+    .map((h: any) => new Date(h.scheduledAt).getTime()));
   let handover: any = null;
   for (const generated of generatedHandovers) {
+    if (existingTimes.has(generated.scheduledAt.getTime())) continue;
     const created = await handoverDelegate.create({
       data: {
         spaceId,
@@ -149,12 +167,11 @@ export async function applyJudgmentSetupToSpace(client: any, spaceId: string, us
     where: { spaceId, status: 'ACCEPTED', title: { startsWith: 'Soudní rozsudek' } },
     data: { status: 'SUPERSEDED' },
   });
-  const validFrom = data.effectiveDate || data.judgmentDate;
   await agreementDelegate.create({
     data: {
       spaceId,
-      title: `Soudní rozsudek / Dohoda o péči - ${clean.fullName}${validFrom ? ` (platí od ${validFrom})` : ''}`,
-      content: buildAgreementContent(data),
+      title: agreementTitle,
+      content: agreementContent,
       status: 'ACCEPTED',
     },
   });

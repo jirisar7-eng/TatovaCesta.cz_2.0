@@ -69,7 +69,7 @@ function makeFakeDb() {
       updateMany: async ({ where, data }: any) => {
         let n = 0;
         for (const inv of invites) {
-          if (inv.spaceId === where.spaceId && inv.email === where.email && inv.status === where.status) {
+          if ((!where.id || inv.id === where.id) && (!where.spaceId || inv.spaceId === where.spaceId) && (!where.email || inv.email === where.email) && inv.status === where.status) {
             inv.status = data.status; n++;
           }
         }
@@ -81,7 +81,7 @@ function makeFakeDb() {
         return inv;
       },
       findUnique: async ({ where }: any) =>
-        invites.find((i) => i.code === where.code || i.id === where.id) || null,
+        invites.find((i) => i.codeHash === where.codeHash || i.id === where.id) || null,
       findMany: async ({ where }: any) =>
         invites.filter((i) => i.spaceId === where.spaceId && i.status === where.status),
       update: async ({ where, data }: any) => {
@@ -185,11 +185,11 @@ test('čekající pozvánky: kód vidí člen (seznam i dashboard), cizí ne', a
 
   const pending: any[] = await CoParentSharingService.listPendingInvites('space-1', member.id) as any[];
   assert.equal(pending.length, 1);
-  assert.equal(pending[0].code, invite.code, 'člen vidí kód v seznamu pozvánek');
+  assert.equal(pending[0].code, undefined, 'seznam čekajících kód neukazuje');
 
   const dash: any = await CoParentService.getDashboard('space-1', member.id);
   assert.equal(dash.pendingInvites.length, 1);
-  assert.equal(dash.pendingInvites[0].code, invite.code, 'člen vidí kód v dashboardu');
+  assert.equal(dash.pendingInvites[0].code, undefined, 'dashboard kód čekající pozvánky neukazuje');
 
   await assert.rejects(
     () => CoParentSharingService.listPendingInvites('space-1', stranger.id),
@@ -229,14 +229,14 @@ test('UI a texty: kód viditelný, pravdivý emailSent, žádné „e-mail se ne
   }
 
   const settings = read('src/pages/portal/coparent/SettingsSection.tsx');
-  assert.match(settings, /inv\.code/);
+  assert.match(settings, /jednorázově/); assert.ok(!settings.includes('{inv.code}'));
   assert.match(settings, /font-mono/);
   assert.match(settings, /select-all/);
   assert.match(settings, /Kopírovat kód/);
 
   const overview = read('src/pages/portal/coparent/OverviewSection.tsx');
-  assert.match(overview, /i\.code/);
-  assert.match(overview, /select-all/);
+  assert.match(overview, /jednorázově/); assert.ok(!overview.includes('i.code'));
+
 
   for (const file of [
     'src/components/coparent/InviteModal.tsx',

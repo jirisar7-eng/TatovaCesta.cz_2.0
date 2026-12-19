@@ -3,6 +3,7 @@ import {
   CoParentService, CoParentError, stripSensitive, PUBLIC_USER_SELECT,
 } from './coparentService';
 import { notifyCoParentOthers, coparentContentPush } from './pushEvents';
+import { safeAuditDetails } from './coparent/dbHelpers';
 
 // Sdílení obsahu mezi oběma rodiči (19. 12. 2026):
 // Děti, kalendář, předání, věci, denní záznamy a dokumenty dřív šly v UI
@@ -23,10 +24,10 @@ function delegate(p: any, name: string) {
   return d;
 }
 
-async function audit(p: any, spaceId: string, userId: string, action: string, entity: string, entityId: string | null, details: string) {
+async function audit(p: any, spaceId: string, userId: string, action: string, entity: string, entityId: string | null, _details?: string) {
   const d = p?.coParentAuditLog;
   if (!d) return;
-  await d.create({ data: { spaceId, userId, action, entity, entityId, details } });
+  await d.create({ data: { spaceId, userId, action, entity, entityId, details: safeAuditDetails(action, entity) } });
 }
 
 function text(value: unknown, max: number): string {
@@ -61,7 +62,7 @@ export class CoParentSharingService {
     return stripSensitive((invites || [])
       .filter((inv: any) => new Date(inv.expiresAt) > now)
       .map((inv: any) => ({
-        id: inv.id, email: inv.email, role: inv.role, code: inv.code,
+        id: inv.id, email: inv.email, role: inv.role,
         invitedBy: inv.invitedBy,
         expiresAt: inv.expiresAt, createdAt: inv.createdAt,
       })));
@@ -185,7 +186,17 @@ export class CoParentSharingService {
     const status = (COPARENT_HANDOVER_STATUSES as readonly string[]).includes(data?.status)
       ? data.status : 'SCHEDULED';
     await CoParentService.assertParent(spaceId, userId);
-    const handover = await delegate(p, 'coParentHandover').create({
+    if (status === 'SCHEDULED' && scheduledAt <= new Date()) {
+      throw new CoParentError('Naplánované předání nesmí být v minulosti.', 400);
+    }
+    const handoverDelegate = delegate(p, 'coParentHandover');
+    if (handoverDelegate.findFirst) {
+      const duplicate = await handoverDelegate.findFirst({
+        where: { spaceId, scheduledAt, location, status },
+      });
+      if (duplicate) throw new CoParentError('Stejné předání už je v prostoru zaznamenané.', 409);
+    }
+    const handover = await handoverDelegate.create({
       data: { spaceId, scheduledAt, location, status, notes: text(data?.notes, 5000) || null },
     });
     await audit(p, spaceId, userId, 'HANDOVER_CREATED', 'CoParentHandover', handover.id,

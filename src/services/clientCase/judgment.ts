@@ -819,7 +819,14 @@ export class JudgmentCase extends CaseCore {
         },
         include: { members: true }
       });
-      const space: any = userSpaces?.length ? sortSpacesForUser(userSpaces as any[])[0] : null;
+      // Synchronizace přepisuje sdílený prostor, proto jen prostor, kde je
+      // uživatel vlastník nebo rodič — mediátor/advokát nesmí importem
+      // z Mého případu obejít backendové RBAC CoParentu.
+      const parentSpaces = (userSpaces || []).filter((sp: any) =>
+        sp.ownerId === requestingUser.id
+        || (sp.members || []).some((m: any) => m.userId === requestingUser.id
+          && ['PARENT', 'FATHER', 'MOTHER'].includes(String(m.role || ''))));
+      const space: any = parentSpaces.length ? sortSpacesForUser(parentSpaces as any[])[0] : null;
 
       if (space) {
         await applyJudgmentSetupToSpace(tx, space.id, requestingUser.id, {

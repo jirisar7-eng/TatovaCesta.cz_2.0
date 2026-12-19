@@ -105,7 +105,7 @@ function makeFakeDb() {
       updateMany: async ({ where, data }: any) => {
         let n = 0;
         for (const inv of invites) {
-          if (inv.spaceId === where.spaceId && inv.email === where.email && inv.status === where.status) {
+          if ((!where.id || inv.id === where.id) && (!where.spaceId || inv.spaceId === where.spaceId) && (!where.email || inv.email === where.email) && inv.status === where.status) {
             inv.status = data.status; n++;
           }
         }
@@ -117,7 +117,7 @@ function makeFakeDb() {
         return inv;
       },
       findUnique: async ({ where }: any) =>
-        invites.find((i) => i.code === where.code || i.id === where.id) || null,
+        invites.find((i) => i.codeHash === where.codeHash || i.id === where.id) || null,
       findMany: async ({ where }: any) =>
         invites.filter((i) => i.spaceId === where.spaceId && i.status === where.status),
       update: async ({ where, data }: any) => {
@@ -201,7 +201,7 @@ test('čekající pozvánky s kódem jen pro člena, zneplatnění a odebrání 
   const pending: any[] = await CoParentSharingService.listPendingInvites('space-shared', mother.id) as any[];
   assert.equal(pending.length, 1);
   assert.equal(pending[0].email, 'novy@example.cz');
-  assert.equal(pending[0].code, invite.code, 'člen prostoru kód čekající pozvánky vidí');
+  assert.equal(pending[0].code, undefined, 'kód čekající pozvánky se znovu neukazuje (jen hash v DB)');
   await assert.rejects(
     () => CoParentSharingService.listPendingInvites('space-shared', stranger.id),
     /Nejste členem/,

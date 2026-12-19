@@ -103,7 +103,7 @@ function makeFakeDb() {
       updateMany: async ({ where, data }: any) => {
         let n = 0;
         for (const inv of invites) {
-          if (inv.spaceId === where.spaceId && inv.email === where.email && inv.status === where.status) {
+          if ((!where.id || inv.id === where.id) && (!where.spaceId || inv.spaceId === where.spaceId) && (!where.email || inv.email === where.email) && inv.status === where.status) {
             inv.status = data.status;
             n++;
           }
@@ -115,7 +115,7 @@ function makeFakeDb() {
         invites.push(inv);
         return inv;
       },
-      findUnique: async ({ where }: any) => invites.find((i: any) => i.code === where.code) || null,
+      findUnique: async ({ where }: any) => invites.find((i: any) => i.codeHash === where.codeHash) || null,
       update: async ({ where, data }: any) => {
         const inv = invites.find((i: any) => i.id === where.id);
         Object.assign(inv, data);

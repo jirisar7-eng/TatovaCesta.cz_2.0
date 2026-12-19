@@ -204,7 +204,7 @@ export class CoParentService {
           .map((inv: any) => ({
             // Kód vidí jen ověřený člen prostoru (assertMember výše) —
             // Jiří ho v UI nikde neviděl, takže pozvánku nemohl předat.
-            id: inv.id, email: inv.email, role: inv.role, code: inv.code,
+            id: inv.id, email: inv.email, role: inv.role,
             invitedBy: inv.invitedBy, expiresAt: inv.expiresAt, createdAt: inv.createdAt,
           }))
       : [];
@@ -333,7 +333,7 @@ export class CoParentService {
    */
   public static async exportAuditData(spaceId: string, userId: string) {
     const p = requireDb();
-    await CoParentService.assertMember(spaceId, userId);
+    await CoParentService.assertParent(spaceId, userId);
     const spaceDelegate = delegate(p, 'coParentSpace');
 
     const space = await spaceDelegate.findUnique({
@@ -541,14 +541,14 @@ export class CoParentService {
         invitedBy: userId,
         email: normalizedEmail,
         role,
-        code,
+        codeHash: crypto.createHash('sha256').update(code).digest('hex'),
         status: 'PENDING',
         expiresAt,
       },
     });
     // E-mail s kódem pozvanému. Jakékoli selhání (chybějící SMTP, chyba
     // odeslání) jen pravdivě ohlásíme v emailSent/emailSkipped — pozvánka
-    // platí dál a kód je vidět v UI čekajících pozvánek.
+    // platí dál a kód se zvoucímu ukáže jednorázově v odpovědi.
     let emailSent = false;
     let emailSkipped: string | undefined;
     try {
@@ -579,8 +579,10 @@ export class CoParentService {
     await audit(p, spaceId, userId, 'INVITE_CREATED', 'CoParentInvite', invite.id,
       `Vytvořena pozvánka pro ${normalizedEmail} s rolí ${role}. `
       + (emailSent ? 'E-mail s kódem odeslán.' : 'E-mail s kódem se neodeslal (kód předá zvoucí).'));
+    const { codeHash: _codeHash, ...invitePublic } = invite;
     return stripSensitive({
-      ...invite,
+      ...invitePublic,
+      code, // jednorázové zobrazení; v DB je jen hash
       emailSent,
       ...(emailSkipped ? { emailSkipped } : {}),
     });
@@ -597,7 +599,8 @@ export class CoParentService {
       throw new CoParentError('Neplatný formát kódu pozvánky.', 400);
     }
     const inviteDelegate = delegate(p, 'coParentInvite');
-    const invite = await inviteDelegate.findUnique({ where: { code: normalizedCode } });
+    const codeHash = crypto.createHash('sha256').update(normalizedCode).digest('hex');
+    const invite = await inviteDelegate.findUnique({ where: { codeHash } });
 
     if (!invite) throw new CoParentError('Pozvánka s tímto kódem nebyla nalezena.', 404);
     if (invite.status !== 'PENDING') {
@@ -623,22 +626,32 @@ export class CoParentService {
     }
 
     const role = (COPARENT_ROLES as readonly string[]).includes(invite.role) ? invite.role : 'PARENT';
-    const memberDelegate = delegate(p, 'coParentMember');
-    const existingMember = await memberDelegate.findFirst({
-      where: { spaceId: invite.spaceId, userId: user.id },
-    });
-    if (!existingMember) {
-      await memberDelegate.create({
-        data: { spaceId: invite.spaceId, userId: user.id, role },
+    // Atomický claim PENDING -> ACCEPTED v transakci s vytvořením člena:
+    // souběžné přijetí/zneplatnění nemůže pozvánku použít dvakrát ani
+    // přepsat REVOKED na ACCEPTED. Bez $transaction (testovací fake)
+    // podmíněný updateMany claim platí stejně.
+    const run = async (tx: any) => {
+      const claim = await delegate(tx, 'coParentInvite').updateMany({
+        where: { id: invite.id, status: 'PENDING' }, data: { status: 'ACCEPTED' },
       });
-    }
-
-    await inviteDelegate.update({ where: { id: invite.id }, data: { status: 'ACCEPTED' } });
-    await audit(p, invite.spaceId, user.id, 'INVITE_ACCEPTED', 'CoParentInvite', invite.id,
-      `Uživatel přijal pozvánku a připojil se do prostoru s rolí ${role}.`);
+      if (!claim || claim.count !== 1) {
+        throw new CoParentError('Tato pozvánka již byla využita, zneplatněna nebo vypršela.', 409);
+      }
+      const memberDelegate = delegate(tx, 'coParentMember');
+      const existing = await memberDelegate.findFirst({
+        where: { spaceId: invite.spaceId, userId: user.id },
+      });
+      if (!existing) {
+        await memberDelegate.create({ data: { spaceId: invite.spaceId, userId: user.id, role } });
+      }
+      await audit(tx, invite.spaceId, user.id, 'INVITE_ACCEPTED', 'CoParentInvite', invite.id);
+      return !!existing;
+    };
+    let txFn: any = null; try { txFn = p.$transaction; } catch { txFn = null; }
+    const existingMember = typeof txFn === 'function' ? await txFn.call(p, run) : await run(p);
     void notifyCoParentOthers(invite.spaceId, user.id, coparentInviteAcceptedPush());
 
-    return { success: true, spaceId: invite.spaceId, role, alreadyMember: !!existingMember };
+    return { success: true, spaceId: invite.spaceId, role, alreadyMember: existingMember };
   }
 
   public static async getMembers(spaceId: string, userId: string) {
@@ -657,9 +670,13 @@ export class CoParentService {
   public static async applyJudgmentSetup(spaceId: string, userId: string, data: any) {
     const p = requireDb();
     await CoParentService.assertParent(spaceId, userId);
-    const result = await applyJudgmentSetupToSpace(p, spaceId, userId, data);
-    await audit(p, spaceId, userId, 'JUDGMENT_IMPORTED', 'CoParentChild', result.child?.id || null,
-      `Importován nový rozsudek / dohoda pro dítě ${result.childFullName}; aktuální údaje přepsány, předchozí dohoda a výživné zachovány v historii (SUPERSEDED).`);
+    const run = async (tx: any) => {
+      const r = await applyJudgmentSetupToSpace(tx, spaceId, userId, data);
+      await audit(tx, spaceId, userId, 'JUDGMENT_IMPORTED', 'CoParentChild', r.child?.id || null);
+      return r;
+    };
+    let txFn: any = null; try { txFn = p.$transaction; } catch { txFn = null; }
+    const result = typeof txFn === 'function' ? await txFn.call(p, run) : await run(p);
     return stripSensitive({ success: true, child: result.child, handover: result.handover });
   }
 

@@ -67,12 +67,12 @@ function makeFakeDb() {
       updateMany: async ({ where, data }: any) => {
         let n = 0;
         for (const inv of invites) {
-          if (inv.spaceId === where.spaceId && inv.email === where.email && inv.status === where.status) { inv.status = data.status; n++; }
+          if ((!where.id || inv.id === where.id) && (!where.spaceId || inv.spaceId === where.spaceId) && (!where.email || inv.email === where.email) && inv.status === where.status) { inv.status = data.status; n++; }
         }
         return { count: n };
       },
       create: async ({ data }: any) => { const inv = { id: `inv-${++seq}`, createdAt: new Date(), ...data }; invites.push(inv); return inv; },
-      findUnique: async ({ where }: any) => invites.find((i) => i.code === where.code || i.id === where.id) || null,
+      findUnique: async ({ where }: any) => invites.find((i) => i.codeHash === where.codeHash || i.id === where.id) || null,
       findMany: async ({ where }: any) => invites.filter((i) => i.spaceId === where.spaceId && i.status === where.status),
       update: async ({ where, data }: any) => { const inv = invites.find((i) => i.id === where.id); Object.assign(inv, data); return inv; },
     },
@@ -144,7 +144,7 @@ test('rodič (matka, ne vlastník) má plná práva vč. pozvánek a dětí', as
   assert.equal(invite.emailSent, true);
   const pending: any[] = await CoParentSharingService.listPendingInvites('space-1', mother.id);
   assert.equal(pending.length, 1);
-  assert.equal(pending[0].code, invite.code);
+  assert.equal(pending[0].code, undefined);
 });
 
 test('znovu poslat: nový kód, starý zneplatněný, e-mail pravdivě, kód ne do auditu', async () => {

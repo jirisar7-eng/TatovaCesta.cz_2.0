@@ -36,11 +36,33 @@ export function delegate(p: any, name: string) {
   return d;
 }
 
-export async function audit(p: any, spaceId: string, userId: string, action: string, entity: string, entityId: string | null, details: string) {
+const AUDIT_DETAILS: Record<string, string> = {
+  SPACE_CREATED: 'Vytvořen spolurodičovský prostor.',
+  CONFLICT_MODE_CHANGED: 'Změněn režim konfliktu prostoru.',
+  REQUEST_CREATED: 'Vytvořena strukturovaná žádost.',
+  REQUEST_APPROVED: 'Žádost schválena.', REQUEST_REJECTED: 'Žádost zamítnuta.',
+  MESSAGE_SENT: 'Odeslána zpráva v prostoru.',
+  AUDIT_DATA_EXPORTED: 'Exportovány záznamy prostoru.',
+  EXPENSE_CREATED: 'Vytvořen výdaj.', EXPENSE_APPROVED: 'Výdaj schválen.', EXPENSE_REJECTED: 'Výdaj zamítnut.',
+  AGREEMENT_CREATED: 'Vytvořena dohoda.',
+  INVITE_CREATED: 'Vytvořena pozvánka.', INVITE_ACCEPTED: 'Pozvánka přijata.',
+  INVITE_REVOKED: 'Pozvánka zneplatněna.', INVITE_RESENT: 'Pozvánka odeslána znovu s novým kódem.',
+  MEMBER_LEFT: 'Člen opustil prostor.', MEMBER_REMOVED: 'Člen odebrán z prostoru.',
+  CHILD_ADDED: 'Přidáno dítě do prostoru.', EVENT_CREATED: 'Přidána událost do kalendáře.',
+  HANDOVER_CREATED: 'Zaznamenáno předání.', ITEM_CREATED: 'Evidována věc dítěte.',
+  DAILY_UPDATE_CREATED: 'Přidán denní záznam.', DOCUMENT_SHARED: 'Sdílen dokument.',
+  JUDGMENT_IMPORTED: 'Importován rozsudek/dohoda; aktuální údaje přepsány, historie zachována.',
+};
+/** Strukturovaný audit bez obsahu: volný text volajícího se záměrně neukládá,
+ * aby log neobsahoval e-maily, částky, jména dětí ani názvy záznamů. */
+export function safeAuditDetails(action: string, entity: string): string {
+  return JSON.stringify({ action, entity, summary: AUDIT_DETAILS[action] || 'Provedena akce v prostoru.' });
+}
+export async function audit(p: any, spaceId: string, userId: string, action: string, entity: string, entityId: string | null, _details?: string) {
   const auditLogDelegate = getDelegate(p, 'coParentAuditLog');
   if (!auditLogDelegate) return;
   await auditLogDelegate.create({
-    data: { spaceId, userId, action, entity, entityId, details },
+    data: { spaceId, userId, action, entity, entityId, details: safeAuditDetails(action, entity) },
   });
 }
 

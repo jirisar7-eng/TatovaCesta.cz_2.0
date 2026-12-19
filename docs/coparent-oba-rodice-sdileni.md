@@ -11,8 +11,8 @@ Stav k 19. 12. 2026 (lokálně, runtime na produkci NOT_VERIFIED).
    se posílá e-mailem s kódem, rolí a odkazem na portál. Bez nastaveného
    SMTP na serveru se e-mail neodešle a UI to pravdivě ohlásí
    (`emailSent: false`); kód je v tom případě vidět zvoucímu hned po
-   vytvoření i u čekajících pozvánek v přehledu a Nastavení (monospace,
-   kopírovatelný) — vidí ho jen rodič v prostoru (ne mediátor/advokát).
+   vytvoření (monospace, kopírovatelný). Později se kód znovu neukazuje:
+   v databázi je jen jeho SHA-256 hash, nový kód vydá znovuposlání.
    Tlačítko **Znovu poslat / nový kód** u čekající pozvánky starý kód
    zneplatní, vydá nový, zobrazí ho a pošle e-mailem. Selhání
    e-mailu pozvánku neruší a kód se nikdy nezapisuje do audit logu.
@@ -34,8 +34,8 @@ Stav k 19. 12. 2026 (lokálně, runtime na produkci NOT_VERIFIED).
 
 Rodič/Otec/Matka (vč. vlastníka) mají plná rodičovská práva. Mediátor
 a advokát/právní zástupce mají jen čtení a komunikaci (zprávy,
-strukturované žádosti, export záznamů). Backend jim odmítne (403):
-pozvánky a jejich správu vč. seznamu čekajících s kódem, správu členů
+strukturované žádosti; export záznamů jen rodič). Backend jim odmítne (403):
+pozvánky a jejich správu vč. seznamu čekajících (bez kódu), správu členů
 (sami prostor opustit smí), přidávání dětí/událostí/předání/věcí/
 denních záznamů/dokumentů, výdaje a dohody, rozhodování o žádostech
 a výdajích, režim konfliktu a import rozsudku. Mazání dětí/dohod
@@ -57,7 +57,7 @@ vy)“.
 ## API
 
 - `GET /api/coparent/spaces` — prostory uživatele (sdílené první)
-- `GET /api/coparent/invite/pending?spaceId=` — čekající pozvánky včetně kódu (jen člen prostoru)
+- `GET /api/coparent/invite/pending?spaceId=` — čekající pozvánky bez kódu (jen rodič)
 - `POST /api/coparent/invite/create` — vytvoření pozvánky + e-mail s kódem; odpověď nese `code` a pravdivé `emailSent`
 - `POST /api/coparent/invite/revoke` — zneplatnění pozvánky
 - `POST /api/coparent/members/remove` — odebrání člena / opuštění prostoru

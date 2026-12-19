@@ -120,21 +120,6 @@ export const SettingsSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
                     <div className="text-sm text-slate-800">
                       <span className="font-bold">{inv.email}</span>
                       {' '}({ROLE_LABELS[inv.role] || 'Rodič'}) · platí do {new Date(inv.expiresAt).toLocaleString('cs-CZ')}
-                      {inv.code && (
-                        <span className="mt-1 flex flex-wrap items-center gap-2">
-                          <span className="text-sm text-slate-600">Kód pozvánky:</span>
-                          <code className="font-mono font-bold tracking-wider text-blue-900 bg-blue-50 border border-blue-200 rounded-lg px-2.5 py-1 select-all">{inv.code}</code>
-                          <button
-                            type="button"
-                            onClick={() => copyInviteCode(inv)}
-                            className="min-h-[44px] px-3 py-2 bg-white text-blue-900 border border-blue-300 rounded-lg text-sm font-bold cursor-pointer hover:bg-blue-50 inline-flex items-center gap-1.5"
-                          >
-                            {copiedInviteId === inv.id
-                              ? <><Check className="w-4 h-4 text-emerald-600" /> Zkopírováno</>
-                              : <><Copy className="w-4 h-4" /> Kopírovat kód</>}
-                          </button>
-                        </span>
-                      )}
                     </div>
                     <span className="flex flex-wrap gap-2 shrink-0">
                       <button
@@ -152,7 +137,7 @@ export const SettingsSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
                     </span>
                   </div>
                 ))}
-                <p className="text-sm text-amber-800">Pozvánku posíláme pozvanému e-mailem; kód tu vidíte jako zálohu, kdyby e-mail nedorazil. Kód a čekající pozvánky vidí a spravuje jen rodič (ne mediátor/advokát) a přijmout ho může jen účet s pozvaným e-mailem (platí i propojený Google/Microsoft). Tlačítko „Znovu poslat / nový kód“ starý kód zneplatní, vydá nový a pošle ho e-mailem.</p>
+                <p className="text-sm text-amber-800">Kód pozvánky se z bezpečnostních důvodů ukazuje jen jednorázově při vytvoření nebo znovuposlání a v databázi je uložený jen jeho hash. Když kód nemáte, použijte „Znovu poslat / nový kód“ — starý přestane platit a nový se zobrazí a pošle e-mailem. Čekající pozvánky spravuje jen rodič a přijmout je může jen účet s pozvaným e-mailem.</p>
                 {inviteResult?.code && (
                   <div className="bg-white rounded-xl border border-emerald-300 p-4 space-y-3 text-center">
                     <div className="text-sm font-bold text-slate-700">Nový párovací kód pro {inviteResult.invite?.email}</div>
