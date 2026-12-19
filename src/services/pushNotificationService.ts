@@ -1,4 +1,6 @@
-import webpush from 'web-push';
+// web-push 4 je ciste ESM bez default exportu; default import shodi server
+// pri startu (SyntaxError: does not provide an export named 'default').
+import { sendNotification, setVapidDetails } from 'web-push';
 import { prisma, isPrismaAvailable } from '../db/prisma';
 import { normalizeNotificationPrefs, type NotificationCategoryKey } from './notificationCategories';
 
@@ -20,12 +22,12 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
   if (!prefs[payload.category]?.push) return { sent: 0, removed: 0, skipped: 'category-off' };
   const subs: any[] = await (prisma as any).pushSubscription.findMany({ where: { userId } });
   if (!subs.length) return { sent: 0, removed: 0, skipped: 'no-subscription' };
-  webpush.setVapidDetails(cfg.subject, cfg.publicKey, cfg.privateKey);
+  setVapidDetails(cfg.subject, cfg.publicKey, cfg.privateKey);
   const body = JSON.stringify({ title: payload.title, body: payload.body, url: payload.url || '/', category: payload.category, tag: payload.tag || payload.category });
   let sent = 0, removed = 0;
   for (const s of subs) {
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, body, { TTL: 86400 });
+      await sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, body, { TTL: 86400 });
       sent++;
     } catch (e: any) {
       if (e?.statusCode === 404 || e?.statusCode === 410) {

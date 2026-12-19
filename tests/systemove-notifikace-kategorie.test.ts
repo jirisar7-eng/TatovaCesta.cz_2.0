@@ -24,6 +24,16 @@ assert.match(routes, /requireAuth/);
 assert.match(routes, /VAPID/);
 const svc = readFileSync('src/services/pushNotificationService.ts', 'utf8');
 assert.match(svc, /sendNotification/);
+// web-push 4 je ciste ESM bez default exportu: default import shodi cely
+// server pri startu, proto jen pojmenovane importy.
+assert.doesNotMatch(svc, /import\s+\w+\s+from\s+'web-push'/, 'web-push nema default export');
+assert.match(svc, /import\s*\{[^}]*sendNotification[^}]*setVapidDetails[^}]*\}\s*from\s*'web-push'/);
+const wp: any = await import('web-push');
+assert.equal(typeof wp.sendNotification, 'function');
+assert.equal(typeof wp.setVapidDetails, 'function');
+assert.equal(wp.default, undefined, 'web-push 4 nesmi mit default export');
+const vapid = wp.generateVAPIDKeys();
+wp.setVapidDetails('mailto:sam@tatovacesta.cz', vapid.publicKey, vapid.privateKey);
 assert.match(svc, /410/, 'mrtve odbery se musi mazat');
 assert.match(svc, /category-off/);
 const tab = readFileSync('src/components/private/profile/NotificationsTab.tsx', 'utf8');
