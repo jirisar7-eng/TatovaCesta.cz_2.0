@@ -22,8 +22,14 @@ export interface EcosystemProject {
   platform: string;
   /** Verze a přesný stav k datu zápisu. */
   statusNote: string;
-  /** Jen ověřená veřejná adresa; jinak bez odkazu. */
+  /** Jen ověřená veřejná adresa webu; jinak bez odkazu. */
   url?: string;
+  /** Jen ověřená adresa stažení Android aplikace (APK). */
+  apkUrl?: string;
+  /** Synthesis Control — společná administrace ekosystému. */
+  controlUrl: string;
+  /** Status služeb Synthesis — verze a stavy z živých endpointů. */
+  statusUrl: string;
   /** Vnitřní cesta tohoto portálu (odkaz bez nového okna). */
   internalPath?: string;
 }
@@ -46,7 +52,10 @@ export const ECOSYSTEM_GROUPS: { key: EcosystemGroup; title: string; description
   },
 ];
 
-export const ECOSYSTEM_PROJECTS: EcosystemProject[] = [
+export const ECOSYSTEM_CONTROL_URL = 'https://control.tatovacesta.cz/';
+export const ECOSYSTEM_STATUS_URL = 'https://status.tatovacesta.cz/';
+
+const ECOSYSTEM_PROJECTS_BASE: Omit<EcosystemProject, 'controlUrl' | 'statusUrl'>[] = [
   {
     slug: 'tata-ma-pravo', name: 'Táta má právo',
     description: 'Hlavní projekt Synthesis: portál pro rodiče v opatrovnických sporech — právní informace, vlastní spis, CoParent a pomoc Sofie.',
@@ -55,6 +64,7 @@ export const ECOSYSTEM_PROJECTS: EcosystemProject[] = [
     features: ['Můj případ — spis, děti, dokumenty, termíny a lhůty', 'CoParent — komunikace a dohody s druhým rodičem', 'Právní poradna, judikatura, dokumenty a formuláře', 'Kalkulačka výživného a krizová pomoc', 'Chat: okamžitá AI portálu a Sofie osobně přes frontu'],
     platform: 'Web, PWA a Android aplikace (APK)',
     statusNote: 'Verze 2.0.2, pracovní verze v aktivních opravách; právní obsah čeká odbornou revizi.',
+    url: 'https://tatovacesta.cz/',
     internalPath: '/',
   },
   {
@@ -65,6 +75,7 @@ export const ECOSYSTEM_PROJECTS: EcosystemProject[] = [
     features: ['Účty a role společné napříč projekty, oprávnění per projekt', 'Licence, API klíče a agentní tokeny odděleně', 'Přepínače funkcí vynucované serverem', 'Rozcestník projektů a přehled verzí'],
     platform: 'Webová administrace',
     statusNote: 'Verze 1.20.22 nasazená; přístup jen přihlášeným podle role.',
+    url: ECOSYSTEM_CONTROL_URL,
   },
   {
     slug: 'synthesis-id', name: 'Synthesis ID',
@@ -83,16 +94,19 @@ export const ECOSYSTEM_PROJECTS: EcosystemProject[] = [
     features: ['Trénink volání 150/155/158/112 s dispečery', 'Bezpečnost doma, venku i na internetu', 'Klidný režim: jedna otázka, žádné časové limity', 'Sekce pro rodiče chráněná PINem'],
     platform: 'Web, PWA a Android aplikace (APK), jeden společný backend',
     statusNote: 'Web 1.20.9 a APK nasazené; veřejná beta čeká audit a odbornou revizi.',
+    url: 'https://zachranar.tatovacesta.cz/',
+    apkUrl: 'https://zachranar.tatovacesta.cz/instalace-apk.html',
   },
   {
     slug: 'matematika-se-samem', name: 'Matematika se Samem',
-    description: 'Matematika pro 1.–5. třídu formou školy hrou, bez známek a časového tlaku. Sam je učitel.',
+    description: 'Matematika formou školy hrou, bez známek a časového tlaku. Sam je učitel. Nyní 1.–5. třída, rozšíření na všechny ročníky základní školy připravujeme.',
     group: 'sam', status: 'bezi',
-    audience: 'Děti 1.–5. třídy v Česku i na Slovensku a jejich rodiče.',
-    features: ['158 misí v 17 světech podle ročníku', 'Pracovní list na celý školní rok', 'Česky i slovensky', 'Výběr světa bez PINu, chráněné věci za PINem'],
+    audience: 'Děti základní školy v Česku i na Slovensku a jejich rodiče; nyní 1.–5. třída.',
+    features: ['158 misí v 17 světech podle ročníku', 'Pracovní list na celý školní rok', 'Česky i slovensky', 'Výběr světa bez PINu, chráněné věci za PINem', 'Připravujeme rozšíření na všechny ročníky základní školy (6.–9. třída)'],
     platform: 'Web a Android aplikace (APK)',
-    statusNote: 'Veřejná alfa 0.1.0 (vnitřní 0.9.2); obsah čeká odbornou revizi.',
+    statusNote: 'Veřejná alfa 0.1.0 (vnitřní 0.9.2) pro 1.–5. třídu; všechny ročníky připravujeme, obsah čeká odbornou revizi.',
     url: 'https://matematika.tatovacesta.cz',
+    apkUrl: 'https://soubory.tatovacesta.cz/matematika-se-samem/matematika-se-samem-0.9.2.apk',
   },
   {
     slug: 'samovy-minihry', name: 'Samovy minihry',
@@ -176,3 +190,11 @@ export const ECOSYSTEM_PROJECTS: EcosystemProject[] = [
     statusNote: 'Připravujeme: vývoj, hratelná verze zatím nevydaná.',
   },
 ];
+
+// Každá karta nese odkazy na společný Control a status; web a APK
+// mají jen projekty s ověřenou veřejnou adresou.
+export const ECOSYSTEM_PROJECTS: EcosystemProject[] = ECOSYSTEM_PROJECTS_BASE.map((p) => ({
+  ...p,
+  controlUrl: ECOSYSTEM_CONTROL_URL,
+  statusUrl: ECOSYSTEM_STATUS_URL,
+}));

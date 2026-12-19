@@ -44,23 +44,31 @@ const ProjectCard: React.FC<{ project: EcosystemProject; onNavigate?: (path: str
       {project.platform && <p><span className="font-bold text-slate-700">Platforma: </span>{project.platform}</p>}
       {project.statusNote && <p><span className="font-bold text-slate-700">Stav: </span>{project.statusNote}</p>}
     </div>
-    {project.url ? (
-      <a
-        href={project.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="mt-4 inline-flex items-center min-h-[44px] px-4 rounded-xl bg-blue-700 text-white text-sm font-bold hover:bg-blue-800 transition-colors self-start"
-      >
-        Otevřít {project.name}
+    <div className="mt-4 flex flex-wrap gap-2">
+      {project.internalPath ? (
+        <button
+          onClick={() => onNavigate && onNavigate(project.internalPath!)}
+          className="inline-flex items-center min-h-[44px] px-4 rounded-xl bg-blue-700 text-white text-sm font-bold hover:bg-blue-800 transition-colors cursor-pointer"
+        >
+          🌐 Web
+        </button>
+      ) : project.url ? (
+        <a href={project.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[44px] px-4 rounded-xl bg-blue-700 text-white text-sm font-bold hover:bg-blue-800 transition-colors">
+          🌐 Web
+        </a>
+      ) : null}
+      {project.apkUrl && (
+        <a href={project.apkUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[44px] px-4 rounded-xl bg-emerald-700 text-white text-sm font-bold hover:bg-emerald-800 transition-colors">
+          📱 APK
+        </a>
+      )}
+      <a href={project.controlUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[44px] px-4 rounded-xl bg-white border border-slate-300 text-slate-800 text-sm font-bold hover:border-blue-400 transition-colors">
+        🎛️ Control
       </a>
-    ) : project.internalPath ? (
-      <button
-        onClick={() => onNavigate && onNavigate(project.internalPath!)}
-        className="mt-4 inline-flex items-center min-h-[44px] px-4 rounded-xl bg-blue-700 text-white text-sm font-bold hover:bg-blue-800 transition-colors self-start cursor-pointer"
-      >
-        Otevřít {project.name}
-      </button>
-    ) : null}
+      <a href={project.statusUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[44px] px-4 rounded-xl bg-white border border-slate-300 text-slate-800 text-sm font-bold hover:border-blue-400 transition-colors">
+        📊 Status
+      </a>
+    </div>
   </article>
 );
 
@@ -95,7 +103,7 @@ export const EcosystemProjectsPage: React.FC<Props> = ({ onNavigate }) => {
       <p className="text-sm text-slate-500 mb-10 max-w-3xl">
         Celkem {projects.length} projektů, z toho {running} běží. U každého uvádíme,
         pro koho je, co umí, na čem běží a skutečný stav s verzí. Co je označené
-        „Připravujeme“, zatím veřejně neběží a nemá odkaz.
+        „Připravujeme“, zatím veřejně neběží a nemá veřejný web ani APK; odkazy na společný Control a status mají všechny projekty.
         {source === 'control' && ' Rozcestník je napojený na Synthesis Control.'}
         {source === 'static' && ' Synthesis Control teď neodpovídá, zobrazuje se uložený katalog.'}
       </p>
@@ -147,6 +155,15 @@ export const EcosystemProjectsPage: React.FC<Props> = ({ onNavigate }) => {
             Vlastní Muse dobrovolníka se připojuje vlastním tokenem v rozsahu jeho role.
             Token nikdy nepatří do chatu ani e-mailu.
           </span>
+        </a>
+        <a
+          href="https://status.tatovacesta.cz/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-left bg-white rounded-2xl p-5 border border-slate-200 hover:border-blue-300 hover:shadow-sm transition-all min-h-[44px] block"
+        >
+          <span className="font-bold text-slate-900 block mb-1">Status služeb Synthesis</span>
+          <span className="text-sm text-slate-600 block">Verze a stavy projektů z živých endpointů.</span>
         </a>
       </div>
     </div>
