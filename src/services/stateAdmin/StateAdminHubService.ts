@@ -303,7 +303,23 @@ export class StateAdminHubService {
 
   // P3: Public Registries
   public static async getOvmEntities(entityType: 'SOUD' | 'OSPOD' = 'SOUD'): Promise<ConnectorResult<any>> {
-    return PublicRegistryConnector.getOvmEntities(entityType);
+    const cacheKey = `ovm_entities_${entityType}`;
+    const result = await PublicRegistryConnector.getOvmEntities(entityType);
+    if (result.success && result.data && result.data.length > 0) {
+      StateAdminApiClient.setCache(cacheKey, 'P3_PUBLIC_REGISTRY', result.data);
+      return result;
+    }
+    const cached = StateAdminApiClient.getCache(cacheKey);
+    if (cached && cached.data.length > 0) {
+      return {
+        success: true, source: 'P3_PUBLIC_REGISTRY', httpStatus: 200,
+        data: cached.data, recordsCount: cached.recordsCount,
+        durationMs: result.durationMs || 0, fetchedAt: cached.fetchedAt,
+        lastSuccessAt: cached.lastSuccessAt, isCached: true,
+        warning: 'Oficiální zdroj je momentálně nedostupný. Zobrazuji poslední úspěšně načtená data.',
+      };
+    }
+    return result;
   }
 
   public static async verifyLegalProfessional(ico: string): Promise<ConnectorResult<any>> {

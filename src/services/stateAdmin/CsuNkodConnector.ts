@@ -163,8 +163,9 @@ export class CsuNkodConnector {
   public static async getDemographicStatistics(): Promise<ConnectorResult<DemographicStatisticPayload>> {
     const query = `PREFIX dcat: <http://www.w3.org/ns/dcat#>
 PREFIX dct: <http://purl.org/dc/terms/>
-SELECT DISTINCT ?ds ?title ?desc WHERE {
+SELECT ?ds ?title ?desc WHERE {
   ?ds a dcat:Dataset ; dct:title ?title .
+  FILTER(STRSTARTS(STR(?ds), "https://data.gov.cz/zdroj/datové-sady/00025593/"))
   OPTIONAL { ?ds dct:description ?desc }
   FILTER(
     CONTAINS(LCASE(?title), "obyvatelst") || CONTAINS(LCASE(?title), "demograf") ||
@@ -231,7 +232,7 @@ SELECT DISTINCT ?ds ?title ?desc WHERE {
 PREFIX dct: <http://purl.org/dc/terms/>
 PREFIX foaf: <http://xmlns.com/foaf/0.1/>
 
-SELECT DISTINCT ?ds ?title ?desc ?publisherName ?issued ?modified WHERE {
+SELECT ?ds ?title ?desc ?publisherName ?issued ?modified WHERE {
   ?ds a dcat:Dataset ; dct:title ?title .
   OPTIONAL { ?ds dct:description ?desc }
   OPTIONAL { ?ds dct:publisher/foaf:name ?publisherName }

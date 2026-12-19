@@ -67,6 +67,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/email-notifikace.test.ts'], name: 'E-mailové notifikace napojené na všechny události' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/studie-synchronizace-do-db.test.ts'], name: 'Studie: synchronizace publikovaných studií do DB (E2E oprava)' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/obsah-projekt-zastarele.test.ts'], name: 'Obsah & Projekt: žádná zastaralá tvrzení, majitel vidí data' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/statni-data-sparql-jistic.test.ts'], name: 'Státní data: NKOD SPARQL jistič, bez 20s čekání' }
 ];
 
 let failed = false;

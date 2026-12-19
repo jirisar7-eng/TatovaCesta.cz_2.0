@@ -157,8 +157,9 @@ export class JusticeOpenDataConnector {
   public static async getJudicialStatistics(agenda: string = 'P'): Promise<ConnectorResult<JudicialStatisticPayload>> {
     const query = `PREFIX dcat: <http://www.w3.org/ns/dcat#>
 PREFIX dct: <http://purl.org/dc/terms/>
-SELECT DISTINCT ?ds ?title ?desc WHERE {
+SELECT ?ds ?title ?desc WHERE {
   ?ds a dcat:Dataset ; dct:title ?title .
+  FILTER(STRSTARTS(STR(?ds), "https://data.gov.cz/zdroj/datové-sady/00025429/"))
   OPTIONAL { ?ds dct:description ?desc }
   FILTER(
     CONTAINS(LCASE(?title), "justice") || CONTAINS(LCASE(?title), "soud") ||
@@ -207,8 +208,9 @@ SELECT DISTINCT ?ds ?title ?desc WHERE {
   public static async getJudicialCases(courtType: string = 'Ústavní soud'): Promise<ConnectorResult<JudicialCasePayload>> {
     const query = `PREFIX dcat: <http://www.w3.org/ns/dcat#>
 PREFIX dct: <http://purl.org/dc/terms/>
-SELECT DISTINCT ?ds ?title ?desc WHERE {
+SELECT ?ds ?title ?desc WHERE {
   ?ds a dcat:Dataset ; dct:title ?title .
+  FILTER(STRSTARTS(STR(?ds), "https://data.gov.cz/zdroj/datové-sady/00025429/"))
   OPTIONAL { ?ds dct:description ?desc }
   FILTER(
     CONTAINS(LCASE(?title), "judikát") || CONTAINS(LCASE(?title), "soudní rozhodnutí") ||

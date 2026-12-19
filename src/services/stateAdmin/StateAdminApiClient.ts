@@ -19,6 +19,12 @@ export class StateAdminApiClient {
   private static auditLogs: StateAdminAuditLog[] = [];
   private static rateLimiterMap: Map<string, number[]> = new Map();
   private static cacheStore: Map<string, StateAdminCacheEntry> = new Map();
+  // Jistič pro sdílený NKOD SPARQL endpoint (P1/P2/P3): po timeoutu/5xx se
+  // 5 minut nevolá znovu, jinak každá kontrola čeká desítky sekund a tři
+  // konektory buší paralelně do nedostupného upstreamu (19. 12. 2026
+  // data.gov.cz/sparql neodpovídal ani na ASK do 30 s).
+  private static sparqlCircuitOpenUntil = 0;
+  public static readonly SPARQL_CIRCUIT_OPEN_MS = 5 * 60 * 1000;
 
   /**
    * SSRF Protection: Verify host URL is safe and public.
@@ -219,10 +225,12 @@ export class StateAdminApiClient {
       } catch (err: any) {
         clearTimeout(timer);
         lastError = err;
-        if (attempts <= maxRetries) {
+        // Po timeoutu se neopakuje: retry jen zdvojnásobí čekání uživatele.
+        if (err?.name !== 'AbortError' && attempts <= maxRetries) {
           await new Promise((r) => setTimeout(r, 200));
           continue;
         }
+        break;
       }
     }
 
@@ -246,8 +254,8 @@ export class StateAdminApiClient {
   public static async executeSparqlQuery(
     source: StateAdminSourceCategory,
     sparqlQuery: string,
-    timeoutMs: number = 10000,
-    maxRetries: number = 1
+    timeoutMs: number = 8000,
+    maxRetries: number = 0
   ): Promise<{ status: number; data: any; durationMs: number; error?: string }> {
     const sparqlEndpoint = 'https://data.gov.cz/sparql';
     const startTime = Date.now();
@@ -276,7 +284,15 @@ export class StateAdminApiClient {
       };
     }
 
-    // 3. Rate Limit Check
+    // 3. Jistič: endpoint nedávno neodpovídal, selži hned a pravdivě.
+    if (Date.now() < this.sparqlCircuitOpenUntil) {
+      const retryAfterSec = Math.ceil((this.sparqlCircuitOpenUntil - Date.now()) / 1000);
+      const msg = `NKOD SPARQL endpoint je momentálně nedostupný (timeout při poslední kontrole), další pokus za ${retryAfterSec} s.`;
+      this.recordAudit(source, sparqlEndpoint, 503, Date.now() - startTime, false, 0, msg);
+      return { status: 503, data: null, durationMs: Date.now() - startTime, error: 'UPSTREAM_CIRCUIT_OPEN' };
+    }
+
+    // 4. Rate Limit Check
     if (!this.checkRateLimit(source)) {
       const durationMs = Date.now() - startTime;
       this.recordAudit(source, sparqlEndpoint, 429, durationMs, false, 0, 'Rate limit exceeded');
@@ -316,6 +332,7 @@ export class StateAdminApiClient {
             await new Promise((r) => setTimeout(r, 200));
             continue;
           }
+          if (response.status >= 500) this.sparqlCircuitOpenUntil = Date.now() + this.SPARQL_CIRCUIT_OPEN_MS;
           this.recordAudit(source, sparqlEndpoint, response.status, durationMs, false, 0, `SPARQL HTTP ${response.status}`);
           return {
             status: response.status,
@@ -336,6 +353,7 @@ export class StateAdminApiClient {
           };
         }
 
+        this.sparqlCircuitOpenUntil = 0;
         const bindings = json.results.bindings;
         this.recordAudit(source, sparqlEndpoint, 200, durationMs, true, bindings.length);
         return {
@@ -346,15 +364,17 @@ export class StateAdminApiClient {
       } catch (err: any) {
         clearTimeout(timer);
         lastError = err;
-        if (attempts <= maxRetries) {
+        if (err?.name !== 'AbortError' && attempts <= maxRetries) {
           await new Promise((r) => setTimeout(r, 200));
           continue;
         }
+        break;
       }
     }
 
     const durationMs = Date.now() - startTime;
     const isTimeout = lastError?.name === 'AbortError';
+    if (isTimeout) this.sparqlCircuitOpenUntil = Date.now() + this.SPARQL_CIRCUIT_OPEN_MS;
     const status = isTimeout ? 504 : 500;
     const errorMsg = isTimeout ? 'TIMEOUT: SPARQL endpoint failed to respond within limit.' : lastError?.message || 'Fetch failed';
 
@@ -422,5 +442,6 @@ export class StateAdminApiClient {
     this.auditLogs = [];
     this.rateLimiterMap.clear();
     this.cacheStore.clear();
+    this.sparqlCircuitOpenUntil = 0;
   }
 }

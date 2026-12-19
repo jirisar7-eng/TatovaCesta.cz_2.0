@@ -15,7 +15,7 @@ export class PublicRegistryConnector {
     const keyword = entityType === 'SOUD' ? 'soud' : 'ospod';
     const query = `PREFIX dcat: <http://www.w3.org/ns/dcat#>
 PREFIX dct: <http://purl.org/dc/terms/>
-SELECT DISTINCT ?ds ?title ?desc WHERE {
+SELECT ?ds ?title ?desc WHERE {
   ?ds a dcat:Dataset ; dct:title ?title .
   OPTIONAL { ?ds dct:description ?desc }
   FILTER(CONTAINS(LCASE(?title), "${keyword}"))
@@ -56,10 +56,10 @@ SELECT DISTINCT ?ds ?title ?desc WHERE {
   public static async verifyLegalProfessional(ico: string): Promise<ConnectorResult<PublicRegistryEntityPayload>> {
     const cleanIco = ico.trim().padStart(8, '0');
     const query = `PREFIX dct: <http://purl.org/dc/terms/>
-SELECT DISTINCT ?ds ?title ?desc WHERE {
+SELECT ?ds ?title ?desc WHERE {
   ?ds a <http://www.w3.org/ns/dcat#Dataset> ; dct:title ?title .
   OPTIONAL { ?ds dct:description ?desc }
-  FILTER(CONTAINS(str(?ds), "${cleanIco}"))
+  FILTER(STRSTARTS(STR(?ds), "https://data.gov.cz/zdroj/datové-sady/${cleanIco}/"))
 } LIMIT 1`;
 
     const response = await StateAdminApiClient.executeSparqlQuery('P3_PUBLIC_REGISTRY', query);
