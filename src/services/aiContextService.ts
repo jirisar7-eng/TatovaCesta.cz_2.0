@@ -159,8 +159,16 @@ export class AiContextService {
     return cachedIndex;
   }
 
+  // Aliasové/anglické duplicity kanonických stránek do sitemap nepatří,
+  // vyhledávačům se posílá jen kanonická česká adresa.
+  private static readonly NON_CANONICAL_SLUGS = new Set([
+    'home', 'domu', 'about', 'o-nas', 'profile', 'news', 'stories', 'crisis',
+    'advice', 'support', 'rights', 'sponzori', 'gdpr', 'ai-assistant', 'ai-guide',
+  ]);
+
   private static isPrivateSlug(slug: string): boolean {
     const clean = slug.replace(/^\//, '');
+    if (this.NON_CANONICAL_SLUGS.has(clean)) return true;
     return PRIVATE_SLUGS_PREFIXES.some((prefix) => clean === prefix || clean.startsWith(prefix + '/'));
   }
 
