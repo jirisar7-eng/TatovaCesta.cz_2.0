@@ -8,6 +8,7 @@ import { PageRender } from '../builder/PageRender';
 import { SchemaDrivenRenderer } from '../common/SchemaDrivenRenderer';
 import { fetchCmsPublic } from '../../lib/cmsCache';
 import { DEFAULT_HOMEPAGE_PUCK_DATA } from '../../puck/defaultPageData';
+import { isLegacyLongHomepage } from '../../puck/homepageGuard';
 import { normalizePuckData } from '../../puck/config';
 import { HUB_SUBPAGES } from '../../config/hubSubpages';
 import { ContextualHelp } from './ContextualHelp';
@@ -203,7 +204,11 @@ export const CmsPageRenderer: React.FC<CmsPageRendererProps> = ({ slug, onNaviga
   let puckData: any = null;
   try {
     const raw = typeof page.content === 'string' ? JSON.parse(page.content) : page.content;
-    if (raw && typeof raw === 'object' && Array.isArray(raw.content) && raw.root) {
+    if ((slug === 'home' || slug === 'domu') && isLegacyLongHomepage(raw)) {
+      // Stará dlouhá homepage z DB se nevykreslí; platí krátká z kódu,
+      // dokud ji migrace při startu nepřepíše i v databázi.
+      puckData = normalizePuckData(DEFAULT_HOMEPAGE_PUCK_DATA);
+    } else if (raw && typeof raw === 'object' && Array.isArray(raw.content) && raw.root) {
       puckData = normalizePuckData(raw);
     } else if (slug === 'home' || slug === 'domu') {
       puckData = normalizePuckData(DEFAULT_HOMEPAGE_PUCK_DATA);
