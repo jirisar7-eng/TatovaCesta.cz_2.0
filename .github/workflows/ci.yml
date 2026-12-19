@@ -68,7 +68,7 @@ jobs:
         run: |
           npx prisma validate
           npx prisma generate
-      - name: Migrace na cistou kopii DB (prisma migrate deploy)
-        run: npx prisma migrate deploy
+      - name: Cista instalace DB pres baseline (historicky retezec od prazdne DB nefunguje)
+        run: bash scripts/ci-clean-db.sh
       - name: Soubezne testy CoParentu (pozvanka, predani, expirace)
         run: node scripts/ci-coparent-concurrency.mjs
