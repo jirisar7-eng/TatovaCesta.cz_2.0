@@ -40,6 +40,7 @@ import { StateAdminHubService } from '../services/stateAdmin/StateAdminHubServic
 import { OAuthService } from '../services/oauthService.ts';
 import { oauthRedirectUri } from '../services/oauthRedirect.ts';
 import { oauthEmailField, oauthIdField, parseOAuthLinkCookie, OAuthProvider } from '../services/oauthLinkedAccounts.ts';
+import { ownerAccountEmail, ownerGoogleEmail } from '../services/secretVaultCrypto.ts';
 import { PasskeyService } from '../services/passkeyService.ts';
 import { TotpService } from '../services/totpService.ts';
 import { getDns, addDns, deleteDns } from '../controllers/dnsController.ts';
@@ -399,10 +400,15 @@ router.get(['/api/auth/google/callback', '/api/auth/callback/google'], async (re
       return respondWithPopupHtml(res, { success: true, user: linkingUser, linkedProvider: 'google', linkedEmail: cleanEmail }, '/portal/profil?success=google_linked');
     }
 
-    // 2. Logging in / Auto-Registration mode
+    // 2. Logging in / Auto-Registration mode. Google e-mail majitele
+    // patří na účet majitele, druhý účet se pro něj nikdy nezakládá.
+    const isOwnerGoogle = ownerGoogleEmail() !== '' && cleanEmail === ownerGoogleEmail();
     let user = isPrismaAvailable()
-      ? (await prisma.user.findUnique({ where: { googleId: profile.providerAccountId } }) || await prisma.user.findUnique({ where: { email: cleanEmail } }))
-      : dbStore.users.find((u: any) => u.googleId === profile.providerAccountId || u.email.toLowerCase() === cleanEmail);
+      ? (await prisma.user.findUnique({ where: { googleId: profile.providerAccountId } })
+        || await prisma.user.findUnique({ where: { email: cleanEmail } })
+        || (isOwnerGoogle ? await prisma.user.findFirst({ where: { email: { equals: ownerAccountEmail(), mode: 'insensitive' } } }) : null))
+      : dbStore.users.find((u: any) => u.googleId === profile.providerAccountId || u.email.toLowerCase() === cleanEmail
+        || (isOwnerGoogle && u.email.toLowerCase() === ownerAccountEmail()));
 
     if (!user) {
       // Safe Auto-Registration

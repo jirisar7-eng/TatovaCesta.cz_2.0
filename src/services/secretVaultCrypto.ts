@@ -11,6 +11,13 @@ export function ownerAccountEmail(): string {
   return (process.env.OWNER_ACCOUNT_EMAIL || 'sarji@seznam.cz').trim().toLowerCase();
 }
 
+// Google e-mail majitele: přihlášení přes něj patří na účet majitele,
+// nikdy nesmí vytvořit druhý účet (19. 12. 2026 se tak stalo a účty
+// se musely slučovat migrací). Nastavuje se jen serverovým prostředím.
+export function ownerGoogleEmail(): string {
+  return (process.env.OWNER_GOOGLE_EMAIL || '').trim().toLowerCase();
+}
+
 // Číst/odhalit/mazat smí jen majitel: role SUPER_ADMIN_OWNER A e-mail
 // majitele A aktivní účet. Samotná role nestačí (kdyby ji někdo omylem
 // přidělil jinému účtu), samotný e-mail také ne.

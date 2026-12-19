@@ -1,7 +1,7 @@
 import { prisma, isPrismaAvailable } from '../db/prisma.ts';
 import crypto from 'crypto';
 import { hash as argonHash } from '@node-rs/argon2';
-import { OWNER_ROLE, ownerAccountEmail } from './secretVaultCrypto.ts';
+import { OWNER_ROLE, ownerAccountEmail, ownerGoogleEmail } from './secretVaultCrypto.ts';
 
 export async function hashPassword(password: string): Promise<string> {
   return await argonHash(password, {
@@ -54,10 +54,13 @@ export async function ensureSuperAdminAccount(): Promise<{ action: 'created' | '
     // nikdy nesmí snížit zpět na SUPER_ADMIN — přesně to se dělo při každém
     // restartu po migraci povýšení (19. 12. 2026). Hledá se nejdřív účet
     // podle e-mailu, ne libovolný SUPER_ADMIN (Sofie).
-    const isOwnerAccount = targetEmail.trim().toLowerCase() === ownerAccountEmail();
+    // I Google e-mail majitele je majitel: seed pak pracuje s účtem
+    // majitele, nezakládá ani nepovyšuje druhý účet.
+    const isOwnerAccount = targetEmail.trim().toLowerCase() === ownerAccountEmail()
+      || (ownerGoogleEmail() !== '' && targetEmail.trim().toLowerCase() === ownerGoogleEmail());
     const desiredRole = isOwnerAccount ? OWNER_ROLE : 'SUPER_ADMIN';
     const existingSuperAdmin = await prisma.user.findFirst({
-      where: { email: { equals: targetEmail, mode: 'insensitive' } },
+      where: { email: { equals: isOwnerAccount ? ownerAccountEmail() : targetEmail, mode: 'insensitive' } },
     });
 
     // If super admin exists, DO NOT overwrite password or reset 2FA upon restart.
