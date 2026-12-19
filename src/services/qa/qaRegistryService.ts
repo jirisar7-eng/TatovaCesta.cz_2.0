@@ -17,7 +17,7 @@ export interface IncrementalAuditPlan {
   totalItems: number;
   commitSha: string;
   itemsToSkip: Array<{ key: string; name: string; type: string; hash: string; status: string }>;
-  itemsToRun: Array<{ key: string; name: string; type: string; hash: string; status: string; reason: 'NEW' | 'CHANGED' | 'DEPENDENCY_CHANGED' | 'PREVIOUSLY_FAILED' }>;
+  itemsToRun: Array<{ key: string; name: string; type: string; hash: string; status: string; reason: 'NEW' | 'CHANGED' | 'DEPENDENCY_CHANGED' | 'PREVIOUSLY_FAILED' | 'NOT_TESTED' }>;
   dependencyEdges: Array<{ sourceKey: string; targetKey: string }>;
 }
 
@@ -36,6 +36,20 @@ const memoryRegistry = new Map<string, {
 }>();
 
 const memoryDependencies = new Set<string>(); // "sourceKey->targetKey"
+
+// Pravdivé stavy registru (19. 12. 2026): FAILED smí znamenat jen
+// skutečné selhání konkrétní položky (perItemFailure). Starší běhy
+// označovaly FAILED hromadně všechny neověřené položky (1227 FAILED
+// v produkci), ačkoli se jednotlivě vůbec netestovaly — takové
+// záznamy jsou ve skutečnosti NOT_TESTED, ne selhání.
+export function normalizeRegistryStatus(status: string, lastResultJson?: string | null): string {
+  if (status !== 'FAILED') return status;
+  try {
+    const parsed = lastResultJson ? JSON.parse(lastResultJson) : null;
+    if (parsed && parsed.perItemFailure === true) return 'FAILED';
+  } catch { /* neplatný JSON = žádný důkaz selhání */ }
+  return 'NOT_TESTED';
+}
 
 export const qaRegistryService = {
   getGitCommitSha(): string {
@@ -273,8 +287,8 @@ export const qaRegistryService = {
           reason: 'CHANGED'
         });
         changedKeys.add(artifact.key);
-      } else if (existing.status === 'FAILED') {
-        // Previously failed -> RUN
+      } else if (normalizeRegistryStatus(existing.status, existing.lastResultJson) === 'FAILED') {
+        // Skutečné selhání konkrétní položky -> RUN znovu
         itemsToRun.push({
           key: artifact.key,
           name: artifact.name,
@@ -282,6 +296,17 @@ export const qaRegistryService = {
           hash: artifact.contentHash,
           status: 'FAILED',
           reason: 'PREVIOUSLY_FAILED'
+        });
+      } else if (normalizeRegistryStatus(existing.status, existing.lastResultJson) === 'NOT_TESTED') {
+        // Neověřená položka (vč. starých hromadných FAILED) -> RUN,
+        // stav pravdivě NOT_TESTED, ne FAILED.
+        itemsToRun.push({
+          key: artifact.key,
+          name: artifact.name,
+          type: artifact.type,
+          hash: artifact.contentHash,
+          status: 'NOT_TESTED',
+          reason: 'NOT_TESTED'
         });
       }
     }
@@ -338,7 +363,7 @@ export const qaRegistryService = {
               name: artifact.name,
               type: artifact.type,
               hash: artifact.contentHash,
-              status: existing ? existing.status : 'DISCOVERED',
+              status: existing ? normalizeRegistryStatus(existing.status, existing.lastResultJson) : 'DISCOVERED',
               reason: 'NEW'
             });
           }
@@ -475,8 +500,31 @@ export const qaRegistryService = {
     }
   },
 
+  // Položka se v tomto běhu jednotlivě netestovala: pravdivý stav je
+  // NOT_TESTED (neověřeno), nikdy FAILED. FAILED patří jen skutečnému
+  // selhání konkrétní položky přes markItemFailed.
+  async markItemNotTested(key: string, details?: any): Promise<void> {
+    const resultJson = details ? JSON.stringify({ ...details, perItemFailure: false }) : null;
+    const existing: any = memoryRegistry.get(key) || {
+      id: `mem-${key}`, key, name: key,
+      type: key.split(':')[0] || 'COMPONENT',
+      filePath: '', contentHash: '', status: 'NOT_TESTED'
+    };
+    existing.status = 'NOT_TESTED';
+    existing.lastResultJson = resultJson || undefined;
+    memoryRegistry.set(key, existing);
+    if (isPrismaAvailable()) {
+      try {
+        await prisma.qARegistryItem.update({
+          where: { key },
+          data: { status: 'NOT_TESTED', lastResultJson: resultJson }
+        });
+      } catch { /* fallback v paměti už aktualizovaný */ }
+    }
+  },
+
   async markItemFailed(key: string, errorDetails?: any): Promise<void> {
-    const resultJson = errorDetails ? JSON.stringify(errorDetails) : null;
+    const resultJson = JSON.stringify({ ...(errorDetails || {}), perItemFailure: true });
 
     // Always update memory store
     const existing: {
@@ -556,7 +604,10 @@ export const qaRegistryService = {
           orderBy: { key: 'asc' }
         });
         if (Array.isArray(items) && items.length > 0) {
-          return items;
+          return items.map((item: any) => ({
+            ...item,
+            status: normalizeRegistryStatus(item.status, item.lastResultJson)
+          }));
         }
       } catch {
         // Fallback to memory below
@@ -565,6 +616,7 @@ export const qaRegistryService = {
 
     return Array.from(memoryRegistry.values()).map(item => ({
       ...item,
+      status: normalizeRegistryStatus(item.status, item.lastResultJson),
       dependencies: [],
       dependents: []
     }));

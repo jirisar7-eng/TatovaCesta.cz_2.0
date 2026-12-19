@@ -81,6 +81,7 @@ export function calculateQAScoresAndMetrics(params: {
   p3Count: number;
   totalDiscovered: number;
   findingsList: Array<{ severity: string; category: string; message: string }>;
+  categoryCounts?: Record<string, { pass: number; fail: number; partial: number }>;
 }) {
   const {
     passCount,
@@ -98,52 +99,76 @@ export function calculateQAScoresAndMetrics(params: {
   const verifiedCount = passCount + verifiedSkippedCount;
   const testedCount = passCount + failCount + partialCount;
 
-  // Coverage percentages
+  // Coverage percentages: podíl otestovaných/ověřených ze všech
+  // objevených položek. Pokrytí je samostatný údaj, ne skóre.
   const coveragePercent = Math.round((verifiedCount / discoveredCount) * 100);
   const testedCoveragePercent = Math.round((testedCount / discoveredCount) * 100);
   const verifiedCoveragePercent = Math.round((verifiedCount / discoveredCount) * 100);
 
-  // Quality ratio (NOT TESTED = 0, PARTIAL = 0.5, PASS/VERIFIED = 1.0)
+  // Skóre se počítá JEN z otestovaných kontrol (19. 12. 2026):
+  // dřív se dělilo všemi objevenými položkami, takže 14 PASS ze
+  // 16 kontrol při 1281 objevených dávalo nesmyslné 1 %. Neotestované
+  // položky skóre nesnižují — snižují pokrytí a blokují verdikt
+  // PRODUCTION READY, což je pravdivé vyjádření stavu.
+  const scoredCount = testedCount + verifiedSkippedCount;
   const totalQualityPoints = passCount + verifiedSkippedCount + (0.5 * partialCount);
-  const baseQualityRatio = totalQualityPoints / discoveredCount;
+  const baseQualityRatio = scoredCount > 0 ? totalQualityPoints / scoredCount : 0;
 
   // Functional Score
   let functionalScore = Math.round(baseQualityRatio * 100);
   if (p0Count > 0) functionalScore = Math.min(40, functionalScore);
   else if (p1Count > 0) functionalScore = Math.min(70, functionalScore);
 
-  // Category Scores
-  const calcCatScore = (cat: string) => {
+  // Category Scores: jen z otestovaných kontrol dané kategorie.
+  // Kategorie bez jediné otestované kontroly má skóre 0 a do
+  // celkového skóre se nezapočítává (neověřeno != selhání).
+  const categoryCounts = params.categoryCounts;
+  const calcCatScore = (cat: string): { score: number; tested: number } => {
+    const counts = categoryCounts?.[cat];
+    if (counts) {
+      const catTested = counts.pass + counts.fail + counts.partial;
+      if (catTested === 0) return { score: 0, tested: 0 };
+      return { score: Math.round(((counts.pass + 0.5 * counts.partial) / catTested) * 100), tested: catTested };
+    }
+    // Fallback bez počtů kategorií (starší volání/testy): odvodit
+    // z nálezů; bez nálezů kategorie platí celkové skóre z otestovaných.
     const catFindings = findingsList.filter(f => f.category === cat);
+    if (catFindings.length === 0) return { score: Math.round(baseQualityRatio * 100), tested: scoredCount };
     const catFails = catFindings.filter(f => f.severity === 'P0' || f.severity === 'P1').length;
-    if (catFindings.length === 0) return Math.round(baseQualityRatio * 100);
-    const catPassRatio = (catFindings.length - catFails) / catFindings.length;
-    return Math.round(catPassRatio * baseQualityRatio * 100);
+    const catPartials = catFindings.filter(f => f.severity === 'P2').length;
+    const catPasses = catFindings.filter(f => f.severity === 'P3').length;
+    const catTested = catFails + catPartials + catPasses;
+    if (catTested === 0) return { score: 0, tested: 0 };
+    return { score: Math.round(((catPasses + 0.5 * catPartials) / catTested) * 100), tested: catTested };
   };
 
-  const securityScore = calcCatScore('SECURITY');
-  const apiScore = calcCatScore('API');
-  const persistenceScore = calcCatScore('PERSISTENCE');
-  const e2eScore = calcCatScore('E2E');
+  const security = calcCatScore('SECURITY');
+  const api = calcCatScore('API');
+  const persistence = calcCatScore('PERSISTENCE');
+  const e2e = calcCatScore('E2E');
+  const securityScore = security.score;
+  const apiScore = api.score;
+  const persistenceScore = persistence.score;
+  const e2eScore = e2e.score;
 
-  // Overall Score
-  let overallScore = Math.round(
-    functionalScore * 0.35 +
-    securityScore * 0.25 +
-    apiScore * 0.15 +
-    persistenceScore * 0.125 +
-    e2eScore * 0.125
-  );
+  // Overall Score: vážený průměr jen z částí, které se skutečně
+  // testovaly; váhy se přepočítají na otestované části.
+  const weightedParts = [
+    { score: functionalScore, weight: 0.35, tested: scoredCount },
+    { score: securityScore, weight: 0.25, tested: security.tested },
+    { score: apiScore, weight: 0.15, tested: api.tested },
+    { score: persistenceScore, weight: 0.125, tested: persistence.tested },
+    { score: e2eScore, weight: 0.125, tested: e2e.tested }
+  ].filter(part => part.tested > 0);
+  const totalWeight = weightedParts.reduce((sum, part) => sum + part.weight, 0);
+  let overallScore = totalWeight > 0
+    ? Math.round(weightedParts.reduce((sum, part) => sum + part.score * part.weight, 0) / totalWeight)
+    : 0;
 
   // Rules 4 & 5: If NOT TESTED > 0 or PARTIAL > 0 or FAIL > 0 or P0/P1 > 0, Overall QA Score MUST NOT be 100%
   if (notTestedCount > 0 || partialCount > 0 || failCount > 0 || p0Count > 0 || p1Count > 0) {
     overallScore = Math.min(99, overallScore);
     functionalScore = Math.min(99, functionalScore);
-  }
-
-  // Cap overallScore to verifiedCoveragePercent if coverage is incomplete
-  if (verifiedCoveragePercent < 100) {
-    overallScore = Math.min(overallScore, Math.max(verifiedCoveragePercent, Math.round(baseQualityRatio * 100)));
   }
 
   return {
@@ -214,14 +239,20 @@ export const qaAuditEngine = {
     let partialCount = 0;
     let notTestedCount = 0;
 
+    const categoryCounts: Record<string, { pass: number; fail: number; partial: number }> = {};
+    const bumpCategory = (category: string, kind: 'pass' | 'fail' | 'partial') => {
+      if (!categoryCounts[category]) categoryCounts[category] = { pass: 0, fail: 0, partial: 0 };
+      categoryCounts[category][kind]++;
+    };
     const logFinding = (severity: 'P0' | 'P1' | 'P2' | 'P3', category: string, message: string, endpointId?: string) => {
       findingsList.push({ severity, category, message, endpointId });
-      if (severity === 'P0' || severity === 'P1') failCount++;
-      else if (severity === 'P2') partialCount++;
+      if (severity === 'P0' || severity === 'P1') { failCount++; bumpCategory(category, 'fail'); }
+      else if (severity === 'P2') { partialCount++; bumpCategory(category, 'partial'); }
       // P3 is informational only; it never increments PASS.
     };
     const logPass = (category: string, message: string, endpointId?: string) => {
       passCount++;
+      bumpCategory(category, 'pass');
       findingsList.push({ severity: 'P3', category, message, endpointId });
     };
 
@@ -424,7 +455,8 @@ export const qaAuditEngine = {
       p2Count,
       p3Count,
       totalDiscovered,
-      findingsList
+      findingsList,
+      categoryCounts
     });
 
     const scores = scoreAndMetricResult.scores;
@@ -494,6 +526,7 @@ Coverage: ${coveragePercent}%
 Tested Coverage: ${testedCoveragePercent}%
 Verified Coverage: ${verifiedCoveragePercent}%
 
+Scores (jen z otestovaných kontrol, ne z DISCOVERED):
 Functional: ${scores.functional}%
 Security: ${scores.security}%
 Persistence: ${scores.persistence}%
@@ -519,13 +552,22 @@ PRODUCTION READINESS GATE EXPLANATION:
       });
     }
 
-    // Items become VERIFIED only when the whole run is production-ready
-    // (no fail/partial/not-tested); otherwise they stay unverified/failed.
+    // Položky registru se jednotlivě netestují — běh provádí souhrnné
+    // kontroly (API, DB, bezpečnost...), které nelze přiřadit ke
+    // konkrétní komponentě. VERIFIED proto dostanou jen při plně
+    // prošlém běhu bez neotestovaných; jinak jsou pravdivě
+    // NOT_TESTED (neověřeno). Dřív se tu hromadně označovaly FAILED
+    // (1227 FAILED v produkci), ačkoli nic jednotlivě neselhalo.
     for (const itemToRun of incrementalPlan.itemsToRun) {
       if (verdict !== 'NOT PRODUCTION READY' && partialCount === 0 && notTestedCount === 0) {
         await qaRegistryService.markItemVerified(itemToRun.key, { verdict, scores });
       } else {
-        await qaRegistryService.markItemFailed(itemToRun.key, { verdict, failCount });
+        await qaRegistryService.markItemNotTested(itemToRun.key, {
+          verdict,
+          reason: 'NOT_TESTED_IN_THIS_RUN',
+          testedChecks: testedCount,
+          failCount
+        });
       }
     }
 

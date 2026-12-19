@@ -118,6 +118,10 @@ export const QADashboardTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
         </div>
       </div>
 
+      <p className="text-xs text-slate-500">
+        Skóre se počítá jen z otestovaných kontrol. Neotestované prvky registru skóre nesnižují — ukazují se v pokrytí (Coverage) a blokují verdikt PRODUCTION READY.
+      </p>
+
       {/* 6 Score Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         <div className="bg-white p-4 rounded-3xl border border-slate-200 shadow-xs">
