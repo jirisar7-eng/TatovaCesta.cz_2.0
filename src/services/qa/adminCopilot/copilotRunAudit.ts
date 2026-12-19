@@ -11,25 +11,12 @@ import { SettingsService } from '../../settingsService';
 import { isPrismaAvailable, prisma } from '../../../db/prisma';
 import { dbStore } from '../../dbStore';
 
-export interface CopilotStep {
-  id: string;
-  title: string;
-  type: 'RUN_AUDIT' | 'AI_COUNCIL_ANALYSIS' | 'RISK_ANALYSIS' | 'FIX_PROPOSAL' | 'EXPLICIT_PROVIDERS' | 'INFO_QUERY' | 'MUTATION_ACTION' | 'VERIFY_ACTION' | 'CRITICAL_REJECT';
-  status: 'PENDING' | 'EXECUTING' | 'COMPLETED' | 'FAILED';
-  requiresConfirmation: boolean;
-  explanation: string;
-  payload?: any;
-}
-
-export interface CopilotPlan {
-  queryType: string;
-  title: string;
-  explanation: string;
-  steps: CopilotStep[];
-  status: 'PENDING' | 'EXECUTING' | 'COMPLETED' | 'FAILED' | 'REQUIRES_CONFIRMATION';
-}
+import type { CopilotPlan, CopilotStep } from '../copilotTypes';
+export type { CopilotPlan, CopilotStep } from '../copilotTypes';
 
 import { generatePlanImpl } from '../adminCopilotPlan';
+import { isAiAnalysisStep } from '../copilotTypes';
+import { buildQaRunAnalysisInput } from '../qaRunContext';
 
 import { AdminCopilotServiceCore } from './adminCopilotCore';
 
@@ -50,95 +37,39 @@ if (stepType === 'RUN_AUDIT') {
   );
 
 // --- AI COUNCIL CONCENSUS / RISK / FIX FLOWS ---
-} else if (
-  stepType === 'AI_COUNCIL_ANALYSIS' ||
-  stepType === 'RISK_ANALYSIS' ||
-  stepType === 'FIX_PROPOSAL' ||
-  stepType === 'EXPLICIT_PROVIDERS'
-) {
+} else if (isAiAnalysisStep(stepType)) {
+  // Sofie nahrazuje Copilota i AI Council: analýza se zařadí do fronty
+  // Sofie, žádný cizí model se za ni nevydává a odpověď není okamžitá.
   const runs = await qaAuditEngine.getRuns();
   const latestRun = runs[0];
   if (!latestRun) {
-    throw new Error('Nelze provést AI analýzu, protože nebyl nalezen žádný předchozí běh QA auditu.');
+    throw new Error('Nelze předat analýzu Sofii, protože nebyl nalezen žádný předchozí běh QA auditu. Nejdřív spusťte QA audit.');
   }
-
-  const statsCounts = (latestRun as any)?.stats?.counts || (latestRun as any)?.counts || {};
-  const statsScores = (latestRun as any)?.stats?.scores || (latestRun as any)?.scores || {};
-
-  const contextPayload: AIAnalysisContext = {
-    commitSha: latestRun.commitSha || 'UNKNOWN',
-    branch: latestRun.branch || 'main',
-    environment: latestRun.environment || 'production',
+  const input = buildQaRunAnalysisInput(latestRun);
+  const topFindings = (input.findings || []).slice(0, 10)
+    .map((f: any) => `- [${f.severity || '?'}] ${String(f.title || f.message || f.finding || '').slice(0, 140)}`)
+    .join('\n');
+  const question = [
+    'Admin QA analýza pro Sofii (administrace Táta má právo).',
+    `Poslední QA běh ${latestRun.id}, commit ${input.commitSha}, prostředí ${input.environment}.`,
+    `Počty: pass ${input.counts.pass}, fail ${input.counts.fail}, P0 ${input.counts.p0}, P1 ${input.counts.p1}, P2 ${input.counts.p2}, P3 ${input.counts.p3}. Celkové skóre ${input.scores.overall}.`,
+    topFindings ? `Nejzávažnější nálezy:\n${topFindings}` : 'Běh neuvádí žádné nálezy.',
+    'Prosím analyzuj příčiny selhání, největší riziko a navrhni konkrétní opravy. Rozliš ověřené od neověřeného.',
+  ].join('\n').slice(0, 2000);
+  const { enqueueQuestion } = await import('../../sofieChatQueue');
+  const queued = await enqueueQuestion(question, '/administrace/qa/copilot');
+  result = {
+    queuedForSofie: true,
+    questionId: queued.id,
+    pollToken: queued.pollToken,
+    status: queued.status,
     qaRunId: latestRun.id,
-    forceExecute: true,
-    testResults: {
-      metrics: {
-        pages: latestRun.pagesScanned || 10,
-        routes: 15,
-        components: 25,
-        buttons: latestRun.buttonsScanned || 40,
-        links: latestRun.linksScanned || 50,
-        forms: latestRun.formsScanned || 8,
-        apiEndpoints: latestRun.apiEndpointsScanned || 20,
-        prismaModels: latestRun.prismaModelsScanned || 12,
-        e2eTests: latestRun.e2eTestsScanned || 15
-      },
-      scores: {
-        functional: statsScores.functional ?? latestRun.functionalScore ?? 100,
-        security: statsScores.security ?? latestRun.securityScore ?? 100,
-        api: statsScores.api ?? latestRun.apiScore ?? 100,
-        persistence: statsScores.persistence ?? latestRun.persistenceScore ?? 100,
-        e2e: statsScores.e2e ?? latestRun.e2eScore ?? 100,
-        overall: statsScores.overall ?? latestRun.overallScore ?? 100
-      },
-      counts: {
-        pass: statsCounts.pass ?? latestRun.passCount ?? 0,
-        fail: statsCounts.fail ?? latestRun.failCount ?? 0,
-        partial: statsCounts.partial ?? 0,
-        notTested: statsCounts.notTested ?? 0,
-        p0: statsCounts.p0 ?? latestRun.p0Count ?? 0,
-        p1: statsCounts.p1 ?? latestRun.p1Count ?? 0,
-        p2: statsCounts.p2 ?? latestRun.p2Count ?? 0,
-        p3: statsCounts.p3 ?? latestRun.p3Count ?? 0,
-        discovered: statsCounts.discovered,
-        tested: statsCounts.tested,
-        verifiedSkipped: statsCounts.verifiedSkipped
-      },
-      findings: latestRun.findings || []
-    }
+    message: 'Analýza je zařazená ve frontě Sofie. Odpověď obvykle během minut až desítek minut, ne okamžitě; když Sofie právě neběží, dotaz počká ve frontě.',
   };
-
-  const preferredProviders = payload?.preferredProviders || ['gemini', 'grok'];
-  console.log(`[Admin Copilot] Triggering AI Council analysis with preferred providers: ${preferredProviders.join(', ')}...`);
-
-  const analysisReport = await synthesisMultiAIOrchestrator.analyze(contextPayload, {
-    mode: 'council',
-    preferredProviders,
-    forceExecute: true,
-    qaRunId: latestRun.id
-  });
-
-  const { prisma: localPrisma } = await import('../../../db/prisma');
-  if (isPrismaAvailable()) {
-    try {
-      await localPrisma.qARun.update({
-        where: { id: latestRun.id },
-        data: {
-          aiReportJson: JSON.stringify(analysisReport),
-          verdict: analysisReport.aiVerdict
-        }
-      });
-    } catch (e) {
-      console.warn('[Admin Copilot] Could not update QARun aiReportJson in DB:', e);
-    }
-  }
-
-  result = analysisReport;
-
   await AuditService.recordLog(
-    'AI_COUNCIL_ANALYSIS',
+    'SOFIE_QA_ANALYSIS_QUEUED',
     'QA',
-    `AI Council provedl nezávislou analýzu s modely [${preferredProviders.join(', ')}] pro Run ID: ${latestRun.id}. Verdikt: ${analysisReport.aiVerdict}`,
+    `Analýza QA běhu ${latestRun.id} předaná do fronty Sofie (dotaz ${queued.id}).`,
     user,
     ipAddress
   );

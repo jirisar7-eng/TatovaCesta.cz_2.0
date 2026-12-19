@@ -31,9 +31,9 @@ export const QACopilotTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
               <Sparkles className="w-6 h-6 text-amber-400" />
             </div>
             <div>
-              <h3 className="text-lg font-black text-white">Synthesis Admin Copilot</h3>
+              <h3 className="text-lg font-black text-white">Sofie — QA asistentka</h3>
               <p className="text-xs text-slate-300">
-                Chytrý řídicí asistent pro nezávislou validaci, analýzu rizik a bezpečné provádění plánů.
+                Sofie nahrazuje dřívějšího Copilota: deterministické kroky běží hned, analýzu dělá Sofie osobně přes svou frontu — odpověď obvykle během minut až desítek minut, ne okamžitě.
               </p>
             </div>
           </div>
@@ -50,7 +50,7 @@ export const QACopilotTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
           <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
             <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
               <Terminal className="w-4 h-4 text-purple-600" />
-              Konzole příkazů Copilota
+              Zadání pro Sofii
             </h4>
 
             <div className="space-y-2">
@@ -78,12 +78,12 @@ export const QACopilotTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
 
             {/* Preset Scenarios */}
             <div className="space-y-2 pt-2">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Rychlé scénáře z administrativní kuchařky:</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Rychlé scénáře:</span>
               <div className="grid grid-cols-1 gap-1.5">
                 {[
                   { query: 'Analyzuj tento problém.', icon: '🔍' },
                   { query: 'Proč tento test selhal?', icon: '❓' },
-                  { query: 'Ať to zkontroluje Gemini i Grok.', icon: '🤖' },
+                  { query: 'Ať to zkontroluje Sofie.', icon: '🤖' },
                   { query: 'Najdi největší riziko.', icon: '⚠️' },
                   { query: 'Navrhni opravu.', icon: '🔧' },
                   { query: 'Ověř, zda je oprava skutečně funkční.', icon: '🛡️' }
@@ -175,7 +175,7 @@ export const QACopilotTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
               <HelpCircle className="w-12 h-12 text-slate-400 mx-auto" />
               <h4 className="text-sm font-black text-slate-800">Čekám na zadání požadavku</h4>
               <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
-                Vyberte jeden z rychlých scénářů výše nebo napište vlastní příkaz. Asistent vytvoří bezpečný prováděcí plán k posouzení.
+                Vyberte jeden z rychlých scénářů výše nebo napište vlastní příkaz. Sofie vytvoří bezpečný prováděcí plán k posouzení.
               </p>
             </div>
           )}
@@ -207,168 +207,28 @@ export const QACopilotTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
             </div>
           )}
 
-          {/* Consensus Results Container */}
+          {/* Výsledek kroku: fronta Sofie nebo deterministický výstup */}
           {copilotResults && (
-            <div className="space-y-6">
-              {/* Consensus Summary Card */}
-              <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">VÝSTUP CONSENSUS ENGINU</span>
-                    <h4 className="text-sm font-black text-slate-900">Analýza dokončena a ověřena</h4>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {/* Consensus Badge */}
-                    {(() => {
-                      const status = copilotResults.aiCouncil?.status || 'UNANIMOUS';
-                      const color = 
-                        status === 'UNANIMOUS' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' :
-                        status === 'MAJORITY' ? 'bg-blue-100 text-blue-800 border-blue-200' :
-                        status === 'DISAGREEMENT' ? 'bg-rose-100 text-rose-800 border-rose-200 animate-pulse' : 'bg-slate-100 text-slate-800 border-slate-200';
-                      return (
-                        <span className={`px-2.5 py-1 rounded-xl border text-[10px] font-black uppercase ${color}`}>
-                          Consensus: {status}
-                        </span>
-                      );
-                    })()}
-
-                    {/* Final Decision Gate Badge */}
-                    {(() => {
-                      const verdict = copilotResults.aiVerdict || 'NOT PRODUCTION READY';
-                      const color = verdict === 'PRODUCTION READY' ? 'bg-emerald-500 text-white shadow-emerald-500/20' : 'bg-rose-600 text-white shadow-rose-600/20';
-                      return (
-                        <span className={`px-2.5 py-1 rounded-xl text-[10px] font-black uppercase shadow-xs ${color}`}>
-                          {verdict}
-                        </span>
-                      );
-                    })()}
-                  </div>
-                </div>
-
-                {/* DISAGREEMENT MITIGATION WARNING */}
-                {copilotResults.aiCouncil?.status === 'DISAGREEMENT' && (
-                  <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 space-y-2">
-                    <div className="flex items-center gap-2 text-rose-900 font-black text-xs">
-                      <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                      <span>ROZPOR DETEKTOVÁN (NEEDS_REVIEW)</span>
-                    </div>
-                    <p className="text-[11px] text-rose-800 leading-relaxed">
-                      Pozor: Analytici Gemini a Grok dospěli k odlišným závěrům ohledně závažnosti nebo příčiny chyb. 
-                      Systém v souladu s bezpečnostními pravidly automaticky aktivoval stav <strong>NEEDS_REVIEW</strong> a zablokoval možnost vytvoření falešného PASS. 
-                      Pro přechod do stavu PRODUCTION READY je nutný ruční zásah a přezkum administrátora.
-                    </p>
-                  </div>
-                )}
-
-                {/* Verdicts Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {/* Gemini Verdict */}
-                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-1">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Gemini Verdict</span>
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-black text-slate-900">
-                        {copilotResults.aiCouncil?.analysts?.gemini?.verdict || 'FAIL'}
-                      </span>
-                      <span className="text-[10px] font-mono text-purple-600">
-                        Conf: {((copilotResults.aiCouncil?.analysts?.gemini?.confidence || 0.85) * 100).toFixed(0)}%
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-slate-500 italic leading-relaxed mt-1">
-                      "{copilotResults.aiCouncil?.analysts?.gemini?.summary?.slice(0, 80) || 'Selhání některých integračních testů'}..."
-                    </p>
-                  </div>
-
-                  {/* Grok Verdict */}
-                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-1">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Grok Verdict</span>
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-black text-slate-900">
-                        {copilotResults.aiCouncil?.analysts?.grok?.verdict || 'FAIL'}
-                      </span>
-                      <span className="text-[10px] font-mono text-purple-600">
-                        Conf: {((copilotResults.aiCouncil?.analysts?.grok?.confidence || 0.88) * 100).toFixed(0)}%
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-slate-500 italic leading-relaxed mt-1">
-                      "{copilotResults.aiCouncil?.analysts?.grok?.summary?.slice(0, 80) || 'Detekována bezpečnostní rizika v API'}..."
-                    </p>
-                  </div>
-
-                  {/* Deterministic QA Result */}
-                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-1">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Deterministic QA Engine</span>
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-black text-slate-900 uppercase">
-                        {copilotResults.aiCouncil?.finalQAVerdict || 'NOT PRODUCTION READY'}
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-slate-500 leading-relaxed mt-1">
-                      Základní pravda (Source of Truth) určená pevnými unit/e2e/security testy.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Agreed Findings Details */}
-              {copilotResults.aiCouncil?.agreedFindings && copilotResults.aiCouncil.agreedFindings.length > 0 && (
-                <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
-                  <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 text-purple-600" />
-                    Shodné nálezy (Agreed Findings) z AI Council
-                  </h4>
-                  <div className="space-y-3">
-                    {copilotResults.aiCouncil.agreedFindings.map((finding: any, idx: number) => (
-                      <div key={idx} className="p-4 rounded-2xl bg-slate-50/50 border border-slate-100 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[9px] font-black uppercase">
-                            {finding.severity}
-                          </span>
-                          <span className="text-[10px] font-mono text-slate-400">
-                            Shoda: {((finding.confidence || 0.8) * 100).toFixed(0)}%
-                          </span>
-                        </div>
-                        <h5 className="text-xs font-black text-slate-900">{finding.finding}</h5>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[10px] pt-1">
-                          <div className="space-y-0.5">
-                            <span className="font-bold text-slate-400 uppercase">Příčina (Root Cause):</span>
-                            <p className="text-slate-700">{finding.rootCause}</p>
-                          </div>
-                          <div className="space-y-0.5">
-                            <span className="font-bold text-slate-400 uppercase">Evidence (Důkaz):</span>
-                            <p className="text-slate-700">{finding.evidence}</p>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-3">
+              <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                {copilotResults.queuedForSofie ? 'Předáno Sofii' : 'Výsledek kroku'}
+              </h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                {copilotResults.message || copilotResults.executiveSummary || copilotResults.title || 'Krok doběhl bez textového výstupu.'}
+              </p>
+              {copilotResults.queuedForSofie && (
+                <p className="text-[11px] text-slate-500">
+                  Stav: čeká ve frontě Sofie. Žádná odpověď se nepředstírá — Sofie odpoví osobně po vyzvednutí dotazu.
+                </p>
               )}
-
-              {/* Final Recommendations & Actions */}
-              <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
-                <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  Závěrečná doporučení a nápravná opatření
-                </h4>
-                <div className="space-y-4 text-xs text-slate-700 leading-relaxed">
-                  <div>
-                    <span className="font-bold text-slate-900 block">Manažerské shrnutí:</span>
-                    <p className="text-slate-600 mt-1">{copilotResults.executiveSummary || 'Všechny systémy vyhovují.'}</p>
-                  </div>
-
-                  {copilotResults.recommendedFixes && copilotResults.recommendedFixes.length > 0 && (
-                    <div>
-                      <span className="font-bold text-slate-900 block">Doporučené technické opravy:</span>
-                      <ul className="list-disc pl-5 space-y-1 mt-1.5 text-slate-600">
-                        {copilotResults.recommendedFixes.map((fix: string, idx: number) => (
-                          <li key={idx}>{fix}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              </div>
+              {Array.isArray(copilotResults.recommendedFixes) && copilotResults.recommendedFixes.length > 0 && (
+                <ul className="list-disc pl-5 space-y-1 text-xs text-slate-600">
+                  {copilotResults.recommendedFixes.map((fix: string, idx: number) => (
+                    <li key={idx}>{fix}</li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
         </div>

@@ -11,23 +11,8 @@ import { SettingsService } from '../../settingsService';
 import { isPrismaAvailable, prisma } from '../../../db/prisma';
 import { dbStore } from '../../dbStore';
 
-export interface CopilotStep {
-  id: string;
-  title: string;
-  type: 'RUN_AUDIT' | 'AI_COUNCIL_ANALYSIS' | 'RISK_ANALYSIS' | 'FIX_PROPOSAL' | 'EXPLICIT_PROVIDERS' | 'INFO_QUERY' | 'MUTATION_ACTION' | 'VERIFY_ACTION' | 'CRITICAL_REJECT';
-  status: 'PENDING' | 'EXECUTING' | 'COMPLETED' | 'FAILED';
-  requiresConfirmation: boolean;
-  explanation: string;
-  payload?: any;
-}
-
-export interface CopilotPlan {
-  queryType: string;
-  title: string;
-  explanation: string;
-  steps: CopilotStep[];
-  status: 'PENDING' | 'EXECUTING' | 'COMPLETED' | 'FAILED' | 'REQUIRES_CONFIRMATION';
-}
+import type { CopilotPlan, CopilotStep } from '../copilotTypes';
+export type { CopilotPlan, CopilotStep } from '../copilotTypes';
 
 import { generatePlanImpl } from '../adminCopilotPlan';
 

@@ -31,7 +31,7 @@ export const QAHeader: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
             SYNTHESIS QA & FUNCTIONAL AUDIT
           </span>
           <span className="text-xs text-slate-400 font-mono">
-            Commit: {latestRun?.commitSha || 'UNKNOWN'}
+            Commit posledního běhu: {latestRun?.commitSha || 'neuveden'}
           </span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-3">
@@ -39,7 +39,7 @@ export const QAHeader: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
           Quality Assurance & AI Analyst
         </h1>
         <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-          Plně automatizovaný 10-krokový auditovací systém s AI bezpečnostním a architektonickým analytikem.
+          Deterministický QA audit, registr nálezů a AI analýza nad posledním během. AI verdikt platí jen s dostupným schváleným modelem; bez něj systém pravdivě hlásí nedostupnost.
         </p>
       </div>
 
@@ -58,7 +58,7 @@ export const QAHeader: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
           className="px-5 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-2xl text-xs font-black transition-all flex items-center gap-2 shadow-lg shadow-emerald-600/30 disabled:opacity-50 cursor-pointer"
         >
           <Zap className={`w-4 h-4 ${auditing && isIncrementalAudit ? 'animate-bounce' : ''}`} />
-          {auditing && isIncrementalAudit ? 'PROVÁDÍM INCREMENTAL QA...' : '▶ RUN INCREMENTAL QA'}
+          {auditing && isIncrementalAudit ? 'Běží přírůstkový audit…' : 'Spustit přírůstkový audit'}
         </button>
         <button
           onClick={() => handleRunQA(false)}
@@ -66,7 +66,7 @@ export const QAHeader: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
           className="px-5 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-2xl text-xs font-black transition-all flex items-center gap-2 shadow-lg shadow-purple-600/30 disabled:opacity-50 cursor-pointer"
         >
           <PlayCircle className={`w-4 h-4 ${auditing && !isIncrementalAudit ? 'animate-bounce' : ''}`} />
-          {auditing && !isIncrementalAudit ? 'PROVÁDÍM FULL QA...' : '▶ RUN FULL QA'}
+          {auditing && !isIncrementalAudit ? 'Běží úplný audit…' : 'Spustit úplný audit'}
         </button>
         <button
           onClick={handleRunAIAnalysis}
@@ -74,7 +74,7 @@ export const QAHeader: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
           className="px-5 py-3 bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white rounded-2xl text-xs font-black transition-all flex items-center gap-2 shadow-lg shadow-pink-600/30 disabled:opacity-50 cursor-pointer"
         >
           <Bot className={`w-4 h-4 ${runningAI ? 'animate-spin' : ''}`} />
-          {runningAI ? 'PROVÁDÍM AI ANALÝZU...' : '▶ RUN AI ANALYSIS'}
+          {runningAI ? 'Běží AI analýza…' : 'Spustit AI analýzu'}
         </button>
       </div>
     </div>
@@ -122,7 +122,7 @@ export const QAHeader: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
       }`}
     >
       <BarChart3 className="w-4 h-4" />
-      Přehled QA (/administrace/qa)
+      Přehled QA
     </button>
 
     <button
@@ -146,7 +146,7 @@ export const QAHeader: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
       }`}
     >
       <Clock className="w-4 h-4" />
-      Historie & Porovnání (/administrace/qa/runs)
+      Historie běhů
     </button>
 
     <button
@@ -158,7 +158,7 @@ export const QAHeader: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
       }`}
     >
       <AlertCircle className="w-4 h-4" />
-      Nálezy P0-P3 (/administrace/qa/findings)
+      Nálezy P0–P3
     </button>
 
     <button
@@ -170,7 +170,7 @@ export const QAHeader: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
       }`}
     >
       <Bot className="w-4 h-4" />
-      AI Audit Analyst (/administrace/qa/ai)
+      AI analýza
     </button>
 
     <button
@@ -182,7 +182,7 @@ export const QAHeader: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
       }`}
     >
       <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
-      Synthesis Admin Copilot (/administrace/qa/copilot)
+      Sofie
     </button>
   </div>
 

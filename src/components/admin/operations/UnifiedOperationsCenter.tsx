@@ -432,7 +432,7 @@ export const UnifiedOperationsCenter: React.FC<UnifiedOperationsCenterProps> = (
 
           {/* Quick Command Launcher Matrix */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* 1. Synthesis Admin Copilot */}
+            {/* 1. Sofie — QA asistentka */}
             <div
               onClick={() => navigateToExternalTab('/administrace/qa/copilot')}
               className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:border-purple-300 hover:shadow-md transition-all cursor-pointer group"
@@ -446,13 +446,13 @@ export const UnifiedOperationsCenter: React.FC<UnifiedOperationsCenterProps> = (
                 </span>
               </div>
               <h4 className="font-bold text-slate-900 text-sm group-hover:text-purple-700 transition-colors">
-                Synthesis Admin Copilot
+                Sofie — QA asistentka
               </h4>
               <p className="text-xs text-slate-500 mt-1">
                 Multi-AI agent pro asistovanou správu, kontrolu integrity a plánování oprav.
               </p>
               <div className="flex items-center gap-1 text-xs font-bold text-purple-600 mt-3">
-                <span>Spustit Copilota</span>
+                <span>Otevřít Sofii</span>
                 <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
               </div>
             </div>
@@ -631,7 +631,7 @@ export const UnifiedOperationsCenter: React.FC<UnifiedOperationsCenterProps> = (
                   <span>Bezpečnostní Izolace (Fail-Closed)</span>
                 </div>
                 <p className="text-[11px] text-slate-600">
-                  Sofie ani Synthesis Copilot nemají exekuční práva. Všechny AI výstupy jsou striktně označené jako <code className="text-indigo-700 font-mono">DRAFT / AI_RECOMMENDATION</code> a vyžadují autorizaci člověka s rolí ADMIN.
+                  Sofie nemá exekuční práva. Všechny AI výstupy jsou striktně označené jako <code className="text-indigo-700 font-mono">DRAFT / AI_RECOMMENDATION</code> a vyžadují autorizaci člověka s rolí ADMIN.
                 </p>
               </div>
             </div>

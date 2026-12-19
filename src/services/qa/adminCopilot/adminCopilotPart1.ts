@@ -11,23 +11,8 @@ import { SettingsService } from '../../settingsService';
 import { isPrismaAvailable, prisma } from '../../../db/prisma';
 import { dbStore } from '../../dbStore';
 
-export interface CopilotStep {
-  id: string;
-  title: string;
-  type: 'RUN_AUDIT' | 'AI_COUNCIL_ANALYSIS' | 'RISK_ANALYSIS' | 'FIX_PROPOSAL' | 'EXPLICIT_PROVIDERS' | 'INFO_QUERY' | 'MUTATION_ACTION' | 'VERIFY_ACTION' | 'CRITICAL_REJECT';
-  status: 'PENDING' | 'EXECUTING' | 'COMPLETED' | 'FAILED';
-  requiresConfirmation: boolean;
-  explanation: string;
-  payload?: any;
-}
-
-export interface CopilotPlan {
-  queryType: string;
-  title: string;
-  explanation: string;
-  steps: CopilotStep[];
-  status: 'PENDING' | 'EXECUTING' | 'COMPLETED' | 'FAILED' | 'REQUIRES_CONFIRMATION';
-}
+import type { CopilotPlan, CopilotStep } from '../copilotTypes';
+export type { CopilotPlan, CopilotStep } from '../copilotTypes';
 
 import { generatePlanImpl } from '../adminCopilotPlan';
 
@@ -37,6 +22,7 @@ import { executeInfoQuery } from './copilotInfoQuery';
 import { executeMutation } from './copilotMutation';
 import { executeVerify } from './copilotVerify';
 import { executeRunAudit } from './copilotRunAudit';
+import { isAiAnalysisStep } from '../copilotTypes';
 
 export class AdminCopilotServicePart1 extends AdminCopilotServiceCore {
   public static async executeStep(
@@ -86,7 +72,9 @@ export class AdminCopilotServicePart1 extends AdminCopilotServiceCore {
         result = await executeMutation(ctx);
       } else if (stepType === 'VERIFY_ACTION') {
         result = await executeVerify(ctx);
-      } else if (stepType === 'RUN_AUDIT') {
+      } else if (stepType === 'RUN_AUDIT' || isAiAnalysisStep(stepType)) {
+        // Audit i AI kroky (AI_COUNCIL_ANALYSIS, RISK_ANALYSIS,
+        // FIX_PROPOSAL, EXPLICIT_PROVIDERS) vykonává společný handler.
         result = await executeRunAudit(ctx);
       } else {
         throw new Error(`Nepodporovaný typ kroku copilota: ${stepType}`);

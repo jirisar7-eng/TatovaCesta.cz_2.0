@@ -322,7 +322,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onN
 
               {/* Copilot & Test Runner Section */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {/* 🤖 Synthesis Admin Copilot Card */}
+                {/* 🤖 Sofie — QA asistentka Card */}
                 {hasRole('ADMIN') && (
                   <div
                     onClick={() => handleSelectTab('copilot', '/administrace/qa/copilot')}
@@ -335,7 +335,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onN
                         </div>
                         <div>
                           <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
-                            🤖 Synthesis Admin Copilot
+                            🤖 Sofie — QA asistentka
                           </h3>
                           <span className="text-[9px] px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 font-bold uppercase tracking-wider">
                             Multi-AI Agent
@@ -354,7 +354,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onN
                       className="w-full py-3 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-purple-700 transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer group-hover:shadow-lg"
                     >
                       <Sparkles className="w-4 h-4 text-purple-300" />
-                      Spustit Admin Copilot
+                      Otevřít Sofii
                     </button>
                   </div>
                 )}
@@ -371,7 +371,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onN
                 </h3>
                 <p className="leading-relaxed">
                   Systém je plně konsolidován do 8 hierarchických oblastí v novém strukturovaném Admin Shellu.
-                  Byly zachovány všechny existující subsystémy: <strong>Auth, RBAC, CMS, Text Manager, Theme Manager, Module Manager, Media, SEO, Compliance, Audit, QA Copilot a Settings</strong>.
+                  Byly zachovány všechny existující subsystémy: <strong>Auth, RBAC, CMS, Text Manager, Theme Manager, Module Manager, Media, SEO, Compliance, Audit, QA Sofie a Settings</strong>.
                 </p>
                 <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 font-mono text-[11px] space-y-1 text-slate-600">
                   <p>• Hierarchical Admin Shell with 8 logical clusters & quick search</p>

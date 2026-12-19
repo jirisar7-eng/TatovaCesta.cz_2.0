@@ -11,23 +11,8 @@ import { SettingsService } from '../settingsService';
 import { isPrismaAvailable, prisma } from '../../db/prisma';
 import { dbStore } from '../dbStore';
 
-export interface CopilotStep {
-  id: string;
-  title: string;
-  type: 'RUN_AUDIT' | 'AI_COUNCIL_ANALYSIS' | 'RISK_ANALYSIS' | 'FIX_PROPOSAL' | 'EXPLICIT_PROVIDERS' | 'INFO_QUERY' | 'MUTATION_ACTION' | 'VERIFY_ACTION' | 'CRITICAL_REJECT';
-  status: 'PENDING' | 'EXECUTING' | 'COMPLETED' | 'FAILED';
-  requiresConfirmation: boolean;
-  explanation: string;
-  payload?: any;
-}
-
-export interface CopilotPlan {
-  queryType: string;
-  title: string;
-  explanation: string;
-  steps: CopilotStep[];
-  status: 'PENDING' | 'EXECUTING' | 'COMPLETED' | 'FAILED' | 'REQUIRES_CONFIRMATION';
-}
+import type { CopilotPlan, CopilotStep } from './copilotTypes';
+export type { CopilotPlan, CopilotStep } from './copilotTypes';
 
 import { AdminCopilotService } from './adminCopilot';
 
@@ -141,7 +126,7 @@ export function generatePlanImpl(message: string): CopilotPlan {
     return {
       queryType: 'VERIFY_FIX',
       title: 'Plán pro bezpečné ověření funkčnosti opravy',
-      explanation: 'Kritická operace: Vyžaduje spuštění nového deterministického QA auditu ke stažení aktuálního stavu repozitáře a následně AI Council vyhodnocení konsenzu.',
+      explanation: 'Kritická operace: Vyžaduje spuštění nového deterministického QA auditu ke stažení aktuálního stavu repozitáře a následně analýza Sofie přes její frontu.',
       status: 'REQUIRES_CONFIRMATION',
       steps: [
         {
@@ -154,31 +139,31 @@ export function generatePlanImpl(message: string): CopilotPlan {
         },
         {
           id: 'step_ai_verify',
-          title: 'Nezávislá AI analýza výsledků (AI Council)',
-          type: 'AI_COUNCIL_ANALYSIS',
+          title: 'Analýza výsledků Sofií (fronta)',
+          type: 'SOFIE_ANALYSIS',
           status: 'PENDING',
           requiresConfirmation: false,
-          explanation: 'Spustí nezávislé posouzení modelů Gemini a Grok nad čerstvými výsledky QA auditu.'
+          explanation: 'Zařadí čerstvé výsledky QA auditu do fronty Sofie; odpověď přijde obvykle během minut až desítek minut, ne okamžitě.'
         }
       ]
     };
   }
 
-  if (msg.includes('grok') && msg.includes('gemini')) {
+  if ((msg.includes('grok') && msg.includes('gemini')) || msg.includes('zkontroluje sofie') || msg.includes('sofie')) {
     return {
-      queryType: 'EXPLICIT_PROVIDERS',
-      title: 'Plán pro nezávislou více-AI kontrolu (Gemini & Grok)',
-      explanation: 'AI Council provede paralelní posouzení za účasti obou klíčových analytiků (Gemini i Grok) na základě stávajících zjištění.',
+      queryType: 'SOFIE_ANALYSIS',
+      title: 'Plán pro kontrolu Sofií',
+      explanation: 'Sofie posoudí stávající zjištění z fronty; žádná AI rada ani cizí modely se nevydávají za Sofii.',
       status: 'PENDING',
       steps: [
         {
           id: 'step_explicit_council',
-          title: 'Paralelní kontrola oběma analytiky (Gemini + Grok)',
-          type: 'EXPLICIT_PROVIDERS',
+          title: 'Kontrola Sofií přes frontu',
+          type: 'SOFIE_ANALYSIS',
           status: 'PENDING',
           requiresConfirmation: false,
-          explanation: 'Spustí obě AI nezávisle a Consensus Engine vyhodnotí shodu.',
-          payload: { preferredProviders: ['gemini', 'grok'] }
+          explanation: 'Zařadí shrnutí posledního běhu do fronty Sofie.',
+          payload: { focus: 'kontrola' }
         }
       ]
     };
@@ -193,11 +178,11 @@ export function generatePlanImpl(message: string): CopilotPlan {
       steps: [
         {
           id: 'step_risk_analysis',
-          title: 'Zhodnocení rizik a dopadů (AI Council)',
-          type: 'RISK_ANALYSIS',
+          title: 'Zhodnocení rizik a dopadů Sofií',
+          type: 'SOFIE_ANALYSIS',
           status: 'PENDING',
           requiresConfirmation: false,
-          explanation: 'AI Rada vyhodnotí kritická zranitelná místa a vygeneruje formální rizikovou mapu.'
+          explanation: 'Sofie z fronty vyhodnotí kritická zranitelná místa podle nálezů posledního běhu.'
         }
       ]
     };
@@ -253,10 +238,10 @@ export function generatePlanImpl(message: string): CopilotPlan {
         {
           id: 'step_fix_proposal',
           title: 'Generování nápravných doporučení a oprav',
-          type: 'FIX_PROPOSAL',
+          type: 'SOFIE_ANALYSIS',
           status: 'PENDING',
           requiresConfirmation: false,
-          explanation: 'AI Council vygeneruje technický detail pro doporučené opravy (recommendedFixes).'
+          explanation: 'Sofie z fronty navrhne konkrétní opravy podle nálezů posledního běhu.'
         }
       ]
     };
@@ -294,16 +279,16 @@ export function generatePlanImpl(message: string): CopilotPlan {
   return {
     queryType: 'ANALYZE_FAILURES',
     title: 'Plán pro nezávislou analýzu chyb a selhání',
-    explanation: 'AI Rada analyzuje stávající selhání, stack trace a příčiny problémů nalezených v posledním QA auditu.',
+    explanation: 'Sofie z fronty analyzuje selhání a příčiny problémů z posledního QA auditu.',
     status: 'PENDING',
     steps: [
       {
         id: 'step_general_analysis',
-        title: 'Nezávislá analýza selhání (AI Council)',
-        type: 'AI_COUNCIL_ANALYSIS',
+        title: 'Analýza selhání Sofií (fronta)',
+        type: 'SOFIE_ANALYSIS',
         status: 'PENDING',
         requiresConfirmation: false,
-        explanation: 'AI analytici rozklíčují příčiny chyb a poskytnou technické shrnutí.'
+        explanation: 'Zařadí shrnutí selhání do fronty Sofie; odpověď obvykle během minut až desítek minut.'
       }
     ]
   };

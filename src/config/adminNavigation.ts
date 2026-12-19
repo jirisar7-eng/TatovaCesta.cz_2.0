@@ -236,7 +236,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
     id: 'sec-ai',
     title: 'Synthesis AI & QA Center',
     emoji: '🤖',
-    description: 'Synthesis Admin Copilot, AI Context báze, QA orchestrátor, E2E testy a telemetrie',
+    description: 'Sofie, AI Context báze, QA orchestrátor, E2E testy a telemetrie',
     icon: Sparkles,
     items: [
       {
@@ -258,7 +258,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
       },
       {
         id: 'qa',
-        title: 'QA, Copilot & Audit Syntéza',
+        title: 'QA, Sofie & Audit',
         subtitle: 'Komplexní QA orchestrátor, integrity testy a registry',
         icon: Activity,
         badge: { text: 'Orchestrátor', variant: 'purple' },

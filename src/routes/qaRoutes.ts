@@ -6,6 +6,7 @@ import { qaRegistryService } from '../services/qa/qaRegistryService';
 import { aiStatsManager, aiAnalystService } from '../services/qa/aiAnalystService';
 import { synthesisMultiAIOrchestrator } from '../services/qa/ai/synthesisMultiAIOrchestrator';
 import { AdminCopilotService } from '../services/qa/adminCopilot';
+import { buildQaRunAnalysisInput } from '../services/qa/qaRunContext';
 import { NotionAuditMirrorService } from '../services/notionAuditMirror';
 import { KnowledgeMirrorService } from '../services/audit/knowledgeMirrorService';
 import { KnowledgeSyncOptionsSchema } from '../services/audit/knowledgeTypes';
@@ -128,46 +129,8 @@ router.post('/run-ai-analysis', requireAuth as any, requireRole('ADMIN') as any,
       return res.status(400).json({ success: false, error: 'Žádný běh auditu nebyl nalezen pro spuštění AI analýzy.' });
     }
 
-    const statsCounts = (latestRun as any)?.stats?.counts || (latestRun as any)?.counts || {};
-    const statsScores = (latestRun as any)?.stats?.scores || (latestRun as any)?.scores || {};
-
     const payload = {
-      commitSha: latestRun.commitSha || 'UNKNOWN',
-      branch: latestRun.branch || 'UNKNOWN',
-      environment: latestRun.environment || 'UNKNOWN',
-      metrics: {
-        pages: latestRun.pagesScanned || 10,
-        routes: 15,
-        components: 25,
-        buttons: latestRun.buttonsScanned || 40,
-        links: latestRun.linksScanned || 50,
-        forms: latestRun.formsScanned || 8,
-        apiEndpoints: latestRun.apiEndpointsScanned || 20,
-        prismaModels: latestRun.prismaModelsScanned || 12,
-        e2eTests: latestRun.e2eTestsScanned || 15
-      },
-      scores: {
-        functional: statsScores.functional ?? latestRun.functionalScore ?? 100,
-        security: statsScores.security ?? latestRun.securityScore ?? 100,
-        api: statsScores.api ?? latestRun.apiScore ?? 100,
-        persistence: statsScores.persistence ?? latestRun.persistenceScore ?? 100,
-        e2e: statsScores.e2e ?? latestRun.e2eScore ?? 100,
-        overall: statsScores.overall ?? latestRun.overallScore ?? 100
-      },
-      counts: {
-        pass: statsCounts.pass ?? latestRun.passCount ?? 0,
-        fail: statsCounts.fail ?? latestRun.failCount ?? 0,
-        partial: statsCounts.partial ?? 0,
-        notTested: statsCounts.notTested ?? 0,
-        p0: statsCounts.p0 ?? latestRun.p0Count ?? 0,
-        p1: statsCounts.p1 ?? latestRun.p1Count ?? 0,
-        p2: statsCounts.p2 ?? latestRun.p2Count ?? 0,
-        p3: statsCounts.p3 ?? latestRun.p3Count ?? 0,
-        discovered: statsCounts.discovered,
-        tested: statsCounts.tested,
-        verifiedSkipped: statsCounts.verifiedSkipped
-      },
-      findings: latestRun.findings || [],
+      ...buildQaRunAnalysisInput(latestRun),
       adminRequested: true,
       preferredProvider: (req.body?.provider as any) || 'auto'
     };
