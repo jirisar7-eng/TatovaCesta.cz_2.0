@@ -179,7 +179,7 @@ describe('3 AuditEvent hash a retez', () => {
     expect(bad.badSeq).toBe('3');
   });
   it('migrace obsahuje append-only trigger a seq', () => {
-    const mig = fs.readFileSync('prisma/migrations/20261220_nocni_smena_opravy_auditu/migration.sql', 'utf8');
+    const mig = fs.readFileSync('prisma/migrations/20261220_nocni_smena_z_opravy_auditu/migration.sql', 'utf8');
     expect(mig).toContain('BEFORE UPDATE OR DELETE ON "AuditEvent"');
     expect(mig).toContain('BIGSERIAL');
     expect(mig).not.toContain('DROP TABLE');

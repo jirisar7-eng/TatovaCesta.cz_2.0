@@ -7,7 +7,7 @@ import { verifiedStoredFileScanStatus } from './scanGate';
 // Hash retez (audit nocni smeny): eventHash kryje prevHash, seq, actorId,
 // akci, entitu, kanonicka metadata i cas. Soubezne zapisy serializuje
 // advisory lock v transakci a unikatni seq; append-only vynucuje DB trigger
-// (migrace 20261220_nocni_smena_opravy_auditu).
+// (migrace 20261220_nocni_smena_z_opravy_auditu).
 const ALLOWED = new Set(['status', 'count', 'source', 'version']);
 export function sanitizeAuditMetadata(input: Record<string, unknown> = {}) {
   const out: Record<string, unknown> = {};
