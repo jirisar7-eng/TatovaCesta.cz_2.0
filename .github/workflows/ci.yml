@@ -68,7 +68,24 @@ jobs:
         run: |
           npx prisma validate
           npx prisma generate
-      - name: Cista instalace DB pres baseline (historicky retezec od prazdne DB nefunguje)
-        run: bash scripts/ci-clean-db.sh
-      - name: Soubezne testy CoParentu (pozvanka, predani, expirace)
-        run: node scripts/ci-coparent-concurrency.mjs
+      # Jeden krok zamerne: soubezne testy nesmi jit preskocit ani tise
+      # vypadnout z logu (beh 50537356065 zeleny, krok hlaseny skipped 0s
+      # bez logu, ackoli workflow zadnou podminku if nemel). Kdyz cista
+      # instalace projde, testy bezi v temze shellu a jejich PASS radky
+      # jsou soucasti logu i shrnuti behu; selhani kterekoli casti shodi job.
+      - name: Cista instalace DB a soubezne testy CoParentu na PostgreSQL
+        run: |
+          set -euo pipefail
+          bash scripts/ci-clean-db.sh
+          echo "== SOUBEZNE TESTY COPARENTU: START =="
+          test -f scripts/ci-coparent-concurrency.mjs
+          node scripts/ci-coparent-concurrency.mjs | tee /tmp/coparent-concurrency.log
+          grep -c '^PASS ' /tmp/coparent-concurrency.log
+          grep -q '^Vsechny soubezne kontroly PASS' /tmp/coparent-concurrency.log
+          echo "== SOUBEZNE TESTY COPARENTU: HOTOVO =="
+          {
+            echo '### Soubezne testy CoParentu (PostgreSQL)'
+            echo '```'
+            cat /tmp/coparent-concurrency.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -13,8 +13,11 @@ const url = process.env.DATABASE_URL;
 if (!url) { console.error('DATABASE_URL chybí'); process.exit(1); }
 const pool = new pg.Pool({ connectionString: url, max: 8 });
 let failures = 0;
+let checks = 0;
+console.log('SOUBEZNE TESTY COPARENTU: skript spusten');
 const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
+  checks++;
   if (!ok) failures++;
 };
 
@@ -81,4 +84,5 @@ try {
   await pool.end();
 }
 if (failures) { console.error(`${failures} kontrol selhalo`); process.exit(1); }
-console.log('Všechny souběžné kontroly PASS');
+if (checks !== 4) { console.error(`Ocekavany 4 kontroly, probehlo ${checks}`); process.exit(1); }
+console.log('Vsechny soubezne kontroly PASS (4/4)');

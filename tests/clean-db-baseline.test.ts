@@ -67,3 +67,15 @@ test('skript čisté instalace má pojistku proti neprázdné DB', () => {
   assert.match(script, /migrate resolve --applied/);
   assert.match(script, /migrate deploy/);
 });
+
+test('CI: souběžné testy běží v témže kroku jako čistá instalace, bez podmínky', () => {
+  const ci = read('.github/workflows/ci.yml');
+  assert.doesNotMatch(ci, /^\s+if:/m);
+  const step = ci.slice(ci.indexOf('Cista instalace DB a soubezne testy'));
+  assert.match(step, /bash scripts\/ci-clean-db\.sh/);
+  assert.match(step, /node scripts\/ci-coparent-concurrency\.mjs/);
+  assert.match(step, /grep -q '\^Vsechny soubezne kontroly PASS'/);
+  assert.ok(fs.existsSync('scripts/ci-coparent-concurrency.mjs'));
+  const script = read('scripts/ci-coparent-concurrency.mjs');
+  assert.match(script, /checks !== 4/);
+});
