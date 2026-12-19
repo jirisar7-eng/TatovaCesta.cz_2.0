@@ -70,3 +70,33 @@ vy)“.
 - Osobní spis (Můj případ) se nesdílí; pozvánka dává přístup jen
   k obsahu tohoto prostoru.
 - Ověření na produkci a na zařízení druhého rodiče zbývá po nasazení.
+
+
+## Audit 01, 2. kolo (19. 12. 2026, lokálně, nenasazeno)
+
+- Schéma: odstraněn zbytkový `@@index([code])` u `CoParentInvite` (pole už
+  neexistuje, je `codeHash`) a opraven stejný překlep u modelu `Law`
+  (`@@index([codeHash])` na neexistující pole zpět na `[code]`). Regresní
+  test kontroluje, že každý `@@index`/`@@unique` odkazuje na existující pole.
+- Expirace pozvánky je součástí atomického claimu
+  (`status: PENDING, expiresAt: { gt: now }`), ne jen kontroly před ním.
+- Kód pozvánky má 10 bajtů (80 bitů entropie, tvar `CP-` + 20 hex znaků),
+  dřív 6 bajtů / 48 bitů.
+- Ruční předání má unikátní `dedupeKey` v DB (migrace
+  `20261219_coparent_predani_dedupe`), souběh dvou stejných zápisů řeší
+  databáze (P2002 → 409), ne jen kontrola před zápisem.
+- Export maskuje v historických auditních detailech i e-maily a částky,
+  nejen kódy pozvánek. Původní záznamy v DB se nemění.
+
+### Historické PII v audit logu — návrh pro rozhodnutí majitele
+
+Staré záznamy `CoParentAuditLog.details` mohou obsahovat e-mail pozvaného,
+jméno dítěte, název/částku výdaje a název dohody. Nové zápisy už ukládají
+jen strukturovaný JSON bez obsahu. Nevratně nic nemažeme bez rozhodnutí.
+Možnosti: (1) ponechat a jen maskovat v exportech (současný stav, nulové
+riziko ztráty důkazní hodnoty); (2) jednorázová migrace, která detaily
+starších záznamů přepíše strukturovaným tvarem po záloze tabulky a se
+záznamem počtu dotčených řádků — ztrácí se původní text, záloha zůstává
+mimo aplikaci; (3) ponechat s omezenou retencí a mazat po lhůtě.
+Doporučení: varianta 2 po záloze DB při nasazení, rozsah nejdřív změřit
+dotazem na počet řádků s e-mailem/částkou v produkci (bez vypisování hodnot).

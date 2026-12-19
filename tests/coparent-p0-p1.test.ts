@@ -207,7 +207,7 @@ test('pozvánky: role od zvoucího, e-mail se ověřuje, rate-limit', async () =
   const invite: any = await CoParentService.createInvite('space-1', owner.id, '  Nova@Example.cz ', 'MEDIATOR');
   assert.equal(invite.email, 'nova@example.cz');
   assert.equal(invite.role, 'MEDIATOR');
-  assert.match(invite.code, /^CP-[0-9A-F]{12}$/);
+  assert.match(invite.code, /^CP-[0-9A-F]{20}$/);
   assert.ok(!JSON.stringify(fake.auditLogs).includes(invite.code), 'kód nesmí být v audit logu');
 
   // Jiný e-mail pozvánku přijmout nemůže.

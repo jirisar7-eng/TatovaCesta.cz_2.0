@@ -17,7 +17,8 @@ test('pozvánka: v DB jen hash, claim atomický, seznam bez kódu', () => {
   assert.ok(!/model CoParentInvite \{[^}]*\n  code\s/.test(schema));
   const svc = read('src/services/coparentService.ts');
   assert.match(svc, /createHash\('sha256'\)/);
-  assert.match(svc, /where: \{ id: invite\.id, status: 'PENDING' \}/);
+  assert.match(svc, /where: \{ id: invite\.id, status: 'PENDING', expiresAt: \{ gt: new Date\(\) \} \}/);
+  assert.match(svc, /randomBytes\(10\)/); // 80 bitů entropie kódu
   assert.ok(!svc.includes('code: inv.code'));
   assert.ok(!read('src/services/coparentSharing.ts').includes('code: inv.code'));
 });
@@ -36,4 +37,33 @@ test('předání a import: minulost, duplicita, idempotence', () => {
   const setup = read('src/services/coparent/judgmentSetup.ts');
   assert.match(setup, /alreadyImported/);
   assert.match(setup, /existingTimes/);
+});
+
+test('schéma: každý @@index/@@unique odkazuje na existující pole modelu', () => {
+  const schema = read('prisma/schema.prisma');
+  const models = schema.split(/^model /m).slice(1);
+  assert.ok(models.length > 50);
+  for (const block of models) {
+    const name = block.split(/\s/)[0];
+    const body = block.slice(0, block.indexOf('\n}'));
+    const fields = new Set([...body.matchAll(/^  (\w+)\s/gm)].map((m) => m[1]));
+    for (const idx of body.matchAll(/@@(?:index|unique)\(\[([^\]]+)\]\)/g)) {
+      for (const raw of idx[1].split(',')) {
+        const field = raw.trim().split(/[\s(]/)[0];
+        assert.ok(fields.has(field), `${name}: index na neexistující pole ${field}`);
+      }
+    }
+  }
+  const invite = models.find((b) => b.startsWith('CoParentInvite ')) || '';
+  assert.ok(!invite.includes('@@index([code])'), 'zbytkový index na smazané pole code');
+});
+
+test('předání: dedupeKey unikátní v DB, export maskuje historické PII', () => {
+  const schema = read('prisma/schema.prisma');
+  assert.match(schema, /dedupeKey\s+String\?\s+@unique/);
+  const sharing = read('src/services/coparentSharing.ts');
+  assert.match(sharing, /dedupeKey/);
+  assert.match(sharing, /P2002/);
+  const svc = read('src/services/coparentService.ts');
+  assert.match(svc, /•••@•••/);
 });

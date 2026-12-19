@@ -357,7 +357,12 @@ export class CoParentService {
 
     const requester = (space.members || []).find((m: any) => m.userId === userId)?.user;
     // Staré auditní detaily mohly obsahovat kód pozvánky — v exportu ho maskujeme.
-    const maskInviteCodes = (text: string) => String(text || '').replace(/CP-[A-Z0-9]{4,}/g, 'CP-•••');
+    // Historické detaily mohly obsahovat kód pozvánky, e-mail i částku:
+    // v exportu maskujeme vše, původní záznam v DB se nemění.
+    const maskInviteCodes = (text: string) => String(text || '')
+      .replace(/CP-[A-Z0-9]{4,}/g, 'CP-•••')
+      .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '•••@•••')
+      .replace(/\b\d[\d\s]*([.,]\d+)?\s*(Kč|CZK|€|EUR)\b/g, '•••');
     const auditLogs = (space.auditLogs || []).map((log: any) => ({
       ...log,
       details: maskInviteCodes(log.details),
@@ -533,7 +538,8 @@ export class CoParentService {
       data: { status: 'REVOKED' },
     });
 
-    const code = `CP-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
+    // 10 bajtů = 80 bitů entropie (dřív 6 bajtů / 48 bitů).
+    const code = `CP-${crypto.randomBytes(10).toString('hex').toUpperCase()}`;
     const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
     const invite = await inviteDelegate.create({
       data: {
@@ -632,7 +638,7 @@ export class CoParentService {
     // podmíněný updateMany claim platí stejně.
     const run = async (tx: any) => {
       const claim = await delegate(tx, 'coParentInvite').updateMany({
-        where: { id: invite.id, status: 'PENDING' }, data: { status: 'ACCEPTED' },
+        where: { id: invite.id, status: 'PENDING', expiresAt: { gt: new Date() } }, data: { status: 'ACCEPTED' },
       });
       if (!claim || claim.count !== 1) {
         throw new CoParentError('Tato pozvánka již byla využita, zneplatněna nebo vypršela.', 409);

@@ -719,7 +719,7 @@ model Law {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([codeHash])
+  @@index([code])
 }
 
 enum LegalActStatus {
@@ -1637,6 +1637,7 @@ model CoParentHandover {
   location          String?
   status            String        @default("SCHEDULED") // "SCHEDULED", "COMPLETED", "DISPUTED"
   notes             String?       @db.Text
+  dedupeKey         String?       @unique // SHA-256(spaceId|scheduledAt|location|status) ručního předání; souběh řeší DB
   confirmedByFather Boolean       @default(false)
   confirmedByMother Boolean       @default(false)
   createdAt         DateTime      @default(now())
@@ -1773,7 +1774,7 @@ model CoParentInvite {
   createdAt DateTime       @default(now())
 
   @@index([spaceId])
-  @@index([code])
+  @@index([codeHash])
   @@index([invitedBy, createdAt])
 }
 

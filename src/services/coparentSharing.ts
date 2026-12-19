@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { prisma, isPrismaAvailable } from '../lib/prisma';
 import {
   CoParentService, CoParentError, stripSensitive, PUBLIC_USER_SELECT,
@@ -196,9 +197,18 @@ export class CoParentSharingService {
       });
       if (duplicate) throw new CoParentError('Stejné předání už je v prostoru zaznamenané.', 409);
     }
-    const handover = await handoverDelegate.create({
-      data: { spaceId, scheduledAt, location, status, notes: text(data?.notes, 5000) || null },
-    });
+    // Idempotence proti souběhu: unikátní dedupeKey v DB, ne jen findFirst.
+    const dedupeKey = crypto.createHash('sha256')
+      .update(`${spaceId}|${scheduledAt.toISOString()}|${location}|${status}`).digest('hex');
+    let handover;
+    try {
+      handover = await handoverDelegate.create({
+        data: { spaceId, scheduledAt, location, status, dedupeKey, notes: text(data?.notes, 5000) || null },
+      });
+    } catch (e: any) {
+      if (e?.code === 'P2002') throw new CoParentError('Stejné předání už je v prostoru zaznamenané.', 409);
+      throw e;
+    }
     await audit(p, spaceId, userId, 'HANDOVER_CREATED', 'CoParentHandover', handover.id,
       `Zaznamenáno předání (${status}) na místě: ${location}.`);
     void notifyCoParentOthers(spaceId, userId, coparentContentPush('záznam předání'));

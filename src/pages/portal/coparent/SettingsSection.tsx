@@ -171,7 +171,7 @@ export const SettingsSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
             {/* Form for entering code */}
             <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
               <h3 className="text-sm font-bold text-slate-900">Máte párovací kód od druhého rodiče?</h3>
-              <p className="text-xs text-slate-600">Zadejte kód z pozvánky (ve tvaru CP- a 12 znaků). Pozvánku může přijmout jen účet s e-mailem, na který byla vytvořena.</p>
+              <p className="text-xs text-slate-600">Zadejte kód z pozvánky (ve tvaru CP- a 20 znaků). Pozvánku může přijmout jen účet s e-mailem, na který byla vytvořena.</p>
               <form onSubmit={handleAcceptInvite} className="flex gap-2 max-w-md">
                 <input
                   type="text"
