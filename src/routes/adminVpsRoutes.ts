@@ -21,7 +21,7 @@ const httpAgent = new http.Agent();
  */
 function getContainerApiUrl(): string | null {
   let url = (process.env.PODMAN_API_URL || process.env.DOCKER_HOST || '').trim();
-  if (!url) return null;
+  if (!url || url.toLowerCase() === 'off') return null;
   if (url.startsWith('tcp://')) {
     url = url.replace('tcp://', 'http://');
   }
@@ -32,6 +32,48 @@ const NOT_CONFIGURED_MESSAGE =
   'Rozhraní pro správu kontejnerů není na serveru nakonfigurováno. Stav kontejnerů proto nelze zobrazit.';
 const UNAVAILABLE_MESSAGE =
   'Rozhraní pro správu kontejnerů je momentálně nedostupné. Stav kontejnerů nelze ověřit.';
+
+export type ContainerApiErrorCategory =
+  | 'not_configured' | 'socket_missing' | 'permission' | 'dns' | 'connect' | 'timeout' | 'tls' | 'http' | 'unknown';
+
+export function categorizeContainerApiError(err: any, httpStatus?: number): ContainerApiErrorCategory {
+  if (httpStatus) return 'http';
+  const code = String(err?.code || '');
+  const msg = String(err?.message || err || '');
+  if (msg.includes('NOT_CONFIGURED')) return 'not_configured';
+  if (msg.includes('TIMEOUT') || code === 'ETIMEDOUT') return 'timeout';
+  if (code === 'ENOENT') return 'socket_missing';
+  if (code === 'EACCES' || code === 'EPERM') return 'permission';
+  if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') return 'dns';
+  if (code === 'ECONNREFUSED' || code === 'ECONNRESET' || code === 'EPIPE') return 'connect';
+  if (/CERT|TLS|SSL/i.test(code + msg)) return 'tls';
+  return 'unknown';
+}
+
+const CATEGORY_HINTS: Record<ContainerApiErrorCategory, string> = {
+  not_configured: 'Na serveru není nastavené připojení k runtime (DOCKER_HOST/PODMAN_API_URL). Bezpečná cesta je omezená socket-proxy jen pro seznam, logy a restart.',
+  socket_missing: 'Nakonfigurovaný socket v kontejneru aplikace neexistuje (není připojený). Docker socket se do aplikace přímo nepřipojuje; použijte omezenou socket-proxy.',
+  permission: 'Runtime odmítl přístup kvůli oprávnění. Zkontrolujte oprávnění socket-proxy, ne rozšiřování práv aplikace.',
+  dns: 'Název služby runtime se v interní síti nepřeložil. Zkontrolujte, že proxy běží na stejné interní síti jako aplikace.',
+  connect: 'Spojeni k runtime bylo odmítnuté nebo přerušené. Zkontrolujte, že proxy běží a poslouchá na interní síti.',
+  timeout: 'Runtime neodpověděl v časovém limitu.',
+  tls: 'Ověření TLS certifikátu runtime selhalo.',
+  http: 'Runtime odpověděl chybovým HTTP kódem.',
+  unknown: 'Neznámá chyba spojení s runtime.',
+};
+
+/** Diagnostika bez interní adresy, cesty socketu i tajemství. */
+export function containerApiDiagnostics(category?: ContainerApiErrorCategory, httpStatus?: number, latencyMs?: number) {
+  const url = getContainerApiUrl();
+  const transport = !url ? 'none' : url.startsWith('unix://') ? 'socket' : url.startsWith('https://') ? 'https' : 'http';
+  return {
+    configured: Boolean(url),
+    transport,
+    ...(category ? { category, hint: CATEGORY_HINTS[category] } : {}),
+    ...(httpStatus ? { httpStatus } : {}),
+    ...(latencyMs !== undefined ? { latencyMs } : {}),
+  };
+}
 
 /**
  * Sanitizuje identifikátor kontejneru pro zamezení path traversal / injection
@@ -258,9 +300,9 @@ function formatContainersAsCliTable(containers: any[]): string {
 /**
  * Načte seznam kontejnerů přes REST API runtime (Docker-kompatibilní endpointy)
  */
-async function fetchContainersList(): Promise<{ success: boolean; containers: any[]; errorCode?: string }> {
+async function fetchContainersList(): Promise<{ success: boolean; containers: any[]; errorCode?: string; diagnostics: ReturnType<typeof containerApiDiagnostics> }> {
   if (!getContainerApiUrl()) {
-    return { success: false, containers: [], errorCode: 'NOT_CONFIGURED' };
+    return { success: false, containers: [], errorCode: 'NOT_CONFIGURED', diagnostics: containerApiDiagnostics('not_configured') };
   }
   const apiPaths = [
     '/v1.41/containers/json?all=true',
@@ -268,21 +310,27 @@ async function fetchContainersList(): Promise<{ success: boolean; containers: an
   ];
 
   let lastErrorCode = 'UNAVAILABLE';
+  let lastCategory: ContainerApiErrorCategory = 'unknown';
+  let lastHttpStatus: number | undefined;
+  const started = Date.now();
 
   for (const path of apiPaths) {
     try {
       const res = await callContainerApi(path, 'GET', null, 5000);
       if (res.status >= 200 && res.status < 300 && Array.isArray(res.data)) {
-        return { success: true, containers: res.data };
+        return { success: true, containers: res.data, diagnostics: containerApiDiagnostics(undefined, res.status, Date.now() - started) };
       }
       lastErrorCode = `HTTP_${res.status}`;
+      lastCategory = 'http';
+      lastHttpStatus = res.status;
     } catch (err: any) {
       // Do odpovědi ani logu UI nepatří interní adresa/cesta socketu, jen kód.
       lastErrorCode = err?.code || err?.message || 'UNAVAILABLE';
+      lastCategory = categorizeContainerApiError(err);
     }
   }
 
-  return { success: false, containers: [], errorCode: lastErrorCode };
+  return { success: false, containers: [], errorCode: lastErrorCode, diagnostics: containerApiDiagnostics(lastCategory, lastHttpStatus, Date.now() - started) };
 }
 
 // GET /api/admin/vps/status - Načte stav kontejnerů z REST API runtime
@@ -295,6 +343,7 @@ router.get('/status', requireAuth, requireRole('SUPER_ADMIN'), async (req: Reque
       configured,
       status: formatContainersAsCliTable(result.containers),
       containers: result.containers,
+      diagnostics: result.diagnostics,
     });
   }
   const message = configured ? UNAVAILABLE_MESSAGE : NOT_CONFIGURED_MESSAGE;
@@ -304,6 +353,7 @@ router.get('/status', requireAuth, requireRole('SUPER_ADMIN'), async (req: Reque
     error: message,
     status: `[NEDOSTUPNÉ]\n${message}`,
     containers: [],
+    diagnostics: result.diagnostics,
   });
 });
 
@@ -322,6 +372,7 @@ router.get('/logs', requireAuth, requireRole('SUPER_ADMIN'), requirePermission('
       configured,
       error: message,
       logs: `[NEDOSTUPNÉ]\n${message}`,
+      diagnostics: listResult.diagnostics,
     });
   }
   if (!listResult.containers.length) {

@@ -115,7 +115,8 @@ export class InfrastructureAuditServiceCore {
       throw new Error(`[SECURITY DENIAL] Mutating Docker API endpoint requested in read-only audit service: ${cleanPath}`);
     }
 
-    const baseUrl = process.env.PODMAN_API_URL || process.env.DOCKER_HOST || 'unix:///var/run/docker.sock';
+    const baseUrl = process.env.PODMAN_API_URL || process.env.DOCKER_HOST || '';
+    if (!baseUrl || baseUrl.toLowerCase() === 'off') throw new Error('CONTAINER_API_NOT_CONFIGURED');
     const token = process.env.PODMAN_API_TOKEN || process.env.DOCKER_API_TOKEN;
 
     if (baseUrl.startsWith('unix://')) {

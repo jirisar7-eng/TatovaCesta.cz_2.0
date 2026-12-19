@@ -45,6 +45,7 @@ export const VpsManagement: React.FC = () => {
   const [logSearch, setLogSearch] = useState<string>('');
   const [copied, setCopied] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [diagnostics, setDiagnostics] = useState<any>(null);
 
   const logsEndRef = useRef<HTMLDivElement>(null);
 
@@ -65,6 +66,7 @@ export const VpsManagement: React.FC = () => {
       const data = await res.json();
       setIsApiConfigured(!!data.configured);
       setIsApiConnected(!!data.success);
+      if (data.diagnostics) setDiagnostics(data.diagnostics);
 
       if (data.status) {
         setStatusText(data.status);
@@ -266,7 +268,10 @@ export const VpsManagement: React.FC = () => {
           </div>
           <p className="leading-relaxed">{error}</p>
           <div className="bg-amber-100/70 p-2.5 rounded-xl text-[11px] text-amber-950">
-            Připojení nastavuje provozovatel na serveru (proměnné prostředí). Interní adresy ani cesty socketů se v administraci nezobrazují.
+{diagnostics?.hint || 'Připojení nastavuje provozovatel na serveru (proměnné prostředí).'}{' '}
+            Interní adresy ani cesty socketů se v administraci nezobrazují.
+            {diagnostics?.category ? ` Kategorie chyby: ${diagnostics.category}.` : ''}
+            {diagnostics?.httpStatus ? ` HTTP ${diagnostics.httpStatus}.` : ''}
           </div>
         </div>
       )}
