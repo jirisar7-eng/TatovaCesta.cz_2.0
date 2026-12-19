@@ -166,6 +166,12 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
                   </button>
                 </li>
                 <li>
+                  <button onClick={() => handleNav('/changelog')} className="min-h-[44px] hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
+                    <span>🧾</span>
+                    <span>Changelog — co je nového</span>
+                  </button>
+                </li>
+                <li>
                   <button onClick={() => handleCompliance('gdpr', '/zasady-ochrany-osobnich-udaju')} className="hover:text-blue-400 transition-colors flex items-center gap-2 group text-left cursor-pointer">
                     <span>🔐</span>
                     <span>Ochrana osobních údajů</span>
@@ -335,6 +341,12 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
                 className="p-2.5 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-left text-slate-300 hover:text-white transition-colors cursor-pointer"
               >
                 🧩 Projekty Synthesis
+              </button>
+              <button
+                onClick={() => handleNav('/changelog')}
+                className="min-h-[44px] p-2.5 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-left text-slate-300 hover:text-white transition-colors cursor-pointer"
+              >
+                🧾 Changelog — co je nového
               </button>
             </div>
           </div>

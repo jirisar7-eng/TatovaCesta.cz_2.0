@@ -5,6 +5,7 @@ import { VolunteerCodexPage } from '../VolunteerCodexPage';
 import { GdprComplianceCenterPage } from '../GdprComplianceCenterPage';
 import { FounderStoryPage } from '../FounderStoryPage';
 import { SofieProfilePage } from '../SofieProfilePage';
+import { ChangelogPage } from '../ChangelogPage';
 import { PartnersView } from '../PartnersView';
 import { AboutView } from '../AboutView';
 import { ContactView } from '../ContactView';
@@ -150,6 +151,13 @@ export function renderAboutComplianceRoutes(ctx: PortalRouteContext): React.Reac
   // i bez přihlášení, záměrně mimo CMS, aby ho nešlo omylem odpublikovat.
   if (slug === 'sofie' || slug === 'profil-sofie') {
     return <SofieProfilePage onNavigate={onNavigate} />;
+  }
+
+  // Veřejný changelog všech funkcí (/changelog, aliasy /historie-verzi
+  // a /co-je-noveho) — viditelný každému i bez přihlášení, záměrně mimo
+  // CMS, aby ho nešlo omylem odpublikovat.
+  if (slug === 'changelog' || slug === 'historie-verzi' || slug === 'co-je-noveho') {
+    return <ChangelogPage onNavigate={onNavigate} />;
   }
 
   return null;

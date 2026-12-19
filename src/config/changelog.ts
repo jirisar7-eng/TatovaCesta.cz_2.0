@@ -1,0 +1,184 @@
+// Veřejný changelog portálu Táta má právo — jediný zdroj textů pro
+// stránku /changelog. Pravdivost: uvádíme jen funkce, které portál
+// skutečně má; hranice (AI model, právní poradenství, revize obsahu)
+// jsou uvedené výslovně v CHANGELOG_NOTES, ne schované.
+
+export const CHANGELOG_PATH = '/changelog';
+export const CHANGELOG_ALIASES = ['changelog', 'historie-verzi', 'co-je-noveho'] as const;
+
+export interface ChangelogGroup {
+  title: string;
+  items: string[];
+}
+
+export interface ChangelogRelease {
+  version: string;
+  date: string;
+  title: string;
+  summary: string;
+  groups: ChangelogGroup[];
+}
+
+export const CHANGELOG_NOTES: string[] = [
+  'Informace na portálu nejsou právní poradenství a nenahrazují advokáta ani odbornou pomoc.',
+  'Okamžité odpovědi v chatu dává AI asistent portálu, ne Sofie osobně — v okně je to vždy pravdivě označené. Sofie osobně odpovídá přes frontu dotazů.',
+  'Citlivé AI funkce pracují jen se schváleným AI modelem. Bez něj portál pravdivě hlásí nedostupnost místo vymyšlené odpovědi.',
+  'Právní obsah prochází odbornou revizí; do jejího dokončení berte texty jako orientační.',
+  'Changelog sledujeme od verze 2.0.1. Starší vývoj shrnuje příběh zakladatele.',
+];
+
+export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '2.0.2',
+    date: '19. 12. 2026',
+    title: 'Všechny funkce na jednom místě',
+    summary:
+      'Verze 2.0.2 sjednocuje číslování s ostatními projekty Synthesis, přidává mobilní aplikaci, offline režim, systémové notifikace a veřejný přehled všech funkcí portálu.',
+    groups: [
+      {
+        title: 'Pomoc a právní orientace',
+        items: [
+          'Krizová pomoc a SOS plán — první kroky v akutní situaci, linky pomoci a krizová čísla',
+          'Právní poradna a dotazy',
+          'Průvodce opatrovnickým řízením, OSPOD, soudním jednáním a nahlížením do spisu',
+          'Práva otců a rodičovská odpovědnost',
+          'Znalecké posudky, odvolání a ústavní stížnosti, výkon rozhodnutí a maření péče',
+          'Mezinárodní spory a únosy dětí',
+          'Judikatura Ústavního a Nejvyššího soudu',
+          'Zákony a e-Sbírka předpisů, kalendář zákonných procesních lhůt',
+          'Registr a hodnocení subjektů (soudy, OSPOD, poradny) a mapa institucí',
+          'Memento otců',
+        ],
+      },
+      {
+        title: 'Dítě a spolurodičovství',
+        items: [
+          'Psychologický vývoj a emoce dítěte, péče o novorozence a malé děti',
+          'Škola, školka a informovanost rodiče; lékařská péče, OČR a dokumentace',
+          'Výzkumy citové vazby a přespávání',
+          'CoParent Hub — společný nástroj rodičů: zprávy, žádosti, výdaje, dohody a pozvánky',
+          'Kalkulačka výživného',
+          'Finanční a majetkové vypořádání (SJM)',
+          'Deeskalační komunikace podle metody B.I.F.F.',
+          'Simulátor modelů péče a předávání dítěte',
+        ],
+      },
+      {
+        title: 'Dokumenty, knihovna a vzdělávání',
+        items: [
+          'Vzory návrhů a podání ke stažení',
+          'Generátor formulářů',
+          'Encyklopedie a právní slovník (wiki)',
+          'Katalog odborných studií a výzkumů',
+          'Odborné články a analýzy, časté dotazy (FAQ)',
+          'Statistiky a data ČR',
+          'Kurzy a akademie pro rodiče, videotéka a webináře',
+          'Kvízy a opatrovnický trenažér',
+          'Novinky dělené na vývoj portálu, témata, právo a komunitu',
+        ],
+      },
+      {
+        title: 'Komunita a projekt',
+        items: [
+          'Komunitní fórum a příběhy a zkušenosti otců',
+          'O projektu, příběh zakladatele a veřejný profil Sofie',
+          'Projekty ekosystému Synthesis — přehled všech 14 projektů se stavem a verzemi',
+          'Dobrovolnictví: hledáme dobrovolníky, kodex dobrovolníka a e-dohoda o spolupráci',
+          'Podpořte nás a vznik připravovaného spolku',
+          'Sponzoři a partneři včetně bannerů pro partnery s kódem pro vložení',
+          'Kontakt, uživatelský manuál a mapa stránek',
+          'Veřejný changelog všech funkcí (tato stránka)',
+        ],
+      },
+      {
+        title: 'Účet, profil a soukromí',
+        items: [
+          'Registrace a přihlášení e-mailem, přes Google i Microsoft',
+          'Profil s přehledem účtu, rozšířenými údaji a nastavením vzhledu (hustota, zaoblení, kontrast)',
+          'Avatary: galerie 25 mužských a 25 ženských, generátor podle zadání, vlastní foto i foto z Google/Microsoftu',
+          'Dvoufázové ověření (2FA) účtu',
+          'Soukromé zprávy v profilu — odpověď Sofie přijde i sem',
+          'Uživatelská podpora a tikety',
+          'Notifikace: 10 kategorií zvlášť pro e-mail a systémové Web Push, zkušební notifikace',
+          'Push na skutečné události: připomínky termínů a lhůt 24 hodin předem, CoParent události a odpověď Sofie',
+        ],
+      },
+      {
+        title: 'Můj případ',
+        items: [
+          'Osobní spis: přehled s dalšími kroky a úplností spisu',
+          'Děti ve spisu, soud a OSPOD, účastníci řízení a režim péče',
+          'Časová osa propojená s úkoly a důkazy',
+          'Péče a harmonogram, kalendář péče',
+          'Trezor dokumentů a katalog důkazů, nahrávání dokumentů a import rozsudku',
+          'Deník a incidenty, úkoly a lhůty, strategické zápisy',
+          'Zabezpečení a export spisu, offline trezor a synchronizace',
+          'Fiktivní ukázkový spis jedním tlačítkem — všechny záložky naplněné vymyšlenými údaji',
+        ],
+      },
+      {
+        title: 'Sofie a AI',
+        items: [
+          'Chatovací okno „Zeptat se Sofie“ na celém portálu',
+          'Dva režimy chatu: okamžitá odpověď AI asistenta portálu (pravdivě označená, že to není Sofie) a předání složitějšího dotazu Sofii do fronty',
+          'Odpověď Sofie přihlášenému tazateli do soukromých zpráv, dotaz i odpověď se po 7 dnech mažou',
+          'AI právní asistent, AI průvodce procesními kroky a AI analýza spisu (Case Manager)',
+          'Kontextová nabídka pomoci podle stránky, na které právě jste',
+        ],
+      },
+      {
+        title: 'Mobil, aplikace a offline',
+        items: [
+          'Android aplikace (APK) Táta má právo 2.0.2 — nahrávání dokumentů, stahování a externí odkazy',
+          'PWA: instalace na plochu telefonu, ikony a offline režim',
+          'Offline veřejný obsah: úvod, články, FAQ a krizová čísla fungují i bez připojení; osobní stránky se do offline cache nikdy neukládají',
+          'Automatická obnova po nasazení nové verze, když prohlížeč drží starou verzi stránky',
+          'Mobilní rozložení s dotykovými cíli minimálně 44 px',
+        ],
+      },
+      {
+        title: 'Administrace a provoz (pro tým projektu)',
+        items: [
+          'Administrace obsahu (CMS) bez duplicit, správa uživatelů a rolí (RBAC)',
+          'QA, Sofie a audit: registr prvků s pravdivými stavy, nálezy, historie běhů a E2E testy',
+          'Detailní statistiky návštěvnosti a používaných služeb bez osobních údajů',
+          'Správa partnerů a sponzorů, modulů a témat',
+          'Trezor tajemství jen pro majitele, chráněný dvoufázovým ověřením',
+          'Diagnostika pošty, DNS a GitHubu přímo v administraci',
+          'Napojení na status a Synthesis Control včetně rozcestníku projektů',
+          'Agentní napojení Sofie na oblasti administrace podle oprávnění (scopes) s auditem',
+        ],
+      },
+    ],
+  },
+  {
+    version: '2.0.1',
+    date: '18.–19. 12. 2026',
+    title: 'Portál opravený do funkčního stavu',
+    summary:
+      'Kompletní průchod celým portálem: stránky, menu i administrace byly opravené tak, aby portál skutečně uměl to, co slibuje.',
+    groups: [
+      {
+        title: 'Co se změnilo',
+        items: [
+          'Krátká a přehledná úvodní stránka, opravená hlavička a menu bez duplicit',
+          'CoParent opravený: členství, pozvánky, schvalování, deník a export',
+          'Můj případ opravený: ukládání spisu, časová osa, úkoly a důkazy',
+          'Administrace sloučená a zpřehledněná, všechny její prvky funkční',
+          'Veřejný chat se Sofií a fronta dotazů pro složitější otázky',
+          'Stránka partnerů a sponzorů, publikované články o opravách portálu',
+          'AI identity sjednocené: hlavní AI je Sofie, okamžité odpovědi pravdivě označené',
+          'Provozovatel a právní dokumenty uvedené pravdivě, upozornění na probíhající revizi',
+        ],
+      },
+    ],
+  },
+];
+
+export function changelogFeatureCount(): number {
+  return CHANGELOG_RELEASES.reduce(
+    (sum, release) =>
+      sum + release.groups.reduce((groupSum, group) => groupSum + group.items.length, 0),
+    0,
+  );
+}

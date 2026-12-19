@@ -34,6 +34,7 @@ const OFFLINE_PUBLIC_ROUTES = [
   '/zdravotni-dokumentace', '/skola', '/skolka', '/skolni-informace',
   '/zmena-skoly', '/kalkulacka-vyzivneho', '/o-projektu',
   '/dobrovolnictvi', '/pribehy', '/judikatura', '/formulare',
+  '/changelog', '/historie-verzi', '/co-je-noveho', '/sofie', '/projekty',
 ];
 
 // Osobní/citlivé cesty: nikdy do cache, offline jen offline stránka.

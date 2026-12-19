@@ -69,6 +69,13 @@ export class AiContextService {
         category: 'O projektu',
       });
 
+      publicMap.set('changelog', {
+        slug: 'changelog',
+        title: 'Changelog — historie verzí a funkcí',
+        description: 'Veřejný changelog portálu Táta má právo: přehled všech funkcí podle oblastí a změny v jednotlivých verzích.',
+        category: 'O projektu',
+      });
+
       publicMap.set('ai-context', {
         slug: 'ai-context',
         title: 'AI Context & Machine Index • Táta má právo',
