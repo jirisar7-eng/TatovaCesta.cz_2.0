@@ -1,6 +1,7 @@
 import { prisma, isPrismaAvailable, markPrismaUnavailable, isFallbackAllowed } from '../../db/prisma';
 import { dbStore } from '../dbStore';
 import { AuditService } from '../auditService';
+import { redactCaseDownloads } from '../scanGate';
 import { CarePlanService } from '../care/carePlanService';
 import { CareOccurrenceEngine } from '../care/careOccurrenceEngine';
 import { DeterministicJudgmentParser } from '../deterministicJudgmentParser';
@@ -76,7 +77,7 @@ export class CaseCore {
         },
         orderBy: { updatedAt: 'desc' },
       });
-      return found || [];
+      return (found || []).map((c: any) => redactCaseDownloads(c));
     } catch (err: any) {
       if (!isFallbackAllowed()) throw err;
       markPrismaUnavailable(err);
@@ -135,7 +136,7 @@ export class CaseCore {
         if (caseOwner && caseOwner !== requestingUser.id && !this.isAdmin(requestingUser)) {
           throw new Error('Přístup odepřen: Tento spis patří jinému uživateli.');
         }
-        return c;
+        return redactCaseDownloads(c);
       }
       return null;
     } catch (err: any) {

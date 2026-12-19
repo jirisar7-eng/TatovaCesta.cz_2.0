@@ -49,3 +49,53 @@ test('7 výstupů existuje a katalog má 149 modelů', () => {
   assert.match(doc, /Celkem 149 modelů/);
   assert.match(doc, /\*\*32\*\*/);
 });
+
+import { isDownloadable, redactDocumentDownload, redactCaseDownloads } from '../src/services/scanGate';
+
+test('5. kolo: historicky acceptedAt se nevyplnuje, FK a unikatni omezeni dohod', () => {
+  const mig = read('prisma/migrations/20261219_db_p0_antivir_dohody_decimal/migration.sql');
+  assert.ok(!/SET "acceptedAt" = "createdAt"/.test(mig), 'zadny vymysleny acceptedAt');
+  assert.match(mig, /FOREIGN KEY \("supersedesId"\) REFERENCES "CoParentAgreement"\("id"\)/);
+  assert.match(mig, /CREATE UNIQUE INDEX "CoParentAgreement_supersedesId_key"/);
+  assert.match(mig, /CREATE UNIQUE INDEX "CoParentAgreement_spaceId_title_version_key"/);
+  assert.match(mig, /CHECK \("version" >= 1\)/);
+  const schema = read('prisma/schema.prisma');
+  assert.match(schema, /supersedesId String\?\s+@unique/);
+  assert.match(schema, /@@unique\(\[spaceId, title, version\]\)/);
+  assert.match(schema, /@relation\("AgreementRevision", fields: \[supersedesId\]/);
+});
+
+test('5. kolo: download fail-closed pri NOT_SCANNED', () => {
+  assert.strictEqual(isDownloadable('CLEAN'), true);
+  for (const s of ['NOT_SCANNED', 'PENDING', 'INFECTED', 'REJECTED', undefined, null, '']) {
+    assert.strictEqual(isDownloadable(s), false, String(s));
+  }
+  const blocked = redactDocumentDownload({ scanStatus: 'NOT_SCANNED', fileUrl: '/x.pdf', s3Bucket: 'b', s3ObjectKey: 'k' });
+  assert.strictEqual(blocked.fileUrl, '');
+  assert.strictEqual(blocked.s3ObjectKey, '');
+  const clean = redactDocumentDownload({ scanStatus: 'CLEAN', fileUrl: '/x.pdf' });
+  assert.strictEqual(clean.fileUrl, '/x.pdf');
+  const c = redactCaseDownloads({ documents: [{ scanStatus: 'PENDING', fileUrl: '/y' }], evidence: [{ document: { scanStatus: 'NOT_SCANNED', fileUrl: '/z' } }] });
+  assert.strictEqual(c.documents[0].fileUrl, '');
+  assert.strictEqual(c.evidence[0].document.fileUrl, '');
+  assert.match(read('src/services/clientCase/core.ts'), /redactCaseDownloads/);
+  assert.match(read('src/services/clientCase/careTimeline.ts'), /isDownloadable/);
+});
+
+test('5. kolo: CI novou migraci vykona pres migrate deploy, ne jen resolve', () => {
+  const sh = read('scripts/ci-clean-db.sh');
+  assert.match(sh, /NEW_MIGRATION="20261219_db_p0_antivir_dohody_decimal"/);
+  assert.ok(sh.indexOf('migrate deploy') > sh.indexOf('migrate resolve'), 'deploy po resolve ostatnich');
+  assert.match(sh, /ci-verify-db-p0\.mjs/);
+  const verify = read('scripts/ci-verify-db-p0.mjs');
+  assert.match(verify, /finished_at/);
+  assert.match(verify, /acceptedAt === null/);
+});
+
+test('5. kolo: dukaz zalohy bez osobnich dat', () => {
+  const doc = read('docs/zaloha-obnova-dukaz-2026-12-19.md');
+  assert.match(doc, /9 636 409 B/);
+  assert.match(doc, /RESTORE_OK/);
+  assert.match(doc, /NOT_VERIFIED/);
+  assert.ok(!/@/.test(doc), 'zadne e-maily');
+});

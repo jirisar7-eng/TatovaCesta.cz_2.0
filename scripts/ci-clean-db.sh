@@ -41,7 +41,14 @@ apply prisma/migrations/20260907_add_orion_approval/migration.sql
 
 # Prosincové migrace abecedně, jen sofie_chat_queue přesunutá před
 # push_udalosti (push mění SofieChatQuestion, kterou queue vytváří).
+# Nova migrace 5. kola se NEaplikuje rucne ani jen resolve --applied:
+# vykona ji az prisma migrate deploy nize, jako v produkci.
+NEW_MIGRATION="20261219_db_p0_antivir_dohody_decimal"
+test -f "prisma/migrations/$NEW_MIGRATION/migration.sql"
 for dir in $(ls prisma/migrations | grep '^202612' | sort); do
+  if [ "$dir" = "$NEW_MIGRATION" ]; then
+    continue
+  fi
   if [ "$dir" = "20261219_push_udalosti" ]; then
     apply prisma/migrations/20261219_sofie_chat_queue/migration.sql
   fi
@@ -54,6 +61,11 @@ done
 # Ledger: všechny migrace v adresáři jsou po čisté instalaci fyzicky
 # přítomné, označí se jako aplikované a deploy ověří no-op.
 for dir in $(ls prisma/migrations | grep -E '^[0-9]' | sort); do
+  if [ "$dir" = "$NEW_MIGRATION" ]; then
+    continue
+  fi
   npx prisma migrate resolve --applied "$dir"
 done
+echo "== migrate deploy vykona novou migraci $NEW_MIGRATION =="
 npx prisma migrate deploy
+node scripts/ci-verify-db-p0.mjs

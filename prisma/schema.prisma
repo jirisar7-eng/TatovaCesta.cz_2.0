@@ -1670,13 +1670,15 @@ model CoParentAgreement {
   status       String         @default("PROPOSED") // "PROPOSED", "ACCEPTED", "REJECTED", "SUPERSEDED"
   version      Int            @default(1)
   contentHash  String?        // SHA-256 přesného znění; přijaté znění se nikdy nepřepisuje, revize = nový řádek
-  acceptedAt   DateTime?
-  supersedesId String?
+  acceptedAt   DateTime?      // historicke ACCEPTED zustava NULL, cas prijeti neni znamy
+  supersedesId String?        @unique
+  supersedes   CoParentAgreement?  @relation("AgreementRevision", fields: [supersedesId], references: [id], onDelete: Restrict)
+  supersededBy CoParentAgreement?  @relation("AgreementRevision")
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 
+  @@unique([spaceId, title, version])
   @@index([spaceId])
-  @@index([supersedesId])
 }
 
 model CoParentExpense {

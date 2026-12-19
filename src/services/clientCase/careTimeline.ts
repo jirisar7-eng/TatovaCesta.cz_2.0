@@ -1,4 +1,5 @@
 import { moneyDecimal } from '../money';
+import { isDownloadable } from '../scanGate';
 import { prisma, isPrismaAvailable, markPrismaUnavailable, isFallbackAllowed } from '../../db/prisma';
 import { dbStore } from '../dbStore';
 import { AuditService } from '../auditService';
@@ -158,7 +159,7 @@ export class CareTimelineCase extends CaseCore {
         description: doc.notes || `Kategorie: ${doc.category}, formát: ${doc.fileType.toUpperCase()}`,
         category: doc.category,
         badge: 'Dokument',
-        meta: { fileUrl: doc.fileUrl, size: doc.size },
+        meta: { fileUrl: isDownloadable((doc as any).scanStatus) ? doc.fileUrl : '', size: doc.size, scanStatus: (doc as any).scanStatus || 'NOT_SCANNED' },
       });
     });
 
