@@ -100,3 +100,48 @@ záznamem počtu dotčených řádků — ztrácí se původní text, záloha z�
 mimo aplikaci; (3) ponechat s omezenou retencí a mazat po lhůtě.
 Doporučení: varianta 2 po záloze DB při nasazení, rozsah nejdřív změřit
 dotazem na počet řádků s e-mailem/částkou v produkci (bez vypisování hodnot).
+
+## Audit 01, 4. kolo — provozní podmínky (19. 12. 2026, lokálně, nenasazeno)
+
+### Rozsah osobních údajů v exportu (pravdivé vymezení)
+
+Export záznamů prostoru je určený rodiči, který je členem prostoru, a
+obsahuje osobní údaje záměrně: jména a e-maily členů (`requestedBy`,
+členové), děti, zprávy, dohody, výdaje včetně částek, události a
+předání. Maskování se týká jen historických detailů auditního logu
+(`auditLogs.details`): staré kódy pozvánek, e-maily a částky v nich se
+v exportu nahrazují maskou, původní záznam v databázi se nemění. Nelze
+tvrdit plošné maskování celého exportu. Stažený soubor je potřeba
+chránit jako osobní dokument; SHA-256 v exportu ověřuje jen to, že se
+soubor po stažení nezměnil.
+
+### CI jako důkazní most
+
+`.github/workflows/ci.yml` běží na push větví `main`, `fix/**`,
+`feat/**`, `audit/**` a na pull requesty. Job build: `npm ci`,
+`prisma validate`, `prisma generate`, `tsc --noEmit`, `npm test`,
+celý `npm run build`. Job db: PostgreSQL 16 jako service,
+`prisma migrate deploy` na čistou databázi a souběžné testy
+`scripts/ci-coparent-concurrency.mjs` (atomický claim pozvánky včetně
+expirace, opětovné použití, unikátní `dedupeKey` předání). Bez
+tajemství, jen dummy env. Výsledek běhu nad přesným commitem je důkaz
+úrovně CI_VERIFIED; lokální report je jen REPORTED.
+
+### Záloha databáze a klíče trezoru — postup a zkouška obnovy
+
+Hodnoty se nikdy nevypisují do chatu, Notionu, Gitu ani logů; postup
+pracuje jen s aliasy a kontrolními součty.
+
+1. Záloha DB před každým nasazením s migracemi: `pg_dump` správným DB
+   uživatelem do adresáře záloh na serveru, ověřit nenulovou velikost a
+   SHA-256 souboru, zaznamenat datum/čas Europe/Prague a commit.
+2. Zkouška obnovy: zálohu obnovit do oddělené testovací databáze
+   (nikdy do produkce), spustit nad ní `prisma migrate deploy` a
+   kontrolní dotazy na počty řádků klíčových tabulek; teprve pak je
+   záloha považovaná za obnovitelnou.
+3. Klíč trezoru (`SECRET_VAULT_KEY`) zálohovat mimo server do trezoru
+   majitele; bez něj je obsah trezoru tajemství nečitelný. Zkouška:
+   ověřit, že záložní kopie existuje a její kontrolní součet odpovídá
+   záznamu, hodnotu nezobrazovat.
+4. Stav k 19. 12. 2026: postup je zapsaný, provedení na serveru a
+   zkouška obnovy jsou NOT_VERIFIED do nasazení schválené verze.

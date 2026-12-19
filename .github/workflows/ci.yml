@@ -1,16 +1,74 @@
 name: CI
+# Audit 01 (19. 12. 2026): CI je dukazni most - prisma validate/generate,
+# tsc, testy a cely build bezi na GitHubu nad presnym commitem, ne jen
+# jako tvrzeni z lokalniho reportu. Zadna tajemstvi: jen dummy env.
 on:
   push:
-    branches: [main, 'fix/**', 'feat/**']
+    branches: [main, 'fix/**', 'feat/**', 'audit/**']
   pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  DATABASE_URL: postgresql://ci:ci@localhost:5432/ci_dummy
+  JWT_SECRET: ci-dummy-secret-not-for-production-0123456789
+  NODE_ENV: test
 jobs:
   build:
+    name: Validate, typecheck, testy, build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
-      - run: ./node_modules/.bin/prisma generate
-      - run: ./node_modules/.bin/tsc --noEmit
-      - run: ./node_modules/.bin/vite build
-      - run: node scripts/test-runner.js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Instalace zavislosti (npm ci)
+        run: npm ci --ignore-scripts
+      - name: Prisma validate
+        run: npx prisma validate
+      - name: Prisma generate
+        run: npx prisma generate
+      - name: TypeScript (tsc --noEmit)
+        run: npx tsc --noEmit
+      - name: Testy
+        run: npm test
+      - name: Cely build (npm run build)
+        run: npm run build
+  db:
+    name: Migrace a soubezne testy na PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Instalace zavislosti (npm ci)
+        run: npm ci --ignore-scripts
+      - name: Prisma validate a generate
+        run: |
+          npx prisma validate
+          npx prisma generate
+      - name: Migrace na cistou kopii DB (prisma migrate deploy)
+        run: npx prisma migrate deploy
+      - name: Soubezne testy CoParentu (pozvanka, predani, expirace)
+        run: node scripts/ci-coparent-concurrency.mjs

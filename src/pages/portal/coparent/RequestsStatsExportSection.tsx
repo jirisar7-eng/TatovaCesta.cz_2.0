@@ -148,7 +148,9 @@ export const RequestsStatsExportSection: React.FC<{ cp: CoParentState }> = ({ cp
             zprávy, dohody, výdaje, žádosti a auditní log) nebo si je zobrazte v náhledu pro tisk.
             Export obsahuje SHA-256 kontrolní součet svého obsahu, podle kterého poznáte,
             jestli se stažený soubor později změnil. Není to úřední dokument, elektronický podpis
-            ani důkaz, že záznamy na serveru nikdy nešly upravit.
+            ani důkaz, že záznamy na serveru nikdy nešly upravit. Soubor obsahuje osobní údaje
+            (jména a e-maily členů, děti, zprávy a částky výdajů) — chraňte ho jako osobní
+            dokument. Maskují se jen staré detaily auditního logu, ne celý export.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 mt-6">
             <button
