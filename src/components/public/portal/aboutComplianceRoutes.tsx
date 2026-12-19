@@ -7,6 +7,7 @@ import { FounderStoryPage } from '../FounderStoryPage';
 import { SofieProfilePage } from '../SofieProfilePage';
 import { ChangelogPage } from '../ChangelogPage';
 import { AndroidAppPage } from '../AndroidAppPage';
+import { LanguagesPage } from '../LanguagesPage';
 import { PartnersView } from '../PartnersView';
 import { AboutView } from '../AboutView';
 import { ContactView } from '../ContactView';
@@ -171,6 +172,12 @@ export function renderAboutComplianceRoutes(ctx: PortalRouteContext): React.Reac
     slug === 'stahnout-aplikaci'
   ) {
     return <AndroidAppPage onNavigate={onNavigate} />;
+  }
+
+  // Jazyky pro národnosti žijící v ČR (/jazyky, alias /languages) —
+  // základní informace v jazycích největších komunit, záměrně mimo CMS.
+  if (slug === 'jazyky' || slug === 'languages' || slug === 'jazyky-narodnosti') {
+    return <LanguagesPage onNavigate={onNavigate} />;
   }
 
   return null;

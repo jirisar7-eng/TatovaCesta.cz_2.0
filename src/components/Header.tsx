@@ -1,4 +1,5 @@
 import React from 'react';
+import { Globe } from 'lucide-react';
 import { RegisterModal } from './public/RegisterModal';
 import { Logo } from './common/Logo';
 import { MegaMenu } from './layout/MegaMenu';
@@ -86,6 +87,15 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Layer Switcher & User Control */}
         <div ref={rightRef} className="flex items-center gap-2 shrink-0">
+          <a
+            href="/jazyky"
+            onClick={(e) => { e.preventDefault(); handleNavClick('/jazyky'); }}
+            aria-label="Jazyky / Languages / Мови"
+            title="Jazyky / Languages"
+            className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          >
+            <Globe className="w-5 h-5" aria-hidden="true" />
+          </a>
           {dimensions.containerWidth > 0 && dimensions.containerWidth < 640 ? (
             <CompactControls
               currentView={currentView}

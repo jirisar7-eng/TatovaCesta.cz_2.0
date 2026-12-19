@@ -118,6 +118,7 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   { id: 'sub-comm-5', labelKey: 'Podpořte nás', url: '/podporte-nas', order: 96, target: '_self', isExternal: false, parentId: 'cat-about', visibility: 'public' },
   { id: 'sub-comm-5b', labelKey: 'Sponzoři a partneři', url: '/partneri', order: 96.5, target: '_self', isExternal: false, parentId: 'cat-about', visibility: 'public' },
   { id: 'sub-comm-6', labelKey: 'Kontakt', url: '/kontakt', order: 97, target: '_self', isExternal: false, parentId: 'cat-about', visibility: 'public' },
+  { id: 'sub-comm-jazyky', labelKey: '🌍 Jazyky / Languages', url: '/jazyky', order: 97.5, target: '_self', isExternal: false, parentId: 'cat-about', visibility: 'public' },
   { id: 'sub-comm-7', labelKey: 'Hledáme dobrovolníky', url: '/dobrovolnictvi', order: 98, target: '_self', isExternal: false, parentId: 'cat-about', visibility: 'public' },
   { id: 'sub-comm-8', labelKey: 'Kodex dobrovolníka', url: '/kodex-dobrovolnika', order: 99, target: '_self', isExternal: false, parentId: 'cat-about', visibility: 'public' },
   { id: 'sub-comm-9', labelKey: 'Uživatelský manuál portálu', url: '/user-manual', order: 100, target: '_self', isExternal: false, parentId: 'cat-about', visibility: 'public' },
