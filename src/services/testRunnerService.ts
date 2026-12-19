@@ -40,7 +40,8 @@ class TestRunnerService {
     try {
       const playwrightDir = path.resolve(process.cwd(), 'playwright-report');
       const midsceneDir = path.resolve(process.cwd(), 'midscene_run');
-      const hasPlaywright = fs.existsSync(path.join(playwrightDir, 'index.html'));
+      const hasPlaywright = fs.existsSync(path.join(playwrightDir, 'index.html'))
+        || fs.existsSync(path.join(playwrightDir, 'results.json'));
       const hasMidscene = fs.existsSync(midsceneDir) && fs.readdirSync(midsceneDir).some(f => f.endsWith('.html'));
       this.state.hasReport = hasPlaywright || hasMidscene;
     } catch {
@@ -100,6 +101,9 @@ class TestRunnerService {
       GROQ_API_KEY: process.env.GROQ_API_KEY || '',
       OPENAI_BASE_URL: process.env.OPENAI_BASE_URL || '',
       CI: process.env.CI || 'true',
+      // E2E běží proti tomuto běžícímu serveru, ne proti produkční
+      // doméně zvenku — ověřuje přesně nasazenou verzi.
+      E2E_BASE_URL: process.env.E2E_BASE_URL || `http://127.0.0.1:${process.env.PORT || 3000}`,
     };
 
     // Execute npx playwright test in background

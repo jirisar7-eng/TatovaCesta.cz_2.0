@@ -8,9 +8,11 @@ import { qaDiscoveryService } from '../qaDiscoveryService';
 import { aiAnalystService, AIAnalystReport } from './aiAnalystService';
 import { computeDeterministicVerdict } from './ai/aiAnalystOrchestrator';
 import { qaRegistryService, IncrementalAuditPlan } from './qaRegistryService';
+import { evaluateE2EReport } from './e2eReport';
 import { AuditCenterService } from '../auditCenterService';
 
-const API_URL = 'http://127.0.0.1:3000/api';
+// QA volá vlastní běžící server; port musí sedět se server.ts.
+const API_URL = `http://127.0.0.1:${Number(process.env.PORT) || 3000}/api`;
 
 export interface AuditRunResult {
   runId: string;
@@ -287,7 +289,9 @@ export const qaAuditEngine = {
       { path: '/health', method: 'GET', expectedStatus: [200] },
       { path: '/pages', method: 'GET', expectedStatus: [200] },
       { path: '/subjekty', method: 'GET', expectedStatus: [200] },
-      { path: '/studies', method: 'GET', expectedStatus: [200] },
+      // Studie žijí na /api/cms/studies (academyRoutes); dřívější
+      // /api/studies neexistovalo a audit hlásil falešné 404 PARTIAL.
+      { path: '/cms/studies?status=PUBLISHED', method: 'GET', expectedStatus: [200] },
       { path: '/custom-modules', method: 'GET', expectedStatus: [200] }
     ];
 
@@ -365,14 +369,15 @@ export const qaAuditEngine = {
       }
     }
 
-    // Step 5: E2E TEST AUDIT
+    // Step 5: E2E TEST AUDIT — vyhodnotit strojový Playwright
+    // report (results.json), ne jen existenci adresáře. Čerstvý
+    // report bez pádů je PASS, s pády FAIL, chybějící/zastaralý
+    // pravdivě PARTIAL (viz e2eReport.ts).
     try {
-      const playwrightReportPath = path.join(process.cwd(), 'playwright-report');
-      if (fs.existsSync(playwrightReportPath)) {
-        logFinding('P2', 'E2E', 'E2E Audit: Playwright report existuje, ale jeho výsledky nebyly v tomto běhu vyhodnoceny (PARTIAL).');
-      } else {
-        logFinding('P2', 'E2E', 'E2E Audit: Playwright report chybí — E2E testy nebyly spuštěny (NOT_TESTED/PARTIAL, ne PASS).');
-      }
+      const e2e = evaluateE2EReport(path.join(process.cwd(), 'playwright-report'));
+      if (e2e.status === 'pass') logPass('E2E', e2e.message);
+      else if (e2e.status === 'fail') logFinding('P1', 'E2E', e2e.message);
+      else logFinding('P2', 'E2E', e2e.message);
     } catch (err: any) {
       logFinding('P2', 'E2E', `E2E Audit warning: ${err.message}`);
     }
