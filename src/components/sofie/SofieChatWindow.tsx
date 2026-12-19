@@ -148,6 +148,13 @@ export const SofieChatWindow: React.FC<Props> = ({ currentPath = '/' }) => {
     if (isOpen) { endRef.current?.scrollIntoView({ behavior: 'smooth' }); inputRef.current?.focus(); }
   }, [messages, isOpen, sending]);
 
+  // Veřejný profil Sofie (/sofie) umí chat otevřít tlačítkem.
+  useEffect(() => {
+    const onOpen = () => setIsOpen(true);
+    window.addEventListener('sofie:open-chat', onOpen);
+    return () => window.removeEventListener('sofie:open-chat', onOpen);
+  }, []);
+
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {

@@ -4,6 +4,7 @@ import { VolunteerAgreementPage } from '../VolunteerAgreementPage';
 import { VolunteerCodexPage } from '../VolunteerCodexPage';
 import { GdprComplianceCenterPage } from '../GdprComplianceCenterPage';
 import { FounderStoryPage } from '../FounderStoryPage';
+import { SofieProfilePage } from '../SofieProfilePage';
 import { PartnersView } from '../PartnersView';
 import { AboutView } from '../AboutView';
 import { ContactView } from '../ContactView';
@@ -145,6 +146,11 @@ export function renderAboutComplianceRoutes(ctx: PortalRouteContext): React.Reac
     return <FounderStoryPage onNavigate={onNavigate} />;
   }
 
+  // Veřejný profil Sofie (/sofie, alias /profil-sofie) — viditelný každému
+  // i bez přihlášení, záměrně mimo CMS, aby ho nešlo omylem odpublikovat.
+  if (slug === 'sofie' || slug === 'profil-sofie') {
+    return <SofieProfilePage onNavigate={onNavigate} />;
+  }
 
   return null;
 }

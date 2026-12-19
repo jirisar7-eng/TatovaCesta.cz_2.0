@@ -154,6 +154,7 @@ const SITEMAP_SECTIONS: SitemapSection[] = [
     items: [
       { path: '/o-projektu', title: 'O projektu & Naše mise', description: 'Principy ochrany nejlepšího zájmu dítěte a rovnocenného rodičovství.' },
       { path: '/cesta-zakladatele', title: 'Cesta zakladatele', description: 'Osobní příběh vzniku iniciativy a cesta za spravedlivou péčí.' },
+      { path: '/sofie', title: 'Sofie — veřejný profil', description: 'Veřejný profil Sofie, AI asistentky a hlavní vývojářky portálu.' },
       { path: '/dobrovolnictvi', title: 'Hledáme dobrovolníky', description: 'Možnosti zapojení do činnosti projektu a odborné pomoci rodičům.' },
       { path: '/kodex-dobrovolnika', title: 'Etický kodex dobrovolníka', description: 'Zásady etického chování a neutrality při pomoci rodičům.' },
       { path: '/dohoda-o-spolupraci', title: 'E-Dohoda o dobrovolnictví', description: 'Vzor a uzavření dobrovolnické dohody s projektem.' },

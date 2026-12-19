@@ -62,6 +62,13 @@ export class AiContextService {
         category: 'Hlavní stránka',
       });
 
+      publicMap.set('sofie', {
+        slug: 'sofie',
+        title: 'Sofie — veřejný profil',
+        description: 'Veřejný profil Sofie, AI asistentky a hlavní vývojářky portálu Táta má právo.',
+        category: 'O projektu',
+      });
+
       publicMap.set('ai-context', {
         slug: 'ai-context',
         title: 'AI Context & Machine Index • Táta má právo',
