@@ -36,8 +36,18 @@ export function useHeader({
         setUserDropdownOpen(false);
       }
     };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpenDesktopDropdown(null);
+      setMobileMenuOpen(false);
+      setUserDropdownOpen(false);
+    };
     window.addEventListener('click', handleGlobalClick);
-    return () => window.removeEventListener('click', handleGlobalClick);
+    window.addEventListener('keydown', handleEscape);
+    return () => {
+      window.removeEventListener('click', handleGlobalClick);
+      window.removeEventListener('keydown', handleEscape);
+    };
   }, [mobileMenuOpen, userDropdownOpen]);
 
   const isAuthorizedAdmin =
@@ -205,8 +215,10 @@ export function useHeader({
   const rightRef = useRef<HTMLDivElement>(null);
 
   // 3. Dimensions tracking state
+  // Počáteční šířka z okna, aby mobil při prvním vykreslení neprobliknul
+  // tabletovou/desktopovou variantou hlavičky (a naopak).
   const [dimensions, setDimensions] = useState({
-    containerWidth: 0,
+    containerWidth: typeof window === 'undefined' ? 0 : window.innerWidth,
     logoWidth: 0,
     navWidth: 0,
     rightWidth: 0,

@@ -138,9 +138,15 @@ test('PHASE 04C — TEAM CENTER & GRANULAR RBAC SUITE', async (t) => {
     assert.match(headerContent, /isAuthorizedTeam/, 'Header must define isAuthorizedTeam');
     assert.match(headerContent, /isAuthorizedTeam=\{isAuthorizedTeam\}/, 'Header must pass isAuthorizedTeam to controls');
     assert.match(standardControls, /header-layer-team-btn/, 'StandardControls must render layer team button');
-    assert.match(standardControls, /header-user-dropdown-team/, 'StandardControls must render team link in user dropdown');
+    // Profilové menu je sdílené (UserDropdown). Na tabletu/desktopu Team
+    // v profilu není, protože je v přepínači vrstev (žádná duplicita);
+    // na mobilu ho profilové menu nabízí přes showLayerLinks.
+    const userDropdown = readFileSync(join(process.cwd(), 'src/components/header/UserDropdown.tsx'), 'utf8');
+    assert.match(userDropdown, /showLayerLinks && isAuthorizedTeam/, 'UserDropdown must gate team link by showLayerLinks and isAuthorizedTeam');
+    assert.match(userDropdown, /'\/team'/, 'UserDropdown must link to /team for authorized team');
+    assert.match(standardControls, /showLayerLinks=\{false\}/, 'StandardControls must not duplicate team/admin in profile menu');
+    assert.match(compactControls, /showLayerLinks/, 'CompactControls must offer team/admin in profile menu');
     assert.match(standardControls, /isAuthorizedTeam &&/, 'Team button must be gated by isAuthorizedTeam');
-    assert.match(compactControls, /\/team/, 'CompactControls must link to /team for authorized team');
 
     assert.match(appContent, /currentView === 'team'/, 'App.tsx must route team view');
     assert.match(appContent, /<TeamCenterDashboard/, 'App.tsx must render TeamCenterDashboard');

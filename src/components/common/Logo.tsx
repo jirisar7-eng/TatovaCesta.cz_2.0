@@ -88,15 +88,15 @@ export const Logo: React.FC<LogoProps> = ({
 
       {/* Typography */}
       {!isIconOnly && (
-        <div className="flex flex-col justify-center leading-tight">
+        <div className="flex flex-col justify-center leading-tight min-w-0">
           <span
-            className={`font-black tracking-tight ${selectedSize.title} ${titleColor} uppercase font-sans`}
+            className={`font-black tracking-tight whitespace-nowrap ${selectedSize.title} ${titleColor} uppercase font-sans`}
           >
             TÁTA MÁ PRÁVO
           </span>
           {showSubtitle && (
             <span
-              className={`tracking-wider uppercase ${selectedSize.subtitle} ${subtitleColor} font-sans mt-0.5`}
+              className={`hidden min-[400px]:block tracking-wider uppercase whitespace-nowrap ${selectedSize.subtitle} ${subtitleColor} font-sans mt-0.5`}
             >
               PRO NEJLEPŠÍ ZÁJEM DÍTĚTE
             </span>

@@ -41,9 +41,9 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header id="main-app-header" className="sticky top-0 z-40 bg-[var(--color-surface,#ffffff)] border-b border-[var(--color-border,#e2e8f0)] shadow-xs">
-      <div ref={containerRef} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div ref={containerRef} className="relative max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 min-h-16 py-2 flex items-center justify-between gap-2 sm:gap-3">
         {/* Brand / Logo */}
-        <div ref={logoRef} className="shrink-0 flex items-center">
+        <div ref={logoRef} className="shrink-0 min-w-0 flex items-center">
           <Logo
             variant="full"
             size="md"
@@ -85,7 +85,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Layer Switcher & User Control */}
-        <div ref={rightRef} className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div ref={rightRef} className="flex items-center gap-2 shrink-0">
           {dimensions.containerWidth > 0 && dimensions.containerWidth < 640 ? (
             <CompactControls
               currentView={currentView}

@@ -63,7 +63,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
             id="mega-menu-close-button"
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 cursor-pointer transition-colors"
+            className="flex items-center justify-center w-11 h-11 rounded-xl hover:bg-slate-100 text-slate-500 hover:text-slate-700 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             aria-label="Zavřít menu"
           >
             <X className="w-5 h-5" />
@@ -80,7 +80,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
               onNavigate('/');
               onClose();
             }}
-            className={`px-3 py-2 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3 py-2 min-h-11 rounded-xl text-sm sm:text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer ${
               currentPath === '/'
                 ? 'bg-blue-900 text-white shadow-xs'
                 : 'bg-slate-50 border border-slate-200 text-slate-800 hover:bg-slate-100'
@@ -99,7 +99,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
                   onNavigate('/portal');
                   onClose();
                 }}
-                className="px-3 py-2 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer bg-blue-50 border border-blue-200 text-blue-900 hover:bg-blue-100"
+                className="px-3 py-2 min-h-11 rounded-xl text-sm sm:text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer bg-blue-50 border border-blue-200 text-blue-900 hover:bg-blue-100"
               >
                 <img
                   src={currentUser.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(currentUser.name)}`}
@@ -117,7 +117,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
                   onNavigate('/muj-pripad');
                   onClose();
                 }}
-                className="px-3 py-2 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer bg-slate-50 border border-slate-200 text-slate-800 hover:bg-slate-100"
+                className="px-3 py-2 min-h-11 rounded-xl text-sm sm:text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer bg-slate-50 border border-slate-200 text-slate-800 hover:bg-slate-100"
               >
                 <Briefcase className="w-3.5 h-3.5 text-blue-600" />
                 <span>Můj případ</span>
@@ -131,7 +131,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
                     onNavigate('/administrace');
                     onClose();
                   }}
-                  className="px-3 py-2 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100"
+                  className="px-3 py-2 min-h-11 rounded-xl text-sm sm:text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100"
                 >
                   <Shield className="w-3.5 h-3.5 text-amber-600" />
                   <span>Administrace CMS</span>
@@ -146,7 +146,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
                   onNavigate('/login');
                   onClose();
                 }}
-                className="px-3 py-2 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100"
+                className="px-3 py-2 min-h-11 rounded-xl text-sm sm:text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Odhlásit se</span>
@@ -161,7 +161,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
                   onNavigate('/login');
                   onClose();
                 }}
-                className="px-3 py-2 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100"
+                className="px-3 py-2 min-h-11 rounded-xl text-sm sm:text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100"
               >
                 <LogIn className="w-3.5 h-3.5 text-blue-600" />
                 <span>Přihlásit se</span>
@@ -174,7 +174,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({
                   onNavigate('/registrace');
                   onClose();
                 }}
-                className="px-3 py-2 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer bg-blue-800 text-white hover:bg-blue-900"
+                className="px-3 py-2 min-h-11 rounded-xl text-sm sm:text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer bg-blue-800 text-white hover:bg-blue-900"
               >
                 <UserPlus className="w-3.5 h-3.5 text-blue-200" />
                 <span>Registrace</span>
