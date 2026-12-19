@@ -10,8 +10,8 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate }) => {
   const currentYear = new Date().getFullYear();
-  // Vysouvací patička: výchozí je kompaktní lišta, plný obsah
-  // (odkazy, ekosystém, sponzoři) se rozbalí tlačítkem.
+  // Vysouvací patička: výchozí je kompaktní lišta se sponzory
+  // ve viditelné části, plný obsah odkazů se rozbalí tlačítkem.
   const [expanded, setExpanded] = useState(false);
 
   const handleNav = (path: string) => {
@@ -64,6 +64,17 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
               />
             </button>
           </div>
+        </div>
+
+        {/* Sponzoři a partneři — vždy viditelná část patičky,
+            ne až po rozbalení (Jiří 19. 12. 2026). */}
+        <div className="mt-3 pt-3 border-t border-slate-800 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <a href="/partneri" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/partneri'); } }} className="min-h-[44px] inline-flex items-center font-semibold text-slate-300 hover:text-white cursor-pointer">Děkujeme našim sponzorům a technologickým partnerům:</a>
+          <a href="https://www.algotech.cz" target="_blank" rel="noopener noreferrer" className="min-h-[44px] inline-flex items-center font-medium text-slate-400 hover:text-white transition-colors">ALGOTECH a.s.</a>
+          <span aria-hidden="true" className="text-slate-700 select-none">•</span>
+          <a href="https://www.wedos.cz" target="_blank" rel="noopener noreferrer" className="min-h-[44px] inline-flex items-center font-medium text-slate-400 hover:text-white transition-colors">WEDOS Internet, a.s.</a>
+          <span aria-hidden="true" className="text-slate-700 select-none">•</span>
+          <a href="https://www.forpsi.com" target="_blank" rel="noopener noreferrer" className="min-h-[44px] inline-flex items-center font-medium text-slate-400 hover:text-white transition-colors">FORPSI</a>
         </div>
 
         {/* Rozbalitelný obsah patičky */}
@@ -271,20 +282,6 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
             </p>
           </div>
 
-          {/* Sponsors Attribution Block */}
-          <div className="pt-6 border-t border-slate-800 text-center space-y-2">
-            <p className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
-              <a href="/partneri" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/partneri'); } }} className="hover:text-white cursor-pointer">Děkujeme našim sponzorům a technologickým partnerům</a>
-            </p>
-            <div className="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 text-sm text-slate-400 font-medium">
-              <a href="https://www.algotech.cz" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">ALGOTECH a.s.</a>
-              <span className="text-slate-700 select-none">•</span>
-              <a href="https://www.wedos.cz" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">WEDOS Internet, a.s.</a>
-              <span className="text-slate-700 select-none">•</span>
-              <a href="https://www.forpsi.com" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">FORPSI</a>
-            </div>
-          </div>
-
           {/* Desktop Bottom Bar */}
           <div className="space-y-3 pt-2 text-xs text-slate-400">
             <div className="flex flex-col md:flex-row items-center justify-between gap-4">
@@ -475,21 +472,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
 
           {/* 6. Oddělovací linka */}
           <div className="border-t border-slate-800 pt-4 space-y-2 text-center text-xs text-slate-400">
-            {/* Sponsors Attribution Block */}
-            <div className="pb-2 space-y-1">
-              <p className="text-[9px] text-slate-500 uppercase tracking-wider font-semibold">
-                <a href="/partneri" onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); handleNav('/partneri'); } }} className="hover:text-white cursor-pointer">Děkujeme našim sponzorům a technologickým partnerům</a>
-              </p>
-              <div className="flex flex-col sm:flex-row justify-center items-center gap-x-3 gap-y-1 text-[11px] text-slate-400 font-medium">
-                <a href="https://www.algotech.cz" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">ALGOTECH a.s.</a>
-                <span className="hidden sm:inline text-slate-700 select-none">•</span>
-                <a href="https://www.wedos.cz" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">WEDOS Internet, a.s.</a>
-                <span className="hidden sm:inline text-slate-700 select-none">•</span>
-                <a href="https://www.forpsi.com" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">FORPSI</a>
-              </div>
-            </div>
-
-            <div className="border-t border-slate-800/60 pt-3">
+            <div className="pt-1">
               {/* 7. Autorská práva */}
               <div>Táta má právo © {currentYear}</div>
               <div className="flex items-center justify-center gap-1 text-slate-500 text-[11px] mt-1">

@@ -137,7 +137,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Offline veřejný obsah: úvod, články, FAQ a krizová čísla fungují i bez připojení; osobní stránky se do offline cache nikdy neukládají',
           'Automatická obnova po nasazení nové verze, když prohlížeč drží starou verzi stránky',
           'Mobilní rozložení s dotykovými cíli minimálně 44 px',
-          'Vysouvací patička: výchozí kompaktní lišta s krizovým tlačítkem, plné odkazy, ekosystém Synthesis a sponzoři po rozbalení tlačítkem',
+          'Vysouvací patička: výchozí kompaktní lišta s krizovým tlačítkem a sponzory ve viditelné části, plné odkazy a ekosystém Synthesis po rozbalení tlačítkem',
           'Tlačítko Zeptat se Sofie už nepřekrývá tlačítka patičky, má pod ní vlastní volnou zónu',
           'Opravy po simulaci reálného návštěvníka: validace kalkulačky a generátoru formulářů, fórum jen pro přihlášené, cookie banner a nastavení cookies v patičce, stránkování registru, sjednocené novinky, pravdivé označení studijních záznamů bez videa a rychlejší start bez úvodní obrazovky',
         ],

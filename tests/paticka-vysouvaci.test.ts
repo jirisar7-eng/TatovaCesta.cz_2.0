@@ -31,8 +31,24 @@ assert.ok(footer.includes('aria-hidden={!expanded}'));
 assert.ok(footer.includes("expanded ? 'grid-rows-[1fr] visible' : 'grid-rows-[0fr] invisible'"));
 assert.ok(footer.includes('transition-[grid-template-rows]'));
 
-// Plný obsah po rozbalení zůstává celý: odkazy, ekosystém,
-// sponzoři i právní informace, desktop i mobil.
+// Sponzoři jsou ve vždy viditelné části patičky (před rozbalitelným
+// obsahem), právě jednou — ne schovaní až po rozbalení, ne dvakrát.
+const visiblePart = footer.split('id="footer-rozbaleny-obsah"')[0];
+for (const text of [
+  'Sponzoři a partneři — vždy viditelná část patičky',
+  'Děkujeme našim sponzorům a technologickým partnerům:',
+  'ALGOTECH a.s.',
+  'WEDOS Internet, a.s.',
+  'FORPSI',
+]) {
+  assert.ok(visiblePart.includes(text), `ve viditelné části patičky chybí: ${text}`);
+}
+assert.equal(footer.split('Děkujeme našim sponzorům').length - 1, 1, 'sponzoři jsou v patičce právě jednou');
+assert.ok(visiblePart.includes("handleNav('/partneri')"));
+assert.ok(visiblePart.includes('min-h-[44px]'));
+
+// Plný obsah po rozbalení zůstává celý: odkazy, ekosystém
+// i právní informace, desktop i mobil.
 for (const text of [
   'Krizová pomoc',
   'Právní poradna',
@@ -46,10 +62,6 @@ for (const text of [
   'Android aplikace — APK',
   'Ekosystém Synthesis',
   'Přehled projektů',
-  'Děkujeme našim sponzorům a technologickým partnerům',
-  'ALGOTECH a.s.',
-  'WEDOS Internet, a.s.',
-  'FORPSI',
   'Ochrana osobních údajů',
   'Podmínky používání',
   'Cookies',
@@ -76,6 +88,6 @@ assert.ok(chat.includes('sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))]'))
 assert.ok(!chat.includes('fixed bottom-4 right-4'), 'staré umístění tlačítka chatu je pryč');
 
 // Changelog vysouvací patičku pravdivě uvádí.
-assert.ok(read('src/config/changelog.ts').includes('Vysouvací patička'));
+assert.ok(read('src/config/changelog.ts').includes('sponzory ve viditelné části'));
 
 console.log('paticka-vysouvaci: OK');
