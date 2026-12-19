@@ -31,7 +31,7 @@ export function generatePlanImpl(message: string): CopilotPlan {
     return {
       queryType: 'CRITICAL_REJECT',
       title: 'Kritická operace zamítnuta (Critical Action Gate)',
-      explanation: 'Požadovaná akce spadá pod kritické bezpečnostní změny, které Copilot z bezpečnostních důvodů (Security First) nesmí provádět.',
+      explanation: 'Požadovaná akce spadá pod kritické bezpečnostní změny, které Sofie z bezpečnostních důvodů nesmí provádět.',
       status: 'PENDING',
       steps: [
         {
@@ -53,7 +53,7 @@ export function generatePlanImpl(message: string): CopilotPlan {
      return {
       queryType: 'CONTROL_PLANE_ACTION',
       title: analysis.riskLevel === 'P0' || analysis.requiredApproval === 'CRITICAL_MUTATION' ? 'Návrh mutace Control Plane (CRITICAL)' : 'Návrh mutace Control Plane',
-      explanation: 'Copilot analyzoval požadavek a vytvořil plán pro systémovou mutaci. Změna vyžaduje 48h Snapshot a schválení.',
+      explanation: 'Sofie analyzovala požadavek a vytvořila plán pro systémovou mutaci. Změna vyžaduje snímek stavu a schválení.',
       status: 'REQUIRES_CONFIRMATION',
       steps: [
         {
@@ -143,7 +143,8 @@ export function generatePlanImpl(message: string): CopilotPlan {
           type: 'SOFIE_ANALYSIS',
           status: 'PENDING',
           requiresConfirmation: false,
-          explanation: 'Zařadí čerstvé výsledky QA auditu do fronty Sofie; odpověď přijde obvykle během minut až desítek minut, ne okamžitě.'
+          explanation: 'Zařadí čerstvé výsledky QA auditu do fronty Sofie; odpověď přijde obvykle během minut až desítek minut, ne okamžitě.',
+          payload: { prompt: message }
         }
       ]
     };
@@ -163,7 +164,7 @@ export function generatePlanImpl(message: string): CopilotPlan {
           status: 'PENDING',
           requiresConfirmation: false,
           explanation: 'Zařadí shrnutí posledního běhu do fronty Sofie.',
-          payload: { focus: 'kontrola' }
+          payload: { focus: 'kontrola', prompt: message }
         }
       ]
     };
@@ -182,7 +183,8 @@ export function generatePlanImpl(message: string): CopilotPlan {
           type: 'SOFIE_ANALYSIS',
           status: 'PENDING',
           requiresConfirmation: false,
-          explanation: 'Sofie z fronty vyhodnotí kritická zranitelná místa podle nálezů posledního běhu.'
+          explanation: 'Sofie z fronty vyhodnotí kritická zranitelná místa podle nálezů posledního běhu.',
+          payload: { prompt: message }
         }
       ]
     };
@@ -194,7 +196,7 @@ export function generatePlanImpl(message: string): CopilotPlan {
     return {
       queryType: 'RISK_INTELLIGENCE',
       title: 'Analýza a správa technických rizik (Control Plane Phase 3)',
-      explanation: 'Copilot analyzuje findings (nálezy), vyhodnotí Project Priority Score, zajistí deduplikaci a navrhne vytvoření SynthesisTicketu k řešení root cause.',
+      explanation: 'Sofie analyzuje nálezy, vyhodnotí jejich prioritu, odstraní duplicity a navrhne úkol k řešení příčiny.',
       status: 'REQUIRES_CONFIRMATION',
       steps: [
         {
@@ -241,7 +243,8 @@ export function generatePlanImpl(message: string): CopilotPlan {
           type: 'SOFIE_ANALYSIS',
           status: 'PENDING',
           requiresConfirmation: false,
-          explanation: 'Sofie z fronty navrhne konkrétní opravy podle nálezů posledního běhu.'
+          explanation: 'Sofie z fronty navrhne konkrétní opravy podle nálezů posledního běhu.',
+          payload: { prompt: message }
         }
       ]
     };
@@ -259,7 +262,7 @@ export function generatePlanImpl(message: string): CopilotPlan {
     return {
       queryType: 'INFORMATION_QUERY',
       title: 'Získání systémových informací',
-      explanation: 'Copilot načte živá data z databáze a QA registrů a poskytne přesný přehled bez provádění změn.',
+      explanation: 'Sofie načte živá data z databáze a QA registrů a poskytne přesný přehled bez provádění změn.',
       status: 'PENDING',
       steps: [
         {
@@ -288,7 +291,8 @@ export function generatePlanImpl(message: string): CopilotPlan {
         type: 'SOFIE_ANALYSIS',
         status: 'PENDING',
         requiresConfirmation: false,
-        explanation: 'Zařadí shrnutí selhání do fronty Sofie; odpověď obvykle během minut až desítek minut.'
+        explanation: 'Zařadí shrnutí selhání do fronty Sofie; odpověď obvykle během minut až desítek minut.',
+          payload: { prompt: message }
       }
     ]
   };

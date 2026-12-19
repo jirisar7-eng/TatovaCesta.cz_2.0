@@ -49,15 +49,17 @@ if (stepType === 'RUN_AUDIT') {
   const topFindings = (input.findings || []).slice(0, 10)
     .map((f: any) => `- [${f.severity || '?'}] ${String(f.title || f.message || f.finding || '').slice(0, 140)}`)
     .join('\n');
+  const adminPrompt = typeof payload?.prompt === 'string' ? payload.prompt.trim().slice(0, 800) : '';
   const question = [
     'Admin QA analýza pro Sofii (administrace Táta má právo).',
+    adminPrompt ? `Zadání administrátora: ${adminPrompt}` : '',
     `Poslední QA běh ${latestRun.id}, commit ${input.commitSha}, prostředí ${input.environment}.`,
     `Počty: pass ${input.counts.pass}, fail ${input.counts.fail}, P0 ${input.counts.p0}, P1 ${input.counts.p1}, P2 ${input.counts.p2}, P3 ${input.counts.p3}. Celkové skóre ${input.scores.overall}.`,
     topFindings ? `Nejzávažnější nálezy:\n${topFindings}` : 'Běh neuvádí žádné nálezy.',
     'Prosím analyzuj příčiny selhání, největší riziko a navrhni konkrétní opravy. Rozliš ověřené od neověřeného.',
-  ].join('\n').slice(0, 2000);
+  ].filter(Boolean).join('\n').slice(0, 2000);
   const { enqueueQuestion } = await import('../../sofieChatQueue');
-  const queued = await enqueueQuestion(question, '/administrace/qa/copilot', user?.id || null);
+  const queued = await enqueueQuestion(question, '/administrace/qa/sofie', user?.id || null);
   result = {
     queuedForSofie: true,
     questionId: queued.id,

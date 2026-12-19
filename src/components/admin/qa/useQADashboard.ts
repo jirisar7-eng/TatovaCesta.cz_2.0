@@ -252,17 +252,17 @@ const handleAskCopilot = async (customQuery?: string) => {
     });
     const json = await res.json();
     if (json.success && json.plan) {
+      // Plán se jen ukáže; žádný krok se sám nespouští. Kroky provádí
+      // administrátor po jednom tlačítkem na stránce Sofie.
       setCopilotPlan(json.plan);
-      // If the entire plan doesn't require confirmation, auto-trigger execution of first step
-      const firstStep = json.plan.steps[0];
-      if (firstStep && !firstStep.requiresConfirmation) {
-        executeStepByIndex(json.plan, 0);
-      }
     } else {
-      setCopilotStepLogs([{ action: 'ERROR', details: json.error || 'Nepodařilo se vygenerovat plán.' }]);
+      const message = json.error || 'Nepodařilo se vytvořit plán.';
+      setCopilotResults({ failed: true, message });
+      setCopilotStepLogs([{ action: 'ERROR', details: message }]);
     }
   } catch (e: any) {
     console.error(e);
+    setCopilotResults({ failed: true, message: e.message });
     setCopilotStepLogs([{ action: 'ERROR', details: e.message }]);
   } finally {
     setCopilotLoading(false);
@@ -303,8 +303,9 @@ const executeStepByIndex = async (plan: any, index: number) => {
         setCopilotStepLogs(prev => [...prev, json.auditLog]);
       }
 
-      // If it was an AI analysis step, store results
-      if (json.result && (json.result.aiVerdict || json.result.aiCouncil)) {
+      // Výsledek se ukáže vždy — dřív se předání do fronty Sofie
+      // zahazovalo a uživatel neviděl žádné potvrzení.
+      if (json.result) {
         setCopilotResults(json.result);
       }
 
@@ -312,19 +313,12 @@ const executeStepByIndex = async (plan: any, index: number) => {
       await fetchRuns();
       await fetchAiStats();
 
-      // Check if there is a next step
-      const nextIdx = index + 1;
-      if (nextIdx < nextPlan.steps.length) {
-        const nextStep = nextPlan.steps[nextIdx];
-        setCopilotPlan(nextPlan);
-        if (!nextStep.requiresConfirmation) {
-          await executeStepByIndex(nextPlan, nextIdx);
-        }
-      } else {
+      // Další krok se sám nespouští; čeká na tlačítko administrátora.
+      if (nextPlan.steps.every((s: any) => s.status === 'COMPLETED')) {
         nextPlan.status = 'COMPLETED';
-        setCopilotPlan(nextPlan);
-        setCopilotExecuting(false);
       }
+      setCopilotPlan(nextPlan);
+      setCopilotExecuting(false);
     } else {
       nextPlan.steps = nextPlan.steps.map((s: any, i: number) => 
         i === index ? { ...s, status: 'FAILED' } : s
@@ -332,6 +326,7 @@ const executeStepByIndex = async (plan: any, index: number) => {
       nextPlan.status = 'FAILED';
       setCopilotPlan(nextPlan);
       setCopilotExecuting(false);
+      setCopilotResults({ failed: true, message: json.error || 'Krok se nepovedl.' });
       if (json.auditLog) {
         setCopilotStepLogs(prev => [...prev, json.auditLog]);
       }
@@ -339,12 +334,13 @@ const executeStepByIndex = async (plan: any, index: number) => {
   } catch (e: any) {
     console.error(e);
     const nextPlan = { ...updatedPlan };
-    nextPlan.steps = nextPlan.steps.map((s: any, i: number) => 
+    nextPlan.steps = nextPlan.steps.map((s: any, i: number) =>
       i === index ? { ...s, status: 'FAILED' } : s
     );
     nextPlan.status = 'FAILED';
     setCopilotPlan(nextPlan);
     setCopilotExecuting(false);
+    setCopilotResults({ failed: true, message: e.message });
     setCopilotStepLogs(prev => [...prev, { id: 'err', action: 'SYSTEM_ERROR', details: e.message, createdAt: new Date().toISOString() }]);
   }
 };
