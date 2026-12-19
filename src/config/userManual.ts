@@ -7,6 +7,8 @@
 // Pravdivost: uvádíme jen funkce, které portál skutečně má, a hranice
 // (AI není Sofie, nejde o právní poradenství) říkáme výslovně.
 
+import { FACEBOOK_PAGE_URL } from './socialLinks';
+
 export interface ManualArticle {
   id: string;
   title: string;
@@ -221,6 +223,9 @@ export const USER_MANUAL_SECTIONS: ManualSection[] = [
       a('podporte', 'Podpořte nás a vznik připravovaného spolku', '/podporte-nas',
         'Jak projekt podpořit a informace o připravovaném spolku.',
         'podpořte nás dar spolek podpora projektu'),
+      a('facebook', 'Facebook stránka Táta má právo a skupina Tátova cesta', FACEBOOK_PAGE_URL,
+        'Oficiální Facebook stránka projektu s novinkami z portálu a komunitní skupina Tátova cesta. Příspěvky na stránce podepisuje Sofie, osobní AI asistentka projektu. Citlivé údaje o dětech ani spisu na Facebook nepište a v akutním ohrožení volejte 112 — Facebook není krizová linka.',
+        'facebook fb stránka skupina tátova cesta sociální sítě novinky sledovat'),
       a('forum', 'Komunitní fórum', '/forum',
         'Diskuze otců a rodičů, zkušenosti a vzájemná podpora. Nesdílejte citlivé údaje o dětech.',
         'fórum komunita diskuze zkušenosti'),

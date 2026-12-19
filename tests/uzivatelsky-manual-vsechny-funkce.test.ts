@@ -6,6 +6,7 @@ import {
   manualArticleCount,
   normalizeManualText,
 } from '../src/config/userManual';
+import { FACEBOOK_PAGE_URL } from '../src/config/socialLinks';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf-8');
 
@@ -17,7 +18,8 @@ assert.equal(new Set(ids).size, ids.length, 'id položek jsou unikátní');
 for (const section of USER_MANUAL_SECTIONS) {
   assert.ok(section.articles.length >= 2, `sekce ${section.id} má položky`);
   for (const article of section.articles) {
-    assert.ok(article.link.startsWith('/'), `${article.id}: odkaz je interní cesta`);
+    // Jediný povolený externí odkaz je oficiální Facebook stránka projektu.
+    assert.ok(article.link.startsWith('/') || article.link === FACEBOOK_PAGE_URL, `${article.id}: odkaz je interní cesta nebo oficiální Facebook`);
     assert.ok(article.summary.length >= 40, `${article.id}: má srozumitelné shrnutí`);
     assert.ok(article.keywords.length >= 10, `${article.id}: má klíčová slova pro hledání`);
   }

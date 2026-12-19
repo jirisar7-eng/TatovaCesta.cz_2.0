@@ -112,9 +112,10 @@ export const UserManualPage: React.FC<UserManualPageProps> = ({ onNavigate }) =>
                   {section.articles.length === 0 ? (
                     <p className="text-sm text-slate-400">Žádné články nenalezeny.</p>
                   ) : section.articles.map((article, idx) => (
-                    <a 
-                      key={idx} 
-                      href={article.link} 
+                    <a
+                      key={idx}
+                      href={article.link}
+                      {...(article.link.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                       className="group flex items-center justify-between gap-3 p-3 min-h-[44px] rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-100 transition-colors"
                     >
                       <div className="flex items-center gap-3">

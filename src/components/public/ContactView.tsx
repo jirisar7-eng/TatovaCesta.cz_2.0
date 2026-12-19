@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { SeoHead } from './SeoHead';
 import { apiFetch } from '../../utils/apiClient';
-import { Mail, Phone, MapPin, Send, CheckCircle2, MessageSquare, Clock, HelpCircle } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, CheckCircle2, MessageSquare, Clock, HelpCircle, Facebook, Users } from 'lucide-react';
+import { FACEBOOK_GROUP_LABEL, FACEBOOK_GROUP_URL, FACEBOOK_PAGE_LABEL, FACEBOOK_PAGE_URL } from '../../config/socialLinks';
 
 interface ContactViewProps {
   onNavigate: (path: string) => void;
@@ -105,6 +106,27 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate, formOnly }
                 <strong className="text-slate-900 text-sm">Po – Pá: 9:00 – 17:00</strong>
               </div>
             </div>
+          </div>
+
+          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold">
+                <Facebook className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-xs text-slate-400 block">Sociální sítě projektu</span>
+                <strong className="text-slate-900 text-sm">Facebook</strong>
+              </div>
+            </div>
+            <a href={FACEBOOK_PAGE_URL} target="_blank" rel="noopener noreferrer" className="min-h-[44px] flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-900">
+              <Facebook className="w-4 h-4 shrink-0" /> {FACEBOOK_PAGE_LABEL}
+            </a>
+            <a href={FACEBOOK_GROUP_URL} target="_blank" rel="noopener noreferrer" className="min-h-[44px] flex items-center gap-2 text-sm font-semibold text-blue-700 hover:text-blue-900">
+              <Users className="w-4 h-4 shrink-0" /> {FACEBOOK_GROUP_LABEL}
+            </a>
+            <p className="text-sm text-slate-500 leading-relaxed">
+              Na Facebooku sdílíme novinky z portálu. Citlivé údaje o dětech ani spisu tam prosím nepište — pro osobní věci použijte formulář, soukromé zprávy nebo svůj spis. Facebook není krizová linka; v akutním ohrožení volejte 112.
+            </p>
           </div>
 
           <div className="bg-blue-50 rounded-2xl p-6 border border-blue-100 space-y-3">

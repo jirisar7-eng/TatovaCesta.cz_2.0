@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Shield, Heart, AlertTriangle, ChevronDown } from 'lucide-react';
 import { Logo } from './common/Logo';
+import { FACEBOOK_GROUP_LABEL, FACEBOOK_GROUP_URL, FACEBOOK_PAGE_LABEL, FACEBOOK_PAGE_URL } from '../config/socialLinks';
 
 interface FooterProps {
   onOpenComplianceDoc: (docKey: string) => void;
@@ -156,6 +157,18 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
                     <span>🤝</span>
                     <span>Táta-Parťák</span>
                   </button>
+                </li>
+                <li>
+                  <a href={FACEBOOK_PAGE_URL} target="_blank" rel="noopener noreferrer" className="min-h-[44px] hover:text-blue-400 transition-colors flex items-center gap-2 group text-left">
+                    <span>📘</span>
+                    <span>{FACEBOOK_PAGE_LABEL}</span>
+                  </a>
+                </li>
+                <li>
+                  <a href={FACEBOOK_GROUP_URL} target="_blank" rel="noopener noreferrer" className="min-h-[44px] hover:text-blue-400 transition-colors flex items-center gap-2 group text-left">
+                    <span>👥</span>
+                    <span>{FACEBOOK_GROUP_LABEL}</span>
+                  </a>
                 </li>
               </ul>
             </div>
@@ -406,6 +419,22 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
               >
                 📱 Android aplikace — APK
               </button>
+              <a
+                href={FACEBOOK_PAGE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] p-2.5 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-left text-slate-300 hover:text-white transition-colors"
+              >
+                📘 {FACEBOOK_PAGE_LABEL}
+              </a>
+              <a
+                href={FACEBOOK_GROUP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] p-2.5 rounded-lg bg-slate-800/60 hover:bg-slate-800 text-left text-slate-300 hover:text-white transition-colors"
+              >
+                👥 {FACEBOOK_GROUP_LABEL}
+              </a>
             </div>
           </div>
 
