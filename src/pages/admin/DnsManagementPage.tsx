@@ -18,6 +18,8 @@ export const DnsManagementPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('ALL');
   const [configured, setConfigured] = useState<boolean | null>(null);
+  const [diagnostic, setDiagnostic] = useState<any>(null);
+  const [publicRecords, setPublicRecords] = useState<any[]>([]);
 
   const loadRecords = async () => {
     setIsLoading(true);
@@ -25,6 +27,8 @@ export const DnsManagementPage: React.FC = () => {
     try {
       const res = await apiFetch('/api/admin/dns');
       const data = await res.json().catch(() => null);
+      setDiagnostic(data?.diagnostic ?? null);
+      setPublicRecords(Array.isArray(data?.publicRecords) ? data.publicRecords : []);
       if (!res.ok || data?.error) {
         setConfigured(data?.configured ?? null);
         throw new Error(data?.error || 'DNS záznamy se nepodařilo načíst. Zkuste to prosím znovu.');
@@ -85,13 +89,35 @@ export const DnsManagementPage: React.FC = () => {
       <h1 className="text-2xl font-bold">Správa DNS záznamů</h1>
       {error && (
         <div className="bg-red-100 text-red-800 p-4 rounded flex items-center justify-between gap-3">
-          <span>{error}</span>
+          <span>
+            {error}
+            {diagnostic?.hint && <span className="block mt-1 text-sm">{diagnostic.hint}</span>}
+            {diagnostic && (
+              <span className="block mt-1 text-xs">
+                Poskytovatel: {diagnostic.provider} · Doména: {diagnostic.domain}
+                {diagnostic.httpStatus ? ` · HTTP ${diagnostic.httpStatus}` : ''}
+                {diagnostic.nameservers?.length ? ` · Jmenné servery: ${diagnostic.nameservers.join(', ')}` : ''}
+              </span>
+            )}
+          </span>
           <button type="button" onClick={loadRecords} disabled={isLoading} className="shrink-0 px-3 py-1.5 bg-white border border-red-200 rounded text-sm font-bold flex items-center gap-1.5 disabled:opacity-50">
             <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} /> Zkusit znovu
           </button>
         </div>
       )}
       
+      {publicRecords.length > 0 && (
+        <div className="bg-white p-6 rounded-lg shadow space-y-2">
+          <h2 className="font-semibold text-lg">Veřejný DNS náhled (jen ke čtení)</h2>
+          <p className="text-sm text-slate-500">Záznamy z veřejného DNS. Upravovat je lze jen u poskytovatele, který doménu skutečně obsluhuje.</p>
+          <ul className="text-sm space-y-1">
+            {publicRecords.map((r, i) => (
+              <li key={i} className="flex gap-3"><span className="font-bold w-16">{r.type}</span><span className="break-all">{r.value}</span></li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="bg-white p-6 rounded-lg shadow space-y-4">
         <h2 className="font-semibold text-lg">Přidat záznam</h2>
         <form onSubmit={handleAddRecord} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">

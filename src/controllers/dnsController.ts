@@ -43,7 +43,7 @@ export const addDns = async (req: AuthenticatedRequest, res: Response) => {
     return res.json(data);
   } catch (err: any) {
     console.error('[DNS Controller] Přidání záznamu selhalo:', err?.message);
-    return res.status(502).json({ error: 'DNS záznam se nepodařilo přidat. Zkontrolujte hodnoty a zkuste to prosím znovu.' });
+    return res.status(502).json({ error: err?.message || 'DNS záznam se nepodařilo přidat. Zkontrolujte hodnoty a zkuste to prosím znovu.' });
   }
 };
 
@@ -58,6 +58,6 @@ export const deleteDns = async (req: AuthenticatedRequest, res: Response) => {
     return res.json(data);
   } catch (err: any) {
     console.error('[DNS Controller] Smazání záznamu selhalo:', err?.message);
-    return res.status(502).json({ error: 'DNS záznam se nepodařilo smazat. Zkuste to prosím znovu.' });
+    return res.status(502).json({ error: err?.message || 'DNS záznam se nepodařilo smazat. Zkuste to prosím znovu.' });
   }
 };
