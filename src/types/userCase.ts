@@ -53,6 +53,12 @@ export interface User {
   totpSecret?: string;
   totpTempSecret?: string;
   totpBackupCodes?: string[];
+  totpTempBackupCodes?: string[];
+  totpTempExpiresAt?: string | Date | null;
+  totpEnabledAt?: string | Date | null;
+  totpLastUsedStep?: number | null;
+  mfaPendingTokenHash?: string | null;
+  mfaPendingExpiresAt?: string | Date | null;
   phone?: string;
   bio?: string;
   avatar?: string;

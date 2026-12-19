@@ -4,6 +4,7 @@ import { AuthService } from '../services/authService';
 import { User, UserRole } from '../types';
 import { prisma } from '../db/prisma';
 import jwt from 'jsonwebtoken';
+import { roleRequiresMfa, isMfaSetupRoute } from '../services/mfaPolicy';
 
 export interface AuthenticatedRequest extends Request {
   session?: {
@@ -116,8 +117,6 @@ export async function parseAuthToken(req: AuthenticatedRequest, res: Response, n
   next();
 }
 
-const ROLES_REQUIRING_MFA = ['SUPER_ADMIN_OWNER', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'CONTENT_MANAGER', 'LEGAL_EDITOR', 'MODERATOR', 'ADMIN'];
-
 function checkUserStatusAndMfa(user: User, req: Request, res: Response): boolean {
   const authReq = req as AuthenticatedRequest;
 
@@ -137,8 +136,7 @@ function checkUserStatusAndMfa(user: User, req: Request, res: Response): boolean
   }
 
   // 3. MFA requirement check for administrative roles (except during MFA configuration/me routes)
-  const isMfaSetupRoute = /(^|\/)2fa(\/|$)/.test(req.path) || /(^|\/)me$/.test(req.path) || /(^|\/)logout$/.test(req.path) || /(^|\/)profile$/.test(req.path);
-  if (ROLES_REQUIRING_MFA.includes(user.role) && !user.totpEnabled && !isMfaSetupRoute) {
+  if (roleRequiresMfa(user.role) && !user.totpEnabled && !isMfaSetupRoute(req.method, String(req.originalUrl || req.path).split('?')[0])) {
     res.status(403).json({
       code: 'MFA_REQUIRED',
       error: 'Tato role vyžaduje aktivní dvoufázové ověření (2FA). Chcete-li pokračovat, aktivujte si 2FA v nastavení zabezpečení profilu.',
@@ -265,6 +263,10 @@ export function requireExperimentalAccess() {
       const dbUser = await AuthService.getUserById(userId);
       if (!dbUser) {
         return res.status(401).json({ error: 'Uživatel nebyl nalezen v databázi.' });
+      }
+
+      if (!checkUserStatusAndMfa(dbUser, req, res)) {
+        return;
       }
 
       // 1. SUPER_ADMIN i majitel vždy mají přístup

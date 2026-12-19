@@ -29,7 +29,7 @@ function fail(res: any, err: any) {
 
 // Brána majitele: role sama nestačí, musí sedět i e-mail majitele.
 const requireVaultOwner = async (req: AuthenticatedRequest, res: any, next: any) => {
-  if (!isVaultOwner(req.user as any)) {
+  if (!isVaultOwner(req.user as any) || req.tokenMfaVerified !== true) {
     await auditVault(req.user as any, 'DENIED', `${req.method} ${String(req.originalUrl || '').split('?')[0]}`, req.ip);
     return res.status(403).json({ error: 'Trezor je přístupný pouze účtu majitele.' });
   }

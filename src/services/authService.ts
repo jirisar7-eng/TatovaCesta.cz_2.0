@@ -68,21 +68,89 @@ export class AuthService {
       {
         sub: userId,
         type: 'mfa_pending',
+        jti: crypto.randomUUID(),
       },
       JWT_SECRET,
       { algorithm: 'HS256', expiresIn: '5m' }
     );
   }
 
-  static verifyMfaToken(mfaToken: string): { userId: string } | null {
+  static verifyMfaToken(mfaToken: string): { userId: string; jti?: string } | null {
     try {
       const decoded = jwt.verify(mfaToken, JWT_SECRET, { algorithms: ['HS256'] }) as any;
       if (decoded && decoded.type === 'mfa_pending' && decoded.sub) {
-        return { userId: decoded.sub };
+        return { userId: decoded.sub, jti: decoded.jti };
       }
       return null;
     } catch (err) {
       return null;
+    }
+  }
+
+  static mfaTokenHash(mfaToken: string): string {
+    return crypto.createHash('sha256').update(mfaToken).digest('hex');
+  }
+
+  /**
+   * Vydá MFA token a uloží jeho hash k uživateli. Nové přihlášení tím
+   * zneplatní předchozí token a úspěšné ověření token spotřebuje
+   * (consumeMfaToken), takže nejde použít dvakrát.
+   */
+  static async issueMfaToken(userId: string): Promise<string> {
+    const mfaToken = AuthService.generateMfaToken(userId);
+    const data = {
+      mfaPendingTokenHash: AuthService.mfaTokenHash(mfaToken),
+      mfaPendingExpiresAt: new Date(Date.now() + 5 * 60 * 1000),
+    };
+    if (isPrismaAvailable()) {
+      await prisma.user.update({ where: { id: userId }, data: data as any });
+    } else {
+      const stored: any = dbStore.users.find((u: any) => u.id === userId);
+      if (stored) Object.assign(stored, data);
+    }
+    return mfaToken;
+  }
+
+  /** Atomicky spotřebuje MFA token; false = už použitý, nahrazený nebo vypršelý. */
+  static async consumeMfaToken(userId: string, mfaToken: string): Promise<boolean> {
+    const hash = AuthService.mfaTokenHash(mfaToken);
+    if (isPrismaAvailable()) {
+      const result = await prisma.user.updateMany({
+        where: {
+          id: userId,
+          mfaPendingTokenHash: hash,
+          mfaPendingExpiresAt: { gt: new Date() },
+        } as any,
+        data: { mfaPendingTokenHash: null, mfaPendingExpiresAt: null } as any,
+      });
+      return result.count === 1;
+    }
+    const stored: any = dbStore.users.find((u: any) => u.id === userId);
+    if (!stored || stored.mfaPendingTokenHash !== hash) return false;
+    if (!stored.mfaPendingExpiresAt || new Date(stored.mfaPendingExpiresAt).getTime() <= Date.now()) return false;
+    stored.mfaPendingTokenHash = null;
+    stored.mfaPendingExpiresAt = null;
+    return true;
+  }
+
+  /**
+   * Ověří heslo proti uloženému hashi (Argon2, legacy bcrypt/PBKDF2).
+   * Účet bez hesla (jen Google/Microsoft/passkey) heslem nikdy neprojde —
+   * dřív libovolné heslo takový účet přihlásilo.
+   */
+  static async verifyPassword(user: { passwordHash?: string | null } | any, password: unknown): Promise<boolean> {
+    if (!user?.passwordHash || typeof password !== 'string' || !password) return false;
+    try {
+      return await verify(user.passwordHash, password);
+    } catch {
+      try {
+        return await bcrypt.compare(password, user.passwordHash);
+      } catch {
+        const pbkdf2Hash = crypto.pbkdf2Sync(password, 'tatovacesta_salt_2026', 1000, 64, 'sha512').toString('hex');
+        const a = Buffer.from(user.passwordHash);
+        const b = Buffer.from(pbkdf2Hash);
+        return a.length === b.length && crypto.timingSafeEqual(a, b);
+      }
     }
   }
 
@@ -106,29 +174,18 @@ export class AuthService {
           return null;
         }
 
-        if (user.status === 'SUSPENDED') {
+        if (user.status === 'SUSPENDED' || user.status === 'BANNED') {
           throw new Error('Účet je pozastaven.');
         }
 
-        if (user.passwordHash) {
-          let isMatch = false;
-          try {
-            isMatch = await verify(user.passwordHash, password);
-          } catch (argonErr) {
-            try {
-              isMatch = await bcrypt.compare(password, user.passwordHash);
-            } catch (bcryptErr) {
-              const pbkdf2Hash = crypto.pbkdf2Sync(password, 'tatovacesta_salt_2026', 1000, 64, 'sha512').toString('hex');
-              isMatch = (user.passwordHash === pbkdf2Hash);
-            }
-          }
+        {
+          const isMatch = await AuthService.verifyPassword(user, password);
           if (!isMatch) {
-            console.log("[AUTH ERROR] Nesprávné heslo pro:", cleanEmail);
             return null;
           }
 
           // If matched using legacy hash (bcrypt or PBKDF2), transparently upgrade hash to Argon2id
-          if (!user.passwordHash.startsWith('$argon2id$')) {
+          if (user.passwordHash && !user.passwordHash.startsWith('$argon2id$')) {
             try {
               const upgradedHash = await hash(password);
               await prisma.user.update({
@@ -157,7 +214,7 @@ export class AuthService {
 
         // If 2FA is enabled, do NOT issue session JWT yet! Issue short-lived mfaToken instead.
         if (user.totpEnabled) {
-          const mfaToken = AuthService.generateMfaToken(user.id);
+          const mfaToken = await AuthService.issueMfaToken(user.id);
           return { mfaRequired: true, mfaToken, user: AuthService.sanitizeUser(user) };
         }
 
@@ -175,14 +232,17 @@ export class AuthService {
     let user = dbStore.users.find((u:any) => u.email.toLowerCase() === (isOwnerIdentityEmail(cleanEmail) ? ownerAccountEmail() : cleanEmail) || (u.googleEmail||'').toLowerCase()===cleanEmail || (u.microsoftEmail||'').toLowerCase()===cleanEmail);
     if (!user) return null;
 
-    if (user.status === 'SUSPENDED') {
+    if (user.status === 'SUSPENDED' || user.status === 'BANNED') {
       throw new Error('Účet je pozastaven.');
+    }
+    if (!(await AuthService.verifyPassword(user, password))) {
+      return null;
     }
 
     dbStore.logAudit('USER_LOGIN', 'AUTH', `Uživatel ${user.email} se přihlásil do systému.`, user);
 
     if (user.totpEnabled) {
-      const mfaToken = AuthService.generateMfaToken(user.id);
+      const mfaToken = await AuthService.issueMfaToken(user.id);
       return { mfaRequired: true, mfaToken, user: AuthService.sanitizeUser(user) };
     }
 

@@ -1,8 +1,8 @@
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 
 // Session Cookie Options Helper - supports custom domain and secure options
 export const cookieOptions = (role: string, customSameSite?: 'lax' | 'none' | 'strict') => {
-  const maxAge = (role === 'ADMIN' || role === 'SUPER_ADMIN')
+  const maxAge = (role === 'ADMIN' || role === 'SUPER_ADMIN' || role === 'SUPER_ADMIN_OWNER' || role === 'SYSTEM_ADMIN')
     ? 2 * 60 * 60 * 1000 // 2 hodiny
     : 24 * 60 * 60 * 1000; // 24 hodin
 
@@ -42,6 +42,19 @@ export const publicWriteRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 60,
   message: { error: 'Příliš mnoho požadavků. Zkuste to prosím za chvíli.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Rate limiter pro 2FA: počítá jen neúspěšné pokusy, úspěšné nastavení
+// ani ověření uživatele nezablokuje. Klíč je IP + účet, aby sdílená IP
+// (domácnost, škola) nezamkla cizí účty.
+export const mfaRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req: any) => `${ipKeyGenerator(req.ip || 'unknown')}:${req.user?.id || req.body?.mfaToken?.slice(-24) || 'anon'}`,
+  message: { error: 'Příliš mnoho neúspěšných pokusů o ověření. Zkuste to prosím za 15 minut.' },
   standardHeaders: true,
   legacyHeaders: false,
 });

@@ -52,7 +52,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
   // Redirect if user is already authenticated
   useEffect(() => {
     if (currentUser) {
-      if (currentUser.role === 'ADMIN' || currentUser.role === 'SUPER_ADMIN') {
+      if (['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER', 'SYSTEM_ADMIN'].includes(currentUser.role)) {
         onNavigate('/administrace');
       } else {
         onNavigate('/portal');
@@ -126,7 +126,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
         return;
       }
       if (res.success && res.user) {
-        if (res.user.role === 'ADMIN' || res.user.role === 'SUPER_ADMIN') {
+        if (['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER', 'SYSTEM_ADMIN'].includes(res.user.role)) {
           onNavigate('/administrace');
         } else {
           onNavigate('/portal');
@@ -145,9 +145,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
     e.preventDefault();
     setErrorMsg(null);
 
-    const cleanCode = mfaCode.trim().replace(/\s+/g, '');
+    const cleanCode = mfaCode.trim().replace(/[\s]+/g, '').toUpperCase();
     if (!cleanCode) {
-      setErrorMsg('Zadejte prosím 6místný ověřovací kód.');
+      setErrorMsg('Zadejte kód z autentizační aplikace nebo záložní kód.');
       return;
     }
 
@@ -178,7 +178,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
         return;
       }
       if (res.success && res.user) {
-        if (res.user.role === 'ADMIN' || res.user.role === 'SUPER_ADMIN') {
+        if (['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER', 'SYSTEM_ADMIN'].includes(res.user.role)) {
           onNavigate('/administrace');
         } else {
           onNavigate('/portal');
@@ -204,7 +204,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
         return;
       }
       if (res.success && res.user) {
-        if (res.user.role === 'ADMIN' || res.user.role === 'SUPER_ADMIN') {
+        if (['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER', 'SYSTEM_ADMIN'].includes(res.user.role)) {
           onNavigate('/administrace');
         } else {
           onNavigate('/portal');
@@ -230,7 +230,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
         return;
       }
       if (res.success && res.user) {
-        if (res.user.role === 'ADMIN' || res.user.role === 'SUPER_ADMIN') {
+        if (['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER', 'SYSTEM_ADMIN'].includes(res.user.role)) {
           onNavigate('/administrace');
         } else {
           onNavigate('/portal');
@@ -258,7 +258,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
               Dvoufázové ověření (2FA)
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-              Tento účet je chráněn dvoufázovým ověřením. Pro dokončení přihlášení zadejte kód ze své autentizační aplikace nebo nouzový záložní kód.
+              Tento účet je chráněn dvoufázovým ověřením. Pro dokončení přihlášení zadejte kód ze své autentizační aplikace nebo nouzový záložní kód. Ověření platí 5 minut.
             </p>
           </div>
 
@@ -280,10 +280,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
                 type="text"
                 required
                 autoFocus
-                maxLength={12}
+                autoComplete="one-time-code"
+                maxLength={14}
                 value={mfaCode}
                 onChange={(e) => setMfaCode(e.target.value)}
-                placeholder="123456 / ABCDEFGH"
+                placeholder="123456 / XXXX-XXXX-XXXX"
                 className="w-full py-3 px-4 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 text-base font-mono tracking-[0.1em] text-center outline-hidden transition-all bg-slate-50/50 focus:bg-white uppercase placeholder:normal-case placeholder:tracking-normal"
               />
             </div>
@@ -308,7 +309,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
           <div className="pt-4 border-t border-slate-100 text-center">
             <button
               onClick={resetMfaState}
-              className="text-xs font-bold text-slate-500 hover:text-blue-900 transition-colors cursor-pointer"
+              className="min-h-11 px-4 text-sm font-bold text-slate-500 hover:text-blue-900 transition-colors cursor-pointer"
             >
               ← Zpět na zadání hesla
             </button>

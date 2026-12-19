@@ -331,7 +331,7 @@ router.post('/api/auth/passkey/login/verify', async (req: AuthenticatedRequest, 
 
       // MFA Check
       if (user.totpEnabled) {
-        const mfaToken = AuthService.generateMfaToken(user.id);
+        const mfaToken = await AuthService.issueMfaToken(user.id);
         return res.json({ mfaRequired: true, mfaToken });
       }
 

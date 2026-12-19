@@ -48,6 +48,12 @@ model User {
   totpSecret         String?
   totpTempSecret     String?
   totpBackupCodes    String[]
+  totpTempBackupCodes String[]              @default([])
+  totpTempExpiresAt  DateTime?
+  totpEnabledAt      DateTime?
+  totpLastUsedStep   Int?
+  mfaPendingTokenHash String?
+  mfaPendingExpiresAt DateTime?
   phone              String?
   bio                String?
   avatar             String?

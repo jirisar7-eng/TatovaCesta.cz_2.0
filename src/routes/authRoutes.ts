@@ -482,8 +482,13 @@ router.get(['/api/auth/google/callback', '/api/auth/callback/google'], async (re
       return respondWithPopupHtml(res, { success: false, error: 'Váš účet je zablokován.' }, returnUrl);
     }
 
-    // Direct Login without MFA (OAuth provider already did MFA if configured)
-    const token = AuthService.generateToken(user, true); // true = MFA verified
+    // Místní 2FA platí i pro OAuth: ověření u poskytovatele ho nenahrazuje.
+    if (user.totpEnabled) {
+      const mfaToken = await AuthService.issueMfaToken(user.id);
+      dbStore.logAudit('GOOGLE_LOGIN_MFA_REQUIRED', 'AUTH', `Přihlášení přes Google čeká na místní 2FA: ${cleanEmail}`, user);
+      return respondWithPopupHtml(res, { success: true, mfaRequired: true, mfaToken }, '/login');
+    }
+    const token = AuthService.generateToken(user, false);
     res.cookie('token', token, cookieOptions(user.role));
     console.log('[Google OAuth] Uživatel úspěšně přihlášen:', user.email);
     console.log('[Google OAuth] Přesměrovávám na /portal');
@@ -606,8 +611,13 @@ router.get(['/api/auth/microsoft/callback', '/api/auth/callback/microsoft'], asy
       return respondWithPopupHtml(res, { success: false, error: 'Váš účet je zablokován.' }, returnUrl);
     }
 
-    // Direct Login without MFA (OAuth provider already did MFA if configured)
-    const token = AuthService.generateToken(user, true); // true = MFA verified
+    // Místní 2FA platí i pro OAuth: ověření u poskytovatele ho nenahrazuje.
+    if (user.totpEnabled) {
+      const mfaToken = await AuthService.issueMfaToken(user.id);
+      dbStore.logAudit('MICROSOFT_LOGIN_MFA_REQUIRED', 'AUTH', `Přihlášení přes Microsoft čeká na místní 2FA: ${cleanEmail}`, user);
+      return respondWithPopupHtml(res, { success: true, mfaRequired: true, mfaToken }, '/login');
+    }
+    const token = AuthService.generateToken(user, false);
     res.cookie('token', token, cookieOptions(user.role));
     console.log('[Microsoft OAuth] Uživatel úspěšně přihlášen:', user.email);
     console.log('[Microsoft OAuth] Přesměrovávám na /portal');
