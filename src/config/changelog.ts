@@ -91,6 +91,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Kontakt, uživatelský manuál všech funkcí s hledáním bez diakritiky (včetně bannerů pro partnery) a mapa stránek',
           'Oficiální Facebook stránka Táta má právo propojená s portálem — odkaz v patičce, na stránce Kontakt a v manuálu, spolu s komunitní skupinou Tátova cesta',
           'Přepracované hlavní menu: hledání bez diakritiky, kategorie se rozbalují po jedné na mobilu i tabletu, rychlý přístup bez duplicit a odhlášení jen jednou',
+          'Opravený přístup majitele do administrace: GitHub Publisher a další nástroje už majitele (nejvyšší roli) nezamykají venku chybou 403',
           'Jazyky pro národnosti žijící v ČR: stránka /jazyky (ikona zeměkoule v hlavičce) se základními informacemi v ukrajinštině, slovenštině, vietnamštině, ruštině, polštině, němčině, angličtině, rumunštině, bulharštině, maďarštině a mongolštině; celý portál zůstává český',
           'Veřejný changelog všech funkcí (tato stránka)',
         ],

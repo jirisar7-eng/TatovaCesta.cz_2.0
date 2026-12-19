@@ -6,7 +6,7 @@ import { useSubjektDetail } from './useSubjektDetail';
 
 export const useSubjektManager = () => {
   const { currentUser } = useAuth();
-  const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN';
+  const isAdmin = currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN' || currentUser?.role === 'SUPER_ADMIN_OWNER';
   const isModerator = isAdmin || currentUser?.role === 'MODERATOR';
 
   const [subjekty, setSubjekty] = useState<Subjekt[]>([]);

@@ -45,7 +45,7 @@ interface GitStatusResponse {
 }
 
 export const GitHubPublisher: React.FC = () => {
-  const { currentUser } = useAuth();
+  const { currentUser, hasRole } = useAuth();
   const [status, setStatus] = useState<GitStatusResponse | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(false);
   const [commitMessage, setCommitMessage] = useState('');
@@ -134,7 +134,7 @@ export const GitHubPublisher: React.FC = () => {
       window.location.hostname.includes('run.app') || 
       window.location.hostname.includes('aistudio');
 
-    if (currentUser?.role === 'SUPER_ADMIN' || isDevOrPreview) {
+    if (hasRole('SUPER_ADMIN') || isDevOrPreview) {
       fetchStatus();
     }
   }, [currentUser]);
@@ -204,7 +204,9 @@ export const GitHubPublisher: React.FC = () => {
     window.location.hostname.includes('run.app') || 
     window.location.hostname.includes('aistudio');
 
-  const hasAccess = isDevOrPreview || currentUser?.role === 'SUPER_ADMIN';
+  // hasRole drží hierarchii rolí: majitel (SUPER_ADMIN_OWNER) je nad SUPER_ADMIN,
+  // takže sem patří taky. Přímý test přesné shody role majitele zamykal venku.
+  const hasAccess = isDevOrPreview || hasRole('SUPER_ADMIN');
 
   if (!hasAccess) {
     return (
@@ -217,7 +219,7 @@ export const GitHubPublisher: React.FC = () => {
         </div>
         <h3 className="text-xl font-black text-slate-900">GitHub Publisher — Přístup odepřen</h3>
         <p className="text-xs text-slate-600 max-w-lg mx-auto leading-relaxed">
-          Nástroj pro přímé publikování zdrojového kódu na GitHub je zpřístupněn <strong>výhradně pro účet s rolí SUPER_ADMIN</strong>. Běžný uživatel ani standardní administrátor nemá přístup k tomuto modulu.
+          Nástroj pro přímé publikování zdrojového kódu na GitHub je zpřístupněn <strong>výhradně pro majitele a účet s rolí SUPER_ADMIN</strong>. Běžný uživatel ani standardní administrátor nemá přístup k tomuto modulu.
         </p>
         <div className="pt-2 text-xs text-slate-400 font-medium">
           Vaše aktuální role: <span className="font-bold text-slate-800 uppercase">{currentUser?.role || 'NEPŘIHLÁŠEN'}</span>

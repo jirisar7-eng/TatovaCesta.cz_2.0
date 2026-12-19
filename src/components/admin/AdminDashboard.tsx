@@ -70,7 +70,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onN
 
   useEffect(() => {
     if (!currentUser) return;
-    if (currentUser.role === 'SUPER_ADMIN') {
+    if (currentUser.role === 'SUPER_ADMIN' || currentUser.role === 'SUPER_ADMIN_OWNER') {
       setIsExperimentalApproved(true);
       return;
     }

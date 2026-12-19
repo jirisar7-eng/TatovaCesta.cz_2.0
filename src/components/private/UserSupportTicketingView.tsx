@@ -135,7 +135,7 @@ export const UserSupportTicketingView: React.FC<{ user: User }> = ({ user }) => 
     }
   };
 
-  const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
+  const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'SUPER_ADMIN_OWNER';
 
   if (selectedTicket) {
     return (

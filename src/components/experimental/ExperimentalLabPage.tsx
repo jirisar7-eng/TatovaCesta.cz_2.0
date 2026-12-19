@@ -37,7 +37,7 @@ interface ExperimentalLabPageProps {
 
 export const ExperimentalLabPage: React.FC<ExperimentalLabPageProps> = ({ onNavigate }) => {
   const { currentUser } = useAuth();
-  const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN';
+  const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN' || currentUser?.role === 'SUPER_ADMIN_OWNER';
 
   const [selectedCategory, setSelectedCategory] = useState<string>('vse');
   const [selectedStatus, setSelectedStatus] = useState<string>('vse');

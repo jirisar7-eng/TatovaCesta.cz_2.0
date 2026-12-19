@@ -127,7 +127,7 @@ export const GdprComplianceCenterPage: React.FC<GdprComplianceCenterPageProps> =
   };
 
   useEffect(() => {
-    if (activeTab === 'admin' && currentUser?.role && ['ADMIN', 'SUPER_ADMIN'].includes(currentUser.role)) {
+    if (activeTab === 'admin' && currentUser?.role && ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'].includes(currentUser.role)) {
       setAdminLoading(true);
       apiFetch('/api/gdpr/deletion-requests')
         .then((res) => res.json())
@@ -222,7 +222,7 @@ export const GdprComplianceCenterPage: React.FC<GdprComplianceCenterPageProps> =
               <Trash2 className="w-4 h-4" />
               <span>Žádost o výmaz (Právo být zapomenut)</span>
             </button>
-            {currentUser?.role && ['ADMIN', 'SUPER_ADMIN'].includes(currentUser.role) && (
+            {currentUser?.role && ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'].includes(currentUser.role) && (
               <button
                 onClick={() => setActiveTab('admin')}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
@@ -521,7 +521,7 @@ export const GdprComplianceCenterPage: React.FC<GdprComplianceCenterPageProps> =
         )}
 
         {/* Tab 4: Admin GDPR Panel */}
-        {activeTab === 'admin' && currentUser?.role && ['ADMIN', 'SUPER_ADMIN'].includes(currentUser.role) && (
+        {activeTab === 'admin' && currentUser?.role && ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'].includes(currentUser.role) && (
           <div className="bg-white rounded-3xl border border-slate-200 shadow-xl p-8 sm:p-12 space-y-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
