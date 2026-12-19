@@ -57,7 +57,7 @@ if (stepType === 'RUN_AUDIT') {
     'Prosím analyzuj příčiny selhání, největší riziko a navrhni konkrétní opravy. Rozliš ověřené od neověřeného.',
   ].join('\n').slice(0, 2000);
   const { enqueueQuestion } = await import('../../sofieChatQueue');
-  const queued = await enqueueQuestion(question, '/administrace/qa/copilot');
+  const queued = await enqueueQuestion(question, '/administrace/qa/copilot', user?.id || null);
   result = {
     queuedForSofie: true,
     questionId: queued.id,

@@ -1,6 +1,11 @@
 import { prisma, isPrismaAvailable } from '../lib/prisma';
 import { User } from '../types';
 import crypto from 'crypto';
+import {
+  notifyCoParentOthers, notifyPush, coparentMessagePush, coparentRequestPush,
+  coparentRequestDecisionPush, coparentExpensePush, coparentExpenseDecisionPush,
+  coparentAgreementPush, coparentInviteAcceptedPush,
+} from './pushEvents';
 
 // CoParent P0/P1 (18. 12. 2026):
 // - každá operace nad prostorem ověřuje členství volajícího (owner nebo member),
@@ -248,6 +253,7 @@ export class CoParentService {
     });
     await audit(p, spaceId, userId, 'REQUEST_CREATED', 'CoParentRequest', request.id,
       `Nová strukturovaná žádost [${type}].`);
+    void notifyCoParentOthers(spaceId, userId, coparentRequestPush());
     return stripSensitive(request);
   }
 
@@ -270,6 +276,7 @@ export class CoParentService {
     const updated = await requestDelegate.update({ where: { id: requestId }, data: { status } });
     await audit(p, request.spaceId, userId, `REQUEST_${status}`, 'CoParentRequest', requestId,
       `Žádost byla ${status === 'APPROVED' ? 'schválena' : 'zamítnuta'}.`);
+    void notifyPush(request.requesterId, coparentRequestDecisionPush(status));
     return stripSensitive(updated);
   }
 
@@ -291,6 +298,7 @@ export class CoParentService {
       include: { sender: { select: PUBLIC_USER_SELECT } },
     });
     await audit(p, spaceId, userId, 'MESSAGE_SENT', 'CoParentMessage', message.id, 'Odeslána zpráva v chatu.');
+    void notifyCoParentOthers(spaceId, userId, coparentMessagePush());
     return stripSensitive(message);
   }
 
@@ -397,6 +405,7 @@ export class CoParentService {
     });
     await audit(p, spaceId, userId, 'EXPENSE_CREATED', 'CoParentExpense', expense.id,
       `Přidán nový výdaj: ${expense.title} (${expense.amount} ${expense.currency}).`);
+    void notifyCoParentOthers(spaceId, userId, coparentExpensePush());
     return stripSensitive(expense);
   }
 
@@ -419,6 +428,7 @@ export class CoParentService {
     const updated = await expenseDelegate.update({ where: { id: expenseId }, data: { status } });
     await audit(p, expense.spaceId, userId, `EXPENSE_${status}`, 'CoParentExpense', expenseId,
       `Výdaj "${expense.title}" byl ${status === 'APPROVED' ? 'schválen' : 'zamítnut'}.`);
+    void notifyPush(expense.createdBy, coparentExpenseDecisionPush(status));
     return stripSensitive(updated);
   }
 
@@ -439,6 +449,7 @@ export class CoParentService {
     });
     await audit(p, spaceId, userId, 'AGREEMENT_CREATED', 'CoParentAgreement', agreement.id,
       `Navržena nová dohoda: ${agreement.title}.`);
+    void notifyCoParentOthers(spaceId, userId, coparentAgreementPush());
     return stripSensitive(agreement);
   }
 
@@ -541,6 +552,7 @@ export class CoParentService {
     await inviteDelegate.update({ where: { id: invite.id }, data: { status: 'ACCEPTED' } });
     await audit(p, invite.spaceId, user.id, 'INVITE_ACCEPTED', 'CoParentInvite', invite.id,
       `Uživatel přijal pozvánku a připojil se do prostoru s rolí ${role}.`);
+    void notifyCoParentOthers(invite.spaceId, user.id, coparentInviteAcceptedPush());
 
     return { success: true, spaceId: invite.spaceId, role };
   }

@@ -60,6 +60,7 @@ import templateRoutes from './src/routes/templateRoutes';
 import forumRoutes from './src/routes/forumRoutes';
 import agentApiRoutes from './src/routes/agentApiRoutes';
 import sofieChatQueueRoutes from './src/routes/sofieChatQueueRoutes';
+import { startReminderScheduler } from './src/services/pushEvents';
 import secretVaultRoutes from './src/routes/secretVaultRoutes';
 import seoRoutes from './src/routes/seoRoutes';
 import ecosystemRoutes from './src/routes/ecosystemRoutes';
@@ -473,6 +474,9 @@ async function startServer() {
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`[Táta má právo] Core & API Server running on port ${PORT}`);
   });
+
+  // Připomínky termínů a lhůt push notifikací (24 h předem, jednou)
+  startReminderScheduler();
 
   // Synthesis Control heartbeat (příprava, výchozí vypnuté; bez env se nic nevolá)
   if (controlConfigured()) {

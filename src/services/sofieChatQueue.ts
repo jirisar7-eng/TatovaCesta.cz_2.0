@@ -98,7 +98,7 @@ async function maybeSweepExpired(): Promise<void> {
   } catch { /* úklid retence nesmí blokovat frontu; zkusí se za hodinu */ }
 }
 
-export async function enqueueQuestion(question: string, route: string) {
+export async function enqueueQuestion(question: string, route: string, userId?: string | null) {
   const prisma = db();
   if (!prisma) throw new Error('DATABASE_UNAVAILABLE');
   await maybeSweepExpired();
@@ -108,6 +108,9 @@ export async function enqueueQuestion(question: string, route: string) {
       question,
       route: String(route || '/').slice(0, 200),
       status: 'QUEUED',
+      // Jen přihlášený tazatel: anonymní dotaz žádný účet nemá a push
+      // o odpovědi mu proto nemá kam jít (polling v okně dál funguje).
+      userId: userId || null,
       pollTokenHash: hashPollToken(pollToken),
       expiresAt: new Date(Date.now() + SOFIE_CHAT_RETENTION_DAYS * 24 * 60 * 60 * 1000),
     },
@@ -184,5 +187,11 @@ export async function answerQuestion(id: string, claimedBy: string, answer: stri
     where: { id, status: 'CLAIMED', claimedBy },
     data: { status: 'ANSWERED', answer, answeredAt: new Date(), claimedUntil: null },
   });
-  return result.count > 0;
+  if (result.count === 0) return null;
+  // Pro push „Sofie odpověděla“ přihlášenému tazateli; obsah se nevrací.
+  const record = await prisma.sofieChatQuestion.findUnique({
+    where: { id },
+    select: { userId: true, route: true },
+  }).catch(() => null);
+  return { answered: true, userId: record?.userId ?? null, route: record?.route ?? '/' };
 }

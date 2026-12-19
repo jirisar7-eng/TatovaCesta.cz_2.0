@@ -86,6 +86,8 @@ export class EventsTasksCase extends CaseCore {
         description: data.description,
         category: data.category,
         eventDate: data.eventDate ? new Date(data.eventDate) : undefined,
+        // Nový termín = nová připomínka push notifikací.
+        pushRemindedAt: data.eventDate ? null : undefined,
         endDate: data.endDate ? new Date(data.endDate) : undefined,
         location: data.location,
         attachments: data.attachments,

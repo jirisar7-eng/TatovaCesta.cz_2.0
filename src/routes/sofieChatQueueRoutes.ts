@@ -7,6 +7,7 @@ import {
 import {
   authenticateAgentToken, agentCan, auditAgentAction, AgentScope,
 } from '../services/agentTokenService';
+import { notifyPush, sofieAnswerPush } from '../services/pushEvents';
 
 // Fronta dotazů pro Sofii (Muse). Veřejná část jen zařadí dotaz a čte
 // odpověď s poll tokenem; agentní část (vyzvednutí + odpověď) vyžaduje
@@ -25,11 +26,13 @@ const enqueueLimiter = process.env.NODE_ENV === 'test'
       legacyHeaders: false,
     });
 
-router.post('/sofie-chat/questions', enqueueLimiter as any, async (req: Request, res: Response) => {
+router.post('/sofie-chat/questions', enqueueLimiter as any, async (req: any, res: Response) => {
   const question = validateQuestion(req.body?.message ?? req.body?.question);
   if (!question) return res.status(400).json({ error: 'Dotaz musí mít 3 až 2000 znaků.' });
   try {
-    const created = await enqueueQuestion(question, String(req.body?.currentRoute || '/'));
+    // Přihlášenému tazateli přijde po odpovědi push; anonymnímu nemá kam.
+    const askerId = req.user?.id && req.user.id !== 'preview-actor' ? req.user.id : null;
+    const created = await enqueueQuestion(question, String(req.body?.currentRoute || '/'), askerId);
     return res.status(202).json({
       id: created.id,
       pollToken: created.pollToken,
@@ -82,8 +85,9 @@ router.post('/agent/chat-queue/:id/answer', requireAgent('chat:answer') as any, 
   const answer = validateAnswer(req.body?.answer);
   if (!answer) return res.status(400).json({ error: 'Odpověď musí mít 1 až 8000 znaků.' });
   const claimedBy = `${req.agentAuth.user.id}:${req.agentAuth.token.id}`;
-  const done = await answerQuestion(String(req.params.id), claimedBy, answer).catch(() => false);
+  const done = await answerQuestion(String(req.params.id), claimedBy, answer).catch(() => null);
   if (!done) return res.status(409).json({ error: 'Dotaz není vyzvednutý tímto tokenem.' });
+  void notifyPush(done.userId, sofieAnswerPush(done.route));
   await auditAgentAction(req.agentAuth, 'CHAT_ANSWER', `POST /api/agent/chat-queue/${req.params.id}/answer`);
   return res.json({ success: true });
 });

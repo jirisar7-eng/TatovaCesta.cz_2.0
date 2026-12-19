@@ -1376,6 +1376,7 @@ model CaseEvent {
   carePlan    CarePlan? @relation("CarePlanEvents", fields: [carePlanId], references: [id], onDelete: Cascade)
   careDayId   String?
   careDay     CareDay?  @relation("CareDayEvents", fields: [careDayId], references: [id], onDelete: SetNull)
+  pushRemindedAt DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
@@ -1400,6 +1401,7 @@ model CaseDeadline {
   type        String   @default("COURT")
   isCompleted Boolean  @default(false)
   priority    String   @default("HIGH")
+  pushRemindedAt DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -3264,6 +3266,7 @@ model SofieChatQuestion {
   route         String    @default("/")
   status        String    @default("QUEUED")
   pollTokenHash String
+  userId        String?
   claimedBy     String?
   claimedUntil  DateTime?
   answer        String?
