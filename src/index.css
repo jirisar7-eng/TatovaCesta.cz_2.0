@@ -75,3 +75,36 @@ html, body, #root {
   margin: 0;
   padding: 0;
 }
+
+/* Osobní vzhled profilu (appearanceModel.ts): tmavý režim řídí třída .dark,
+   hustota a zaoblení mění Tailwind proměnné, takže platí v celém portálu. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+html.dark { color-scheme: dark; }
+html.dark body { background-color: #0f172a; color: #f1f5f9; }
+
+html[data-density="compact"] { --spacing: 0.2rem; }
+html[data-density="spacious"] { --spacing: 0.3rem; }
+
+html[data-radius="sharp"] {
+  --radius-xs: 0; --radius-sm: 2px; --radius-md: 3px; --radius-lg: 4px;
+  --radius-xl: 6px; --radius-2xl: 8px; --radius-3xl: 10px; --radius-4xl: 12px;
+}
+html[data-radius="round"] {
+  --radius-xs: 6px; --radius-sm: 10px; --radius-md: 14px; --radius-lg: 18px;
+  --radius-xl: 24px; --radius-2xl: 32px; --radius-3xl: 40px; --radius-4xl: 48px;
+}
+
+/* Vysoký kontrast: tmavší vedlejší text a výraznější ohraničení. */
+html.high-contrast {
+  --color-slate-400: #334155;
+  --color-slate-500: #1e293b;
+  --color-slate-600: #0f172a;
+  --color-slate-200: #94a3b8;
+  --color-slate-300: #64748b;
+}
+html.dark.high-contrast {
+  --color-slate-400: #e2e8f0;
+  --color-slate-500: #f1f5f9;
+  --color-slate-600: #ffffff;
+}

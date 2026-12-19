@@ -146,56 +146,50 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } else {
       root.classList.remove('dark');
     }
-    
-    // Color Presets
-    if (prefs.colorPreset) {
-       root.setAttribute('data-color-preset', prefs.colorPreset);
-       if (prefs.colorPreset === 'blue') {
-          root.style.setProperty('--color-primary', '#2563eb');
-          root.style.setProperty('--color-background', '#eff6ff');
-       } else if (prefs.colorPreset === 'green') {
-          root.style.setProperty('--color-primary', '#16a34a');
-          root.style.setProperty('--color-background', '#f0fdf4');
-       } else if (prefs.colorPreset === 'purple') {
-          root.style.setProperty('--color-primary', '#9333ea');
-          root.style.setProperty('--color-background', '#faf5ff');
-       } else if (prefs.colorPreset === 'neutral') {
-          root.style.setProperty('--color-primary', '#475569');
-          root.style.setProperty('--color-background', '#f8fafc');
-       } else if (prefs.colorPreset === 'high-contrast') {
-          root.style.setProperty('--color-primary', '#000000');
-          root.style.setProperty('--color-background', '#ffffff');
-          root.classList.add('high-contrast');
-       } else {
-          // default, let it use global vars
-          root.removeAttribute('data-color-preset');
-          root.classList.remove('high-contrast');
-       }
+
+    // Color presets: nejdriv uklidit predchozi volbu, jinak po prepnuti
+    // napr. fialova -> vychozi zustavala stara primarni barva i kontrast.
+    const PRESET_COLORS: Record<string, [string, string]> = {
+      blue: ['#2563eb', '#eff6ff'],
+      green: ['#16a34a', '#f0fdf4'],
+      purple: ['#9333ea', '#faf5ff'],
+      neutral: ['#475569', '#f8fafc'],
+      'high-contrast': ['#000000', '#ffffff'],
+    };
+    const preset = PRESET_COLORS[prefs.colorPreset];
+    if (preset) {
+      root.setAttribute('data-color-preset', prefs.colorPreset);
+      root.style.setProperty('--color-primary', preset[0]);
+      root.style.setProperty('--color-background', preset[1]);
+    } else {
+      root.removeAttribute('data-color-preset');
+      root.style.removeProperty('--color-primary');
+      root.style.removeProperty('--color-background');
     }
-    
+    // Vysoky kontrast: tema i samostatny prepinac pristupnosti.
+    root.classList.toggle('high-contrast', prefs.colorPreset === 'high-contrast' || prefs.highContrast === true);
+
     // Typography
     if (prefs.fontFamily && prefs.fontFamily !== 'default') {
       root.style.setProperty('font-family', prefs.fontFamily);
     } else {
       root.style.removeProperty('font-family');
     }
-    
-    // Font Size
+
+    // Font size
     if (prefs.fontSize) {
       root.style.setProperty('font-size', `${prefs.fontSize}%`);
     } else {
       root.style.removeProperty('font-size');
     }
-    
-    // Density (e.g. padding adjustments) - can use custom vars
-    if (prefs.density) {
+
+    // Density a zaobleni: CSS promenne v index.css (Tailwind --spacing/--radius-*).
+    if (prefs.density && prefs.density !== 'standard') {
       root.setAttribute('data-density', prefs.density);
     } else {
       root.removeAttribute('data-density');
     }
-    
-    // Border Radius
-    if (prefs.borderRadius) {
+    if (prefs.borderRadius && prefs.borderRadius !== 'standard') {
       root.setAttribute('data-radius', prefs.borderRadius);
     } else {
       root.removeAttribute('data-radius');
@@ -220,6 +214,16 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
     }
   }, [currentUser?.preferences, activeTheme]);
+
+  useEffect(() => {
+    // Systemovy rezim musi reagovat na zmenu nastaveni zarizeni za behu.
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onScheme = () => {
+      if (currentUser?.preferences?.themeMode === 'system') applyPreferences(currentUser.preferences);
+    };
+    mq.addEventListener?.('change', onScheme);
+    return () => mq.removeEventListener?.('change', onScheme);
+  }, [currentUser?.preferences]);
 
   useEffect(() => {
     const handlePrefChange = (e: any) => {

@@ -79,8 +79,28 @@ export class UserDataService {
     if (!prisma) throw new Error("Database not available");
     
     const allowed = ['themeMode','colorPreset','fontFamily','fontSize','density','borderRadius','highContrast','emailNotifications','caseReminders'] as const;
+    // Validace hodnot vzhledu: neznama volba se neulozi (driv proslo cokoli).
+    const choices: Record<string, string[]> = {
+      themeMode: ['light', 'dark', 'system'],
+      colorPreset: ['default', 'blue', 'green', 'purple', 'neutral', 'high-contrast'],
+      fontFamily: ['default', 'Plus Jakarta Sans', 'Playfair Display'],
+      density: ['compact', 'standard', 'spacious'],
+      borderRadius: ['sharp', 'standard', 'round'],
+    };
     const update: Record<string, unknown> = {};
-    for (const k of allowed) if (data[k] !== undefined) update[k] = data[k];
+    for (const k of allowed) {
+      if (data[k] === undefined) continue;
+      if (choices[k]) {
+        if (!choices[k].includes(data[k])) throw new Error(`Neplatná hodnota nastavení vzhledu: ${k}`);
+        update[k] = data[k];
+      } else if (k === 'fontSize') {
+        const size = Number(data[k]);
+        if (!Number.isFinite(size)) throw new Error('Neplatná velikost textu.');
+        update[k] = Math.min(130, Math.max(90, Math.round(size / 10) * 10));
+      } else {
+        update[k] = data[k] === true;
+      }
+    }
     if (data.customColors !== undefined) update.customColors = data.customColors ? JSON.stringify(data.customColors) : null;
     try {
       const prefs = await (prisma as any).userPreference.upsert({
