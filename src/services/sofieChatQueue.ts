@@ -41,7 +41,7 @@ export function validateAnswer(raw: unknown): string | null {
 // Stav pro návštěvníka: pravdivý, bez technických detailů.
 export function visitorStatusText(status: SofieChatStatus): string {
   switch (status) {
-    case 'QUEUED': return 'Dotaz čeká na Sofii. Odpověď se tu objeví, jakmile ji Sofie napíše.';
+    case 'QUEUED': return 'Dotaz čeká na Sofii. Odpověď obvykle během minut až desítek minut, ne okamžitě; když Sofie právě neběží, dotaz počká ve frontě.';
     case 'CLAIMED': return 'Sofie dotaz právě zpracovává.';
     case 'ANSWERED': return 'Sofie odpověděla.';
     case 'EXPIRED': return 'Dotaz vypršel bez odpovědi. Zkuste to prosím znovu.';
@@ -51,9 +51,57 @@ export function visitorStatusText(status: SofieChatStatus): string {
 
 const db = () => (isPrismaAvailable() ? (getPrismaClient() as any) : null);
 
+// Retence 7 dní: po vypršení se maže obsah dotazu i odpovědi, zůstane jen
+// prázdný záznam ve stavu EXPIRED (návštěvník s poll tokenem uvidí pravdivě
+// „vypršel“, ne 404). Sweep běží serverově při zařazení/vyzvednutí/výpisu
+// fronty, throttlovaně nejvýš jednou za hodinu na proces — žádný nový cron
+// na VPS. Selhání úklidu nesmí shodit frontu. Audit sweepu neexistuje,
+// protože se nezapisuje žádný obsah; vrací se jen počet smazaných záznamů.
+export const SOFIE_CHAT_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
+
+export function retentionSweepWhere(now: Date) {
+  return {
+    expiresAt: { lte: now },
+    OR: [{ question: { not: '' } }, { answer: { not: null } }, { claimedBy: { not: null } }],
+  };
+}
+
+export const retentionSweepData = {
+  question: '',
+  answer: null,
+  claimedBy: null,
+  claimedUntil: null,
+  status: 'EXPIRED',
+} as const;
+
+export async function sweepExpiredQuestions(now = new Date(), client?: any): Promise<number> {
+  const prisma = client === undefined ? db() : client;
+  if (!prisma) return 0;
+  const result = await prisma.sofieChatQuestion.updateMany({
+    where: retentionSweepWhere(now),
+    data: { ...retentionSweepData },
+  });
+  return result.count;
+}
+
+export function shouldSweep(nowMs: number, lastSweepMs: number): boolean {
+  return nowMs - lastSweepMs >= SOFIE_CHAT_SWEEP_INTERVAL_MS;
+}
+
+let lastSweepAtMs = 0;
+async function maybeSweepExpired(): Promise<void> {
+  const nowMs = Date.now();
+  if (!shouldSweep(nowMs, lastSweepAtMs)) return;
+  lastSweepAtMs = nowMs;
+  try {
+    await sweepExpiredQuestions(new Date(nowMs));
+  } catch { /* úklid retence nesmí blokovat frontu; zkusí se za hodinu */ }
+}
+
 export async function enqueueQuestion(question: string, route: string) {
   const prisma = db();
   if (!prisma) throw new Error('DATABASE_UNAVAILABLE');
+  await maybeSweepExpired();
   const pollToken = crypto.randomBytes(32).toString('base64url');
   const record = await prisma.sofieChatQuestion.create({
     data: {
@@ -83,10 +131,11 @@ export async function getQuestionForVisitor(id: string, pollToken: string) {
   };
 }
 
-// Vypršení se vyhodnocuje při čtení, mazání obsahu řeší úklid (retence).
+// Vypršení se vyhodnocuje při čtení a platí i pro zodpovězené dotazy:
+// po 7 dnech už odpověď není k dispozici, mazání obsahu řeší sweep.
 export function effectiveStatus(record: { status: string; expiresAt: Date; claimedUntil?: Date | null }): SofieChatStatus {
-  if (record.status === 'ANSWERED' || record.status === 'REJECTED') return record.status;
   if (record.expiresAt <= new Date()) return 'EXPIRED';
+  if (record.status === 'ANSWERED' || record.status === 'REJECTED') return record.status;
   if (record.status === 'CLAIMED' && record.claimedUntil && record.claimedUntil <= new Date()) return 'QUEUED';
   return record.status as SofieChatStatus;
 }
@@ -94,6 +143,7 @@ export function effectiveStatus(record: { status: string; expiresAt: Date; claim
 export async function listQueuedQuestions(limit = 20) {
   const prisma = db();
   if (!prisma) throw new Error('DATABASE_UNAVAILABLE');
+  await maybeSweepExpired();
   const now = new Date();
   return prisma.sofieChatQuestion.findMany({
     where: {
@@ -109,6 +159,7 @@ export async function listQueuedQuestions(limit = 20) {
 export async function claimQuestion(id: string, claimedBy: string) {
   const prisma = db();
   if (!prisma) throw new Error('DATABASE_UNAVAILABLE');
+  await maybeSweepExpired();
   const now = new Date();
   // Atomický claim: uspěje jen jeden, lease chrání před zaseknutím.
   const result = await prisma.sofieChatQuestion.updateMany({

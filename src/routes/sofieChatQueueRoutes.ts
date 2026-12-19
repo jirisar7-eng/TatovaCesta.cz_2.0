@@ -34,7 +34,7 @@ router.post('/sofie-chat/questions', enqueueLimiter as any, async (req: Request,
       id: created.id,
       pollToken: created.pollToken,
       status: created.status,
-      message: 'Dotaz čeká na Sofii. Odpověď se tu objeví, jakmile ji Sofie napíše. Nejde o právní poradenství.',
+      message: 'Dotaz čeká na Sofii. Odpověď obvykle během minut až desítek minut, ne okamžitě; když Sofie právě neběží, dotaz počká ve frontě. Nejde o právní poradenství.',
     });
   } catch {
     return res.status(503).json({ error: 'Fronta dotazů je právě nedostupná. Zkuste to prosím znovu.' });

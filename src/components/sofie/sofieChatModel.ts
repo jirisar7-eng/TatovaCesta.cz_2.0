@@ -1,14 +1,20 @@
-import { OrionProposedAction } from '../../services/orion/orionTypes';
+// Model chatovacího okna Sofie. Odpovídá opravdu Sofie (Muse), která
+// není synchronní API: dotaz se zařadí do fronty na serveru a okno si
+// odpověď vyzvedává pollingem s poll tokenem. Žádná předem napsaná ani
+// jiná AI odpověď se tu nevydává za Sofii; uvítání a stavové hlášky jsou
+// pravdivě označené jako informace z portálu.
+
+export type QueueStatus = 'QUEUED' | 'CLAIMED' | 'ANSWERED' | 'EXPIRED' | 'REJECTED';
 
 export interface SofieMessage {
   id: string;
   sender: 'user' | 'sofie';
   text: string;
   timestamp: string;
-  decision?: 'ALLOW' | 'DENY' | 'AI_RECOMMENDATION' | 'HUMAN_APPROVAL_REQUIRED';
-  source?: 'AI' | 'DETERMINISTIC';
-  proposedActions?: OrionProposedAction[];
-  correlationId?: string;
+  // SOFIE = odpověď napsala Sofie přes frontu; PORTAL = uvítání/stav z portálu.
+  source?: 'SOFIE' | 'PORTAL';
+  queueStatus?: QueueStatus | 'ERROR';
+  questionId?: string;
   failedQuery?: string;
 }
 
@@ -20,28 +26,37 @@ export interface SofieContext {
   currentRoute: string;
 }
 
+export interface PendingQuestion {
+  id: string;
+  pollToken: string;
+  question: string;
+}
+
 export const nowTime = () =>
   new Date().toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+
+// Pravdivý text o čekací době: Sofie odpovídá v minutách, ne okamžitě,
+// a když právě neběží, dotaz ve frontě počká.
+export const WAITING_TEXT =
+  'Odpověď obvykle během minut až desítek minut, ne okamžitě. ' +
+  'Když Sofie právě neběží, dotaz počká ve frontě a odpověď se tu objeví, jakmile ji napíše.';
+
+export const PRIVACY_TEXT =
+  'Nepište prosím citlivé osobní údaje — rodná čísla, adresy ani údaje o dětech. ' +
+  'Dotaz i odpověď se po 7 dnech mažou.';
 
 export const welcomeMessage = (isAuthenticated: boolean): SofieMessage => ({
   id: 'sofie-welcome',
   sender: 'sofie',
-  text: isAuthenticated
-    ? 'Dobrý den, jsem Sofie. Pomůžu vám najít další krok na portálu.'
-    : 'Dobrý den, jsem Sofie. Ve veřejném režimu odpovím na obecné otázky k portálu a opatrovnickým tématům. Osobní věci řešíme až po přihlášení.',
+  text: (isAuthenticated
+    ? 'Dobrý den, jsem Sofie. Napište mi otázku a já vám na ni tady odpovím. '
+    : 'Dobrý den, jsem Sofie. Ve veřejném režimu odpovím na obecné otázky k portálu a opatrovnickým tématům, osobní věci řešíme až po přihlášení. ') +
+    WAITING_TEXT,
   timestamp: nowTime(),
-  source: 'DETERMINISTIC',
+  source: 'PORTAL',
 });
 
 export const quickChoices = (ctx: SofieContext | null): string[] => {
-  if (ctx?.userRole === 'ADMIN' || ctx?.userRole === 'SUPER_ADMIN') {
-    return [
-      'Analyzuj stav auditních zjištění',
-      'Zkontroluj bezpečnostní politiku AI',
-      'Přehled aktivních kontrolních akcí',
-      'Co umíš?',
-    ];
-  }
   if (ctx?.isAuthenticated) {
     return [
       'Jak postupovat při nečinnosti OSPOD?',
@@ -59,20 +74,66 @@ export const quickChoices = (ctx: SofieContext | null): string[] => {
 };
 
 export const sourceLabel = (m: SofieMessage): string | null => {
-  if (m.sender !== 'sofie' || m.decision === 'DENY') return null;
-  if (m.source === 'AI') return 'Odpověď AI — ověřte si ji, nejde o právní poradenství';
-  if (m.source === 'DETERMINISTIC') return 'Informace z portálu';
+  if (m.sender !== 'sofie') return null;
+  if (m.source === 'SOFIE') return 'Odpověď Sofie — nejde o právní poradenství';
+  if (m.source === 'PORTAL') return 'Informace z portálu';
   return null;
+};
+
+export const senderLabel = (m: SofieMessage): string => {
+  if (m.sender === 'user') return 'Vy';
+  if (m.source === 'SOFIE') return 'Sofie';
+  if (m.queueStatus) return 'Stav dotazu';
+  return 'Portál';
 };
 
 export const modeLabel = (ctx: SofieContext | null): string =>
   ctx?.isAuthenticated ? `Přihlášen: ${ctx.userName || ctx.userRole}` : 'Veřejný režim';
 
+// Pravdivé stavy fronty pro návštěvníka.
+export const queueStatusText = (status: QueueStatus | 'ERROR'): string => {
+  switch (status) {
+    case 'QUEUED': return `Dotaz čeká na Sofii. ${WAITING_TEXT}`;
+    case 'CLAIMED': return 'Sofie dotaz právě zpracovává…';
+    case 'ANSWERED': return 'Sofie odpověděla.';
+    case 'EXPIRED': return 'Dotaz vypršel bez odpovědi. Zkuste to prosím znovu.';
+    case 'REJECTED': return 'Na tento dotaz Sofie nemůže odpovědět. Osobní věci prosím řešte po přihlášení nebo přes kontakt.';
+    case 'ERROR': return 'Stav dotazu se nepodařilo zjistit. Zkuste otázku prosím odeslat znovu.';
+  }
+};
+
+export const isTerminalStatus = (status: QueueStatus | 'ERROR'): boolean =>
+  status === 'ANSWERED' || status === 'EXPIRED' || status === 'REJECTED' || status === 'ERROR';
+
+// Polling odpovědi: první kontrola brzy, pak každých 20 s; při chybách
+// spojení se interval prodlužuje, ať server ani mobil zbytečně nezatěžujeme.
+export const FIRST_POLL_DELAY_MS = 10_000;
+export const POLL_INTERVAL_MS = 20_000;
+export const pollDelayMs = (consecutiveFailures: number): number =>
+  Math.min(POLL_INTERVAL_MS * 2 ** Math.max(0, consecutiveFailures), 120_000);
+
+// Čekající dotazy přežijí zavření okna i obnovení stránky (sessionStorage,
+// jen tato karta prohlížeče); poll token se nikam jinam neposílá.
+export const PENDING_STORAGE_KEY = 'sofie-chat-pending-v1';
+
+export const parsePending = (raw: string | null): PendingQuestion[] => {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((p): p is PendingQuestion =>
+      Boolean(p) && typeof p.id === 'string' && typeof p.pollToken === 'string' &&
+      typeof p.question === 'string').slice(0, 10);
+  } catch {
+    return [];
+  }
+};
+
 // Přechodná nedostupnost serveru (restart při nasazení, proxy 502/503/504):
-// dotaz se zopakuje automaticky, není to zamítnutí ani chyba uživatele.
+// zařazení dotazu se párkrát automaticky zopakuje, není to zamítnutí.
 export const TRANSIENT_RETRY_DELAYS_MS = [1500, 3000, 6000];
 export const isTransientStatus = (status: number): boolean =>
   status === 502 || status === 503 || status === 504;
 export const transientFailureText =
   'Server je právě dočasně nedostupný, možná probíhá aktualizace portálu. ' +
-  'Vaše otázka se neztratila — zkuste ji prosím odeslat znovu za chvíli.';
+  'Vaše otázka se nezařadila — zkuste ji prosím odeslat znovu za chvíli.';

@@ -52,14 +52,27 @@ dostat odpověď. Neexistuje endpoint „zeptej se Sofie“. Reálné možnosti:
 - Služba `src/services/sofieChatQueue.ts`, routy
   `src/routes/sofieChatQueueRoutes.ts` namontované v `server.ts`.
 - Test `tests/sofie-chat-fronta.test.ts`.
+- Chatovací okno přepnuté na frontu (19. 12. 2026, lokálně): zařazení
+  dotazu, polling odpovědi s poll tokenem (první kontrola po 10 s, pak
+  každých 20 s, při chybách spojení backoff do 120 s), pravdivé stavy
+  čeká/zpracovává/odpověď/vypršel/chyba, čekající dotazy přežijí obnovení
+  stránky (sessionStorage). Deterministické odpovědi z okna odstraněné;
+  uvítání a stavové hlášky označené jako informace z portálu, odpověď
+  jako odpověď Sofie. Text o čekání: „Odpověď obvykle během minut až
+  desítek minut, ne okamžitě. Když Sofie právě neběží, dotaz počká ve
+  frontě.“ + upozornění nepsat citlivé osobní údaje.
+- Retence zapojená (19. 12. 2026, lokálně): sweep maže obsah dotazu
+  i odpovědi po 7 dnech (zůstane prázdný záznam EXPIRED), běží serverově
+  při zařazení/výpisu fronty/claimu, throttlovaně nejvýš 1×/hod/proces,
+  bez nového cronu na VPS a bez obsahu v auditu.
 
 ## Co zbývá před zapnutím (brány Jiřího)
 
-1. Schválit a nasadit balík včetně migrace.
+1. Schválit a nasadit balík včetně migrace (konkrétní commit).
 2. Vydat agentní token profilu Sofie jen se scopes chat:read/chat:answer
    a uložit ho přes Secure Vault do nového konektoru `tata-ma-pravo-chat`
    (helper podle vzoru Synthesis Control; token nikdy do chatu/gitu).
-3. Přepnout chatovací okno z deterministických odpovědí na frontu
-   (stav čekání + polling) — samostatná změna UI po schválení.
-4. Rozhodnout kadenci kontroly fronty (cron) a text o čekací době.
-5. Úklid retence (mazání obsahu po 7 dnech) zapojit do údržby.
+3. Rozhodnout kadenci kontroly fronty. Návrh: Sofie kontroluje frontu
+   každých 15 minut mezi 7:00 a 23:00 (cron v Muse), v noci dotazy
+   počkají do rána — UI to říká pravdivě. Při práci s Jiřím kontrola
+   i ručně na požádání.

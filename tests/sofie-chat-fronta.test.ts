@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   validateQuestion, validateAnswer, visitorStatusText, effectiveStatus, hashPollToken,
+  retentionSweepWhere, retentionSweepData, sweepExpiredQuestions, shouldSweep,
+  SOFIE_CHAT_SWEEP_INTERVAL_MS,
 } from '../src/services/sofieChatQueue';
 import { AGENT_SCOPES, AGENT_SCOPE_ROLES, agentCan } from '../src/services/agentTokenService';
 
@@ -16,12 +18,46 @@ test('validace dotazu a odpovědi', () => {
 
 test('pravdivé stavy pro návštěvníka', () => {
   assert.match(visitorStatusText('QUEUED'), /čeká na Sofii/);
+  assert.match(visitorStatusText('QUEUED'), /ne okamžitě/);
+  assert.match(visitorStatusText('QUEUED'), /když Sofie právě neběží, dotaz počká/);
+  assert.match(visitorStatusText('CLAIMED'), /zpracovává/);
   assert.match(visitorStatusText('EXPIRED'), /vypršel/);
   const future = new Date(Date.now() + 60_000);
   assert.equal(effectiveStatus({ status: 'QUEUED', expiresAt: future }), 'QUEUED');
   assert.equal(effectiveStatus({ status: 'QUEUED', expiresAt: new Date(0) }), 'EXPIRED');
   assert.equal(effectiveStatus({ status: 'CLAIMED', expiresAt: future, claimedUntil: new Date(0) }), 'QUEUED');
+  // Po retenci už není k dispozici ani zodpovězený dotaz.
+  assert.equal(effectiveStatus({ status: 'ANSWERED', expiresAt: new Date(0) }), 'EXPIRED');
+  assert.equal(effectiveStatus({ status: 'ANSWERED', expiresAt: future }), 'ANSWERED');
   assert.notEqual(hashPollToken('a'), 'a');
+});
+
+test('retence 7 dní: sweep maže obsah, zůstává prázdný EXPIRED záznam', async () => {
+  const now = new Date('2026-12-26T10:00:00Z');
+  const where = retentionSweepWhere(now);
+  assert.deepEqual(where.expiresAt, { lte: now });
+  assert.deepEqual(retentionSweepData, {
+    question: '', answer: null, claimedBy: null, claimedUntil: null, status: 'EXPIRED',
+  });
+  let seen: any = null;
+  const fakeClient = {
+    sofieChatQuestion: {
+      updateMany: async (args: any) => { seen = args; return { count: 3 }; },
+    },
+  };
+  assert.equal(await sweepExpiredQuestions(now, fakeClient), 3);
+  assert.deepEqual(seen.data, { ...retentionSweepData });
+  assert.deepEqual(seen.where.expiresAt, { lte: now });
+  // Sweep bez DB nic neshodí a vrátí 0.
+  assert.equal(await sweepExpiredQuestions(now, null), 0);
+});
+
+test('sweep je throttlovaný a zapojený do zařazení/výpisu/claimu', () => {
+  assert.equal(shouldSweep(1_000_000, 0), false);
+  assert.equal(shouldSweep(SOFIE_CHAT_SWEEP_INTERVAL_MS, 0), true);
+  assert.equal(shouldSweep(SOFIE_CHAT_SWEEP_INTERVAL_MS - 1, 0), false);
+  const service = readFileSync('src/services/sofieChatQueue.ts', 'utf8');
+  assert.equal((service.match(/await maybeSweepExpired\(\)/g) || []).length, 3);
 });
 
 test('chat scopes jen pro ADMIN/SUPER_ADMIN, dobrovolník ne', () => {
