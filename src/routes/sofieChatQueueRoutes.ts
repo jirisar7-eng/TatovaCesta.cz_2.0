@@ -1,0 +1,91 @@
+import { Router, Request, Response } from 'express';
+import rateLimit from 'express-rate-limit';
+import {
+  enqueueQuestion, getQuestionForVisitor, listQueuedQuestions,
+  claimQuestion, answerQuestion, validateQuestion, validateAnswer,
+} from '../services/sofieChatQueue';
+import {
+  authenticateAgentToken, agentCan, auditAgentAction, AgentScope,
+} from '../services/agentTokenService';
+
+// Fronta dotazů pro Sofii (Muse). Veřejná část jen zařadí dotaz a čte
+// odpověď s poll tokenem; agentní část (vyzvednutí + odpověď) vyžaduje
+// agentní token se scope chat:read/chat:answer v průniku s RBAC rolí.
+// Audit nikdy neobsahuje text dotazu ani odpovědi.
+
+const router = Router();
+
+const enqueueLimiter = process.env.NODE_ENV === 'test'
+  ? ((_req: Request, _res: Response, next: () => void) => next())
+  : rateLimit({
+      windowMs: 60 * 60 * 1000,
+      max: 10,
+      message: { error: 'Příliš mnoho dotazů. Zkuste to prosím znovu za hodinu.' },
+      standardHeaders: true,
+      legacyHeaders: false,
+    });
+
+router.post('/sofie-chat/questions', enqueueLimiter as any, async (req: Request, res: Response) => {
+  const question = validateQuestion(req.body?.message ?? req.body?.question);
+  if (!question) return res.status(400).json({ error: 'Dotaz musí mít 3 až 2000 znaků.' });
+  try {
+    const created = await enqueueQuestion(question, String(req.body?.currentRoute || '/'));
+    return res.status(202).json({
+      id: created.id,
+      pollToken: created.pollToken,
+      status: created.status,
+      message: 'Dotaz čeká na Sofii. Odpověď se tu objeví, jakmile ji Sofie napíše. Nejde o právní poradenství.',
+    });
+  } catch {
+    return res.status(503).json({ error: 'Fronta dotazů je právě nedostupná. Zkuste to prosím znovu.' });
+  }
+});
+
+router.get('/sofie-chat/questions/:id', async (req: Request, res: Response) => {
+  const pollToken = String(req.headers['x-poll-token'] || '');
+  const found = await getQuestionForVisitor(String(req.params.id), pollToken).catch(() => null);
+  if (!found) return res.status(404).json({ error: 'Dotaz nenalezen.' });
+  return res.json(found);
+});
+
+const requireAgent = (scope: AgentScope) => async (req: any, res: Response, next: () => void) => {
+  const header = String(req.headers.authorization || '');
+  const auth = await authenticateAgentToken(header.replace(/^Bearer\s+/i, ''));
+  if (!auth) return res.status(401).json({ error: 'Neplatný agentní token.' });
+  if (!agentCan(auth, scope)) {
+    auditAgentAction(auth, 'DENIED_' + scope.replace(':', '_').toUpperCase(), `${req.method} /api/agent/chat-queue`).catch(() => {});
+    return res.status(403).json({ error: 'Token nebo role uživatele toto oprávnění nemá.' });
+  }
+  req.agentAuth = auth;
+  next();
+};
+
+router.get('/agent/chat-queue', requireAgent('chat:read') as any, async (req: any, res: Response) => {
+  try {
+    const items = await listQueuedQuestions(Number(req.query.limit) || 20);
+    await auditAgentAction(req.agentAuth, 'CHAT_READ', `GET /api/agent/chat-queue položek: ${items.length}`);
+    return res.json({ items });
+  } catch {
+    return res.status(503).json({ error: 'Fronta dotazů je právě nedostupná.' });
+  }
+});
+
+router.post('/agent/chat-queue/:id/claim', requireAgent('chat:answer') as any, async (req: any, res: Response) => {
+  const claimedBy = `${req.agentAuth.user.id}:${req.agentAuth.token.id}`;
+  const claimed = await claimQuestion(String(req.params.id), claimedBy).catch(() => null);
+  if (!claimed) return res.status(409).json({ error: 'Dotaz už zpracovává někdo jiný, nebo vypršel.' });
+  await auditAgentAction(req.agentAuth, 'CHAT_CLAIM', `POST /api/agent/chat-queue/${claimed.id}/claim`);
+  return res.json(claimed);
+});
+
+router.post('/agent/chat-queue/:id/answer', requireAgent('chat:answer') as any, async (req: any, res: Response) => {
+  const answer = validateAnswer(req.body?.answer);
+  if (!answer) return res.status(400).json({ error: 'Odpověď musí mít 1 až 8000 znaků.' });
+  const claimedBy = `${req.agentAuth.user.id}:${req.agentAuth.token.id}`;
+  const done = await answerQuestion(String(req.params.id), claimedBy, answer).catch(() => false);
+  if (!done) return res.status(409).json({ error: 'Dotaz není vyzvednutý tímto tokenem.' });
+  await auditAgentAction(req.agentAuth, 'CHAT_ANSWER', `POST /api/agent/chat-queue/${req.params.id}/answer`);
+  return res.json({ success: true });
+});
+
+export default router;

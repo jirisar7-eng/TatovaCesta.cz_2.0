@@ -3240,3 +3240,21 @@ model AgentToken {
 
   @@index([userId])
 }
+
+// Fronta dotazů návštěvníků pro Sofii (Muse přes agentní token).
+// Poll token jen jako hash, retence 7 dní, audit bez obsahu dotazu.
+model SofieChatQuestion {
+  id            String    @id @default(uuid())
+  question      String
+  route         String    @default("/")
+  status        String    @default("QUEUED")
+  pollTokenHash String
+  claimedBy     String?
+  claimedUntil  DateTime?
+  answer        String?
+  answeredAt    DateTime?
+  expiresAt     DateTime
+  createdAt     DateTime  @default(now())
+
+  @@index([status, createdAt])
+}

@@ -4,7 +4,7 @@ import { getPrismaClient, isPrismaAvailable } from '../db/prisma';
 // Agentní přístup pro Muse dle RBAC (vlna D).
 // Token patří konkrétnímu uživateli, nikdy není sdílený. Server vynucuje
 // průnik scopes tokenu a role uživatele a každou akci audituje na člověka.
-export const AGENT_SCOPES = ['content:read', 'content:write', 'users:read', 'users:write', 'forum:read', 'forum:write', 'tickets:read', 'tickets:write', 'settings:read', 'settings:write', 'audits:read', 'audits:write', 'qa:read', 'qa:write'] as const;
+export const AGENT_SCOPES = ['content:read', 'content:write', 'users:read', 'users:write', 'forum:read', 'forum:write', 'tickets:read', 'tickets:write', 'settings:read', 'settings:write', 'audits:read', 'audits:write', 'qa:read', 'qa:write', 'chat:read', 'chat:answer'] as const;
 export type AgentScope = (typeof AGENT_SCOPES)[number];
 
 // Průnik scopes a RBAC: explicitní matice rolí pro každý scope, výchozí
@@ -30,6 +30,10 @@ export const AGENT_SCOPE_ROLES: Record<AgentScope, readonly string[]> = {
   'audits:write': ['ADMIN', 'SUPER_ADMIN'],
   'qa:read': ['SYSTEM_ADMIN', 'ADMIN', 'SUPER_ADMIN'],
   'qa:write': ['ADMIN', 'SUPER_ADMIN'],
+  // Fronta dotazů pro Sofii: dotazy návštěvníků mohou obsahovat osobní
+  // údaje, proto jen ADMIN/SUPER_ADMIN (profil Sofie), ne dobrovolníci.
+  'chat:read': ['ADMIN', 'SUPER_ADMIN'],
+  'chat:answer': ['ADMIN', 'SUPER_ADMIN'],
 };
 
 export function hashAgentToken(token: string): string {
