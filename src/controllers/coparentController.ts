@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { CoParentService, CoParentError, stripSensitive } from '../services/coparentService';
+import { CoParentSharingService } from '../services/coparentSharing';
 import { JudgmentParserService } from '../services/judgmentParserService';
 
 // CoParent P0/P1: každá operace jde přes CoParentService, která ověřuje
@@ -19,7 +20,7 @@ function handleError(res: Response, err: any, fallback: string) {
 export class CoParentController {
   public static async getSpace(req: AuthenticatedRequest, res: Response) {
     try {
-      const space = await CoParentService.getOrCreateSpace(req.user! as any);
+      const space = await CoParentService.getOrCreateSpace(req.user! as any, (req.query.spaceId as string) || undefined);
       res.json({ success: true, space: stripSensitive(space) });
     } catch (err: any) {
       handleError(res, err, 'Chyba při inicializaci prostoru.');
@@ -189,6 +190,94 @@ export class CoParentController {
     } catch (err: any) {
       handleError(res, err, 'Chyba při načítání členů.');
     }
+  }
+
+
+  public static async listSpaces(req: AuthenticatedRequest, res: Response) {
+    try {
+      const spaces = await CoParentService.listSpaces(req.user!.id);
+      res.json({ success: true, spaces });
+    } catch (err: any) {
+      handleError(res, err, 'Chyba při načítání prostorů.');
+    }
+  }
+
+  public static async listPendingInvites(req: AuthenticatedRequest, res: Response) {
+    try {
+      const spaceId = req.query.spaceId as string;
+      if (!spaceId) return res.status(400).json({ success: false, message: 'Chybí parametr spaceId.' });
+      const invites = await CoParentSharingService.listPendingInvites(spaceId, req.user!.id);
+      res.json({ success: true, invites });
+    } catch (err: any) {
+      handleError(res, err, 'Chyba při načítání pozvánek.');
+    }
+  }
+
+  public static async revokeInvite(req: AuthenticatedRequest, res: Response) {
+    try {
+      const { spaceId, inviteId } = req.body || {};
+      if (!spaceId || !inviteId) return res.status(400).json({ success: false, message: 'Chybí spaceId nebo inviteId.' });
+      const result = await CoParentSharingService.revokeInvite(spaceId, req.user!.id, inviteId);
+      res.json({ success: true, invite: result });
+    } catch (err: any) {
+      handleError(res, err, 'Chyba při zneplatnění pozvánky.');
+    }
+  }
+
+  public static async removeMember(req: AuthenticatedRequest, res: Response) {
+    try {
+      const { spaceId, userId } = req.body || {};
+      if (!spaceId || !userId) return res.status(400).json({ success: false, message: 'Chybí spaceId nebo userId.' });
+      const result = await CoParentSharingService.removeMember(spaceId, req.user!.id, userId);
+      res.json(result);
+    } catch (err: any) {
+      handleError(res, err, 'Chyba při odebírání člena.');
+    }
+  }
+
+  private static async sharedCreate(
+    req: AuthenticatedRequest, res: Response,
+    create: (spaceId: string, userId: string, data: any) => Promise<any>,
+    key: string, fallback: string,
+  ) {
+    try {
+      const { spaceId, ...data } = req.body || {};
+      if (!spaceId) return res.status(400).json({ success: false, message: 'Chybí spaceId.' });
+      const created = await create(spaceId, req.user!.id, data);
+      res.status(201).json({ success: true, [key]: created });
+    } catch (err: any) {
+      handleError(res, err, fallback);
+    }
+  }
+
+  public static async addChild(req: AuthenticatedRequest, res: Response) {
+    return CoParentController.sharedCreate(req, res,
+      (s, u, d) => CoParentSharingService.addChild(s, u, d), 'child', 'Chyba při přidávání dítěte.');
+  }
+
+  public static async createEvent(req: AuthenticatedRequest, res: Response) {
+    return CoParentController.sharedCreate(req, res,
+      (s, u, d) => CoParentSharingService.createEvent(s, u, d), 'event', 'Chyba při přidávání události.');
+  }
+
+  public static async createHandover(req: AuthenticatedRequest, res: Response) {
+    return CoParentController.sharedCreate(req, res,
+      (s, u, d) => CoParentSharingService.createHandover(s, u, d), 'handover', 'Chyba při záznamu předání.');
+  }
+
+  public static async createItem(req: AuthenticatedRequest, res: Response) {
+    return CoParentController.sharedCreate(req, res,
+      (s, u, d) => CoParentSharingService.createItem(s, u, d), 'item', 'Chyba při evidenci věci.');
+  }
+
+  public static async createDailyUpdate(req: AuthenticatedRequest, res: Response) {
+    return CoParentController.sharedCreate(req, res,
+      (s, u, d) => CoParentSharingService.createDailyUpdate(s, u, d), 'dailyUpdate', 'Chyba při denním záznamu.');
+  }
+
+  public static async createDocument(req: AuthenticatedRequest, res: Response) {
+    return CoParentController.sharedCreate(req, res,
+      (s, u, d) => CoParentSharingService.createDocument(s, u, d), 'document', 'Chyba při sdílení dokumentu.');
   }
 
   public static async parseJudgment(req: AuthenticatedRequest, res: Response) {

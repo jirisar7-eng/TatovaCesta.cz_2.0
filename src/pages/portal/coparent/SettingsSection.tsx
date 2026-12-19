@@ -2,8 +2,13 @@ import React from 'react';
 import { Settings, ShieldCheck, AlertTriangle, ShieldAlert, Plus } from 'lucide-react';
 import type { CoParentState } from './useCoParent';
 
+
+const ROLE_LABELS: Record<string, string> = {
+  PARENT: 'Rodič', FATHER: 'Otec', MOTHER: 'Matka', MEDIATOR: 'Mediátor', LAWYER: 'Advokát',
+};
+
 export const SettingsSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
-  const { activeTab, space, dashboard, setShowInviteModal, pairCodeInput, setPairCodeInput, members, handleAcceptInvite, handleConflictModeChange, conflictMode } = cp;
+  const { activeTab, space, dashboard, setShowInviteModal, pairCodeInput, setPairCodeInput, members, handleAcceptInvite, handleConflictModeChange, conflictMode, spaces, switchSpace, handleRevokeInvite, handleRemoveMember } = cp;
   return (
     <>
       {/* TAB 14: SETTINGS */}
@@ -54,13 +59,69 @@ export const SettingsSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
                         <div className="text-2xs text-slate-500">{m.user?.email || 'Neznámý e-mail'}</div>
                       </div>
                     </div>
-                    <span className="px-2.5 py-1 bg-blue-50 text-blue-900 rounded-lg text-2xs font-bold">
-                      {m.role || 'PARENT'}
+                    <span className="flex items-center gap-2">
+                      <span className="px-2.5 py-1 bg-blue-50 text-blue-900 rounded-lg text-2xs font-bold">
+                        {ROLE_LABELS[m.role] || 'Rodič'}{m.userId === space?.ownerId ? ' · vlastník' : ''}
+                      </span>
+                      {m.userId !== space?.ownerId && (
+                        <button
+                          onClick={() => handleRemoveMember(m.userId, m.user?.name || 'Rodič')}
+                          className="min-h-[44px] px-3 py-2 bg-white text-rose-700 border border-rose-300 rounded-lg text-sm font-bold cursor-pointer hover:bg-rose-50"
+                        >
+                          Odebrat
+                        </button>
+                      )}
                     </span>
                   </div>
                 ))}
               </div>
             </div>
+
+
+            {/* Přepínač prostorů — když má rodič vlastní i sdílený prostor */}
+            {spaces.length > 1 && (
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <h3 className="text-sm font-bold text-slate-900">Vaše prostory</h3>
+                <p className="text-sm text-slate-600">
+                  Máte více prostorů. Sdílený prostor s oběma rodiči je označený — obsah se sdílí jen v něm.
+                </p>
+                <div className="space-y-2">
+                  {spaces.map((sp: any) => (
+                    <button
+                      key={sp.id}
+                      onClick={() => switchSpace(sp.id)}
+                      className={`w-full min-h-[44px] text-left p-3 rounded-xl border text-sm cursor-pointer ${sp.id === space?.id ? 'border-blue-900 bg-blue-50 font-bold text-blue-900' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'}`}
+                    >
+                      {sp.title} — {sp.shared ? `sdílený (${sp.memberCount} členové)` : 'jen vy'}
+                      {sp.children?.length ? ` · ${sp.children.map((c: any) => `${c.firstName} ${c.lastName}`).join(', ')}` : ''}
+                      {sp.id === space?.id ? ' · právě otevřený' : ''}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Čekající pozvánky */}
+            {(dashboard?.pendingInvites?.length || 0) > 0 && (
+              <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
+                <h3 className="text-sm font-bold text-amber-900">Pozvánky čekající na přijetí</h3>
+                {dashboard.pendingInvites.map((inv: any) => (
+                  <div key={inv.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white rounded-xl border border-amber-200 p-3">
+                    <div className="text-sm text-slate-800">
+                      <span className="font-bold">{inv.email}</span>
+                      {' '}({ROLE_LABELS[inv.role] || 'Rodič'}) · platí do {new Date(inv.expiresAt).toLocaleString('cs-CZ')}
+                    </div>
+                    <button
+                      onClick={() => handleRevokeInvite(inv.id)}
+                      className="min-h-[44px] px-4 py-2 bg-white text-rose-700 border border-rose-300 rounded-xl text-sm font-bold cursor-pointer hover:bg-rose-50 shrink-0"
+                    >
+                      Zneplatnit
+                    </button>
+                  </div>
+                ))}
+                <p className="text-sm text-amber-800">Kód pozvánky předejte druhému rodiči sami — e-mail se automaticky neodesílá.</p>
+              </div>
+            )}
 
             {/* Form for entering code */}
             <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">

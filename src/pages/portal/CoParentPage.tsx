@@ -45,7 +45,7 @@ export const CoParentPage: React.FC<CoParentPageProps> = ({ onNavigate }) => {
         <p className="text-sm text-slate-600 mb-6">{error}</p>
         <div className="flex gap-4 justify-center">
           <button 
-            onClick={fetchCoParentData}
+            onClick={() => fetchCoParentData()}
             className="px-4 py-2 bg-blue-900 text-white rounded-xl text-xs font-bold cursor-pointer"
           >
             Zkusit znovu

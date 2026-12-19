@@ -298,7 +298,7 @@ export const JudgmentImportModal: React.FC<JudgmentImportModalProps> = ({
                   onChange={(e) => setExtractedData({ ...extractedData, custodyType: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
                 >
-                  <option value="SHARED">Střídavá péče (SHARED)</option>
+                  <option value="SHARED">Střídavá péče</option>
                   <option value="SOLE_FATHER">Výhradní péče otce</option>
                   <option value="SOLE_MOTHER">Výhradní péče matky</option>
                   <option value="CUSTOM">Vlastní / Jiné</option>

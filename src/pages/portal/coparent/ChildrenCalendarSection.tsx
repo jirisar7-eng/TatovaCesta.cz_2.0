@@ -5,7 +5,7 @@ import type { CoParentState } from './useCoParent';
 // Děti a kalendář se zobrazují jen ze skutečných záznamů prostoru
 // (dashboard.children / dashboard.events / dashboard.handovers).
 export const ChildrenCalendarSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
-  const { activeTab, dashboard } = cp;
+  const { activeTab, dashboard, newChild, setNewChild, handleAddChild, newEvent, setNewEvent, handleCreateEvent } = cp;
   const children = dashboard?.children || [];
   const events = dashboard?.events || [];
   const handovers = dashboard?.handovers || [];
@@ -17,11 +17,27 @@ export const ChildrenCalendarSection: React.FC<{ cp: CoParentState }> = ({ cp })
             <Users className="w-5 h-5 text-blue-900" />
             Děti v prostoru
           </h2>
+
+          <form onSubmit={handleAddChild} className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <h3 className="text-sm font-bold text-slate-900">Přidat dítě do sdíleného prostoru</h3>
+            <p className="text-sm text-slate-600">Záznam uvidí oba rodiče v tomto prostoru.</p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div><label className="block text-sm font-bold text-slate-700 mb-1">Jméno</label>
+                <input required value={newChild.firstName} onChange={e => setNewChild({ ...newChild, firstName: e.target.value })} className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></div>
+              <div><label className="block text-sm font-bold text-slate-700 mb-1">Příjmení</label>
+                <input required value={newChild.lastName} onChange={e => setNewChild({ ...newChild, lastName: e.target.value })} className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></div>
+              <div><label className="block text-sm font-bold text-slate-700 mb-1">Datum narození (nepovinné)</label>
+                <input type="date" value={newChild.birthDate} onChange={e => setNewChild({ ...newChild, birthDate: e.target.value })} className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></div>
+            </div>
+            <div><label className="block text-sm font-bold text-slate-700 mb-1">Poznámka pro oba rodiče (nepovinná)</label>
+              <input value={newChild.notes} onChange={e => setNewChild({ ...newChild, notes: e.target.value })} className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></div>
+            <button type="submit" className="min-h-[44px] px-5 py-2.5 bg-blue-900 hover:bg-blue-950 text-white rounded-xl text-sm font-bold cursor-pointer">Přidat dítě</button>
+          </form>
           {children.length === 0 ? (
             <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200">
               <p className="text-sm font-bold text-slate-800">Zatím tu není žádné dítě</p>
               <p className="text-xs text-slate-500 mt-1">
-                Dítě se do prostoru přidá importem rozsudku nebo dohody z přehledu.
+                Dítě přidáte formulářem výše nebo importem rozsudku/dohody z přehledu.
                 Dokud záznam neexistuje, žádné údaje nezobrazujeme.
               </p>
             </div>
@@ -48,12 +64,33 @@ export const ChildrenCalendarSection: React.FC<{ cp: CoParentState }> = ({ cp })
             <Calendar className="w-5 h-5 text-blue-900" />
             Kalendář péče a události
           </h2>
+
+          <form onSubmit={handleCreateEvent} className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <h3 className="text-sm font-bold text-slate-900">Přidat událost do sdíleného kalendáře</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div><label className="block text-sm font-bold text-slate-700 mb-1">Název</label>
+                <input required value={newEvent.title} onChange={e => setNewEvent({ ...newEvent, title: e.target.value })} className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" placeholder="Např. Kontrola u lékaře" /></div>
+              <div><label className="block text-sm font-bold text-slate-700 mb-1">Datum</label>
+                <input type="date" required value={newEvent.date} onChange={e => setNewEvent({ ...newEvent, date: e.target.value })} className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></div>
+              <div><label className="block text-sm font-bold text-slate-700 mb-1">Čas</label>
+                <input type="time" required value={newEvent.time} onChange={e => setNewEvent({ ...newEvent, time: e.target.value })} className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></div>
+              <div><label className="block text-sm font-bold text-slate-700 mb-1">Druh</label>
+                <select value={newEvent.category} onChange={e => setNewEvent({ ...newEvent, category: e.target.value })} className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                  <option value="CARE">Péče</option><option value="SCHOOL">Škola</option>
+                  <option value="DOCTOR">Lékař</option><option value="HANDOVER">Předání</option>
+                  <option value="OTHER">Jiné</option>
+                </select></div>
+            </div>
+            <div><label className="block text-sm font-bold text-slate-700 mb-1">Popis (nepovinný)</label>
+              <input value={newEvent.description} onChange={e => setNewEvent({ ...newEvent, description: e.target.value })} className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></div>
+            <button type="submit" className="min-h-[44px] px-5 py-2.5 bg-blue-900 hover:bg-blue-950 text-white rounded-xl text-sm font-bold cursor-pointer">Přidat událost</button>
+          </form>
           {events.length === 0 && handovers.length === 0 ? (
             <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200">
               <Calendar className="w-12 h-12 text-slate-400 mx-auto mb-3" />
               <p className="text-sm font-bold text-slate-800">Zatím žádné události ani předání</p>
               <p className="text-xs text-slate-500 mt-1">
-                Události vznikají importem rozsudku/dohody, předání se zapisují v Deníku předávání.
+                Událost přidáte formulářem výše, předání se zapisují v Deníku předávání. Obojí vidí oba rodiče.
               </p>
             </div>
           ) : (

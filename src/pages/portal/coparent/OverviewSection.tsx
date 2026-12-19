@@ -1,9 +1,9 @@
 import React from 'react';
-import { Home, Calendar, MessageSquare, DollarSign, Send, Clock, MapPin, FileText, Sparkles } from 'lucide-react';
+import { Home, Calendar, MessageSquare, DollarSign, Send, Clock, MapPin, FileText, Sparkles, Users, UserPlus } from 'lucide-react';
 import type { CoParentState } from './useCoParent';
 
 export const OverviewSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
-  const { activeTab, space, dashboard, setShowJudgmentModal } = cp;
+  const { activeTab, space, dashboard, setShowJudgmentModal, setShowInviteModal, setActiveTab } = cp;
   return (
     <>
       {/* TAB 1: OVERVIEW & DASHBOARD */}
@@ -27,6 +27,45 @@ export const OverviewSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
               <FileText className="w-4 h-4 text-indigo-700" />
               📄 Nahrát rozsudek / dohodu pro automatické nastavení
             </button>
+          </div>
+
+
+          {/* Rodiče v prostoru — přidání druhého rodiče přímo z přehledu */}
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <Users className="w-5 h-5 text-blue-900" />
+                  Rodiče v tomto prostoru
+                </h2>
+                <p className="text-sm text-slate-600 mt-1">
+                  {(dashboard?.members?.length || 0) > 1
+                    ? `Prostor sdílejí: ${(dashboard.members || []).map((m: any) => m.user?.name || 'Rodič').join(' a ')}. Kalendář, předání, výdaje, zprávy, dohody i dokumenty vidíte oba.`
+                    : 'Zatím jste v prostoru sami. Pozvěte druhého rodiče — po přijetí pozvánky budete sdílet kalendář, předání, výdaje, zprávy, dohody i dokumenty.'}
+                </p>
+                {(dashboard?.pendingInvites?.length || 0) > 0 && (
+                  <p className="text-sm text-amber-800 mt-2">
+                    Čeká na přijetí: {dashboard.pendingInvites.map((i: any) => i.email).join(', ')}.
+                    Kód předejte druhému rodiči sami; přijmout ho může jen účet s tímto e-mailem.
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-col gap-2 shrink-0">
+                <button
+                  onClick={() => setShowInviteModal(true)}
+                  className="min-h-[44px] px-5 py-3 bg-blue-900 text-white rounded-xl text-sm font-bold cursor-pointer hover:bg-blue-800 flex items-center justify-center gap-2"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  Pozvat druhého rodiče
+                </button>
+                <button
+                  onClick={() => setActiveTab('settings')}
+                  className="min-h-[44px] px-5 py-3 bg-white text-blue-900 border border-blue-900 rounded-xl text-sm font-bold cursor-pointer hover:bg-slate-50"
+                >
+                  Mám kód od druhého rodiče
+                </button>
+              </div>
+            </div>
           </div>
 
           {/* Today Section */}
@@ -56,7 +95,7 @@ export const OverviewSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
                   <p className="text-xs text-slate-600 mt-1">
                     {dashboard?.children?.length
                       ? 'Podle záznamů v tomto prostoru.'
-                      : 'Dítě přidáte importem rozsudku/dohody; bez záznamu nic nezobrazujeme.'}
+                      : 'Dítě přidáte ručně v záložce Děti nebo importem rozsudku/dohody.'}
                   </p>
                 </div>
               </div>

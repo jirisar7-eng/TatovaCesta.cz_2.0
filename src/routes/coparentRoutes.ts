@@ -29,6 +29,7 @@ const inviteAcceptLimiter = rateLimit({
 router.use(requireAuth as any);
 
 router.get('/space', CoParentController.getSpace);
+router.get('/spaces', CoParentController.listSpaces);
 router.get('/dashboard', CoParentController.getDashboard);
 router.put('/conflict-mode', CoParentController.updateConflictMode);
 router.post('/requests', CoParentController.createRequest);
@@ -41,6 +42,15 @@ router.post('/agreements', CoParentController.createAgreement);
 router.post('/invite/create', inviteCreateLimiter as any, CoParentController.createInvite);
 router.post('/invite/accept', inviteAcceptLimiter as any, CoParentController.acceptInvite);
 router.get('/members', CoParentController.getMembers);
+router.get('/invite/pending', CoParentController.listPendingInvites);
+router.post('/invite/revoke', CoParentController.revokeInvite);
+router.post('/members/remove', CoParentController.removeMember);
+router.post('/children', CoParentController.addChild);
+router.post('/events', CoParentController.createEvent);
+router.post('/handovers', CoParentController.createHandover);
+router.post('/items', CoParentController.createItem);
+router.post('/daily-updates', CoParentController.createDailyUpdate);
+router.post('/documents', CoParentController.createDocument);
 router.post('/parse-judgment', upload.single('document') as any, CoParentController.parseJudgment);
 router.post('/apply-judgment', CoParentController.applyJudgmentSetup);
 

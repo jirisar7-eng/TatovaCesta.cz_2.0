@@ -26,6 +26,26 @@ export const useCoParent = () => {
   const [showJudgmentModal, setShowJudgmentModal] = useState(false);
   const [pairCodeInput, setPairCodeInput] = useState('');
   const [members, setMembers] = useState<any[]>([]);
+  // Všechny prostory uživatele + zvolený aktivní prostor. Bez toho druhý
+  // rodič po přijetí pozvánky dál viděl svůj vlastní prázdný prostor.
+  const [spaces, setSpaces] = useState<any[]>([]);
+  const [selectedSpaceId, setSelectedSpaceId] = useState<string | null>(
+    () => { try { return localStorage.getItem('coparent_space_id'); } catch { return null; } },
+  );
+  const selectSpace = (id: string | null) => {
+    setSelectedSpaceId(id);
+    try {
+      if (id) localStorage.setItem('coparent_space_id', id);
+      else localStorage.removeItem('coparent_space_id');
+    } catch { /* soukromý režim prohlížeče */ }
+  };
+
+  // Formuláře sdíleného obsahu (vidí oba rodiče).
+  const [newChild, setNewChild] = useState({ firstName: '', lastName: '', birthDate: '', notes: '' });
+  const [newEvent, setNewEvent] = useState({ title: '', date: new Date().toISOString().slice(0, 10), time: '16:00', category: 'CARE', description: '' });
+  const [newItem, setNewItem] = useState({ name: '', location: '', holderId: '' });
+  const [newDaily, setNewDaily] = useState({ childId: '', mood: 'CALM', healthNotes: '', schoolNotes: '' });
+  const [newDocument, setNewDocument] = useState({ title: '', fileUrl: '', category: 'OTHER' });
 
   // Print view state
   const [isPrintingAudit, setIsPrintingAudit] = useState<boolean>(false);
@@ -79,20 +99,26 @@ export const useCoParent = () => {
       alert('Vyplňte prosím datum a místo předání.');
       return;
     }
-    const statusText = newHandover.status === 'COMPLETED_OK' ? 'Proběhlo bez výhrad' : newHandover.status === 'DELAYED' ? 'Zpoždění' : 'Neproběhlo / Odmítnuto';
-    const title = `Předání dítěte — ${statusText}`;
-    const description = `Čas: ${newHandover.time}\nMísto: ${newHandover.location}\nStav: ${statusText}\nPoznámka: ${newHandover.note || 'Bez poznámky'}`;
-
+    if (!space?.id) {
+      alert('Prostor se ještě nenačetl, zkuste to prosím za chvíli.');
+      return;
+    }
+    // Záznam jde do sdíleného prostoru, aby ho viděli oba rodiče.
+    // Dřív se ukládal do osobních incidentů autora a druhý rodič ho neviděl.
+    const statusMap: Record<string, string> = {
+      COMPLETED_OK: 'COMPLETED', DELAYED: 'DELAYED', CANCELLED_OR_FAILED: 'CANCELLED',
+    };
     try {
-      const res = await apiFetch('/api/incidents', {
+      const res = await apiFetch('/api/coparent/handovers', {
         method: 'POST',
         headers: getAuthHeaders('application/json'),
         credentials: 'include',
         body: JSON.stringify({
-          title,
-          description,
-          date: `${newHandover.date}T${newHandover.time || '12:00'}:00`,
-          category: 'handover'
+          spaceId: space.id,
+          scheduledAt: `${newHandover.date}T${newHandover.time || '12:00'}:00`,
+          location: newHandover.location,
+          status: statusMap[newHandover.status] || 'SCHEDULED',
+          notes: newHandover.note || undefined,
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -104,9 +130,8 @@ export const useCoParent = () => {
           status: 'COMPLETED_OK',
           note: ''
         });
-        fetchHandoverLogs();
+        await fetchCoParentData(space.id);
       } else {
-        // Žádný falešný lokální záznam: když server neuložil, řekneme to.
         alert(data.error || data.message || 'Záznam předání se nepodařilo uložit. Zkuste to prosím znovu.');
       }
     } catch (err: any) {
@@ -209,33 +234,181 @@ export const useCoParent = () => {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || data.error || 'Chyba při přijímání pozvánky.');
-      alert('Úspěšně propojeno se spolurodičovským prostorem!');
+      alert('Úspěšně propojeno se spolurodičovským prostorem! Sdílený obsah obou rodičů teď vidíte v tomto prostoru.');
       setPairCodeInput('');
-      fetchCoParentData();
+      // Přepnout na sdílený prostor z pozvánky, ne na vlastní prázdný.
+      if (data.spaceId) selectSpace(data.spaceId);
+      await fetchCoParentData(data.spaceId);
       fetchMembers();
     } catch (err: any) {
       alert(err.message);
     }
   };
 
-  const fetchCoParentData = async () => {
+  const fetchSpaces = async () => {
     try {
-      setLoading(true);
-      const res = await apiFetch('/api/coparent/dashboard', {
+      const res = await apiFetch('/api/coparent/spaces', {
         headers: getAuthHeaders(),
         credentials: 'include'
       });
-      const data = await res.json();
+      if (res.ok) {
+        const data = await res.json();
+        setSpaces(Array.isArray(data.spaces) ? data.spaces : []);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const fetchCoParentData = async (spaceIdOverride?: string) => {
+    try {
+      setLoading(true);
+      const wanted = spaceIdOverride || selectedSpaceId;
+      const url = wanted
+        ? `/api/coparent/dashboard?spaceId=${encodeURIComponent(wanted)}`
+        : '/api/coparent/dashboard';
+      let res = await apiFetch(url, {
+        headers: getAuthHeaders(),
+        credentials: 'include'
+      });
+      let data = await res.json().catch(() => ({}));
+      if ((!res.ok || data.success === false) && wanted) {
+        // Zvolený prostor už není dostupný (odebrání člena apod.) —
+        // zahodit volbu a načíst výchozí (sdílený) prostor.
+        selectSpace(null);
+        res = await apiFetch('/api/coparent/dashboard', {
+          headers: getAuthHeaders(),
+          credentials: 'include'
+        });
+        data = await res.json().catch(() => ({}));
+      }
       if (!res.ok || data.success === false) {
         throw new Error(data.error || 'Připravujeme váš Spolurodičovský prostor...');
       }
       setDashboard(data);
       setSpace(data.space);
+      if (data.space?.id) selectSpace(data.space.id);
       setError(null);
+      void fetchSpaces();
     } catch (err: any) {
       setError(err.message || 'Připravujeme váš Spolurodičovský prostor...');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const switchSpace = async (spaceId: string) => {
+    selectSpace(spaceId);
+    await fetchCoParentData(spaceId);
+  };
+
+  const handleRevokeInvite = async (inviteId: string) => {
+    if (!space?.id || !confirm('Zneplatnit tuto pozvánku? Kód přestane platit.')) return;
+    try {
+      const res = await apiFetch('/api/coparent/invite/revoke', {
+        method: 'POST',
+        headers: getAuthHeaders('application/json'),
+        credentials: 'include',
+        body: JSON.stringify({ spaceId: space.id, inviteId })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || 'Pozvánku se nepodařilo zneplatnit.');
+      await fetchCoParentData(space.id);
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
+
+  const handleRemoveMember = async (userId: string, name: string) => {
+    if (!space?.id) return;
+    if (!confirm(`Odebrat člena ${name} z prostoru? Přijde o přístup ke sdílenému obsahu.`)) return;
+    try {
+      const res = await apiFetch('/api/coparent/members/remove', {
+        method: 'POST',
+        headers: getAuthHeaders('application/json'),
+        credentials: 'include',
+        body: JSON.stringify({ spaceId: space.id, userId })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || 'Člena se nepodařilo odebrat.');
+      await fetchCoParentData(space.id);
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
+
+  const sharedCreate = async (path: string, payload: Record<string, unknown>, failText: string) => {
+    if (!space?.id) { alert('Prostor se ještě nenačetl, zkuste to prosím za chvíli.'); return false; }
+    try {
+      const res = await apiFetch(path, {
+        method: 'POST',
+        headers: getAuthHeaders('application/json'),
+        credentials: 'include',
+        body: JSON.stringify({ spaceId: space.id, ...payload })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.success === false) {
+        throw new Error(data.message || data.error || failText);
+      }
+      await fetchCoParentData(space.id);
+      return true;
+    } catch (err: any) {
+      alert(err.message || failText);
+      return false;
+    }
+  };
+
+  const handleAddChild = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (await sharedCreate('/api/coparent/children', {
+      firstName: newChild.firstName, lastName: newChild.lastName,
+      birthDate: newChild.birthDate || undefined, notes: newChild.notes || undefined,
+    }, 'Dítě se nepodařilo přidat.')) {
+      setNewChild({ firstName: '', lastName: '', birthDate: '', notes: '' });
+    }
+  };
+
+  const handleCreateEvent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (await sharedCreate('/api/coparent/events', {
+      title: newEvent.title, category: newEvent.category,
+      description: newEvent.description || undefined,
+      startDate: `${newEvent.date}T${newEvent.time || '12:00'}:00`,
+    }, 'Událost se nepodařilo přidat.')) {
+      setNewEvent({ title: '', date: new Date().toISOString().slice(0, 10), time: '16:00', category: 'CARE', description: '' });
+    }
+  };
+
+  const handleCreateItem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (await sharedCreate('/api/coparent/items', {
+      name: newItem.name, location: newItem.location || undefined,
+      holderId: newItem.holderId || undefined,
+    }, 'Věc se nepodařilo evidovat.')) {
+      setNewItem({ name: '', location: '', holderId: '' });
+    }
+  };
+
+  const handleCreateDaily = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const childId = newDaily.childId || dashboard?.children?.[0]?.id;
+    if (!childId) { alert('Nejdřív přidejte dítě do prostoru.'); return; }
+    if (await sharedCreate('/api/coparent/daily-updates', {
+      childId, mood: newDaily.mood,
+      healthNotes: newDaily.healthNotes || undefined,
+      schoolNotes: newDaily.schoolNotes || undefined,
+    }, 'Denní záznam se nepodařilo uložit.')) {
+      setNewDaily({ childId: '', mood: 'CALM', healthNotes: '', schoolNotes: '' });
+    }
+  };
+
+  const handleCreateDocument = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (await sharedCreate('/api/coparent/documents', {
+      title: newDocument.title, fileUrl: newDocument.fileUrl || undefined,
+      category: newDocument.category,
+    }, 'Dokument se nepodařilo sdílet.')) {
+      setNewDocument({ title: '', fileUrl: '', category: 'OTHER' });
     }
   };
 
@@ -443,7 +616,13 @@ export const useCoParent = () => {
     fetchCoParentData, handleConflictModeChange, handleSendMessage, handleCreateExpense,
     handleCreateRequest, handleExpenseStatus, handleRequestStatus, handleCreateAgreement,
     handleExportData, handleShowPrintAudit, tabs,
-    conflictMode,
+    conflictMode, spaces, selectedSpaceId, switchSpace,
+    handleRevokeInvite, handleRemoveMember,
+    newChild, setNewChild, handleAddChild,
+    newEvent, setNewEvent, handleCreateEvent,
+    newItem, setNewItem, handleCreateItem,
+    newDaily, setNewDaily, handleCreateDaily,
+    newDocument, setNewDocument, handleCreateDocument,
   };
 };
 

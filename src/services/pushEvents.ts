@@ -33,6 +33,9 @@ export function coparentExpenseDecisionPush(status: string): PushPayload {
 export function coparentAgreementPush(): PushPayload {
   return { title: 'Nová dohoda v CoParent', body: 'Spolurodič navrhl novou dohodu. Otevřete CoParent Hub.', url: COPARENT_URL, category: 'coparent', tag: 'coparent-agreement' };
 }
+export function coparentContentPush(what: string): PushPayload {
+  return { title: 'Nový sdílený obsah v CoParent', body: `Spolurodič přidal ${what}. Otevřete CoParent Hub.`, url: COPARENT_URL, category: 'coparent', tag: 'coparent-content' };
+}
 export function coparentInviteAcceptedPush(): PushPayload {
   return { title: 'Spolurodič se připojil', body: 'Pozvaný člen přijal pozvánku do vašeho CoParent prostoru.', url: COPARENT_URL, category: 'coparent', tag: 'coparent-invite-accepted' };
 }

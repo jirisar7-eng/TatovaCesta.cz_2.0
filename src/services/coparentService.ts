@@ -6,6 +6,7 @@ import {
   coparentRequestDecisionPush, coparentExpensePush, coparentExpenseDecisionPush,
   coparentAgreementPush, coparentInviteAcceptedPush,
 } from './pushEvents';
+import { buildAgreementContent, custodyLabel, scheduleLabel } from './coparent/agreementText';
 
 // CoParent P0/P1 (18. 12. 2026):
 // - každá operace nad prostorem ověřuje členství volajícího (owner nebo member),
@@ -105,6 +106,52 @@ async function audit(p: any, spaceId: string, userId: string, action: string, en
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+export function normalizeEmail(value: unknown): string {
+  return String(value || '').trim().toLowerCase();
+}
+
+/**
+ * Všechny e-maily účtu: hlavní i propojené Google/Microsoft. Pozvánka může
+ * znít na kterýkoli z nich — dřív se porovnával jen hlavní e-mail, takže
+ * druhý rodič přihlášený přes Google pozvánku na svůj Google e-mail
+ * přijmout nemohl. req.user propojené e-maily nenese (sanitizeUser je
+ * odstraňuje), proto se dotahují z DB.
+ */
+export async function accountEmails(p: any, user: any): Promise<string[]> {
+  const emails = new Set<string>();
+  for (const v of [user?.email, user?.googleEmail, user?.microsoftEmail]) {
+    const e = normalizeEmail(v);
+    if (e) emails.add(e);
+  }
+  const userDelegate = getDelegate(p, 'user');
+  if (userDelegate?.findUnique && user?.id) {
+    try {
+      const dbUser = await userDelegate.findUnique({
+        where: { id: user.id },
+        select: { email: true, googleEmail: true, microsoftEmail: true },
+      });
+      for (const v of [dbUser?.email, dbUser?.googleEmail, dbUser?.microsoftEmail]) {
+        const e = normalizeEmail(v);
+        if (e) emails.add(e);
+      }
+    } catch { /* hlavní e-mail z req.user stačí jako záloha */ }
+  }
+  return [...emails];
+}
+
+/** Pořadí prostorů uživatele: sdílené (oba rodiče) první, pak nejstarší. */
+export function sortSpacesForUser<T extends { members?: unknown[]; createdAt?: unknown }>(spaces: T[]): T[] {
+  return [...spaces].sort((a, b) => {
+    const am = Array.isArray(a.members) ? a.members.length : 0;
+    const bm = Array.isArray(b.members) ? b.members.length : 0;
+    const aShared = am > 1 ? 0 : 1;
+    const bShared = bm > 1 ? 0 : 1;
+    if (aShared !== bShared) return aShared - bShared;
+    if (am !== bm) return bm - am;
+    return new Date(a.createdAt as any).getTime() - new Date(b.createdAt as any).getTime();
+  });
+}
+
 export class CoParentService {
   /**
    * Ověří, že uživatel je vlastník nebo člen prostoru. Vrací prostor.
@@ -123,8 +170,44 @@ export class CoParentService {
     return space;
   }
 
-  /** Get or create active CoParent space for user (bez vymyšlených dětí). */
-  public static async getOrCreateSpace(user: User) {
+  /** Všechny prostory, kde je uživatel vlastník nebo člen (oba rodiče). */
+  public static async listSpaces(userId: string) {
+    const p = requireDb();
+    const spaceDelegate = delegate(p, 'coParentSpace');
+    const spaces = await spaceDelegate.findMany({
+      where: {
+        OR: [
+          { ownerId: userId },
+          { members: { some: { userId } } },
+        ],
+      },
+      include: {
+        members: { include: { user: { select: PUBLIC_USER_SELECT } }, orderBy: { createdAt: 'asc' } },
+        children: { orderBy: { createdAt: 'asc' } },
+      },
+    });
+    return stripSensitive(sortSpacesForUser(spaces || []).map((space: any) => ({
+      id: space.id,
+      title: space.title,
+      conflictMode: space.conflictMode,
+      ownerId: space.ownerId,
+      isOwner: space.ownerId === userId,
+      memberCount: (space.members || []).length,
+      shared: (space.members || []).length > 1,
+      members: space.members || [],
+      children: (space.children || []).map((c: any) => ({ id: c.id, firstName: c.firstName, lastName: c.lastName })),
+      createdAt: space.createdAt,
+    })));
+  }
+
+  /**
+   * Aktivní prostor uživatele. Dřív se bral libovolný první prostor, takže
+   * druhý rodič, který si před přijetím pozvánky otevřel CoParent (a tím si
+   * založil vlastní prázdný prostor), po přijetí dál viděl svůj prázdný
+   * prostor místo sdíleného. Nově: výslovně zvolený prostor (pokud je člen),
+   * jinak sdílený prostor s oběma rodiči, jinak nejstarší vlastní.
+   */
+  public static async getOrCreateSpace(user: User, preferredSpaceId?: string) {
     const p = requireDb();
     const spaceDelegate = delegate(p, 'coParentSpace');
     const include = {
@@ -133,7 +216,7 @@ export class CoParentService {
       documents: true,
     };
 
-    let space = await spaceDelegate.findFirst({
+    const spaces = await spaceDelegate.findMany({
       where: {
         OR: [
           { ownerId: user.id },
@@ -143,20 +226,24 @@ export class CoParentService {
       include,
     });
 
-    if (!space) {
-      space = await spaceDelegate.create({
-        data: {
-          title: 'Spolurodičovský prostor',
-          conflictMode: 'COOPERATION',
-          ownerId: user.id,
-          members: { create: [{ userId: user.id, role: 'PARENT' }] },
-        },
-        include,
-      });
-      await audit(p, space.id, user.id, 'SPACE_CREATED', 'CoParentSpace', space.id,
-        'Vytvořen nový spolurodičovský prostor.');
+    if (spaces?.length) {
+      const preferred = preferredSpaceId
+        ? spaces.find((sp: any) => sp.id === preferredSpaceId)
+        : undefined;
+      return stripSensitive(preferred || sortSpacesForUser(spaces)[0]);
     }
 
+    const space = await spaceDelegate.create({
+      data: {
+        title: 'Spolurodičovský prostor',
+        conflictMode: 'COOPERATION',
+        ownerId: user.id,
+        members: { create: [{ userId: user.id, role: 'PARENT' }] },
+      },
+      include,
+    });
+    await audit(p, space.id, user.id, 'SPACE_CREATED', 'CoParentSpace', space.id,
+      'Vytvořen nový spolurodičovský prostor.');
     return stripSensitive(space);
   }
 
@@ -187,6 +274,18 @@ export class CoParentService {
       },
     });
     if (!space) throw new CoParentError('Spolurodičovský prostor nenalezen.', 404);
+
+    const inviteDelegate = getDelegate(p, 'coParentInvite');
+    const pendingInvites = inviteDelegate?.findMany
+      ? (await inviteDelegate.findMany({
+          where: { spaceId, status: 'PENDING' },
+          orderBy: { createdAt: 'desc' },
+        })).filter((inv: any) => new Date(inv.expiresAt) > new Date())
+          .map((inv: any) => ({
+            id: inv.id, email: inv.email, role: inv.role,
+            invitedBy: inv.invitedBy, expiresAt: inv.expiresAt, createdAt: inv.createdAt,
+          }))
+      : [];
 
     const now = new Date();
     const upcomingHandovers = (space.handovers || []).filter(
@@ -219,6 +318,7 @@ export class CoParentService {
       documents: space.documents || [],
       items: space.items || [],
       dailyUpdates: space.dailyUpdates || [],
+      pendingInvites,
     });
   }
 
@@ -470,6 +570,24 @@ export class CoParentService {
     await CoParentService.assertMember(spaceId, userId);
     const inviteDelegate = delegate(p, 'coParentInvite');
 
+    // Pozvat sám sebe ani stávajícího člena nedává smysl a mate to:
+    // druhý rodič už v prostoru je, stačí mu říct, ať si prostor přepne.
+    const inviterEmails = await accountEmails(p, { id: userId });
+    if (inviterEmails.includes(normalizedEmail)) {
+      throw new CoParentError('Nemůžete pozvat sami sebe. Pozvěte druhého rodiče na jeho e-mail.', 400);
+    }
+    const memberDelegate = delegate(p, 'coParentMember');
+    const currentMembers = await memberDelegate.findMany({
+      where: { spaceId },
+      include: { user: { select: { id: true, email: true, googleEmail: true, microsoftEmail: true } } },
+    });
+    const alreadyMember = (currentMembers || []).some((m: any) =>
+      [m.user?.email, m.user?.googleEmail, m.user?.microsoftEmail]
+        .map(normalizeEmail).includes(normalizedEmail));
+    if (alreadyMember) {
+      throw new CoParentError('Tento rodič už je členem prostoru. Obsah s ním už sdílíte; pozvánka není potřeba.', 409);
+    }
+
     const hourAgo = new Date(Date.now() - 60 * 60 * 1000);
     const recentCount = await inviteDelegate.count({
       where: { invitedBy: userId, createdAt: { gte: hourAgo } },
@@ -525,9 +643,10 @@ export class CoParentService {
       throw new CoParentError('Platnost pozvánky vypršela (48 h).', 410);
     }
     if (!invite.spaceId) throw new CoParentError('Pozvánka není přiřazena k žádnému prostoru.', 409);
-    if (String(user.email || '').trim().toLowerCase() !== String(invite.email).trim().toLowerCase()) {
+    const emails = await accountEmails(p, user);
+    if (!emails.includes(normalizeEmail(invite.email))) {
       throw new CoParentError(
-        'Pozvánka byla vytvořena pro jiný e-mail. Přihlaste se účtem s e-mailem, na který pozvánka zní.',
+        'Pozvánka byla vytvořena pro jiný e-mail. Přihlaste se účtem s e-mailem, na který pozvánka zní (platí i propojený Google/Microsoft e-mail v profilu).',
         403,
       );
     }
@@ -554,7 +673,7 @@ export class CoParentService {
       `Uživatel přijal pozvánku a připojil se do prostoru s rolí ${role}.`);
     void notifyCoParentOthers(invite.spaceId, user.id, coparentInviteAcceptedPush());
 
-    return { success: true, spaceId: invite.spaceId, role };
+    return { success: true, spaceId: invite.spaceId, role, alreadyMember: !!existingMember };
   }
 
   public static async getMembers(spaceId: string, userId: string) {
@@ -585,11 +704,27 @@ export class CoParentService {
         firstName,
         lastName,
         birthDate: data.childBirthDate || null,
-        notes: `Režim péče: ${data.custodyType}, Rozvrh: ${data.scheduleType}. Prázdniny: ${data.holidaysRule || 'Neuvedeno'}`,
+        notes: [
+          custodyLabel(data.custodyType) ? `Režim péče: ${custodyLabel(data.custodyType)}` : null,
+          scheduleLabel(data.scheduleType) ? `Rozvrh: ${scheduleLabel(data.scheduleType)}` : null,
+          `Prázdniny: ${data.holidaysRule || 'není určeno'}`,
+        ].filter(Boolean).join('. '),
       },
     });
 
     const handoverDelegate = delegate(p, 'coParentHandover');
+    const inviteDelegate = getDelegate(p, 'coParentInvite');
+    const pendingInvites = inviteDelegate?.findMany
+      ? (await inviteDelegate.findMany({
+          where: { spaceId, status: 'PENDING' },
+          orderBy: { createdAt: 'desc' },
+        })).filter((inv: any) => new Date(inv.expiresAt) > new Date())
+          .map((inv: any) => ({
+            id: inv.id, email: inv.email, role: inv.role,
+            invitedBy: inv.invitedBy, expiresAt: inv.expiresAt, createdAt: inv.createdAt,
+          }))
+      : [];
+
     const now = new Date();
     const handover = await handoverDelegate.create({
       data: {
@@ -597,7 +732,9 @@ export class CoParentService {
         scheduledAt: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000),
         location: data.handoverLocation || 'Předávací místo / Bydliště',
         status: 'SCHEDULED',
-        notes: `Čas předání dle rozsudku: ${data.handoverTime} (${data.handoverDay})`,
+        notes: data.handoverTime || data.handoverDay
+          ? `Čas předání dle rozsudku: ${[data.handoverDay, data.handoverTime].filter(Boolean).join(' ')}`
+          : 'Předání dle rozsudku',
       },
     });
 
@@ -616,10 +753,7 @@ export class CoParentService {
       });
     }
 
-    let contentStr = `Typ péče: ${data.custodyType}\nRozvrh: ${data.scheduleType}\nPředání: ${data.handoverDay || 'Neuvedeno'} v ${data.handoverTime || 'Neuvedeno'}\nMísto: ${data.handoverLocation || 'Neuvedeno'}\nVýživné: ${data.alimonyAmount || 0} Kč (splatné ${data.alimonyDueDate}.)\nPravidla pro prázdniny: ${data.holidaysRule || 'Není určeno'}`;
-    if (data.scheduleType === 'EVEN_ODD_WEEKS') {
-      contentStr += `\nSudý týden: ${data.evenWeek?.summary || 'Neuvedeno'}\nLichý týden: ${data.oddWeek?.summary || 'Neuvedeno'}\nČas od-do: ${data.handoverStartTime} - ${data.handoverEndTime}`;
-    }
+    const contentStr = buildAgreementContent(data);
 
     const agreementDelegate = delegate(p, 'coParentAgreement');
     await agreementDelegate.create({

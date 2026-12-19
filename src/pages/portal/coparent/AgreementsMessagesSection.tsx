@@ -1,6 +1,7 @@
 import React from 'react';
 import { Handshake, MessageSquare, Folder, Send, ShieldAlert, CheckCircle } from 'lucide-react';
 import type { CoParentState } from './useCoParent';
+import { formatAgreementContent } from '../../../services/coparent/agreementText';
 
 export const AgreementsMessagesSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
   const { activeTab, dashboard, newMessage, setNewMessage, newAgreement, setNewAgreement, caseFileNotice, handleSaveToCaseFile, handleSendMessage, handleCreateAgreement, conflictMode } = cp;
@@ -31,8 +32,8 @@ export const AgreementsMessagesSection: React.FC<{ cp: CoParentState }> = ({ cp 
               {dashboard.agreements.map((agr: any) => (
                 <div key={agr.id} className="p-5 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col justify-between space-y-4">
                   <div>
-                    <h3 className="font-bold text-slate-900 text-sm">{agr.title}</h3>
-                    <p className="text-xs text-slate-600 mt-1 whitespace-pre-wrap">{agr.content}</p>
+                    <h3 className="font-bold text-slate-900 text-base">{agr.title}</h3>
+                    <p className="text-sm leading-relaxed text-slate-700 mt-1 whitespace-pre-wrap">{formatAgreementContent(agr.content)}</p>
                     <span className="inline-block mt-3 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-xs font-bold">
                       {agr.status === 'ACCEPTED' ? 'Přijatá dohoda' : agr.status === 'REJECTED' ? 'Zamítnutá dohoda' : 'Navržená dohoda'}
                     </span>
@@ -41,8 +42,8 @@ export const AgreementsMessagesSection: React.FC<{ cp: CoParentState }> = ({ cp 
                     </span>
                   </div>
                   <button
-                    onClick={() => handleSaveToCaseFile(agr.title, 'agreement', agr.content)}
-                    className="w-full px-4 py-2.5 bg-blue-900 hover:bg-blue-950 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    onClick={() => handleSaveToCaseFile(agr.title, 'agreement', formatAgreementContent(agr.content))}
+                    className="w-full min-h-11 px-4 py-2.5 bg-blue-900 hover:bg-blue-950 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Folder className="w-4 h-4" />
                     Uložit do mého spisu
@@ -101,7 +102,7 @@ export const AgreementsMessagesSection: React.FC<{ cp: CoParentState }> = ({ cp 
           {conflictMode === 'HIGH_CONFLICT' && (
             <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-center gap-2">
               <ShieldAlert className="w-5 h-5 text-rose-600 shrink-0" />
-              V režimu Vysoký konflikt (HIGH_CONFLICT) je přímý chat deaktivován. Použijte záložku Žádosti.
+              V režimu vysokého konfliktu je přímý chat vypnutý. Použijte záložku Žádosti.
             </div>
           )}
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">

@@ -43,7 +43,7 @@ export const HandoversSection: React.FC<HandoversSectionProps> = ({ cp, onNaviga
           <form onSubmit={handleCreateHandoverLog} className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
             <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
               <Plus className="w-4 h-4 text-blue-900" />
-              Zaznamenat průběh předání dítěte
+              Zaznamenat průběh předání dítěte (uvidí oba rodiče)
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
@@ -116,7 +116,7 @@ export const HandoversSection: React.FC<HandoversSectionProps> = ({ cp, onNaviga
           {/* History List */}
           <div className="space-y-3">
             <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Historie záznamů předávání</h3>
-            {handoverLogs.length === 0 && dashboard?.upcomingHandovers?.length === 0 && (
+            {handoverLogs.length === 0 && (dashboard?.handovers?.length || 0) === 0 && (
               <div className="p-8 text-center text-xs text-slate-500 bg-slate-50 rounded-2xl border border-slate-200">
                 Zatím nebyly zaznamenány žádné události předávání.
               </div>
@@ -157,18 +157,29 @@ export const HandoversSection: React.FC<HandoversSectionProps> = ({ cp, onNaviga
               </div>
             ))}
 
-            {dashboard?.upcomingHandovers?.map((handover: any) => (
-              <div key={handover.id} className="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-bold text-blue-900">{new Date(handover.scheduledAt).toLocaleString()}</div>
-                  <p className="text-xs text-slate-700 mt-0.5 flex items-center gap-1">
+            {(dashboard?.handovers?.length || 0) > 0 && (
+              <h4 className="text-sm font-bold text-slate-700 pt-2">Sdílené záznamy prostoru (vidí oba rodiče)</h4>
+            )}
+            {[...(dashboard?.handovers || [])]
+              .sort((a: any, b: any) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime())
+              .map((handover: any) => (
+              <div key={handover.id} className="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="text-sm font-bold text-blue-900">{new Date(handover.scheduledAt).toLocaleString('cs-CZ')}</div>
+                  <p className="text-sm text-slate-700 flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-slate-400" />
                     {handover.location || 'Nezadáno'}
                   </p>
+                  {handover.notes && <p className="text-sm text-slate-600">{handover.notes}</p>}
                 </div>
-                <span className="px-3 py-1 bg-blue-100 text-blue-900 rounded-lg text-xs font-bold">{handover.status}</span>
+                <span className="px-3 py-1 bg-blue-100 text-blue-900 rounded-lg text-sm font-bold shrink-0">
+                  {{ SCHEDULED: 'Naplánováno', COMPLETED: 'Proběhlo', DELAYED: 'Zpoždění', CANCELLED: 'Neproběhlo', DISPUTED: 'Sporné' }[handover.status as string] || handover.status}
+                </span>
               </div>
             ))}
+            {handoverLogs.length > 0 && (
+              <h4 className="text-sm font-bold text-slate-700 pt-2">Starší osobní záznamy (vidíte jen vy)</h4>
+            )}
           </div>
 
           <div className="p-4 rounded-2xl bg-blue-50/50 border border-blue-100 text-[11px] text-blue-900/80">
