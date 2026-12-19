@@ -40,7 +40,7 @@ import { StateAdminHubService } from '../services/stateAdmin/StateAdminHubServic
 import { OAuthService } from '../services/oauthService.ts';
 import { oauthRedirectUri } from '../services/oauthRedirect.ts';
 import { oauthEmailField, oauthIdField, parseOAuthLinkCookie, OAuthProvider } from '../services/oauthLinkedAccounts.ts';
-import { ownerAccountEmail, ownerGoogleEmail } from '../services/secretVaultCrypto.ts';
+import { ownerAccountEmail, ownerGoogleEmail, ownerMicrosoftEmail } from '../services/secretVaultCrypto.ts';
 import { PasskeyService } from '../services/passkeyService.ts';
 import { TotpService } from '../services/totpService.ts';
 import { getDns, addDns, deleteDns } from '../controllers/dnsController.ts';
@@ -527,12 +527,14 @@ router.get(['/api/auth/microsoft/callback', '/api/auth/callback/microsoft'], asy
       return respondWithPopupHtml(res, { success: true, user: linkingUser, linkedProvider: 'microsoft', linkedEmail: cleanEmail }, '/portal/profil?success=microsoft_linked');
     }
 
-    // 2. Logging in / Auto-Registration mode
+    const isOwnerMicrosoft = ownerMicrosoftEmail() !== '' && cleanEmail === ownerMicrosoftEmail();
     let user = isPrismaAvailable()
       ? (await prisma.user.findUnique({ where: { microsoftId: profile.providerAccountId } }) || await prisma.user.findUnique({ where: { email: cleanEmail } })
-        || await prisma.user.findFirst({ where: { microsoftEmail: { equals: cleanEmail, mode: 'insensitive' } } }))
+        || await prisma.user.findFirst({ where: { microsoftEmail: { equals: cleanEmail, mode: 'insensitive' } } })
+        || (isOwnerMicrosoft ? await prisma.user.findFirst({ where: { email: { equals: ownerAccountEmail(), mode: 'insensitive' } } }) : null))
       : dbStore.users.find((u: any) => u.microsoftId === profile.providerAccountId || u.email.toLowerCase() === cleanEmail
-        || (u.microsoftEmail || '').toLowerCase() === cleanEmail);
+        || (u.microsoftEmail || '').toLowerCase() === cleanEmail
+        || (isOwnerMicrosoft && u.email.toLowerCase() === ownerAccountEmail()));
 
     if (!user) {
       // Safe Auto-Registration

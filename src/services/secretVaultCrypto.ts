@@ -25,6 +25,16 @@ export function ownerGoogleEmail(): string {
 // Číst/odhalit/mazat smí jen majitel: role SUPER_ADMIN_OWNER A e-mail
 // majitele A aktivní účet. Samotná role nestačí (kdyby ji někdo omylem
 // přidělil jinému účtu), samotný e-mail také ne.
+export function ownerMicrosoftEmail(): string {
+  return (process.env.OWNER_MICROSOFT_EMAIL || '').trim().toLowerCase();
+}
+export function ownerIdentityEmails(): string[] {
+  return [...new Set([ownerAccountEmail(), ownerGoogleEmail(), ownerMicrosoftEmail()].filter(Boolean))];
+}
+export function isOwnerIdentityEmail(email: string): boolean {
+  return ownerIdentityEmails().includes((email || '').trim().toLowerCase());
+}
+
 export function isVaultOwner(user: { role?: string; email?: string; status?: string } | null | undefined): boolean {
   if (!user) return false;
   return user.role === OWNER_ROLE

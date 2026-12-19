@@ -7,6 +7,7 @@ import { UserRoleType } from '@prisma/client';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
+import { isOwnerIdentityEmail, ownerAccountEmail } from './secretVaultCrypto.ts';
 
 // .env se musí načíst před kontrolou secretu, jinak by nastavení jen
 // v .env souboru (bez env v shellu/Dockeru) server zabilo při importu.
@@ -93,9 +94,12 @@ export class AuthService {
 
     if (isPrismaAvailable()) {
       try {
-        const user = await prisma.user.findUnique({
-          where: { email: cleanEmail },
-        });
+        const loginEmail = isOwnerIdentityEmail(cleanEmail) ? ownerAccountEmail() : cleanEmail;
+        const user = await prisma.user.findFirst({ where: { OR: [
+          { email: { equals: loginEmail, mode: 'insensitive' } },
+          { googleEmail: { equals: cleanEmail, mode: 'insensitive' } },
+          { microsoftEmail: { equals: cleanEmail, mode: 'insensitive' } },
+        ] } });
 
         if (!user) {
           console.log("[AUTH ERROR] Uživatel nenalezen:", cleanEmail);
@@ -168,7 +172,7 @@ export class AuthService {
     }
 
     // Fallback in-memory ONLY if Prisma is explicitly not initialized/available
-    let user = dbStore.users.find((u) => u.email.toLowerCase() === cleanEmail);
+    let user = dbStore.users.find((u:any) => u.email.toLowerCase() === (isOwnerIdentityEmail(cleanEmail) ? ownerAccountEmail() : cleanEmail) || (u.googleEmail||'').toLowerCase()===cleanEmail || (u.microsoftEmail||'').toLowerCase()===cleanEmail);
     if (!user) return null;
 
     if (user.status === 'SUSPENDED') {
@@ -240,7 +244,7 @@ export class AuthService {
 
     if (isPrismaAvailable()) {
       try {
-        const existing = await prisma.user.findUnique({ where: { email: cleanEmail } });
+        const existing = isOwnerIdentityEmail(cleanEmail) ? true : await prisma.user.findFirst({ where: { OR: [{email:{equals:cleanEmail,mode:'insensitive'}},{googleEmail:{equals:cleanEmail,mode:'insensitive'}},{microsoftEmail:{equals:cleanEmail,mode:'insensitive'}}] } });
         if (existing) {
           throw new Error('Uživatel s tímto e-mailem již existuje.');
         }
