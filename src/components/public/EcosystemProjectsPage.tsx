@@ -66,6 +66,7 @@ const ProjectCard: React.FC<{ project: EcosystemProject; onNavigate?: (path: str
 
 export const EcosystemProjectsPage: React.FC<Props> = ({ onNavigate }) => {
   const [projects, setProjects] = useState<EcosystemProject[]>(ECOSYSTEM_PROJECTS);
+  const [source, setSource] = useState<'control' | 'static' | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -74,6 +75,7 @@ export const EcosystemProjectsPage: React.FC<Props> = ({ onNavigate }) => {
       .then((data) => {
         if (alive && Array.isArray(data?.projects) && data.projects.length) {
           setProjects(data.projects);
+          setSource(data.source === 'control' ? 'control' : 'static');
         }
       })
       .catch(() => { /* fallback: statický katalog */ });
@@ -94,6 +96,8 @@ export const EcosystemProjectsPage: React.FC<Props> = ({ onNavigate }) => {
         Celkem {projects.length} projektů, z toho {running} běží. U každého uvádíme,
         pro koho je, co umí, na čem běží a skutečný stav s verzí. Co je označené
         „Připravujeme“, zatím veřejně neběží a nemá odkaz.
+        {source === 'control' && ' Rozcestník je napojený na Synthesis Control.'}
+        {source === 'static' && ' Synthesis Control teď neodpovídá, zobrazuje se uložený katalog.'}
       </p>
 
       {ECOSYSTEM_GROUPS.map((group) => (
@@ -123,6 +127,27 @@ export const EcosystemProjectsPage: React.FC<Props> = ({ onNavigate }) => {
           <span className="font-bold text-slate-900 block mb-1">Dobrovolnictví</span>
           <span className="text-sm text-slate-600 block">Zapojte se do projektů Synthesis jako dobrovolník.</span>
         </button>
+        <a
+          href="https://control.tatovacesta.cz/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-left bg-white rounded-2xl p-5 border border-slate-200 hover:border-blue-300 hover:shadow-sm transition-all min-h-[44px] block"
+        >
+          <span className="font-bold text-slate-900 block mb-1">Synthesis Control</span>
+          <span className="text-sm text-slate-600 block">Jednotná administrace projektů Synthesis. Přihlášení jen pro tým a dobrovolníky.</span>
+        </a>
+        <a
+          href="https://control.tatovacesta.cz/muse"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-left bg-white rounded-2xl p-5 border border-slate-200 hover:border-blue-300 hover:shadow-sm transition-all min-h-[44px] block"
+        >
+          <span className="font-bold text-slate-900 block mb-1">Control pro Muse dobrovolníka</span>
+          <span className="text-sm text-slate-600 block">
+            Vlastní Muse dobrovolníka se připojuje vlastním tokenem v rozsahu jeho role.
+            Token nikdy nepatří do chatu ani e-mailu.
+          </span>
+        </a>
       </div>
     </div>
   );

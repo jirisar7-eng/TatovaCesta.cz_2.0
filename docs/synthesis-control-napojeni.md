@@ -1,9 +1,42 @@
 # Napojení Táta má právo na Synthesis Control
 
-Stav: příprava, výchozí vypnuto. Nic z tohoto dokumentu neznamená,
-že je projekt v Controlu založený, aktivovaný nebo že proběhlo
-živé volání — to je `NOT_VERIFIED`, dokud to neověří nasazení
-s klíčem vytvořeným v Controlu.
+Stav k 19. 12. 2026 (Jiří: napojit Táta na Control i
+Control/Muse), dvě úrovně:
+
+- **Veřejná úroveň běží bez klíče:** rozcestník projektů se
+  čte z kanonického Controlu `https://control.tatovacesta.cz`
+  (`GET /v1/public/projects?lang=cs`, cache 5 minut, při
+  výpadku statický katalog). Vypnout jde výslovně
+  `SYNTHESIS_CONTROL_ENABLED=false`. Karta `tata-ma-pravo`
+  v Controlu existuje a je aktivní (ověřeno živě 19. 12. 2026
+  přes veřejný endpoint), ale její `healthUrl`/`versionUrl`
+  jsou zatím prázdné — doplnění v Controlu podle manifestu
+  níže je krok neomezeného administrátora v Controlu.
+- **Autentizovaná úroveň je připravená a fail-closed:**
+  heartbeat, přepínače a hlášení auditů se volají jen se
+  `SYNTHESIS_CONTROL_ENABLED=true` a API klíčem projektu
+  vytvořeným v Controlu. Dokud klíč v serverovém prostředí
+  není, živé volání je `NOT_VERIFIED` a přepínače jsou prázdné.
+
+## Control/Muse (dobrovolník a jeho Muse)
+
+- Vstup: `https://control.tatovacesta.cz/muse`, strojový
+  manifest `https://control.tatovacesta.cz/muse/connector.json`,
+  návod `https://control.tatovacesta.cz/muse/navod`.
+- Stránka `/projekty` na portálu na obojí odkazuje a říká
+  zdroj dat rozcestníku (Control, nebo uložený katalog).
+- Registrační manifest portálu
+  (`GET /api/admin/control/registration`, jen ADMIN) nese
+  v bloku `control` adresy Controlu i Muse vstupu a v bloku
+  `directory` kartu rozcestníku včetně health/version URL.
+- Pravdivý stav: dobrovolnický Muse token v Controlu zatím
+  platí jen pro projekt Bezpečně se Samem. Pro Táta má právo
+  je projekt v manifestu označený
+  `prepared-not-enabled-in-control` — zapnutí v Controlu
+  (projekt, RBAC role, scopes) dělá neomezený administrátor
+  v Controlu, portál si ho sám nezapne. Každý dobrovolník
+  má vlastní token vázaný na vlastní účet a roli; token
+  nikdy nepatří do chatu, e-mailu ani souboru.
 
 ## Identity (nikdy se nemíchají)
 
@@ -25,16 +58,25 @@ s klíčem vytvořeným v Controlu.
 2. V Controlu vytvoří Synthesis API klíč projektu se scopes
    `heartbeat` a `features:read`.
 3. Do serverového prostředí portálu nastaví
-   `SYNTHESIS_CONTROL_ENABLED=true`, `SYNTHESIS_CONTROL_URL`
-   (https adresa Controlu), `SYNTHESIS_API_KEY` a případně
-   `PUBLIC_BASE_URL` (https adresa portálu pro health/version URL).
+   `SYNTHESIS_CONTROL_ENABLED=true` a `SYNTHESIS_API_KEY`.
+   `SYNTHESIS_CONTROL_URL` a `PUBLIC_BASE_URL` jsou nepovinné
+   přepisy kanonických adres `https://control.tatovacesta.cz`
+   a `https://tatovacesta.cz`; neplatná hodnota napojení
+   vypne, než aby klíč odešel jinam.
 4. Aktivaci projektu v Controlu provede výslovně neomezený
    administrátor. API klíč ani heartbeat projekt sám neaktivují
    a viditelnost karty není aktivace funkcí.
+5. Na kartě rozcestníku v Controlu doplní `healthUrl`
+   `https://tatovacesta.cz/api/health` a `versionUrl`
+   `https://tatovacesta.cz/api/version` (podklad je blok
+   `directory` v manifestu), aby Control i status četly
+   skutečnou verzi 2.0.2 místo prázdna.
 
-Bez kroku 3 se nic nevolá (fail-closed): přepínače z Controlu
-jsou prázdné, heartbeat ani hlášení auditů se neposílají a
-rozcestník používá statický katalog.
+Bez kroku 3 se autentizovaná úroveň nevolá (fail-closed):
+přepínače z Controlu jsou prázdné a heartbeat ani hlášení
+auditů se neposílají. Veřejný rozcestník bez klíče běží dál,
+dokud ho správce nevypne `SYNTHESIS_CONTROL_ENABLED=false`;
+při výpadku Controlu se použije statický katalog.
 
 ## Endpointy
 

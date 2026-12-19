@@ -9,10 +9,18 @@
 //    se do Controlu přes tento klient nikdy neposílá,
 //  - admin účet člověka / RBAC — řeší administrace, ne klient.
 //
-// Výchozí stav VYPNUTO a fail-closed: bez
-// SYNTHESIS_CONTROL_ENABLED=true, platné https adresy a API
-// klíče se nic nevolá a přepínače z Controlu jsou prázdné
-// (řízená funkce se bez potvrzení Controlu nezapne).
+// Dvě úrovně napojení (Jiří 19. 12. 2026: napojit Táta na
+// Control i Control/Muse):
+//  - veřejná úroveň bez klíče: rozcestník projektů z Controlu
+//    (GET /v1/public/projects) jede na kanonické adrese
+//    control.tatovacesta.cz, dokud ho správce výslovně nevypne
+//    SYNTHESIS_CONTROL_ENABLED=false; při výpadku Controlu se
+//    použije statický katalog, nikdy vymyšlená data,
+//  - autentizovaná úroveň fail-closed: heartbeat, přepínače
+//    a hlášení auditů se volají jen se
+//    SYNTHESIS_CONTROL_ENABLED=true a API klíčem projektu;
+//    bez nich jsou přepínače prázdné (řízená funkce se bez
+//    potvrzení Controlu nezapne).
 // Žádné klíče v kódu, jen env reference.
 //
 // Skutečné endpointy Controlu 1.20.22:
@@ -45,9 +53,19 @@ export const PROJECT_CAPABILITIES: ControlCapability[] = [
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+// Kanonické veřejné adresy ekosystému. Nejsou to tajemství;
+// env je smí přepsat (jiné prostředí), neplatná env hodnota
+// napojení raději vypne, než aby klíč odešel jinam.
+export const DEFAULT_CONTROL_BASE_URL = 'https://control.tatovacesta.cz';
+export const DEFAULT_PUBLIC_BASE_URL = 'https://tatovacesta.cz';
+
 interface ControlConfig {
+  /** Autentizovaná úroveň výslovně zapnutá správcem. */
   enabled: boolean;
+  /** Veřejný rozcestník povolený (nevypnutý výslovně). */
+  publicCatalogEnabled: boolean;
   baseUrl: string;
+  baseUrlFromEnv: boolean;
   apiKey: string;
   project: string;
 }
@@ -71,28 +89,44 @@ export function isValidControlBaseUrl(value: string): boolean {
   }
 }
 
-const config = (): ControlConfig => ({
-  enabled: process.env.SYNTHESIS_CONTROL_ENABLED === 'true',
-  baseUrl: (process.env.SYNTHESIS_CONTROL_URL || '').replace(/\/$/, ''),
-  apiKey: process.env.SYNTHESIS_API_KEY || '',
-  project: process.env.SYNTHESIS_PROJECT_SLUG || PROJECT_SLUG,
-});
+const config = (): ControlConfig => {
+  const envUrl = (process.env.SYNTHESIS_CONTROL_URL || '').replace(/\/$/, '');
+  return {
+    enabled: process.env.SYNTHESIS_CONTROL_ENABLED === 'true',
+    publicCatalogEnabled: process.env.SYNTHESIS_CONTROL_ENABLED !== 'false',
+    baseUrl: envUrl || DEFAULT_CONTROL_BASE_URL,
+    baseUrlFromEnv: Boolean(envUrl),
+    apiKey: process.env.SYNTHESIS_API_KEY || '',
+    project: process.env.SYNTHESIS_PROJECT_SLUG || PROJECT_SLUG,
+  };
+};
 
-/** Zapnuté a s platnou adresou (stačí pro veřejný rozcestník). */
+/**
+ * Veřejný rozcestník smí jet: nevypnutý výslovně, platná
+ * adresa (kanonická, nebo env) a platný slug. Bez klíče.
+ */
 export function controlBaseConfigured(): boolean {
   const c = config();
-  return c.enabled && isValidControlBaseUrl(c.baseUrl) && SLUG_RE.test(c.project);
+  return c.publicCatalogEnabled && isValidControlBaseUrl(c.baseUrl) && SLUG_RE.test(c.project);
 }
 
 /** Plně nastavené včetně API klíče (heartbeat, přepínače, audity). */
 export function controlConfigured(): boolean {
   const c = config();
-  return controlBaseConfigured() && Boolean(c.apiKey);
+  return c.enabled && isValidControlBaseUrl(c.baseUrl)
+    && SLUG_RE.test(c.project) && Boolean(c.apiKey);
 }
 
 export interface ControlConfigStatus {
+  /** Autentizovaná úroveň (heartbeat/přepínače) zapnutá env. */
   enabled: boolean;
   configured: boolean;
+  /** Veřejný rozcestník z Controlu povolený (bez klíče). */
+  publicCatalog: 'enabled' | 'disabled';
+  /** Veřejná adresa Controlu (není tajemství). */
+  baseUrl: string;
+  /** Vstup pro Muse dobrovolníka v Controlu. */
+  muse: { pageUrl: string; manifestUrl: string; guideUrl: string };
   project: string;
   /** Jen názvy chybějících/neplatných env, nikdy hodnoty. */
   missing: string[];
@@ -108,12 +142,22 @@ export function controlConfigStatus(): ControlConfigStatus {
   const c = config();
   const missing: string[] = [];
   if (!c.enabled) missing.push('SYNTHESIS_CONTROL_ENABLED');
-  if (!isValidControlBaseUrl(c.baseUrl)) missing.push('SYNTHESIS_CONTROL_URL');
+  if (c.baseUrlFromEnv && !isValidControlBaseUrl(c.baseUrl)) {
+    missing.push('SYNTHESIS_CONTROL_URL');
+  }
   if (!c.apiKey) missing.push('SYNTHESIS_API_KEY');
   if (!SLUG_RE.test(c.project)) missing.push('SYNTHESIS_PROJECT_SLUG');
+  const baseUrl = isValidControlBaseUrl(c.baseUrl) ? c.baseUrl : DEFAULT_CONTROL_BASE_URL;
   return {
     enabled: c.enabled,
     configured: controlConfigured(),
+    publicCatalog: controlBaseConfigured() ? 'enabled' : 'disabled',
+    baseUrl,
+    muse: {
+      pageUrl: `${baseUrl}/muse`,
+      manifestUrl: `${baseUrl}/muse/connector.json`,
+      guideUrl: `${baseUrl}/muse/navod`,
+    },
     project: SLUG_RE.test(c.project) ? c.project : PROJECT_SLUG,
     missing,
     identities: {
@@ -125,10 +169,12 @@ export function controlConfigStatus(): ControlConfigStatus {
 }
 
 let cached: { at: number; value: ControlEntitlements } | null = null;
+let catalogCached: { at: number; value: ControlProject[] } | null = null;
 
-/** Jen pro testy: zahodí cache přepínačů. */
+/** Jen pro testy: zahodí cache přepínačů i rozcestníku. */
 export function resetControlCacheForTests(): void {
   cached = null;
+  catalogCached = null;
 }
 
 // Přepínače funkcí z Controlu (GET /v1/project/features).
@@ -190,8 +236,10 @@ export async function sendHeartbeat(version: string): Promise<boolean> {
 
 // Veřejný rozcestník projektů z Controlu
 // (GET /v1/public/projects). Bez API klíče — klíč se na
-// veřejný endpoint neposílá. Vrací null, když Control není
-// zapnutý nebo neodpoví; volající použije statický katalog.
+// veřejný endpoint neposílá. Cache 5 minut, při výpadku
+// Controlu poslední známá verze; bez ní null a volající
+// použije statický katalog. Vypnout jde výslovně
+// SYNTHESIS_CONTROL_ENABLED=false.
 export interface ControlProject {
   slug: string;
   name?: string;
@@ -203,16 +251,19 @@ export interface ControlProject {
 
 export async function fetchProjectCatalog(): Promise<ControlProject[] | null> {
   if (!controlBaseConfigured()) return null;
+  if (catalogCached && Date.now() - catalogCached.at < 5 * 60 * 1000) {
+    return catalogCached.value;
+  }
   const c = config();
   try {
     const res = await fetch(`${c.baseUrl}/v1/public/projects?lang=cs`, {
       signal: AbortSignal.timeout(5000),
     });
-    if (!res.ok) return null;
+    if (!res.ok) return catalogCached?.value ?? null;
     const data: any = await res.json();
     const list = Array.isArray(data) ? data : data?.projects;
-    if (!Array.isArray(list)) return null;
-    return list
+    if (!Array.isArray(list)) return catalogCached?.value ?? null;
+    const value = list
       .filter((p: any) => p && typeof p.slug === 'string' && SLUG_RE.test(p.slug))
       .map((p: any): ControlProject => ({
         slug: p.slug,
@@ -221,8 +272,10 @@ export async function fetchProjectCatalog(): Promise<ControlProject[] | null> {
         visible: p.status === 'active',
         url: typeof p.url === 'string' ? p.url : undefined,
       }));
+    catalogCached = { at: Date.now(), value };
+    return value;
   } catch {
-    return null;
+    return catalogCached?.value ?? null;
   }
 }
 
@@ -245,22 +298,56 @@ export interface ProjectRegistrationManifest {
   requestedScopes: string[];
   healthPath: '/api/health';
   versionPath: '/api/version';
-  healthUrl: string | null;
-  versionUrl: string | null;
+  healthUrl: string;
+  versionUrl: string;
   languages: ['cs', 'sk'];
   identities: {
     apiKey: 'server-env-only';
     licenceKey: 'separate';
     adminAccount: 'separate';
   };
+  /** Karta do veřejného rozcestníku Controlu (tvar /v1/public/projects). */
+  directory: {
+    slug: string;
+    name: string;
+    description: string;
+    url: string;
+    category: string;
+    icon: string;
+    accent: string;
+    sortOrder: number;
+    healthUrl: string;
+    versionUrl: string;
+  };
+  /** Napojení na Control a vstup Muse dobrovolníka. */
+  control: {
+    baseUrl: string;
+    publicProjectsUrl: string;
+    musePageUrl: string;
+    museManifestUrl: string;
+    museGuideUrl: string;
+    /**
+     * Dobrovolnický Muse token v Controlu zatím platí jen pro
+     * Bezpečně se Samem; pro Táta má právo je projekt připravený
+     * tímto manifestem a zapnutí v Controlu dělá neomezený
+     * administrátor. Nikdy netvrdit, že už běží.
+     */
+    museVolunteerProject: 'prepared-not-enabled-in-control';
+    agentCapabilitiesPath: '/api/agent/capabilities';
+    sofieProfilePath: '/sofie';
+  };
 }
 
 export function buildProjectRegistrationManifest(version: string): ProjectRegistrationManifest {
-  const publicBase = (process.env.PUBLIC_BASE_URL || '').replace(/\/$/, '');
-  const publicBaseValid = isValidControlBaseUrl(publicBase);
+  const envPublicBase = (process.env.PUBLIC_BASE_URL || '').replace(/\/$/, '');
+  const publicBase = isValidControlBaseUrl(envPublicBase)
+    ? envPublicBase
+    : DEFAULT_PUBLIC_BASE_URL;
+  const slug = controlConfigStatus().project;
+  const controlBase = controlConfigStatus().baseUrl;
   return {
-    manifestVersion: '0.1.0',
-    slug: controlConfigStatus().project,
+    manifestVersion: '0.2.0',
+    slug,
     name: { cs: 'Táta má právo', sk: 'Tata má právo' },
     description: {
       cs: 'Hlavní portál Synthesis: situace, znalosti, praktická a krizová pomoc pro táty a rodiny.',
@@ -275,13 +362,35 @@ export function buildProjectRegistrationManifest(version: string): ProjectRegist
     requestedScopes: ['heartbeat', 'features:read', 'audit:write'],
     healthPath: '/api/health',
     versionPath: '/api/version',
-    healthUrl: publicBaseValid ? `${publicBase}/api/health` : null,
-    versionUrl: publicBaseValid ? `${publicBase}/api/version` : null,
+    healthUrl: `${publicBase}/api/health`,
+    versionUrl: `${publicBase}/api/version`,
     languages: ['cs', 'sk'],
     identities: {
       apiKey: 'server-env-only',
       licenceKey: 'separate',
       adminAccount: 'separate',
+    },
+    directory: {
+      slug,
+      name: 'Táta má právo',
+      description: 'Hlavní projekt Synthesis pro táty a rodiny: situace, znalosti, praktická a krizová pomoc.',
+      url: `${publicBase}/`,
+      category: 'Web',
+      icon: '⚖️',
+      accent: '#5b4a8a',
+      sortOrder: 10,
+      healthUrl: `${publicBase}/api/health`,
+      versionUrl: `${publicBase}/api/version`,
+    },
+    control: {
+      baseUrl: controlBase,
+      publicProjectsUrl: `${controlBase}/v1/public/projects?lang=cs`,
+      musePageUrl: `${controlBase}/muse`,
+      museManifestUrl: `${controlBase}/muse/connector.json`,
+      museGuideUrl: `${controlBase}/muse/navod`,
+      museVolunteerProject: 'prepared-not-enabled-in-control',
+      agentCapabilitiesPath: '/api/agent/capabilities',
+      sofieProfilePath: '/sofie',
     },
   };
 }

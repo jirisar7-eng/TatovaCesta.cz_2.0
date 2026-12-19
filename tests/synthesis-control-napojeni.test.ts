@@ -62,11 +62,18 @@ afterEach(() => {
 });
 
 describe('Synthesis Control napojení — fail-closed bez klíče', () => {
-  test('bez env se nic nevolá a přepínače jsou prázdné', async () => {
+  test('bez env: autentizovaná úroveň se nevolá, veřejný rozcestník jede kanonicky bez klíče', async () => {
     assert.equal(controlConfigured(), false);
     assert.deepEqual(await fetchEntitlements(), {});
     assert.equal(await sendHeartbeat(APP_VERSION), false);
+    // Veřejný rozcestník (bez klíče) se pokusí o kanonický
+    // Control; mock fetch hází, takže pravdivě null = statický
+    // katalog, a žádný Authorization se neposílá.
     assert.equal(await fetchProjectCatalog(), null);
+    assert.equal(fetchCalls.length, 1);
+    assert.equal(fetchCalls[0].url, 'https://control.tatovacesta.cz/v1/public/projects?lang=cs');
+    assert.equal(fetchCalls[0].init?.headers, undefined);
+    fetchCalls = [];
     const delivery = await reportAuditStatus({
       project: 'tata-ma-pravo', version: APP_VERSION, evaluatedAt: 'x',
       verdict: 'UNKNOWN', isMergeable: false, summary: {}, health: {},
@@ -172,7 +179,8 @@ describe('Registrace, verze a report auditů', () => {
     assert.ok(manifest.name.cs && manifest.name.sk);
     assert.equal(manifest.healthPath, '/api/health');
     assert.equal(manifest.versionPath, '/api/version');
-    assert.equal(manifest.healthUrl, null);
+    assert.equal(manifest.healthUrl, 'https://tatovacesta.cz/api/health');
+    assert.equal(manifest.versionUrl, 'https://tatovacesta.cz/api/version');
     const serialized = JSON.stringify(manifest);
     assert.ok(!serialized.includes('test-api-key-value'));
     assert.ok(!serialized.includes('test-licence-value'));
