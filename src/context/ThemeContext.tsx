@@ -51,23 +51,10 @@ const updateDynamicFavicon = (faviconSvg?: string | null) => {
   }
 };
 
-const updateDynamicMetadata = (branding?: any) => {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  
-  if (branding && branding.primaryLogoSvg && branding.primaryLogoSvg.trim()) {
-    const dataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(branding.primaryLogoSvg)}`;
-    
-    let appleTouchIcon: HTMLLinkElement | null = document.querySelector('link[rel="apple-touch-icon"]');
-    if (appleTouchIcon) {
-      appleTouchIcon.setAttribute('href', dataUrl);
-    }
-    
-    const ogImage = document.querySelector('meta[property="og:image"]');
-    if (ogImage) ogImage.setAttribute('content', dataUrl);
-    
-    const twitterImage = document.querySelector('meta[name="twitter:image"]');
-    if (twitterImage) twitterImage.setAttribute('content', dataUrl);
-  }
+const updateDynamicMetadata = (_branding?: any) => {
+  // Favicony a OG/Twitter obrázky jsou statické soubory z index.html
+  // (absolutní URL, 1200x630 JPEG). Dřív se přepisovaly data-URL z brandingu,
+  // které vyhledávače a sociální sítě neumí načíst — náhled sdílení byl rozbitý.
 };
 
 const updateDynamicManifest = (branding?: any) => {
@@ -92,17 +79,11 @@ const updateDynamicManifest = (branding?: any) => {
     "theme_color": "#1e3a8a",
     "background_color": "#f8fafc",
     "icons": [
-      {
-        "src": branding?.faviconSvg ? `data:image/svg+xml;utf8,${encodeURIComponent(branding.faviconSvg)}` : "/favicon.ico",
-        "sizes": "48x48",
-        "type": branding?.faviconSvg ? "image/svg+xml" : "image/x-icon"
-      },
-      {
-        "src": branding?.primaryLogoSvg ? `data:image/svg+xml;utf8,${encodeURIComponent(branding.primaryLogoSvg)}` : "/icon-512x512.png",
-        "sizes": branding?.primaryLogoSvg ? "any" : "512x512",
-        "type": branding?.primaryLogoSvg ? "image/svg+xml" : "image/png",
-        "purpose": "any"
-      }
+      { "src": "/favicon.ico", "sizes": "16x16 32x32 48x48", "type": "image/x-icon" },
+      { "src": "/icon-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+      { "src": "/icon-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+      { "src": "/icon-maskable-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+      { "src": "/icon-maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
     ]
   };
   
