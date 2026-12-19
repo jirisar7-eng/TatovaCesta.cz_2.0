@@ -54,6 +54,10 @@ router.post('/api/auth/passkey/register/options', requireAuth as any, async (req
     console.log('[Passkey Register] Generuji options pro host:', req.headers.host);
 
     const user = req.user as any;
+    // Majitel si passkey pro trezor registruje jen po dvoufázovém ověření.
+    if (user.role === 'SUPER_ADMIN_OWNER' && req.tokenMfaVerified !== true) {
+      return res.status(403).json({ error: 'Registrace passkey majitele vyžaduje nejdřív dvoufázové ověření (2FA).' });
+    }
     const existingPasskeys = isPrismaAvailable()
       ? await prisma.passkey.findMany({ where: { userId: user.id } })
       : (dbStore.passkeys ? dbStore.passkeys.filter((p: any) => p.userId === user.id) : []);
@@ -89,6 +93,10 @@ router.post('/api/auth/passkey/register-options', requireAuth as any, async (req
     console.log('[Passkey Register] Generuji options pro host:', req.headers.host);
 
     const user = req.user as any;
+    // Majitel si passkey pro trezor registruje jen po dvoufázovém ověření.
+    if (user.role === 'SUPER_ADMIN_OWNER' && req.tokenMfaVerified !== true) {
+      return res.status(403).json({ error: 'Registrace passkey majitele vyžaduje nejdřív dvoufázové ověření (2FA).' });
+    }
     const existingPasskeys = isPrismaAvailable()
       ? await prisma.passkey.findMany({ where: { userId: user.id } })
       : (dbStore.passkeys ? dbStore.passkeys.filter((p: any) => p.userId === user.id) : []);
@@ -151,6 +159,8 @@ router.post('/api/auth/passkey/register/verify', requireAuth as any, async (req:
             counter: BigInt(counter || 0),
             name: req.body.name || 'Můj Passkey',
             transports: transportsStr,
+            deviceType: verification.registrationInfo.credentialDeviceType || null,
+            backedUp: verification.registrationInfo.credentialBackedUp ?? null,
           }
         });
       } else {
@@ -214,6 +224,8 @@ router.post('/api/auth/passkey/register-verify', requireAuth as any, async (req:
             counter: BigInt(counter || 0),
             name: req.body.name || 'Můj Passkey',
             transports: transportsStr,
+            deviceType: verification.registrationInfo.credentialDeviceType || null,
+            backedUp: verification.registrationInfo.credentialBackedUp ?? null,
           }
         });
       } else {
@@ -310,6 +322,7 @@ router.post('/api/auth/passkey/login/verify', async (req: AuthenticatedRequest, 
           where: { credentialId: id },
           data: {
             counter: BigInt(newCounter),
+            lastUsedAt: new Date(),
           }
         });
       } else {
@@ -373,6 +386,9 @@ router.get('/api/auth/passkey/list', requireAuth as any, async (req: Authenticat
       createdAt: pk.createdAt,
       updatedAt: pk.updatedAt,
       transports: pk.transports,
+      deviceType: pk.deviceType || null,
+      backedUp: pk.backedUp ?? null,
+      lastUsedAt: pk.lastUsedAt || null,
     }));
     res.json({ success: true, passkeys: safeList });
   } catch (err: any) {

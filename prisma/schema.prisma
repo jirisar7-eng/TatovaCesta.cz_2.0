@@ -128,6 +128,9 @@ model Passkey {
   publicKey    Bytes
   counter      BigInt   @default(0)
   transports   String?
+  deviceType   String?
+  backedUp     Boolean?
+  lastUsedAt   DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { KeyRound, Eye, EyeOff, Trash2, Plus, ShieldCheck } from 'lucide-react';
 import { SecretCatalogPanel } from './SecretCatalogPanel';
+import { VaultLockScreen, VaultStepUpStatus } from './VaultLockScreen';
 
 // Zabezpečená složka tajemství majitele. Server pouští jen účet
 // SUPER_ADMIN_OWNER s e-mailem majitele; tato obrazovka hodnoty nikdy
@@ -23,6 +24,7 @@ export const SecretVaultManager: React.FC = () => {
   const [category, setCategory] = useState('token');
   const [value, setValue] = useState('');
   const [catalogRefresh, setCatalogRefresh] = useState(0);
+  const [stepUp, setStepUp] = useState<VaultStepUpStatus | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -37,7 +39,27 @@ export const SecretVaultManager: React.FC = () => {
     } finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  const loadStepUp = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/secret-vault/step-up/status', { credentials: 'include' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Stav zámku trezoru se nepodařilo načíst.');
+      setStepUp(data);
+      if (data.unlocked) load();
+    } catch (err: any) {
+      setError(err.message || 'Stav zámku trezoru se nepodařilo načíst.');
+      setLoading(false);
+    }
+  }, [load]);
+
+  useEffect(() => { loadStepUp(); }, [loadStepUp]);
+
+  const lockNow = async () => {
+    await fetch('/api/admin/secret-vault/step-up/lock', { method: 'POST', credentials: 'include' }).catch(() => {});
+    setRevealed({});
+    setEntries([]);
+    loadStepUp();
+  };
 
   const reveal = async (id: string) => {
     if (revealed[id]) { setRevealed((r) => { const n = { ...r }; delete n[id]; return n; }); return; }
@@ -82,6 +104,22 @@ export const SecretVaultManager: React.FC = () => {
 
       {error && <div className="mt-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm px-4 py-3">{error}</div>}
 
+      {stepUp && !stepUp.unlocked && (
+        <VaultLockScreen status={stepUp} onUnlocked={loadStepUp} />
+      )}
+      {stepUp?.unlocked && (
+        <div className="mt-4 flex items-center justify-between gap-3 flex-wrap rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2">
+          <span className="text-sm text-emerald-900">
+            Odemčeno {stepUp.method === 'passkey' ? `otiskem (${stepUp.deviceName || 'zařízení'})` : 'nouzově heslem a 2FA'}
+            {stepUp.expiresAt && ` do ${new Date(stepUp.expiresAt).toLocaleTimeString('cs-CZ')}`}.
+          </span>
+          <button onClick={lockNow} className="min-h-11 px-3 rounded-xl border border-emerald-300 text-sm font-bold">
+            Zamknout hned
+          </button>
+        </div>
+      )}
+
+      {stepUp?.unlocked && (<>
       <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4">
         <h3 className="font-bold text-slate-900 text-sm">Přidat záznam</h3>
         <div className="grid gap-3 mt-3 sm:grid-cols-[1fr_auto]">
@@ -138,6 +176,7 @@ export const SecretVaultManager: React.FC = () => {
           </div>
         ))}
       </div>
+      </>)}
     </div>
   );
 };

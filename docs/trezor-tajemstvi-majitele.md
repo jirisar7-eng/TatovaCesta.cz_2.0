@@ -94,3 +94,31 @@ Pokyn Jiřího: „Ukladej všechny klíče a tajemství do trezoru.“
   timeout 8 s. Bez klíče pravdivě „nenastaveno“ a fallback
   OpenStreetMap/Nominatim. Stav a počty volání v administraci
   Státní data & API Hub → Externí právní zdroje.
+
+## Otevření trezoru vyžaduje otisk prstu (19. 12. 2026)
+
+- Seznam, odhalení hodnoty, přidání, smazání, katalog, přesun z .env
+  i obnova konfigurace vyžadují čerstvé step-up ověření: passkey
+  s `userVerification: required` (otisk/obličej/PIN zařízení) nad
+  rámec přihlášení a 2FA. Platnost 5 minut, jen pro trezor (cookie
+  s cestou `/api/admin/secret-vault`), vázané na účet a zařízení.
+  Stav je v paměti serveru; restart trezor znovu zamkne.
+- Passkey per zařízení: registrace v profilu → Zabezpečení, zvlášť
+  telefon i tablet, název podle zařízení, seznam s typem zařízení,
+  synchronizací a posledním použitím, odebrání tamtéž. Synchronizované
+  passkeys (Google Password Manager) fungují, pokud je platforma
+  přenese — server pozná `credentialDeviceType`/`credentialBackedUp`.
+  Registrace passkey majitele vyžaduje nejdřív 2FA.
+- Bez registrovaného passkey trezor hodnoty neukáže a pravdivě nabídne
+  registraci po 2FA. Nouzová cesta při ztrátě zařízení: heslo + TOTP
+  kód (nebo záložní kód, který se spotřebuje). Nikdy obejití bez
+  ověření. Sofie trezor dál nečte; agentní vklad step-up nevyžaduje,
+  protože je jednosměrný zápis bez čtení.
+- Audit: `SECRET_VAULT_STEP_UP_OK/FAILED/REQUIRED/LOCK` s časem,
+  zařízením a IP, bez hodnot. Step-up endpointy mají přísnější rate
+  limit (10 / 15 minut).
+- Registrace na tabletu pro Jiřího: 1) na tabletu otevřít portál a
+  přihlásit se, projít 2FA; 2) Profil → Zabezpečení → Passkeys;
+  3) název „Tablet“ → Přidat Passkey; 4) potvrdit otiskem/PINem
+  tabletu; 5) v administraci Trezor → Odemknout otiskem prstu.
+  Test na telefonu/tabletu zatím NOT_VERIFIED (nenasazeno).
