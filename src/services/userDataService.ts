@@ -5,6 +5,7 @@ import { verify as argonVerify } from '@node-rs/argon2';
 import bcrypt from 'bcryptjs';
 import { User, UserCase, UserChild, UserCalendarEvent, UserNote, UserDocument, UserRole, UserProfile } from '../types';
 
+import { normalizeNotificationPrefs } from './notificationCategories';
 import { getChildrenImpl, createChildImpl, updateChildImpl, deleteChildImpl } from './userDataChildren';
 
 export class UserDataService {
@@ -82,7 +83,7 @@ export class UserDataService {
     }
     if (!prisma) throw new Error("Database not available");
     
-    const allowed = ['themeMode','colorPreset','fontFamily','fontSize','density','borderRadius','highContrast','emailNotifications','caseReminders'] as const;
+    const allowed = ['themeMode','colorPreset','fontFamily','fontSize','density','borderRadius','highContrast','emailNotifications','caseReminders','pushNotifications'] as const;
     // Validace hodnot vzhledu: neznama volba se neulozi (driv proslo cokoli).
     const choices: Record<string, string[]> = {
       themeMode: ['light', 'dark', 'system'],
@@ -104,6 +105,13 @@ export class UserDataService {
       } else {
         update[k] = data[k] === true;
       }
+    }
+    if (data.notificationCategories !== undefined) {
+      const prefs = normalizeNotificationPrefs(data.notificationCategories);
+      update.notificationCategories = JSON.stringify(prefs);
+      // Legacy sloupce drzime v souladu s kategoriemi.
+      update.emailNotifications = prefs.system.email;
+      update.caseReminders = prefs.caseReminders.email;
     }
     if (data.customColors !== undefined) update.customColors = data.customColors ? JSON.stringify(data.customColors) : null;
     try {

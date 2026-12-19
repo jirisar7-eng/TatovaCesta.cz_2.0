@@ -101,6 +101,8 @@ export interface UserPreference {
   highContrast: boolean;
   emailNotifications?: boolean;
   caseReminders?: boolean;
+  pushNotifications?: boolean;
+  notificationCategories?: string | null;
   updatedAt: string;
   createdAt: string;
 }

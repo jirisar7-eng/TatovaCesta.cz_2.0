@@ -68,6 +68,7 @@ model User {
   // Relationships
   profile                  UserProfile?
   preferences              UserPreference?
+  pushSubscriptions        PushSubscription[]
   documentData             UserDocumentData[]
   userRoles                UserRole[]
   articles                 Article[]                  @relation("UserArticles")
@@ -2447,6 +2448,8 @@ model UserPreference {
   highContrast Boolean  @default(false)
   emailNotifications Boolean @default(true)
   caseReminders Boolean @default(true)
+  pushNotifications Boolean @default(false)
+  notificationCategories String? @db.Text
   updatedAt    DateTime @updatedAt
   createdAt    DateTime @default(now())
 
@@ -3295,4 +3298,17 @@ model SecretVaultEntry {
   deletedAt    DateTime?
 
   @@index([ownerId, deletedAt, createdAt])
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique @db.Text
+  p256dh    String   @db.Text
+  auth      String   @db.Text
+  userAgent String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([userId])
 }

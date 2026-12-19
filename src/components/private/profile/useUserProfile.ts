@@ -4,6 +4,8 @@ import { User } from '../../../types';
 import { useAuth } from '../../../context/AuthContext';
 import { normalizeGender, userGender, userHasChildren, type ProfileGender } from './profileModel';
 import { generateAvatar, generateAvatarFromPrompt } from '../../../utils/avatarGenerator';
+import { normalizeNotificationPrefs, type NotificationPrefs, type NotificationCategoryKey } from '../../../services/notificationCategories';
+import { currentPushState, enablePush, disablePush, type PushState } from '../../../utils/pushNotifications';
 
 export type ProfileTab = 'overview' | 'profile' | 'appearance' | 'password' | 'security' | 'passkeys' | 'social' | 'notifications' | 'submissions';
 
@@ -74,6 +76,31 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
   const [caseUpdates, setCaseUpdates] = useState((user.preferences as any)?.caseReminders ?? true);
   const [savingNotifs, setSavingNotifs] = useState(false);
   const [notifMsg, setNotifMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs>(() => normalizeNotificationPrefs((user.preferences as any)?.notificationCategories, user.preferences as any));
+  const [pushState, setPushState] = useState<PushState>('default');
+  const [pushBusy, setPushBusy] = useState(false);
+  useEffect(() => { currentPushState().then(setPushState).catch(() => {}); }, []);
+  const setNotifCategory = (key: NotificationCategoryKey, channel: 'email' | 'push', value: boolean) =>
+    setNotifPrefs(prev => ({ ...prev, [key]: { ...prev[key], [channel]: value } }));
+  const handleTogglePush = async () => {
+    setPushBusy(true); setNotifMsg(null);
+    try {
+      if (pushState === 'subscribed') { await disablePush(getAuthHeaders()); setNotifMsg({ type: 'success', text: 'Systémové notifikace na tomto zařízení vypnuty.' }); }
+      else { await enablePush(getAuthHeaders()); setNotifMsg({ type: 'success', text: 'Systémové notifikace na tomto zařízení zapnuty.' }); }
+      setPushState(await currentPushState());
+    } catch (e: any) { setNotifMsg({ type: 'error', text: e.message || 'Nastavení systémových notifikací selhalo.' }); setPushState(await currentPushState().catch(() => pushState)); }
+    finally { setPushBusy(false); }
+  };
+  const handleTestPush = async () => {
+    setPushBusy(true); setNotifMsg(null);
+    try {
+      const res = await apiFetch('/api/notifications/push/test', { method: 'POST', headers: getAuthHeaders() });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) setNotifMsg({ type: 'success', text: 'Zkušební notifikace odeslána na vaše zařízení.' });
+      else setNotifMsg({ type: 'error', text: data.error || 'Zkušební notifikace se nepodařila odeslat.' });
+    } catch (e: any) { setNotifMsg({ type: 'error', text: e.message || 'Chyba sítě.' }); }
+    finally { setPushBusy(false); }
+  };
 
   useEffect(() => {
     setIs2faEnabled(user.totpEnabled ?? false);
@@ -364,7 +391,7 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
       const res = await apiFetch('/api/users/me/preferences', {
         method: 'PUT',
         headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ emailNotifications: emailNotifs, caseReminders: caseUpdates }),
+        body: JSON.stringify({ notificationCategories: notifPrefs, pushNotifications: pushState === 'subscribed' }),
       });
       if (res.ok) setNotifMsg({ type: 'success', text: 'Nastavení notifikací bylo uloženo.' });
       else { const err = await res.json().catch(() => ({})); setNotifMsg({ type: 'error', text: err.error || 'Uložení notifikací selhalo.' }); }
@@ -390,7 +417,7 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
     copiedKey, setCopiedKey, isGenerating, setIsGenerating,
     passkeys, linkedAccounts, newPasskeyName, setNewPasskeyName,
     loadingPasskeys, securityStatus,
-    emailNotifs, setEmailNotifs, caseUpdates, setCaseUpdates, savingNotifs, notifMsg, handleSaveNotifications,
+    emailNotifs, setEmailNotifs, caseUpdates, setCaseUpdates, savingNotifs, notifMsg, handleSaveNotifications, notifPrefs, setNotifCategory, pushState, pushBusy, handleTogglePush, handleTestPush, userRole: user.role,
     fetchPasskeysAndAccounts, handleRandomAvatar, handleGenerateAvatarFromPrompt, handleAvatarUpload, avatarPrompt, setAvatarPrompt, avatarPromptMsg, handleSaveProfile,
     handlePasswordSubmit, handleLinkGoogle, handleLinkMicrosoft,
     handleUnlinkAccount, handleRegisterPasskey, handleDeletePasskey,
