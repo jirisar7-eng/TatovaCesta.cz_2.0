@@ -60,6 +60,26 @@ router.post('/', async (req: AuthenticatedRequest, res) => {
   }
 });
 
+// POST /api/cases/fictional -> fiktivní ukázkový spis se vymyšlenými údaji
+router.post('/fictional', async (req: AuthenticatedRequest, res) => {
+  try {
+    const created = await ClientCaseService.createFictionalCase(req.user!);
+    res.status(201).json({ success: true, data: created });
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// DELETE /api/cases/:caseId -> smazání vlastního spisu
+router.delete('/:caseId', async (req: AuthenticatedRequest, res) => {
+  try {
+    await ClientCaseService.deleteCase(req.params.caseId, req.user!);
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(err.message?.includes('Přístup odepřen') ? 403 : 400).json({ error: err.message });
+  }
+});
+
 // PUT /api/cases/:caseId -> update case basic info
 router.put('/:caseId', async (req: AuthenticatedRequest, res) => {
   try {

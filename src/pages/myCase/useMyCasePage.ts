@@ -104,6 +104,26 @@ export const useMyCasePage = () => {
     setCases((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
   };
 
+  const handleCreateFictionalCase = async () => {
+    const res = await apiFetch('/api/cases/fictional', { method: 'POST', headers: authHeaders });
+    if (!res.ok) throw new Error('Nepodařilo se vytvořit fiktivní spis.');
+    const result = await res.json();
+    const created = result.success ? result.data : result;
+    setCases((prev) => [created, ...prev]);
+    setActiveCase(created);
+    setActiveTab('overview');
+  };
+
+  const handleDeleteCase = async () => {
+    if (!activeCase) return;
+    if (!window.confirm(`Opravdu smazat spis „${activeCase.title}“ včetně všech záznamů? Akce je nevratná.`)) return;
+    const res = await apiFetch(`/api/cases/${activeCase.id}`, { method: 'DELETE', headers: authHeaders });
+    if (!res.ok) throw new Error('Nepodařilo se smazat spis.');
+    const remaining = cases.filter((c) => c.id !== activeCase.id);
+    setCases(remaining);
+    setActiveCase(remaining[0] || null);
+  };
+
   const handlers = createMyCaseHandlers({
     activeCase,
     setActiveCase,
@@ -135,6 +155,8 @@ export const useMyCasePage = () => {
     setNewCareType,
     loadCases,
     handleCreateCase,
+    handleCreateFictionalCase,
+    handleDeleteCase,
     handleUpdateCase,
     ...handlers,
   };

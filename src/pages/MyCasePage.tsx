@@ -35,8 +35,12 @@ export const MyCasePage: React.FC<MyCasePageProps> = ({ onNavigate }) => {
     setNewCaseNumber,
     newCourt,
     setNewCourt,
+    newCareType,
+    setNewCareType,
     loadCases,
     handleCreateCase,
+    handleCreateFictionalCase,
+    handleDeleteCase,
     handleUpdateCase,
     handleAddChild,
     handleUpdateChild,
@@ -78,6 +82,8 @@ export const MyCasePage: React.FC<MyCasePageProps> = ({ onNavigate }) => {
         setIsCreatingCase={setIsCreatingCase}
         loadCases={loadCases}
         loading={loading}
+        handleCreateFictionalCase={handleCreateFictionalCase}
+        handleDeleteCase={handleDeleteCase}
       />
 
       {/* Case Creation Modal */}
@@ -91,6 +97,8 @@ export const MyCasePage: React.FC<MyCasePageProps> = ({ onNavigate }) => {
           setNewCaseNumber={setNewCaseNumber}
           newCourt={newCourt}
           setNewCourt={setNewCourt}
+          newCareType={newCareType}
+          setNewCareType={setNewCareType}
         />
       )}
 

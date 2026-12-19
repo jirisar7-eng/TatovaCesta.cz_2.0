@@ -17,7 +17,7 @@ export class CaseCore {
    * Helper: check if user is admin
    */
   protected static isAdmin(user: User): boolean {
-    return user.role === 'ADMIN' || user.role === 'SUPER_ADMIN' || (user.role as any) === 'SYSTEM_ADMIN';
+    return user.role === 'ADMIN' || user.role === 'SUPER_ADMIN' || (user.role as any) === 'SUPER_ADMIN_OWNER' || (user.role as any) === 'SYSTEM_ADMIN';
   }
 
   /**
@@ -227,6 +227,16 @@ export class CaseCore {
       },
     });
     return created;
+  }
+
+  /** Smazání vlastního spisu včetně podřízených záznamů (kaskáda v DB). */
+  public static async deleteCase(caseId: string, requestingUser: User): Promise<boolean> {
+    const prisma = getPrismaClient();
+    if (!prisma) throw new Error('Databáze není dostupná.');
+    await this.authorizeCaseAccess(caseId, requestingUser);
+    await prisma.case.delete({ where: { id: caseId } });
+    await AuditService.recordLog('CASE_DELETED', 'ClientCase', `Smazání spisu ID: ${caseId}`, requestingUser);
+    return true;
   }
 
   /**

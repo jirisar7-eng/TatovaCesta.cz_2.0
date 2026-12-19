@@ -26,6 +26,8 @@ type MyCaseHeaderProps = Omit<
     | 'setIsCreatingCase'
     | 'loadCases'
     | 'loading'
+    | 'handleCreateFictionalCase'
+    | 'handleDeleteCase'
   >,
   'currentUser'
 > & {
@@ -42,6 +44,8 @@ export const MyCaseHeader: React.FC<MyCaseHeaderProps> = ({
   setIsCreatingCase,
   loadCases,
   loading,
+  handleCreateFictionalCase,
+  handleDeleteCase,
 }) => {
   return (
     <>
@@ -172,6 +176,23 @@ export const MyCaseHeader: React.FC<MyCaseHeaderProps> = ({
           <Plus className="w-3.5 h-3.5" />
           Nový spis
         </button>
+
+        <button
+          onClick={() => handleCreateFictionalCase().catch((e) => alert(e.message))}
+          className="min-h-[44px] px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition-colors cursor-pointer"
+          title="Vytvoří ukázkový spis se zcela vymyšlenými údaji"
+        >
+          Fiktivní spis
+        </button>
+
+        {activeCase && (
+          <button
+            onClick={() => handleDeleteCase().catch((e) => alert(e.message))}
+            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-900 text-xs font-bold transition-colors cursor-pointer"
+          >
+            Smazat spis
+          </button>
+        )}
 
         <button
           onClick={loadCases}

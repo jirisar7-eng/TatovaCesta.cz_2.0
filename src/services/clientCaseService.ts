@@ -5,6 +5,7 @@ import { NotesDocsCase } from './clientCase/notesDocs';
 import { CareTimelineCase } from './clientCase/careTimeline';
 import { JudgmentCase } from './clientCase/judgment';
 import { ExportCase } from './clientCase/export';
+import { FictionalCase } from './clientCase/fictional';
 
 // Veřejné API beze změny: statické metody modulů podle domén složené do jedné třídy.
 function composeStatics<T extends object>(target: T, ...sources: object[]): T {
@@ -20,6 +21,6 @@ function composeStatics<T extends object>(target: T, ...sources: object[]): T {
 
 export const ClientCaseService = composeStatics(
   CaseCore, ChildrenParticipantsCase, EventsTasksCase, NotesDocsCase,
-  CareTimelineCase, JudgmentCase, ExportCase,
+  CareTimelineCase, JudgmentCase, ExportCase, FictionalCase,
 ) as typeof CaseCore & typeof ChildrenParticipantsCase & typeof EventsTasksCase &
-  typeof NotesDocsCase & typeof CareTimelineCase & typeof JudgmentCase & typeof ExportCase;
+  typeof NotesDocsCase & typeof CareTimelineCase & typeof JudgmentCase & typeof ExportCase & typeof FictionalCase;
