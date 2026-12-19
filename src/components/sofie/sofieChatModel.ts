@@ -51,6 +51,7 @@ export const welcomeMessage = (isAuthenticated: boolean): SofieMessage => ({
   sender: 'sofie',
   text: (isAuthenticated ? 'Dobrý den. ' : 'Dobrý den, ve veřejném režimu odpovídáme na obecné otázky. ') + 'Hned vám odpoví AI asistent portálu (není to Sofie). ' +
     'Složitější dotaz můžete jedním tlačítkem předat Sofii, která odpoví osobně. ' +
+    (isAuthenticated ? 'Odpověď vám přijde sem i do soukromých zpráv v profilu. ' : '') +
     WAITING_TEXT,
   timestamp: nowTime(),
   source: 'PORTAL',

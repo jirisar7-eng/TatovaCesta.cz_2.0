@@ -3271,10 +3271,14 @@ model SofieChatQuestion {
   claimedUntil  DateTime?
   answer        String?
   answeredAt    DateTime?
+  // Soukromá zpráva přihlášenému tazateli je pohled na tento záznam,
+  // obsah se neduplikuje a retence 7 dní platí i pro zprávu.
+  messageReadAt DateTime?
   expiresAt     DateTime
   createdAt     DateTime  @default(now())
 
   @@index([status, createdAt])
+  @@index([userId, status, answeredAt])
 }
 
 // Zabezpečená složka tajemství majitele (19. 12. 2026).

@@ -37,8 +37,10 @@ export function coparentInviteAcceptedPush(): PushPayload {
   return { title: 'Spolurodič se připojil', body: 'Pozvaný člen přijal pozvánku do vašeho CoParent prostoru.', url: COPARENT_URL, category: 'coparent', tag: 'coparent-invite-accepted' };
 }
 export function sofieAnswerPush(route?: string | null): PushPayload {
-  const url = route && route.startsWith('/') && !route.startsWith('//') ? route : '/';
-  return { title: 'Sofie odpověděla', body: 'Odpověď na váš dotaz je hotová. Nejde o právní poradenství.', url, category: 'sofie', tag: 'sofie-answer' };
+  // Odpověď přihlášenému tazateli přistane v soukromých zprávách;
+  // push na ně rovnou odkazuje, obsah odpovědi v notifikaci není.
+  const url = route && route.startsWith('/') && !route.startsWith('//') ? route : '/portal/zpravy';
+  return { title: 'Sofie odpověděla', body: 'Odpověď na váš dotaz máte v soukromých zprávách portálu. Nejde o právní poradenství.', url, category: 'sofie', tag: 'sofie-answer' };
 }
 
 function formatWhen(d: Date): string {

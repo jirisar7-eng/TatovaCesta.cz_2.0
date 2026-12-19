@@ -52,6 +52,7 @@ export const SofieChatWindow: React.FC<Props> = ({ currentPath = '/' }) => {
   const pendingRef = useRef(new Map(pendingInit.map((p) => [p.id, p])));
   const timersRef = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const failuresRef = useRef(new Map<string, number>());
+  const ctxRef = useRef<SofieContext | null>(null);
 
   const persistPending = useCallback(() => {
     setWaiting(pendingRef.current.size);
@@ -92,7 +93,7 @@ export const SofieChatWindow: React.FC<Props> = ({ currentPath = '/' }) => {
       failuresRef.current.set(p.id, 0);
       const status = data.status as QueueStatus;
       if (status === 'ANSWERED' && typeof data.answer === 'string' && data.answer) {
-        updateStatus(p, 'ANSWERED', data.answer, 'SOFIE');
+        updateStatus(p, 'ANSWERED', ctxRef.current?.isAuthenticated ? `${data.answer}\n\nOdpověď máte uloženou i v soukromých zprávách v profilu.` : data.answer, 'SOFIE');
         finishPending(p);
         return;
       }
@@ -132,7 +133,7 @@ export const SofieChatWindow: React.FC<Props> = ({ currentPath = '/' }) => {
         const res = await apiFetch(`/api/orion/context?route=${encodeURIComponent(currentPath)}`);
         if (res.ok) {
           const data = await safeJsonResponse<SofieContext>(res);
-          if (data) setCtx(data);
+          if (data) { ctxRef.current = data; setCtx(data); }
         }
       } catch { /* veřejný režim zůstává, kontext není podmínka chatu */ }
     })();
@@ -241,7 +242,7 @@ export const SofieChatWindow: React.FC<Props> = ({ currentPath = '/' }) => {
       const pending: PendingQuestion = { id: String(data.id), pollToken: String(data.pollToken), question: query };
       pendingRef.current.set(pending.id, pending);
       persistPending();
-      setMessages((p) => [...p, statusMessage(pending, 'QUEUED')]);
+      setMessages((p) => [...p, statusMessage(pending, 'QUEUED', typeof data.message === 'string' ? data.message : undefined)]);
       startPolling(pending);
     } finally { setSending(false); }
   };

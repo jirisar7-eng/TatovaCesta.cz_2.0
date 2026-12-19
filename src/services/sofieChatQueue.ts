@@ -195,3 +195,63 @@ export async function answerQuestion(id: string, claimedBy: string, answer: stri
   }).catch(() => null);
   return { answered: true, userId: record?.userId ?? null, route: record?.route ?? '/' };
 }
+
+
+// Soukromé zprávy portálu: odpověď Sofie přihlášenému tazateli se mu
+// ukáže i jako soukromá zpráva v profilu. Je to pohled na stejný záznam
+// fronty (žádná druhá kopie obsahu), takže platí stejná retence 7 dní
+// a po vypršení zpráva zmizí. Anonymní dotaz účet nemá, zpráva nevzniká;
+// odpověď dál vidí jen v chatovacím okně přes poll token.
+export const PRIVATE_MESSAGES_URL = '/portal/zpravy';
+
+export function privateMessageFromQuestion(record: any) {
+  return {
+    id: record.id,
+    sender: 'Sofie',
+    subject: 'Odpověď Sofie na váš dotaz',
+    question: record.question,
+    body: record.answer,
+    route: record.route,
+    answeredAt: record.answeredAt,
+    expiresAt: record.expiresAt,
+    readAt: record.messageReadAt ?? null,
+    unread: !record.messageReadAt,
+  };
+}
+
+export function privateMessagesWhere(userId: string, now = new Date()) {
+  return {
+    userId,
+    status: 'ANSWERED',
+    answer: { not: null },
+    expiresAt: { gt: now },
+  };
+}
+
+export async function listPrivateMessages(userId: string, client?: any, now = new Date()) {
+  const prisma = client === undefined ? db() : client;
+  if (!prisma || !userId) throw new Error('DATABASE_UNAVAILABLE');
+  const where = privateMessagesWhere(userId, now);
+  const records = await prisma.sofieChatQuestion.findMany({
+    where,
+    orderBy: { answeredAt: 'desc' },
+    take: 50,
+    select: {
+      id: true, question: true, answer: true, route: true,
+      answeredAt: true, expiresAt: true, messageReadAt: true,
+    },
+  });
+  const items = records.map(privateMessageFromQuestion);
+  return { items, unreadCount: items.filter((i: any) => i.unread).length };
+}
+
+export async function markPrivateMessageRead(userId: string, id: string, client?: any, now = new Date()) {
+  const prisma = client === undefined ? db() : client;
+  if (!prisma || !userId || !id) return null;
+  // Jen vlastní zpráva: cizí ID se tváří jako neexistující.
+  const result = await prisma.sofieChatQuestion.updateMany({
+    where: { ...privateMessagesWhere(userId, now), id },
+    data: { messageReadAt: now },
+  });
+  return result.count > 0 ? { id, readAt: now } : null;
+}

@@ -17,7 +17,7 @@ assert.equal(coparentMessagePush().category, 'coparent');
 assert.equal(coparentRequestDecisionPush('APPROVED').title, 'Žádost schválena');
 assert.equal(coparentRequestDecisionPush('REJECTED').title, 'Žádost zamítnuta');
 assert.equal(sofieAnswerPush('/muj-pripad').url, '/muj-pripad');
-assert.equal(sofieAnswerPush('//zlo.example').url, '/', 'cizí URL se nesmí propašovat');
+assert.equal(sofieAnswerPush('//zlo.example').url, '/portal/zpravy', 'cizí URL se nesmí propašovat, fallback jsou soukromé zprávy');
 assert.equal(sofieAnswerPush(null).category, 'sofie');
 assert.match(deadlineReminderPush('Odvolání', new Date('2026-12-20T10:00:00Z')).body, /Odvolání/);
 

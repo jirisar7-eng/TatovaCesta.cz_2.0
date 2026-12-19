@@ -123,6 +123,7 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   // User Section: 👤 Můj účet (User - Authenticated Only)
   { id: 'cat-9', labelKey: '👤 Můj účet', url: '/portal/profil', order: 120, target: '_self', isExternal: false, visibility: 'user' },
   { id: 'sub-9-1', labelKey: 'Můj Profil & Nastavení', url: '/portal/profil', order: 121, target: '_self', isExternal: false, parentId: 'cat-9', visibility: 'user' },
+  { id: 'sub-9-1b', labelKey: 'Soukromé zprávy', url: '/portal/zpravy', order: 121.5, target: '_self', isExternal: false, parentId: 'cat-9', visibility: 'user' },
   { id: 'sub-9-2', labelKey: 'Zabezpečení účtu', url: '/portal/zabezpeceni', order: 122, target: '_self', isExternal: false, parentId: 'cat-9', visibility: 'user' },
   { id: 'sub-9-3', labelKey: 'Uživatelská podpora & Tickety', url: '/portal/tikety', order: 123, target: '_self', isExternal: false, parentId: 'cat-9', visibility: 'user' },
   { id: 'sub-9-4', labelKey: 'Odhlásit se', url: '/logout', order: 124, target: '_self', isExternal: false, parentId: 'cat-9', visibility: 'user' },
@@ -195,6 +196,7 @@ export function isNavItemVisible(item: NavItem, auth: NavAuthContext): boolean {
     item.url.startsWith('/muj-pripad/') ||
     item.url === '/portal/dokumenty' ||
     item.url === '/portal/profil' ||
+    item.url === '/portal/zpravy' ||
     item.url === '/portal/zabezpeceni' ||
     item.url === '/portal/tikety' ||
     item.url === '/logout';

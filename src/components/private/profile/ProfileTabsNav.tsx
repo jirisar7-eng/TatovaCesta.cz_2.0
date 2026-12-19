@@ -8,6 +8,7 @@ import {
   Fingerprint,
   Unlink,
   Bell,
+  Mail,
   LayoutDashboard,
   LucideIcon,
 } from 'lucide-react';
@@ -19,13 +20,14 @@ interface ProfileTabItem {
   iconClassName?: string;
 }
 
-// Všech 8 sekcí profilu musí být vidět najednou i na mobilu a tabletu.
+// Všech 9 sekcí profilu musí být vidět najednou i na mobilu a tabletu.
 // Dřív byla lišta vodorovně posuvná (overflow-x-auto), takže na tabletu
 // byly vidět jen první 4 záložky a zbytek byl schovaný mimo obrazovku
 // bez jakéhokoli náznaku, že jde posunout. Proto mřížka místo posunu:
-// mobil 2 sloupce, širší mobil 3, tablet a desktop 4 (2 řady po 4).
+// mobil 2 sloupce, širší mobil 3, tablet a desktop 4.
 const PROFILE_TABS: ProfileTabItem[] = [
   { tab: 'overview', label: 'Přehled účtu', icon: LayoutDashboard },
+  { tab: 'messages', label: 'Soukromé zprávy', icon: Mail },
   { tab: 'profile', label: 'Osobní & Kontaktní údaje', icon: UserIcon },
   { tab: 'appearance', label: 'Vzhled', icon: Monitor },
   { tab: 'password', label: 'Změna hesla', icon: KeyRound },

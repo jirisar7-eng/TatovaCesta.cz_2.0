@@ -7,7 +7,7 @@ import { generateAvatar, generateAvatarFromPrompt } from '../../../utils/avatarG
 import { normalizeNotificationPrefs, type NotificationPrefs, type NotificationCategoryKey } from '../../../services/notificationCategories';
 import { currentPushState, enablePush, disablePush, type PushState } from '../../../utils/pushNotifications';
 
-export type ProfileTab = 'overview' | 'profile' | 'appearance' | 'password' | 'security' | 'passkeys' | 'social' | 'notifications' | 'submissions';
+export type ProfileTab = 'overview' | 'messages' | 'profile' | 'appearance' | 'password' | 'security' | 'passkeys' | 'social' | 'notifications' | 'submissions';
 
 const getAuthHeaders = (extraHeaders: Record<string, string> = {}) => {
   const token =
@@ -130,6 +130,11 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
   useEffect(() => {
     fetchPasskeysAndAccounts();
     const params = new URLSearchParams(window.location.search);
+    // Přímý odkaz na soukromé zprávy (push, menu, chat): /portal/zpravy
+    // nebo /portal/profil?tab=messages otevře rovnou záložku zpráv.
+    if (window.location.pathname.includes('/portal/zpravy') || params.get('tab') === 'messages') {
+      setActiveTab('messages');
+    }
     const success = params.get('success');
     if (success === 'google_linked' || success === 'microsoft_linked') {
       setActiveTab('social');

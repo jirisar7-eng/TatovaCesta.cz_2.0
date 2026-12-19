@@ -56,7 +56,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({ currentPath = '/po
   }
 
   // 1. Vyhrazená stránka VÝHRADNĚ pro správu účtu (Můj profil) -> /portal/profil
-  const isProfileRoute = currentPath.includes('/portal/profil') || currentPath.includes('/portal/nastaveni') || currentPath.includes('/portal/zabezpeceni');
+  const isProfileRoute = currentPath.includes('/portal/profil') || currentPath.includes('/portal/zpravy') || currentPath.includes('/portal/nastaveni') || currentPath.includes('/portal/zabezpeceni');
   if (isProfileRoute) {
     const navigate = (path: string) => {
       if (onNavigate) onNavigate(path);

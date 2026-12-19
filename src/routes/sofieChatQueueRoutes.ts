@@ -3,7 +3,9 @@ import rateLimit from 'express-rate-limit';
 import {
   enqueueQuestion, getQuestionForVisitor, listQueuedQuestions,
   claimQuestion, answerQuestion, validateQuestion, validateAnswer,
+  listPrivateMessages, markPrivateMessageRead, PRIVATE_MESSAGES_URL,
 } from '../services/sofieChatQueue';
+import { requireAuth } from '../middleware/authMiddleware';
 import {
   authenticateAgentToken, agentCan, auditAgentAction, AgentScope,
 } from '../services/agentTokenService';
@@ -37,11 +39,30 @@ router.post('/sofie-chat/questions', enqueueLimiter as any, async (req: any, res
       id: created.id,
       pollToken: created.pollToken,
       status: created.status,
-      message: 'Dotaz čeká na Sofii. Odpověď obvykle během minut až desítek minut, ne okamžitě; když Sofie právě neběží, dotaz počká ve frontě. Nejde o právní poradenství.',
+      privateMessage: Boolean(askerId),
+      message: askerId
+        ? 'Dotaz čeká na Sofii. Odpověď obvykle během minut až desítek minut, ne okamžitě; když Sofie právě neběží, dotaz počká ve frontě. Přijde vám sem i do soukromých zpráv v profilu. Nejde o právní poradenství.'
+        : 'Dotaz čeká na Sofii. Odpověď obvykle během minut až desítek minut, ne okamžitě; když Sofie právě neběží, dotaz počká ve frontě. Nejde o právní poradenství.',
     });
   } catch {
     return res.status(503).json({ error: 'Fronta dotazů je právě nedostupná. Zkuste to prosím znovu.' });
   }
+});
+
+// Soukromé zprávy přihlášeného uživatele: odpovědi Sofie na jeho dotazy.
+// Jen vlastní zprávy, server vynucuje podle přihlášeného účtu.
+router.get('/private-messages', requireAuth as any, async (req: any, res: Response) => {
+  try {
+    return res.json(await listPrivateMessages(req.user.id));
+  } catch {
+    return res.status(503).json({ error: 'Soukromé zprávy jsou právě nedostupné.' });
+  }
+});
+
+router.post('/private-messages/:id/read', requireAuth as any, async (req: any, res: Response) => {
+  const done = await markPrivateMessageRead(req.user.id, String(req.params.id)).catch(() => null);
+  if (!done) return res.status(404).json({ error: 'Zpráva nenalezena.' });
+  return res.json({ success: true, ...done });
 });
 
 router.get('/sofie-chat/questions/:id', async (req: Request, res: Response) => {
@@ -87,7 +108,7 @@ router.post('/agent/chat-queue/:id/answer', requireAgent('chat:answer') as any, 
   const claimedBy = `${req.agentAuth.user.id}:${req.agentAuth.token.id}`;
   const done = await answerQuestion(String(req.params.id), claimedBy, answer).catch(() => null);
   if (!done) return res.status(409).json({ error: 'Dotaz není vyzvednutý tímto tokenem.' });
-  void notifyPush(done.userId, sofieAnswerPush(done.route));
+  void notifyPush(done.userId, sofieAnswerPush(PRIVATE_MESSAGES_URL));
   await auditAgentAction(req.agentAuth, 'CHAT_ANSWER', `POST /api/agent/chat-queue/${req.params.id}/answer`);
   return res.json({ success: true });
 });
