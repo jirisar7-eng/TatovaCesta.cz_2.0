@@ -4,7 +4,7 @@ import { getPrismaClient, isPrismaAvailable } from '../db/prisma';
 // Agentní přístup pro Muse dle RBAC (vlna D).
 // Token patří konkrétnímu uživateli, nikdy není sdílený. Server vynucuje
 // průnik scopes tokenu a role uživatele a každou akci audituje na člověka.
-export const AGENT_SCOPES = ['content:read', 'content:write', 'users:read', 'users:write', 'forum:read', 'forum:write', 'tickets:read', 'tickets:write', 'settings:read', 'settings:write', 'audits:read', 'audits:write', 'qa:read', 'qa:write', 'chat:read', 'chat:answer', 'vault:write'] as const;
+export const AGENT_SCOPES = ['content:read', 'content:write', 'users:read', 'users:write', 'forum:read', 'forum:write', 'tickets:read', 'tickets:write', 'settings:read', 'settings:write', 'audits:read', 'audits:write', 'qa:read', 'qa:write', 'chat:read', 'chat:answer', 'vault:write', 'analytics:read', 'operations:read', 'operations:write', 'ai:read', 'ai:write', 'compliance:read', 'compliance:write', 'infrastructure:read', 'moderation:read', 'moderation:write', 'team:read', 'team:write'] as const;
 export type AgentScope = (typeof AGENT_SCOPES)[number];
 
 // Průnik scopes a RBAC: explicitní matice rolí pro každý scope, výchozí
@@ -37,6 +37,23 @@ export const AGENT_SCOPE_ROLES: Record<AgentScope, readonly string[]> = {
   // Trezor majitele: agent smí jen zapisovat (Sofie ukládá tajemství
   // pro Jiřího), číst smí výhradně majitel přes vlastní session.
   'vault:write': ['SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  // Doplnění napojení Sofie na celou administraci (19. 12. 2026).
+  // Každá oblast má vlastní scope, aby token nešel použít plošně jen
+  // proto, že existuje; zápisy do provozu/AI jen SUPER_ADMIN(+OWNER).
+  'analytics:read': ['SYSTEM_ADMIN', 'ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'operations:read': ['SYSTEM_ADMIN', 'ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'operations:write': ['SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'ai:read': ['SYSTEM_ADMIN', 'ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'ai:write': ['SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'compliance:read': ['LEGAL_EDITOR', 'ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'compliance:write': ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  // Infrastruktura jen čtení stavu bez tajemství; zápisy (schránky,
+  // DNS, GitHub push, server) zůstávají člověku v session/Cockpitu.
+  'infrastructure:read': ['SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'moderation:read': ['MODERATOR', 'ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'moderation:write': ['MODERATOR', 'ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'team:read': ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'team:write': ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
 };
 
 export function hashAgentToken(token: string): string {

@@ -56,7 +56,7 @@ router.delete('/admin/agent-tokens/:id', requireAuth as any, requireRole('SUPER_
   }
 });
 
-const requireAgent = (scope: AgentScope) => async (req: any, res: any, next: any) => {
+export const requireAgent = (scope: AgentScope) => async (req: any, res: any, next: any) => {
   const header = String(req.headers.authorization || '');
   const auth = await authenticateAgentToken(header.replace(/^Bearer\s+/i, ''));
   if (!auth) return res.status(401).json({ error: 'Neplatný agentní token.' });
@@ -72,7 +72,7 @@ const requireAgent = (scope: AgentScope) => async (req: any, res: any, next: any
 
 // /agent/me stačí platný token bez ohledu na scope (jinak by si token
 // jen pro tikety neuměl ověřit vlastní oprávnění).
-const requireAgentToken = async (req: any, res: any, next: any) => {
+export const requireAgentToken = async (req: any, res: any, next: any) => {
   const header = String(req.headers.authorization || '');
   const auth = await authenticateAgentToken(header.replace(/^Bearer\s+/i, ''));
   if (!auth) return res.status(401).json({ error: 'Neplatný agentní token.' });
@@ -183,12 +183,12 @@ router.put('/agent/articles/:slug', requireAgent('content:write'), async (req: a
     res.json(updated);
   } catch (err: any) { res.status(400).json({ error: err.message }); }
 });
-const prismaOr503 = (res: any) => {
+export const prismaOr503 = (res: any) => {
   const prisma = getPrismaClient() as any;
   if (!prisma) { res.status(503).json({ error: 'Databáze je nedostupná.' }); return null; }
   return prisma;
 };
-const agentError = (res: any, err: any) => {
+export const agentError = (res: any, err: any) => {
   if (err?.code === 'P2025') return res.status(404).json({ error: 'Záznam nenalezen.' });
   return res.status(400).json({ error: 'Požadavek se nepodařilo zpracovat.' });
 };
