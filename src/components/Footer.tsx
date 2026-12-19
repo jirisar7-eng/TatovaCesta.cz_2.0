@@ -1,5 +1,5 @@
-import React from 'react';
-import { Shield, Heart, AlertTriangle } from 'lucide-react';
+import React, { useState } from 'react';
+import { Shield, Heart, AlertTriangle, ChevronDown } from 'lucide-react';
 import { Logo } from './common/Logo';
 
 interface FooterProps {
@@ -9,6 +9,9 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate }) => {
   const currentYear = new Date().getFullYear();
+  // Vysouvací patička: výchozí je kompaktní lišta, plný obsah
+  // (odkazy, ekosystém, sponzoři) se rozbalí tlačítkem.
+  const [expanded, setExpanded] = useState(false);
 
   const handleNav = (path: string) => {
     if (onNavigate) {
@@ -28,14 +31,54 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
 
   return (
     <footer id="footer" className="bg-slate-900 text-slate-300 border-t border-slate-800 font-sans">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        {/* Kompaktní lišta — vždy viditelná */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Logo variant="white" size="sm" showSubtitle={false} />
+          <span className="text-sm text-slate-400">
+            Táta má právo © {currentYear}
+            <span className="hidden sm:inline"> · Pro nejlepší zájem dítěte</span>
+          </span>
+          <div className="ml-auto flex items-center gap-2">
+            <button
+              onClick={() => handleNav('/sos-plan')}
+              className="min-h-[44px] inline-flex items-center gap-2 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-lg shadow-rose-900/40 transition-all cursor-pointer"
+            >
+              <span>🚨 Potřebuji pomoc</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setExpanded((v) => !v)}
+              aria-expanded={expanded}
+              aria-controls="footer-rozbaleny-obsah"
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-sm transition-colors cursor-pointer"
+            >
+              <span>{expanded ? 'Sbalit patičku' : 'Rozbalit patičku'}</span>
+              <ChevronDown
+                aria-hidden="true"
+                className={`w-4 h-4 transition-transform duration-300 ${expanded ? 'rotate-180' : ''}`}
+              />
+            </button>
+          </div>
+        </div>
+
+        {/* Rozbalitelný obsah patičky */}
+        <div
+          id="footer-rozbaleny-obsah"
+          aria-hidden={!expanded}
+          className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${
+            expanded ? 'grid-rows-[1fr] visible' : 'grid-rows-[0fr] invisible'
+          }`}
+        >
+          <div className="overflow-hidden min-h-0">
+            <div className="pt-6 mt-4 border-t border-slate-800">
         
         {/* ========================================== */}
         {/* DESKTOP VERSION (hidden md:block)          */}
         {/* ========================================== */}
-        <div className="hidden md:block space-y-10">
+        <div className="hidden md:block space-y-6">
           {/* Top Section: Identity & Crisis CTA */}
-          <div className="grid grid-cols-12 gap-8 items-start pb-10 border-b border-slate-800">
+          <div className="grid grid-cols-12 gap-8 items-start pb-6 border-b border-slate-800">
             {/* Identity Column */}
             <div className="col-span-7 space-y-4">
               <Logo variant="white" size="md" showSubtitle={false} />
@@ -80,7 +123,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
           </div>
 
           {/* Main Links Grid (3 Columns) */}
-          <div className="grid grid-cols-3 gap-8 pb-10 border-b border-slate-800 text-sm">
+          <div className="grid grid-cols-3 gap-8 pb-6 border-b border-slate-800 text-sm">
             {/* Column 1: Pomoc */}
             <div>
               <h4 className="font-bold text-white text-sm mb-4 tracking-wide uppercase text-slate-200">
@@ -264,7 +307,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
         {/* ========================================== */}
         {/* MOBILE VERSION (block md:hidden)           */}
         {/* ========================================== */}
-        <div className="block md:hidden space-y-6">
+        <div className="block md:hidden space-y-4">
           {/* 1. Logo and subtitle */}
           <div className="space-y-2">
             <Logo variant="white" size="md" showSubtitle={false} />
@@ -416,7 +459,9 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
             </div>
           </div>
         </div>
-
+            </div>
+          </div>
+        </div>
       </div>
     </footer>
   );

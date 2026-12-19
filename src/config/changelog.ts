@@ -135,6 +135,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Offline veřejný obsah: úvod, články, FAQ a krizová čísla fungují i bez připojení; osobní stránky se do offline cache nikdy neukládají',
           'Automatická obnova po nasazení nové verze, když prohlížeč drží starou verzi stránky',
           'Mobilní rozložení s dotykovými cíli minimálně 44 px',
+          'Vysouvací patička: výchozí kompaktní lišta s krizovým tlačítkem, plné odkazy, ekosystém Synthesis a sponzoři po rozbalení tlačítkem',
         ],
       },
       {
