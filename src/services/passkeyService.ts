@@ -44,7 +44,9 @@ export class PasskeyService {
       })),
       authenticatorSelection: {
         residentKey: 'required',
-        userVerification: 'preferred',
+        // Otisk/obličej/PIN je povinný: passkey přihlášení pak samo
+        // splňuje dvoufázové ověření a TOTP kód se znovu nevyžaduje.
+        userVerification: 'required',
       },
     };
     return await generateRegistrationOptions(opts);
@@ -58,7 +60,7 @@ export class PasskeyService {
       expectedChallenge,
       expectedOrigin: origin,
       expectedRPID: rpID,
-      requireUserVerification: false,
+      requireUserVerification: true,
     };
     return await verifyRegistrationResponse(opts);
   }
@@ -71,7 +73,9 @@ export class PasskeyService {
         id,
         type: 'public-key',
       })),
-      userVerification: 'preferred',
+      // Bez ověření uživatele (otisk/obličej/PIN) se passkey
+      // přihlášení nedokončí — pouhá přítomnost klíče nestačí.
+      userVerification: 'required',
     };
     return await generateAuthenticationOptions(opts);
   }
@@ -100,7 +104,7 @@ export class PasskeyService {
         publicKey: pubKeyBuf,
         counter: Number(counter),
       },
-      requireUserVerification: false,
+      requireUserVerification: true,
     };
     return await verifyAuthenticationResponse(opts);
   }

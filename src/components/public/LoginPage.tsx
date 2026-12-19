@@ -446,8 +446,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
             className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xs transition-all cursor-pointer disabled:opacity-50"
           >
             <Fingerprint className="w-4.5 h-4.5 text-blue-600" />
-            <span>Přihlásit se bezpečnostním klíčem (Passkey)</span>
+            <span>Přihlásit se otiskem prstu (Passkey)</span>
           </button>
+          <p className="text-sm text-slate-500 text-center leading-relaxed">
+            Otisk prstu, obličej nebo PIN zařízení sám splňuje dvoufázové ověření — kód z ověřovací aplikace po něm portál znovu nevyžaduje.
+          </p>
         </div>
 
         {/* Footer & Registration Link */}

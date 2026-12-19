@@ -100,6 +100,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Profil s přehledem účtu, rozšířenými údaji a nastavením vzhledu (hustota, zaoblení, kontrast)',
           'Avatary: galerie 25 mužských a 25 ženských, generátor podle zadání, vlastní foto i foto z Google/Microsoftu',
           'Dvoufázové ověření (2FA) účtu',
+          'Přihlášení otiskem prstu, obličejem nebo PINem zařízení (passkey) samo splňuje dvoufázové ověření — po otisku portál znovu nevyžaduje kód z ověřovací aplikace; heslo a Google/Microsoft kód dál vyžadují',
           'Soukromé zprávy na samostatné stránce oddělené od profilu — odpovědi Sofie i vzájemné zprávy mezi přihlášenými uživateli podle přesného e-mailu, s odpovědí přímo ze zprávy',
           'Uživatelská podpora a tikety',
           'Notifikace: 11 kategorií zvlášť pro e-mail a systémové Web Push, zkušební notifikace',

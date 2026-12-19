@@ -329,15 +329,19 @@ router.post('/api/auth/passkey/login/verify', async (req: AuthenticatedRequest, 
         return res.status(403).json({ error: 'Váš účet je zablokován.' });
       }
 
-      // MFA Check
-      if (user.totpEnabled) {
+      // Přihlášení otiskem/obličejem/PINem (passkey s povinným ověřením
+      // uživatele) samo splňuje dvoufázové ověření: zařízení i biometrika
+      // jsou dva faktory, takže se TOTP kód znovu nevyžaduje. Heslo a
+      // Google/Microsoft dál 2FA vyžadují. Kdyby ověření uživatele
+      // neproběhlo, TOTP krok zůstává (obrana do hloubky).
+      if (user.totpEnabled && !verification.authenticationInfo.userVerified) {
         const mfaToken = await AuthService.issueMfaToken(user.id);
         return res.json({ mfaRequired: true, mfaToken });
       }
 
-      const token = AuthService.generateToken(user, false);
+      const token = AuthService.generateToken(user, verification.authenticationInfo.userVerified === true);
       res.cookie('token', token, cookieOptions(user.role));
-      dbStore.logAudit('PASSKEY_LOGIN_SUCCESS', 'AUTH', `Uživatel se úspěšně přihlásil přes Passkey: ${passkey.name || 'Passkey'}`, user);
+      dbStore.logAudit('PASSKEY_LOGIN_SUCCESS', 'AUTH', `Uživatel se úspěšně přihlásil přes Passkey s ověřením uživatele (otisk/obličej/PIN), 2FA splněno: ${passkey.name || 'Passkey'}`, user);
 
       return res.json({ success: true, token, user: AuthService.sanitizeUser(user) });
     }

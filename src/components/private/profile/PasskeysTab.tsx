@@ -21,7 +21,7 @@ export const PasskeysTab: React.FC<UseUserProfileReturn> = ({ passkeys, newPassk
                 Správa bezpečnostních klíčů (Passkeys / WebAuthn)
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Přihlašujte se bleskově bez hesla pomocí otisku prstu, obličeje (Face ID) nebo bezpečnostního klíče YubiKey.
+                Přihlašujte se bez hesla otiskem prstu, obličejem (Face ID), PINem zařízení nebo bezpečnostním klíčem. Takové přihlášení samo splňuje dvoufázové ověření, takže po něm portál znovu nevyžaduje kód z ověřovací aplikace (2FA). Po přihlášení heslem nebo přes Google/Microsoft se kód dál vyžaduje.
               </p>
             </div>
             <button
