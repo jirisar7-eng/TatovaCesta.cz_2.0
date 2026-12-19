@@ -37,7 +37,10 @@ test('nové kategorie jsou v enumu, migraci, konfiguraci i formulářích', () =
   // synchronizace do DB při startu, existující záznamy se nepřepisují
   assert.ok(read('server.ts').includes('ensureRegistrRozsireniSubjekty()'));
   const sync = read('src/services/subjektySync.ts');
-  assert.ok(sync.includes('findFirst'));
+  // průchod 19. 12. 2026: hromadný createMany chybějících podle dedupe
+  // klíče, existujícím se doplní jen chybějící souřadnice/zdroj
+  assert.ok(sync.includes('createMany'));
+  assert.ok(sync.includes('subjektDedupeKey'));
   // rozšíření samo nic nemaže; update patří jen opravám odborníků
   assert.ok(!sync.includes('.delete('));
 });
