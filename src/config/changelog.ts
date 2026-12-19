@@ -97,7 +97,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Profil s přehledem účtu, rozšířenými údaji a nastavením vzhledu (hustota, zaoblení, kontrast)',
           'Avatary: galerie 25 mužských a 25 ženských, generátor podle zadání, vlastní foto i foto z Google/Microsoftu',
           'Dvoufázové ověření (2FA) účtu',
-          'Soukromé zprávy v profilu — odpovědi Sofie i vzájemné zprávy mezi přihlášenými uživateli podle přesného e-mailu, s odpovědí přímo ze zprávy',
+          'Soukromé zprávy na samostatné stránce oddělené od profilu — odpovědi Sofie i vzájemné zprávy mezi přihlášenými uživateli podle přesného e-mailu, s odpovědí přímo ze zprávy',
           'Uživatelská podpora a tikety',
           'Notifikace: 11 kategorií zvlášť pro e-mail a systémové Web Push, zkušební notifikace',
           'Push na skutečné události: připomínky termínů a lhůt 24 hodin předem, CoParent události, odpověď Sofie a nová soukromá zpráva (bez obsahu)',

@@ -2,6 +2,7 @@ import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { UserOverviewView } from './UserOverviewView';
 import { UserProfileView } from './UserProfileView';
+import { PrivateMessagesView } from './PrivateMessagesView';
 import { UserDocumentsView } from './UserDocumentsView';
 import { UserSupportTicketingView } from './UserSupportTicketingView';
 import { MyCasePage } from '../../pages/MyCasePage';
@@ -55,8 +56,26 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({ currentPath = '/po
     );
   }
 
-  // 1. Vyhrazená stránka VÝHRADNĚ pro správu účtu (Můj profil) -> /portal/profil
-  const isProfileRoute = currentPath.includes('/portal/profil') || currentPath.includes('/portal/zpravy') || currentPath.includes('/portal/nastaveni') || currentPath.includes('/portal/zabezpeceni');
+  // 1. Samostatná stránka soukromých zpráv -> /portal/zpravy.
+  // Zprávy jsou oddělené od Můj profil a správa účtu: žádná hlavička
+  // profilu ani záložky účtu, jen schránka zpráv. Starý odkaz
+  // /portal/profil?tab=messages vede sem taky a URL se srovná.
+  const legacyMessagesTab =
+    currentPath.includes('tab=messages') ||
+    (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'messages');
+  if (currentPath.includes('/portal/zpravy') || legacyMessagesTab) {
+    if (legacyMessagesTab && typeof window !== 'undefined' && !window.location.pathname.includes('/portal/zpravy')) {
+      window.history.replaceState({}, '', '/portal/zpravy');
+    }
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <PrivateMessagesView />
+      </div>
+    );
+  }
+
+  // 1.1 Vyhrazená stránka VÝHRADNĚ pro správu účtu (Můj profil) -> /portal/profil
+  const isProfileRoute = currentPath.includes('/portal/profil') || currentPath.includes('/portal/nastaveni') || currentPath.includes('/portal/zabezpeceni');
   if (isProfileRoute) {
     const navigate = (path: string) => {
       if (onNavigate) onNavigate(path);

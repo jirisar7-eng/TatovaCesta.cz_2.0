@@ -12,7 +12,6 @@ import { TwoFactorTab } from './profile/TwoFactorTab';
 import { PasskeysTab } from './profile/PasskeysTab';
 import { SocialAccountsTab } from './profile/SocialAccountsTab';
 import { NotificationsTab } from './profile/NotificationsTab';
-import { PrivateMessagesTab } from './profile/PrivateMessagesTab';
 import { ProfileSecurityFootnote } from './profile/ProfileSecurityFootnote';
 
 interface UserProfileViewProps {
@@ -34,9 +33,6 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ user, onProfil
 
       {activeTab === 'overview' && (
         <ProfileOverviewTab user={user} {...profile} />
-      )}
-      {activeTab === 'messages' && (
-        <PrivateMessagesTab />
       )}
       {activeTab === 'profile' && (
         <ProfileDetailsTab user={user} {...profile} />

@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Mail, MailOpen, RefreshCw, Send } from 'lucide-react';
-import { apiFetch, getAuthHeaders, safeJsonResponse } from '../../../utils/apiClient';
+import { apiFetch, getAuthHeaders, safeJsonResponse } from '../../utils/apiClient';
 
-// Soukromé zprávy portálu: odpovědi Sofie i vzájemné zprávy přihlášených
+// Samostatná stránka soukromých zpráv (/portal/zpravy), oddělená od
+// Můj profil a správa účtu: odpovědi Sofie i vzájemné zprávy přihlášených
 // uživatelů. Server vrací jen zprávy, kde je uživatel odesílatel nebo
 // příjemce. Zprávy od Sofie se mažou po 7 dnech; zprávy mezi uživateli
 // zůstávají ve schránce.
@@ -31,7 +32,7 @@ const formatDate = (value: string | null): string =>
       })
     : '';
 
-export const PrivateMessagesTab: React.FC = () => {
+export const PrivateMessagesView: React.FC = () => {
   const [items, setItems] = useState<PrivateMessage[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -136,10 +137,10 @@ export const PrivateMessagesTab: React.FC = () => {
   const unreadCount = unreadTotal;
 
   return (
-    <section aria-labelledby="soukrome-zpravy" className="space-y-4">
+    <section aria-labelledby="soukrome-zpravy" className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs max-w-5xl mx-auto space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 id="soukrome-zpravy" className="text-base font-bold text-slate-900 flex items-center gap-2">
+          <h1 id="soukrome-zpravy" className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
             <Mail className="w-5 h-5 text-blue-700" aria-hidden="true" />
             Soukromé zprávy
             {unreadCount > 0 && (
@@ -147,7 +148,7 @@ export const PrivateMessagesTab: React.FC = () => {
                 {unreadCount} nepřečtených
               </span>
             )}
-          </h3>
+          </h1>
           <p className="text-sm text-slate-600 mt-1">
             Sem chodí odpovědi Sofie i soukromé zprávy od ostatních uživatelů.
             Zprávy od Sofie se mažou po 7 dnech; zprávy mezi uživateli zůstávají
@@ -167,7 +168,7 @@ export const PrivateMessagesTab: React.FC = () => {
         className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3"
         onSubmit={(event) => { event.preventDefault(); void sendMessage(); }}
       >
-        <h4 className="text-sm font-bold text-slate-900">Napsat soukromou zprávu</h4>
+        <h2 className="text-sm font-bold text-slate-900">Napsat soukromou zprávu</h2>
         <p className="text-sm text-slate-600">
           Zadejte přesný e-mail, kterým se příjemce přihlašuje na portál.
           Seznam uživatelů ani jejich e-maily veřejně neukazujeme.

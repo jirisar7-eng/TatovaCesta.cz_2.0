@@ -80,7 +80,7 @@ const routes = readFileSync(new URL('../src/routes/sofieChatQueueRoutes.ts', imp
 assert.ok(routes.includes("router.post('/agent/private-messages', requireAgent('chat:answer')"));
 assert.ok(routes.includes('PRIVATE_MESSAGE_SEND'));
 assert.ok(!routes.includes('auditAgentAction(req.agentAuth, \'PRIVATE_MESSAGE_SEND\', `POST /api/agent/private-messages ${req.body'));
-const tab = readFileSync(new URL('../src/components/private/profile/PrivateMessagesTab.tsx', import.meta.url), 'utf8');
+const tab = readFileSync(new URL('../src/components/private/PrivateMessagesView.tsx', import.meta.url), 'utf8');
 assert.ok(tab.includes("message.kind === 'direct'"));
 assert.ok(tab.includes('{message.question && ('));
 

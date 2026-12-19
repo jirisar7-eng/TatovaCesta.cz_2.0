@@ -163,7 +163,7 @@ assert.match(routes, /max: 60/);
 assert.match(routes, /listUserPrivateMessages/);
 assert.match(routes, /privateMessagePush\(\)/);
 assert.match(routes, /markUserPrivateMessageRead/);
-const tab = readFileSync('src/components/private/profile/PrivateMessagesTab.tsx', 'utf8');
+const tab = readFileSync('src/components/private/PrivateMessagesView.tsx', 'utf8');
 assert.match(tab, /Napsat soukromou zprávu/);
 assert.match(tab, /E-mail příjemce/);
 assert.match(tab, /Odeslat odpověď/);

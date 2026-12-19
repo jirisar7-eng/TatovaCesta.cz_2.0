@@ -1,7 +1,8 @@
 # Soukromé zprávy mezi uživateli
 
-Přihlášení uživatelé si mohou posílat soukromé zprávy v profilu na
-`/portal/zpravy`, ve stejné schránce jako odpovědi Sofie.
+Přihlášení uživatelé si mohou posílat soukromé zprávy na samostatné
+stránce `/portal/zpravy` oddělené od Můj profil a správa účtu, ve
+stejné schránce jako odpovědi Sofie.
 
 - Nová zpráva se posílá na přesný e-mail účtu příjemce (včetně
   propojeného Google/Microsoft e-mailu). Portál nezveřejňuje seznam

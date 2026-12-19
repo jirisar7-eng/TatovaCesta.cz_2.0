@@ -66,7 +66,7 @@ export const USER_MANUAL_SECTIONS: ManualSection[] = [
         'Zapněte si 2FA v zabezpečení účtu. Po přihlášení pak portál kromě hesla vyžaduje i kód z ověřovací aplikace.',
         '2fa dvoufázové ověření zabezpečení kód authenticator mfa'),
       a('soukrome-zpravy', 'Soukromé zprávy', '/portal/zpravy',
-        'Zprávy od Sofie i vzájemné zprávy mezi přihlášenými uživateli. Novou zprávu pošlete podle přesného e-mailu příjemce, odpovídat jde přímo ze zprávy. Ikona obálky v hlavičce ukazuje počet nepřečtených.',
+        'Samostatná stránka zpráv oddělená od profilu: zprávy od Sofie i vzájemné zprávy mezi přihlášenými uživateli. Novou zprávu pošlete podle přesného e-mailu příjemce, odpovídat jde přímo ze zprávy. Ikona obálky v hlavičce ukazuje počet nepřečtených.',
         'soukromé zprávy sz obálka nepřečtené poslat zprávu chat uživatelé'),
       a('notifikace', 'Notifikace a systémová upozornění', '/portal/profil',
         'V profilu si nastavíte 11 kategorií zvlášť pro e-mail a systémové Web Push notifikace, včetně zkušební notifikace. Upozornění nikdy neobsahují obsah zpráv ani částky.',

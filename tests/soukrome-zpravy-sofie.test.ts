@@ -108,7 +108,7 @@ assert.equal(sofieAnswerPush('//zlo.example').url, '/portal/zpravy');
 assert.match(welcomeMessage(true).text, /soukromých zpráv v profilu/);
 assert.doesNotMatch(welcomeMessage(false).text, /soukromých zpráv/);
 
-// Zapojení: routy jen pro přihlášeného, záložka v profilu, menu, migrace.
+// Zapojení: routy jen pro přihlášeného, samostatná stránka zpráv, menu, migrace.
 const routes = readFileSync('src/routes/sofieChatQueueRoutes.ts', 'utf8');
 assert.match(routes, /\/private-messages', requireAuth/);
 assert.match(routes, /\/private-messages\/:id\/read', requireAuth/);
@@ -119,18 +119,17 @@ assert.match(routes, /const limit = Number\(req\.query\.limit\)/);
 assert.match(routes, /req\.user\.status !== 'BANNED'/);
 assert.match(routes, /Výpadek databáze není/);
 
+// Zprávy jsou oddělené od profilu: žádná záložka v profilu, vlastní stránka.
 const nav = readFileSync('src/components/private/profile/ProfileTabsNav.tsx', 'utf8');
-assert.match(nav, /Soukromé zprávy/);
+assert.doesNotMatch(nav, /label: 'Soukromé zprávy'/);
 const view = readFileSync('src/components/private/UserProfileView.tsx', 'utf8');
-assert.match(view, /PrivateMessagesTab/);
-const hook = readFileSync('src/components/private/profile/useUserProfile.ts', 'utf8');
-assert.match(hook, /\/portal\/zpravy/);
+assert.doesNotMatch(view, /PrivateMessages/);
 const dashboard = readFileSync('src/components/private/UserDashboard.tsx', 'utf8');
 assert.match(dashboard, /\/portal\/zpravy/);
 const navigation = readFileSync('src/config/navigation.ts', 'utf8');
 assert.match(navigation, /Soukromé zprávy', url: '\/portal\/zpravy'/);
 
-const tab = readFileSync('src/components/private/profile/PrivateMessagesTab.tsx', 'utf8');
+const tab = readFileSync('src/components/private/PrivateMessagesView.tsx', 'utf8');
 assert.match(tab, /\/api\/private-messages/);
 assert.match(tab, /min-h-11/);
 assert.match(tab, /text-sm/);
