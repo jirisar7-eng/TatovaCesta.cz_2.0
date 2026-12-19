@@ -97,8 +97,11 @@ export const MailcowModals: React.FC<{ mailcow: MailcowState }> = ({ mailcow }) 
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">TLS validace:</span>
-                    <span className={healthInfo.tlsValidation ? 'text-emerald-700 font-bold' : 'text-red-700 font-bold'}>{healthInfo.tlsValidation ? 'ZAPNUTA (ověření certifikátu)' : 'NEOVĚŘUJE SE (http cíl)'}</span>
+                    <span className={healthInfo.tlsValidation ? 'text-emerald-700 font-bold' : 'text-red-700 font-bold'}>{healthInfo.tlsValidation ? 'ZAPNUTA (ověření certifikátu)' : 'NEOVĚŘUJE SE (interní/http cíl)'}</span>
                   </div>
+                  {healthInfo.tlsValidationNote && (
+                    <p className="text-xs text-slate-500">{healthInfo.tlsValidationNote}</p>
+                  )}
                   <div className="flex justify-between">
                     <span className="text-slate-500">API klíč:</span>
                     <span className={healthInfo.apiKeyConfigured ? 'text-emerald-700 font-bold' : 'text-red-700 font-bold'}>

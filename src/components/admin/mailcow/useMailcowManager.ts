@@ -26,6 +26,7 @@ export interface HealthInfo {
   attempts?: Array<{ target: 'internal' | 'public'; category: string; durationMs: number; httpStatus?: number }>;
   sniHostname?: string;
   tlsValidation?: boolean;
+  tlsValidationNote?: string;
   apiKeyConfigured: boolean;
   mailboxesCount?: number;
   message: string;

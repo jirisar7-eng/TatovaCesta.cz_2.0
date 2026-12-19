@@ -1,16 +1,23 @@
 import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import https from 'node:https';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   getMailcowConfig,
   describeMailcowTargets,
+  describeMailcowTls,
+  isPrivateMailcowHost,
   getMailcowMailboxes,
   makeMailcowRequest,
   checkMailcowHealth,
   MailcowRequestError,
 } from '../src/services/mailcowService';
 
-const servers: http.Server[] = [];
+const servers: any[] = [];
 const listen = async (handler: http.RequestListener): Promise<number> => {
   const server = http.createServer(handler);
   servers.push(server);
@@ -133,5 +140,94 @@ describe('Mailcow interní port 8443', () => {
     delete process.env.MAILCOW_INTERNAL_IP;
     process.env.NODE_ENV = 'production';
     assert.equal(getMailcowConfig().discoveryPort, 9443);
+  });
+});
+
+describe('Mailcow TLS: interní certifikát nesedí na veřejné jméno', () => {
+  const originalEnv = { ...process.env };
+  // Self-signed certifikát pro mail.tatovacesta.cz — jako interní nginx,
+  // který na 8443 neprezentuje veřejně ověřitelný certifikát pro SNI jméno.
+  const dir = mkdtempSync(join(tmpdir(), 'mailcow-tls-'));
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes',
+    '-keyout', join(dir, 'key.pem'), '-out', join(dir, 'cert.pem'), '-days', '1',
+    '-subj', '/CN=mail.tatovacesta.cz', '-addext', 'subjectAltName=DNS:mail.tatovacesta.cz'], { stdio: 'ignore' });
+  const key = readFileSync(join(dir, 'key.pem'), 'utf8');
+  const cert = readFileSync(join(dir, 'cert.pem'), 'utf8');
+  const listenTls = async (): Promise<number> => {
+    const server = https.createServer({ key, cert }, jsonMailboxes);
+    servers.push(server);
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    return (server.address() as any).port;
+  };
+  beforeEach(() => {
+    for (const key2 of Object.keys(process.env)) if (key2.startsWith('MAILCOW_')) delete process.env[key2];
+    delete process.env.NODE_ENV;
+    process.env.MAILCOW_API_KEY = 'test-key';
+  });
+  afterEach(async () => {
+    process.env = { ...originalEnv };
+    await Promise.all(servers.splice(0).map((srv) => new Promise<void>((r) => { srv.closeAllConnections?.(); srv.close(() => r()); })));
+  });
+
+  test('privátní host se pozná, veřejný ne', () => {
+    assert.equal(isPrivateMailcowHost('nginx-mailcow'), true);
+    assert.equal(isPrivateMailcowHost('172.22.1.8'), true);
+    assert.equal(isPrivateMailcowHost('127.0.0.1'), true);
+    assert.equal(isPrivateMailcowHost('mail.tatovacesta.cz'), false);
+    assert.equal(isPrivateMailcowHost('91.241.9.124'), false);
+  });
+
+  test('interní privátní https cíl se self-signed certifikátem projde, diagnostika nelže', async () => {
+    const port = await listenTls();
+    process.env.MAILCOW_PUBLIC_URL = 'https://mail.tatovacesta.cz';
+    process.env.MAILCOW_INTERNAL_URL = `https://127.0.0.1:${port}`;
+    assert.deepEqual(describeMailcowTls(), [
+      { kind: 'internal', tlsVerify: false },
+      { kind: 'public', tlsVerify: true },
+    ]);
+    const mailboxes = await getMailcowMailboxes();
+    assert.equal(mailboxes.length, 1);
+    const health = await checkMailcowHealth();
+    assert.equal(health.healthy, true);
+    assert.equal(health.targetKind, 'internal');
+    assert.equal(health.tlsValidation, false);
+    assert.match(health.tlsValidationNote || '', /Veřejná cesta ověřuje vždy/);
+  });
+
+  test('veřejná cesta self-signed certifikát dál odmítá (ověření se nevypíná)', async () => {
+    const port = await listenTls();
+    process.env.MAILCOW_INTERNAL_DISCOVERY = 'false';
+    process.env.MAILCOW_PUBLIC_URL = `https://127.0.0.1:${port}`;
+    assert.deepEqual(describeMailcowTls(), [{ kind: 'public', tlsVerify: true }]);
+    await assert.rejects(
+      makeMailcowRequest({ method: 'GET', endpoint: '/api/v1/get/mailbox/all', timeoutMs: 3000 }),
+      (err: any) => err instanceof MailcowRequestError && err.category === 'tls',
+    );
+  });
+
+  test('MAILCOW_INTERNAL_TLS_VERIFY=true vrátí plné ověření i interně', async () => {
+    const port = await listenTls();
+    process.env.MAILCOW_PUBLIC_URL = 'http://127.0.0.1:9';
+    process.env.MAILCOW_INTERNAL_URL = `https://127.0.0.1:${port}`;
+    process.env.MAILCOW_INTERNAL_TLS_VERIFY = 'true';
+    process.env.MAILCOW_INTERNAL_DISCOVERY = 'false';
+    // Veřejný fallback by visel; stačí ověřit, že interní pokus padá na TLS.
+    await assert.rejects(
+      makeMailcowRequest({ method: 'GET', endpoint: '/api/v1/get/mailbox/all', timeoutMs: 1500 }),
+      (err: any) => err instanceof MailcowRequestError && err.attempts[0].category === 'tls',
+    );
+  });
+
+  test('MAILCOW_INTERNAL_CA zapne plné ověření interního cíle', async () => {
+    const port = await listenTls();
+    process.env.MAILCOW_PUBLIC_URL = 'https://mail.tatovacesta.cz';
+    process.env.MAILCOW_INTERNAL_URL = `https://127.0.0.1:${port}`;
+    process.env.MAILCOW_INTERNAL_CA = cert;
+    assert.deepEqual(describeMailcowTls()[0], { kind: 'internal', tlsVerify: true });
+    const mailboxes = await getMailcowMailboxes();
+    assert.equal(mailboxes.length, 1);
+    const health = await checkMailcowHealth();
+    assert.equal(health.tlsValidation, true);
+    assert.equal(health.tlsValidationNote, undefined);
   });
 });

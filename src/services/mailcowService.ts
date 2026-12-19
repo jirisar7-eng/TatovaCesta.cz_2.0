@@ -1,5 +1,7 @@
 import https from 'https';
 import http from 'http';
+import tls from 'tls';
+import net from 'net';
 import { URL } from 'url';
 
 export interface MailcowConfig {
@@ -16,6 +18,9 @@ export interface MailcowConfig {
   internalProtocol?: 'http:' | 'https:';
   discoveryHost?: string;
   discoveryPort?: number;
+  internalTlsVerify: boolean;
+  internalTlsCa?: string;
+  internalTlsName?: string;
 }
 
 export interface MailcowMailbox {
@@ -54,6 +59,7 @@ export interface MailcowHealthResult {
   attempts: MailcowAttemptDiagnostic[];
   sniHostname: string;
   tlsValidation: boolean;
+  tlsValidationNote?: string;
   apiKeyConfigured: boolean;
   mailboxesCount?: number;
   message: string;
@@ -95,6 +101,29 @@ export const translateMailcowError = (msg: string | string[]): string => {
   }
   // Neznámý text z upstreamu nepředáváme dál doslovně (může nést interní detaily).
   return 'Mailcow API vrátilo chybu. Operaci se nepodařilo dokončit.';
+};
+
+/**
+ * Je cíl prokazatelně privátní (Docker služba bez tečky, *.internal/.local,
+ * localhost nebo privátní/loopback IP)? Jen u takového interního cíle smí
+ * být TLS ověření uvolněné, protože interní nginx Mailcow na 8443
+ * prezentuje certifikát, který nesedí na veřejný hostname (v produkci
+ * ověřeno: interní pokus padá na TLS za ~13 ms, veřejná cesta timeoutuje).
+ * Veřejná cesta ověřuje vždy, bez výjimky.
+ */
+export const isPrivateMailcowHost = (host?: string): boolean => {
+  if (!host) return false;
+  const h = host.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!h) return false;
+  if (h === 'localhost' || h === '::1') return true;
+  if (!h.includes('.') && !h.includes(':')) return true; // název Docker služby, např. nginx-mailcow
+  if (h.endsWith('.internal') || h.endsWith('.local')) return true;
+  const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254);
+  }
+  return h.startsWith('fc') || h.startsWith('fd') || h.startsWith('fe80:');
 };
 
 /**
@@ -161,6 +190,26 @@ export const getMailcowConfig = (): MailcowConfig => {
     ? explicitDiscoveryHost || (process.env.NODE_ENV === 'production' ? 'nginx-mailcow' : undefined)
     : undefined;
 
+  // TLS interního cíle: výchozí ověření platí všude kromě prokazatelně
+  // privátního interního cíle, kde certifikát interního nginx nesedí na
+  // veřejné jméno. Plné ověření i interně lze zapnout dodáním interní CA
+  // (MAILCOW_INTERNAL_CA, PEM) nebo MAILCOW_INTERNAL_TLS_VERIFY=true;
+  // MAILCOW_INTERNAL_TLS_NAME určuje jméno, proti kterému se ověřuje.
+  // Veřejný cíl tyto volby nikdy neovlivní.
+  const internalTlsCaRaw = (process.env.MAILCOW_INTERNAL_CA || '').trim();
+  const internalTlsCa = internalTlsCaRaw ? internalTlsCaRaw.replace(/\\n/g, '\n') : undefined;
+  const internalTlsName = (process.env.MAILCOW_INTERNAL_TLS_NAME || '').trim() || undefined;
+  const tlsVerifyOverride = (process.env.MAILCOW_INTERNAL_TLS_VERIFY || '').trim().toLowerCase();
+  const internalTargetHost = internalHost || discoveryHost;
+  const internalIsPrivate = isPrivateMailcowHost(internalTargetHost) || isPrivateMailcowHost(effectiveTargetIp);
+  const internalTlsVerify = internalTlsCa
+    ? true
+    : tlsVerifyOverride === 'true'
+      ? true
+      : tlsVerifyOverride === 'false'
+        ? internalIsPrivate ? false : true
+        : !internalIsPrivate;
+
   return {
     publicUrl: cleanPublicUrl,
     internalUrl: cleanInternalUrl,
@@ -175,6 +224,9 @@ export const getMailcowConfig = (): MailcowConfig => {
     internalProtocol,
     discoveryHost,
     discoveryPort: discoveryHost ? internalDefaultPort : undefined,
+    internalTlsVerify,
+    internalTlsCa,
+    internalTlsName,
   };
 };
 
@@ -218,6 +270,9 @@ interface MailcowTarget {
   hostname: string;
   port: number;
   lookupIp?: string;
+  tlsVerify: boolean;
+  tlsCa?: string;
+  tlsName?: string;
 }
 
 const buildMailcowTargets = (config: MailcowConfig): MailcowTarget[] => {
@@ -229,9 +284,15 @@ const buildMailcowTargets = (config: MailcowConfig): MailcowTarget[] => {
       hostname: config.internalHost,
       port: config.internalPort || 8443,
       lookupIp: config.effectiveTargetIp,
+      tlsVerify: config.internalTlsVerify,
+      tlsCa: config.internalTlsCa,
+      tlsName: config.internalTlsName || config.effectiveHost,
     });
   } else if (config.discoveryHost) {
-    targets.push({ kind: 'internal', protocol: 'https:', hostname: config.discoveryHost, port: config.discoveryPort || 8443 });
+    targets.push({
+      kind: 'internal', protocol: 'https:', hostname: config.discoveryHost, port: config.discoveryPort || 8443,
+      tlsVerify: config.internalTlsVerify, tlsCa: config.internalTlsCa, tlsName: config.internalTlsName || config.effectiveHost,
+    });
   }
   const publicProtocol = config.publicUrl.startsWith('http://') ? 'http:' : 'https:';
   const publicTarget: MailcowTarget = {
@@ -239,6 +300,9 @@ const buildMailcowTargets = (config: MailcowConfig): MailcowTarget[] => {
     protocol: publicProtocol as 'http:' | 'https:',
     hostname: config.effectiveHost,
     port: config.effectivePort,
+    // Veřejná cesta ověřuje certifikát vždy; interní volby ji nikdy neuvolní.
+    tlsVerify: true,
+    tlsName: config.effectiveHost,
   };
   if (!targets.some((t) => t.hostname === publicTarget.hostname && t.port === publicTarget.port && t.protocol === publicTarget.protocol && !t.lookupIp)) {
     targets.push(publicTarget);
@@ -248,6 +312,9 @@ const buildMailcowTargets = (config: MailcowConfig): MailcowTarget[] => {
 
 export const describeMailcowTargets = (): MailcowTargetKind[] =>
   buildMailcowTargets(getMailcowConfig()).map((t) => t.kind);
+
+export const describeMailcowTls = (): Array<{ kind: MailcowTargetKind; tlsVerify: boolean }> =>
+  buildMailcowTargets(getMailcowConfig()).map((t) => ({ kind: t.kind, tlsVerify: t.protocol === 'https:' && t.tlsVerify }));
 
 const classifyMailcowError = (err: any): MailcowErrorCategory => {
   const code = String(err?.code || '');
@@ -304,8 +371,11 @@ export const createTargetLookup = (targetIp: string) => {
 /**
  * Performs a request to Mailcow API. Interní cíl (explicitní interní URL/IP,
  * případně název služby na sdílené Docker síti) se zkouší první, veřejná
- * adresa je fallback. TLS certifikát se ověřuje proti veřejnému hostname
- * (SNI + Host), i když spojení míří na interní službu. Celkový časový limit
+ * adresa je fallback. Veřejná cesta ověřuje TLS certifikát vždy; u
+ * prokazatelně privátního interního cíle je ověření výchozí uvolněné,
+ * protože certifikát interního nginx nesedí na veřejné jméno (plné ověření
+ * zapne MAILCOW_INTERNAL_CA). SNI + Host dál nesou veřejné jméno.
+ * Celkový časový limit
  * platí pro všechny pokusy dohromady, ne jen pro nečinnost socketu.
  */
 export const makeMailcowRequest = async (opts: HttpRequestOptions): Promise<HttpResponse> => {
@@ -350,7 +420,14 @@ export const makeMailcowRequest = async (opts: HttpRequestOptions): Promise<Http
           timeout: attemptTimeout,
         };
         if (target.protocol === 'https:') {
-          reqOptions.servername = config.effectiveHost;
+          const sniName = target.tlsName || config.effectiveHost;
+          if (!net.isIP(sniName)) reqOptions.servername = sniName;
+          reqOptions.rejectUnauthorized = target.tlsVerify;
+          if (target.tlsCa) reqOptions.ca = target.tlsCa;
+          if (target.tlsVerify) {
+            const identity = target.tlsName || config.effectiveHost;
+            reqOptions.checkServerIdentity = (_host, cert) => tls.checkServerIdentity(identity, cert);
+          }
           if (target.lookupIp) reqOptions.lookup = createTargetLookup(target.lookupIp);
         }
 
@@ -395,9 +472,9 @@ export const makeMailcowRequest = async (opts: HttpRequestOptions): Promise<Http
       safeLogMailcow(opts.endpoint, category.toUpperCase(), { errorMsg: `${target.kind} target failed`, durationMs: Date.now() - attemptStart });
       lastError = new MailcowRequestError(mailcowErrorMessage(category), category, [...attempts]);
       // Zápisové operace se na další cíl opakují jen tehdy, když požadavek
-      // prokazatelně neodešel (DNS / odmítnuté spojení). Po timeoutu mohl
+      // prokazatelně neodešel (DNS / odmítnuté spojení / TLS handshake). Po timeoutu mohl
       // Mailcow operaci provést a opakování by hlásilo falešnou chybu.
-      const safeToRetry = opts.method === 'GET' || category === 'dns' || category === 'connect';
+      const safeToRetry = opts.method === 'GET' || category === 'dns' || category === 'connect' || category === 'tls';
       if (!safeToRetry) break;
     }
   }
@@ -603,8 +680,13 @@ export const checkMailcowHealth = async (): Promise<MailcowHealthResult> => {
     targetPort: firstTarget?.port ?? config.effectivePort,
     targetKind: firstTarget?.kind ?? ('public' as MailcowTargetKind),
     sniHostname: config.effectiveHost,
-    // TLS se ověřuje jen u https cílů; u http diagnostika nesmí tvrdit opak.
-    tlsValidation: targets.every((t) => t.protocol === 'https:'),
+    // Pravdivě podle prvního cíle: interní privátní cíl může mít ověření
+    // uvolněné (certifikát interního nginx nesedí na veřejné jméno),
+    // veřejná cesta ověřuje vždy.
+    tlsValidation: firstTarget ? firstTarget.protocol === 'https:' && firstTarget.tlsVerify : true,
+    tlsValidationNote: firstTarget && firstTarget.kind === 'internal' && firstTarget.protocol === 'https:' && !firstTarget.tlsVerify
+      ? 'Interní cíl na privátní Docker síti: certifikát interního Mailcow se neověřuje proti veřejnému jménu. Veřejná cesta ověřuje vždy; plné ověření i interně zapne MAILCOW_INTERNAL_CA.'
+      : undefined,
   };
 
   if (!config.apiKey) {
@@ -625,8 +707,13 @@ export const checkMailcowHealth = async (): Promise<MailcowHealthResult> => {
       endpoint: '/api/v1/get/mailbox/all',
       timeoutMs: 6000,
     });
+    const usedTarget = targets.find((t) => t.kind === response.targetKind);
     const common = {
       ...base,
+      tlsValidation: usedTarget ? usedTarget.protocol === 'https:' && usedTarget.tlsVerify : base.tlsValidation,
+      tlsValidationNote: usedTarget && usedTarget.kind === 'internal' && usedTarget.protocol === 'https:' && !usedTarget.tlsVerify
+        ? base.tlsValidationNote
+        : undefined,
       targetKind: response.targetKind,
       targetPort: targets.find((t) => t.kind === response.targetKind)?.port ?? base.targetPort,
       attempts: response.attempts,
