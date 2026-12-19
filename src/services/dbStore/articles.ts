@@ -151,7 +151,7 @@ export const defaultArticles: Article[] = [
     title: 'ALGOTECH a.s. – ★ Nejdůležitější sponzor',
     summary: 'Společnost ALGOTECH a.s. se stala třetím klíčovým sponzorem projektu a poskytla bezplatný vysokovýkonný Cloud VPS server pro spolehlivý chod backendových mikroslužeb, databází a AI asistentů.',
     content: 'Společnost ALGOTECH a.s. se stala třetím klíčovým sponzorem projektu a poskytla bezplatný vysokovýkonný Cloud VPS server pro spolehlivý chod backendových mikroslužeb, databází a AI asistentů.',
-    published: true,
+    published: false, // nahrazeno pravdivým článkem 19. 12. 2026, nedoložená tvrzení
     category: 'Partneři a Sponzoři',
     authorName: 'Redakce',
     createdAt: new Date().toISOString(),
@@ -163,7 +163,7 @@ export const defaultArticles: Article[] = [
     title: 'WEDOS Internet, a.s. – Sponzor Webhostingu',
     summary: 'Společnost WEDOS Internet, a.s. poskytla projektu „Táta má právo“ bezplatnou technologickou podporu a profesionální webhosting NoLimit pro rychlý, bezpečný a stabilní chod.',
     content: 'Společnost WEDOS Internet, a.s. poskytla projektu „Táta má právo“ bezplatnou technologickou podporu a profesionální webhosting NoLimit pro rychlý, bezpečný a stabilní chod.',
-    published: true,
+    published: false, // nahrazeno pravdivým článkem 19. 12. 2026, nedoložená tvrzení
     category: 'Partneři a Sponzoři',
     authorName: 'Redakce',
     createdAt: new Date().toISOString(),
@@ -175,14 +175,14 @@ export const defaultArticles: Article[] = [
     title: 'FORPSI (Internet CZ, a.s.) – Sponzor Domény',
     summary: 'Společnost FORPSI (Internet CZ, a.s.) se stala oficiálním sponzorem doménové infrastruktury a věnovala bezplatnou registraci domény tatovacesta.cz pro náš projekt.',
     content: 'Společnost FORPSI (Internet CZ, a.s.) se stala oficiálním sponzorem doménové infrastruktury a věnovala bezplatnou registraci domény tatovacesta.cz pro náš projekt.',
-    published: true,
+    published: false, // nahrazeno pravdivým článkem 19. 12. 2026, nedoložená tvrzení
     category: 'Partneři a Sponzoři',
     authorName: 'Redakce',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   },
   {
-    // NÁVRH (19. 12. 2026): nepublikováno, čeká na schválení Jiřího.
+    // Publikováno 19. 12. 2026 na pokyn Jiřího (články v Novinkách chyběly).
     // Tvrzení jen podle ověřených nasazení 18.–19. 12. 2026 (health ok
     // po každém nasazení, poslední 19. 12. 2026 11:56 Europe/Prague).
     id: 'art-opravy-portalu-2026-12-19',
@@ -216,14 +216,14 @@ export const defaultArticles: Article[] = [
       '',
       'Děkujeme za trpělivost. Opravujeme dál, krok za krokem a s důkazy.',
     ].join('\n'),
-    published: false,
+    published: true,
     category: 'Vývoj portálu',
     authorName: 'Redakce Táta má právo',
     createdAt: '2026-12-19T11:57:00.000Z',
-    updatedAt: '2026-12-19T11:57:00.000Z',
+    updatedAt: '2026-12-19T12:30:00.000Z',
   },
   {
-    // NÁVRH (19. 12. 2026): nepublikováno, čeká na schválení Jiřího.
+    // Publikováno 19. 12. 2026 na pokyn Jiřího (články v Novinkách chyběly).
     // Jen ověřitelná tvrzení: ALGOTECH a.s. je v patičce portálu uvedený
     // mezi sponzory a technologickými partnery. Žádné tvrzení o podobě
     // nebo podmínkách podpory, které nemáme doložené.
@@ -240,14 +240,14 @@ export const defaultArticles: Article[] = [
       '',
       'Redakce Táta má právo',
     ].join('\n'),
-    published: false,
+    published: true,
     category: 'Komunita a partneři',
     authorName: 'Redakce Táta má právo',
     createdAt: '2026-12-19T10:59:00.000Z',
-    updatedAt: '2026-12-19T10:59:00.000Z',
+    updatedAt: '2026-12-19T12:30:00.000Z',
   },
   {
-    // NÁVRH (19. 12. 2026): nepublikováno, čeká na schválení Jiřího.
+    // Publikováno 19. 12. 2026 na pokyn Jiřího (články v Novinkách chyběly).
     // Jen ověřitelná tvrzení: u WEDOS projekt využívá webhosting NoLimit
     // a prostor pro soubory ke stažení; WEDOS je v patičce uvedený mezi
     // sponzory a technologickými partnery. Žádné tvrzení o ceně nebo
@@ -265,14 +265,14 @@ export const defaultArticles: Article[] = [
       '',
       'Redakce Táta má právo',
     ].join('\n'),
-    published: false,
+    published: true,
     category: 'Komunita a partneři',
     authorName: 'Redakce Táta má právo',
     createdAt: '2026-12-19T10:59:00.000Z',
-    updatedAt: '2026-12-19T10:59:00.000Z',
+    updatedAt: '2026-12-19T12:30:00.000Z',
   },
   {
-    // NÁVRH (19. 12. 2026): nepublikováno, čeká na schválení Jiřího.
+    // Publikováno 19. 12. 2026 na pokyn Jiřího (články v Novinkách chyběly).
     // Jen ověřitelná tvrzení: doménu tatovacesta.cz obsluhují jmenné
     // servery FORPSI (ověřeno 19. 12. 2026 při opravě správy DNS);
     // FORPSI je v patičce uvedený mezi sponzory a technologickými
@@ -291,10 +291,10 @@ export const defaultArticles: Article[] = [
       '',
       'Redakce Táta má právo',
     ].join('\n'),
-    published: false,
+    published: true,
     category: 'Komunita a partneři',
     authorName: 'Redakce Táta má právo',
     createdAt: '2026-12-19T10:59:00.000Z',
-    updatedAt: '2026-12-19T10:59:00.000Z',
+    updatedAt: '2026-12-19T12:30:00.000Z',
   },
 ];

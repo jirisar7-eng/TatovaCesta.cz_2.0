@@ -11,13 +11,13 @@ const slugs = [
 
 for (const slug of slugs) {
   const clanek = defaultArticles.find((a) => a.slug === slug);
-  assert.ok(clanek, `návrh článku ${slug} existuje v seedu`);
-  assert.equal(clanek.published, false, `${slug} je návrh, nepublikovaný`);
+  assert.ok(clanek, `článek ${slug} existuje v seedu`);
+  assert.equal(clanek.published, true, `${slug} je publikovaný (19. 12. 2026)`);
   assert.equal(clanek.category, 'Komunita a partneři');
   assert.equal(classifyHomepageArticle(clanek as any), 'komunita', `${slug} patří do novinek Komunita a partneři`);
-  assert.equal(isVisiblePublished(clanek, undefined), false, `veřejnost návrh ${slug} nevidí`);
-  assert.equal(filterPublished([clanek], undefined).length, 0, `veřejný seznam návrh ${slug} neobsahuje`);
-  assert.equal(isVisiblePublished(clanek, { role: 'SUPER_ADMIN' }), true, `administrace návrh ${slug} vidí`);
+  assert.equal(isVisiblePublished(clanek, undefined), true, `veřejnost článek ${slug} vidí`);
+  assert.equal(filterPublished([clanek], undefined).length, 1, `veřejný seznam článek ${slug} obsahuje`);
+  assert.equal(isVisiblePublished(clanek, { role: 'SUPER_ADMIN' }), true, `administrace článek ${slug} vidí`);
   const text = `${clanek.title} ${clanek.summary} ${clanek.content}`.toLowerCase();
   for (const zakazane of ['bezplatn', 'oficiální sponzor', 'věnovala', 'poskytla', 'dohoda', 'smlouv', 'plně funkční']) {
     assert.ok(!text.includes(zakazane), `${slug} netvrdí nedoložené: ${zakazane}`);

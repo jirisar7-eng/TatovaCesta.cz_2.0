@@ -310,7 +310,7 @@ export async function seedLegalAndState() {
       {
         id: 'partner-1',
         name: 'ALGOTECH a.s.',
-        description: 'Společnost ALGOTECH a.s. se stala třetím klíčovým sponzorem projektu a poskytla bezplatný vysokovýkonný Cloud VPS server pro spolehlivý chod backendových mikroslužeb, databází a AI asistentů.',
+        description: 'ALGOTECH a.s. patří mezi sponzory a technologické partnery projektu Táta má právo. Děkujeme za podporu technického zázemí portálu.',
         logoUrl: null,
         websiteUrl: 'https://www.algotech.cz',
         type: 'SPONSOR',
@@ -320,7 +320,7 @@ export async function seedLegalAndState() {
       {
         id: 'partner-2',
         name: 'WEDOS Internet, a.s.',
-        description: 'Společnost WEDOS Internet, a.s. poskytla projektu „Táta má právo“ bezplatnou technologickou podporu a profesionální webhosting NoLimit pro rychlý, bezpečný a stabilní chod.',
+        description: 'U WEDOS využíváme webhosting NoLimit a prostor pro soubory projektu ke stažení. Děkujeme za technologickou podporu portálu.',
         logoUrl: null,
         websiteUrl: 'https://www.wedos.cz',
         type: 'SPONSOR',
@@ -330,7 +330,7 @@ export async function seedLegalAndState() {
       {
         id: 'partner-3',
         name: 'FORPSI (Internet CZ, a.s.)',
-        description: 'Společnost FORPSI (Internet CZ, a.s.) se stala oficiálním sponzorem doménové infrastruktury a věnovala bezplatnou registraci domény tatovacesta.cz pro náš projekt.',
+        description: 'Doménu tatovacesta.cz obsluhují jmenné servery FORPSI. Děkujeme za podporu doménového zázemí portálu.',
         logoUrl: null,
         websiteUrl: 'https://www.forpsi.com',
         type: 'PARTNER',
