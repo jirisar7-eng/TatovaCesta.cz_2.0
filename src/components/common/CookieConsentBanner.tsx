@@ -2,6 +2,7 @@ import { apiFetch } from '../../utils/apiClient';
 import React, { useState, useEffect } from 'react';
 import { Cookie, Settings, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { COOKIE_BANNER_HEIGHT_VAR, useBottomOverlayHeight } from '../../hooks/useBottomOverlayHeight';
 
 interface CookieConsentBannerProps {
   forceOpenTrigger?: boolean;
@@ -92,10 +93,14 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({ forceO
     saveConsent(preferences);
   };
 
+  // Výšku banneru publikujeme do CSS proměnné, aby se plovoucí tlačítko
+  // „Zeptat se Sofie“ posunulo nad banner a nezakrývalo jeho tlačítka.
+  const overlayRef = useBottomOverlayHeight(COOKIE_BANNER_HEIGHT_VAR, isVisible || Boolean(forceOpenTrigger));
+
   if (!isVisible && !forceOpenTrigger) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 p-4 sm:p-6 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-2xl font-sans text-xs sm:text-sm text-slate-800 animate-in fade-in slide-in-from-bottom duration-350">
+    <div ref={overlayRef} className="fixed bottom-0 left-0 right-0 z-50 p-4 sm:p-6 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-2xl font-sans text-xs sm:text-sm text-slate-800 animate-in fade-in slide-in-from-bottom duration-350">
       <div className="max-w-6xl mx-auto space-y-4">
         {/* Banner main content */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

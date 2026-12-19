@@ -1,9 +1,12 @@
 import React, { useEffect } from 'react';
 import { X, Download, Share } from 'lucide-react';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
+import { PWA_PROMPT_HEIGHT_VAR, useBottomOverlayHeight } from '../../hooks/useBottomOverlayHeight';
 
 export const PWAInstallPrompt: React.FC = () => {
   const { isVisible, isIOS, handleDismiss, handleInstall } = usePWAInstall();
+  // Výšku publikujeme, aby tlačítko „Zeptat se Sofie“ sedělo až nad výzvou.
+  const overlayRef = useBottomOverlayHeight(PWA_PROMPT_HEIGHT_VAR, isVisible);
 
   useEffect(() => {
     // Keyboard support for ESC key
@@ -21,8 +24,10 @@ export const PWAInstallPrompt: React.FC = () => {
   if (!isVisible) return null;
 
   return (
-    <div 
-      className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-96 bg-white border border-slate-200 shadow-xl rounded-xl p-4 z-50 flex flex-col gap-3 transition-all duration-300 transform translate-y-0"
+    <div
+      ref={overlayRef}
+      style={{ bottom: 'calc(var(--tatovacesta-cookie-banner-height, 0px) + 1rem + env(safe-area-inset-bottom))' }}
+      className="fixed left-4 right-4 md:left-auto md:right-4 md:w-96 bg-white border border-slate-200 shadow-xl rounded-xl p-4 z-50 flex flex-col gap-3 transition-all duration-300 transform translate-y-0"
       role="dialog"
       aria-labelledby="pwa-install-title"
       aria-describedby="pwa-install-desc"

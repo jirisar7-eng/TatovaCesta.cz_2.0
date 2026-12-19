@@ -83,9 +83,18 @@ assert.ok(footer.includes("handleCompliance('cookies')"));
 assert.ok(footer.includes('pb-[calc(6rem+env(safe-area-inset-bottom))]'));
 assert.ok(footer.includes('sm:pb-[calc(7rem+env(safe-area-inset-bottom))]'));
 const chat = read('src/components/sofie/SofieChatWindow.tsx');
-assert.ok(chat.includes('bottom-[calc(1rem+env(safe-area-inset-bottom))]'));
-assert.ok(chat.includes('sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))]'));
+// Tlačítko sedí výš — nad cookie bannerem i PWA výzvou podle jejich
+// skutečné výšky, aby nezakrývalo obsah, který nejde posunout.
+assert.ok(chat.includes('var(--tatovacesta-cookie-banner-height, 0px) + var(--tatovacesta-pwa-prompt-height, 0px) + 1.75rem'));
 assert.ok(!chat.includes('fixed bottom-4 right-4'), 'staré umístění tlačítka chatu je pryč');
+const cookieBanner = read('src/components/common/CookieConsentBanner.tsx');
+assert.ok(cookieBanner.includes('useBottomOverlayHeight(COOKIE_BANNER_HEIGHT_VAR'));
+const pwaPrompt = read('src/components/common/PWAInstallPrompt.tsx');
+assert.ok(pwaPrompt.includes('useBottomOverlayHeight(PWA_PROMPT_HEIGHT_VAR'));
+assert.ok(pwaPrompt.includes('var(--tatovacesta-cookie-banner-height, 0px) + 1rem'), 'PWA výzva sedí nad cookie bannerem');
+const overlayHook = read('src/hooks/useBottomOverlayHeight.ts');
+assert.ok(overlayHook.includes('ResizeObserver'), 'výška banneru se měří živě, ne odhadem');
+assert.ok(overlayHook.includes('removeProperty'), 'po skrytí banneru se tlačítko vrátí dolů');
 
 // Changelog vysouvací patičku pravdivě uvádí.
 assert.ok(read('src/config/changelog.ts').includes('sponzory ve viditelné části'));

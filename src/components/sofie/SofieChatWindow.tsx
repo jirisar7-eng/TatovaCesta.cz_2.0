@@ -256,7 +256,11 @@ export const SofieChatWindow: React.FC<Props> = ({ currentPath = '/' }) => {
 
   if (!isOpen) {
     return (
-      <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-50 sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))] sm:right-6">
+      // Tlačítko sedí výš: nad cookie bannerem i PWA výzvou (jejich skutečná
+      // výška je v CSS proměnných), aby nikdy nezakrývalo obsah, který nejde
+      // posunout — např. tlačítka „Jen nezbytné“ / „Povolit vše“.
+      <div className="fixed right-4 z-50 transition-[bottom] duration-300 sm:right-6"
+        style={{ bottom: 'calc(var(--tatovacesta-cookie-banner-height, 0px) + var(--tatovacesta-pwa-prompt-height, 0px) + 1.75rem + env(safe-area-inset-bottom))' }}>
         <button ref={launcherRef} type="button" onClick={() => setIsOpen(true)}
           aria-label={waiting > 0 ? `Otevřít chat se Sofií, ${waiting} dotaz čeká na odpověď` : 'Otevřít chat se Sofií'}
           aria-haspopup="dialog"
@@ -275,9 +279,11 @@ export const SofieChatWindow: React.FC<Props> = ({ currentPath = '/' }) => {
 
   const anonymous = !ctx?.isAuthenticated;
   return (
-    <div className="fixed inset-x-2 bottom-2 z-50 sm:inset-x-auto sm:bottom-6 sm:right-6">
+    <div className="fixed inset-x-2 z-50 transition-[bottom] duration-300 sm:inset-x-auto sm:right-6"
+      style={{ bottom: 'calc(var(--tatovacesta-cookie-banner-height, 0px) + 0.5rem + env(safe-area-inset-bottom))' }}>
       <section role="dialog" aria-modal="false" aria-label="Chat se Sofií"
-        className="flex h-[min(640px,calc(100dvh-1rem))] w-full flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl sm:w-[420px]">
+        style={{ height: 'min(640px, calc(100dvh - var(--tatovacesta-cookie-banner-height, 0px) - 1rem - env(safe-area-inset-bottom)))' }}
+        className="flex w-full flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 text-slate-100 shadow-2xl sm:w-[420px]">
         <header className="flex items-start justify-between gap-3 border-b border-slate-800 bg-slate-950 px-4 py-3">
           <div>
             <h2 className="text-base font-bold text-white">Sofie</h2>

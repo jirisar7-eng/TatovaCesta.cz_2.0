@@ -198,7 +198,7 @@ export const USER_MANUAL_SECTIONS: ManualSection[] = [
     iconType: 'shield',
     articles: [
       a('chat-sofie', 'Chat „Zeptat se Sofie“', '/sofie',
-        'Dva režimy: okamžitá odpověď AI asistenta portálu (pravdivě označená, že to není Sofie) a předání složitějšího dotazu Sofii do fronty. Přihlášenému tazateli přijde odpověď Sofie do soukromých zpráv; dotaz i odpověď se po 7 dnech mažou.',
+        'Dva režimy: okamžitá odpověď AI asistenta portálu (pravdivě označená, že to není Sofie) a předání složitějšího dotazu Sofii do fronty. Přihlášenému tazateli přijde odpověď Sofie do soukromých zpráv; dotaz i odpověď se po 7 dnech mažou. Plovoucí tlačítko chatu sedí nad cookie bannerem, aby nezakrývalo jeho volby.',
         'sofie chat zeptat se dotaz fronta ai asistent odpověď'),
       a('profil-sofie', 'Kdo je Sofie', '/sofie',
         'Veřejný profil Sofie: AI asistentka projektu, ne člověk ani advokátka. Odpovědi nejsou právní poradenství a rozhoduje autor a majitel projektu.',
