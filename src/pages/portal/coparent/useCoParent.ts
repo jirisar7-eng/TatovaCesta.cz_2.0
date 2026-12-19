@@ -319,6 +319,27 @@ export const useCoParent = () => {
     }
   };
 
+  // Znovu poslat pozvánku: starý kód přestane platit, nový se zobrazí
+  // (inviteResult) a pošle e-mailem; stav odeslání říká server pravdivě.
+  const handleResendInvite = async (inviteId: string) => {
+    if (!space?.id) return;
+    if (!confirm('Vygenerovat nový kód a poslat pozvánku znovu e-mailem? Starý kód přestane platit.')) return;
+    try {
+      const res = await apiFetch('/api/coparent/invite/resend', {
+        method: 'POST',
+        headers: getAuthHeaders('application/json'),
+        credentials: 'include',
+        body: JSON.stringify({ spaceId: space.id, inviteId })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || 'Pozvánku se nepodařilo poslat znovu.');
+      setInviteResult(data);
+      await fetchCoParentData(space.id);
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
+
   const handleRemoveMember = async (userId: string, name: string) => {
     if (!space?.id) return;
     if (!confirm(`Odebrat člena ${name} z prostoru? Přijde o přístup ke sdílenému obsahu.`)) return;
@@ -617,7 +638,7 @@ export const useCoParent = () => {
     handleCreateRequest, handleExpenseStatus, handleRequestStatus, handleCreateAgreement,
     handleExportData, handleShowPrintAudit, tabs,
     conflictMode, spaces, selectedSpaceId, switchSpace,
-    handleRevokeInvite, handleRemoveMember,
+    handleRevokeInvite, handleRemoveMember, handleResendInvite, setInviteResult,
     newChild, setNewChild, handleAddChild,
     newEvent, setNewEvent, handleCreateEvent,
     newItem, setNewItem, handleCreateItem,

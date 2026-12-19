@@ -171,7 +171,9 @@ export const InviteModal: React.FC<InviteModalProps> = ({
                 <option value="MEDIATOR">Mediátor</option>
                 <option value="LAWYER">Advokát / právní zástupce</option>
               </select>
-              <p className="text-[11px] text-slate-500 mt-1">Roli určujete vy; pozvaný si ji při přijetí nemůže změnit.</p>
+              <p className="text-sm text-slate-600 mt-2">
+                Rodič, Otec a Matka mají plná rodičovská práva. Mediátor a advokát / právní zástupce mají jen čtení a komunikaci — bez správy členů a pozvánek, bez přidávání a mazání dětí a dohod a bez rozhodování o žádostech a výdajích. Roli určujete vy; pozvaný si ji při přijetí nemůže změnit.
+              </p>
             </div>
 
             {/* Error Banner */}

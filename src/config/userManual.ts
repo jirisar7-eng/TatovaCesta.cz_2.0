@@ -117,7 +117,7 @@ export const USER_MANUAL_SECTIONS: ManualSection[] = [
     iconType: 'lifebuoy',
     articles: [
       a('coparent-hub', 'CoParent Hub — prostor obou rodičů', '/coparent-hub',
-        'Druhého rodiče (nebo mediátora či advokáta) pozvete z přehledu prostoru — pozvánka s kódem mu přijde e-mailem a kód uvidíte i u čekajících pozvánek v Nastavení jako zálohu. Platí 48 hodin a přijmout ji může jen účet s pozvaným e-mailem, i propojeným Google/Microsoft. Oba pak sdílíte děti, kalendář, předávání, věci dítěte, denní záznamy, výdaje, žádosti a dohody. Osobní spis se nesdílí.',
+        'Druhého rodiče (nebo mediátora či advokáta) pozvete z přehledu prostoru — pozvánka s kódem mu přijde e-mailem a kód uvidíte i u čekajících pozvánek v Nastavení jako zálohu; tlačítkem „Znovu poslat / nový kód“ starý kód zneplatníte a pošlete nový. Platí 48 hodin a přijmout ji může jen účet s pozvaným e-mailem, i propojeným Google/Microsoft. Rodič, Otec a Matka mají plná práva a sdílejí děti, kalendář, předávání, věci dítěte, denní záznamy, výdaje, žádosti a dohody. Mediátor a advokát mají jen čtení a komunikaci — bez správy členů a pozvánek, bez přidávání a mazání dětí a dohod a bez rozhodování o žádostech a výdajích. Osobní spis se nesdílí.',
         'coparent spolurodič hub pozvat druhý rodič sdílení prostor předávání výdaje dohody'),
       a('kalkulacka', 'Kalkulačka výživného', '/kalkulacka-vyzivneho',
         'Orientační výpočet výživného podle příjmů a péče. Výsledek je orientační, rozhoduje soud.',

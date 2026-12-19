@@ -1,4 +1,3 @@
-import { prisma, isPrismaAvailable } from '../lib/prisma';
 import { User } from '../types';
 import crypto from 'crypto';
 import {
@@ -9,6 +8,14 @@ import {
 import { buildAgreementContent, custodyLabel, scheduleLabel } from './coparent/agreementText';
 import { generateCareEvents } from './care/careEventsFromJudgment';
 import { buildCoParentInviteEmail, sendPortalEmail } from './emailService';
+import { stripSensitive, stableStringify, sha256Hex } from './coparent/sanitize';
+import {
+  CoParentError, getDelegate, requireDb, delegate, audit, EMAIL_RE,
+  normalizeEmail, accountEmails, sortSpacesForUser,
+} from './coparent/dbHelpers';
+import { isParentRole } from './coparent/roles';
+
+export { stripSensitive, stableStringify, sha256Hex, CoParentError, normalizeEmail, accountEmails, sortSpacesForUser };
 
 // CoParent P0/P1 (18. 12. 2026):
 // - každá operace nad prostorem ověřuje členství volajícího (owner nebo member),
@@ -39,130 +46,6 @@ export const PUBLIC_USER_SELECT = {
   avatar: true,
 } as const;
 
-const SENSITIVE_KEYS = new Set([
-  'passwordHash', 'password', 'totpSecret', 'totpTempSecret', 'totpBackupCodes',
-  'totpEnabled', 'googleId', 'microsoftId', 'tokenHash', 'secret',
-]);
-
-/** Hluboce odstraní citlivé klíče z libovolné struktury před odesláním klientovi. */
-export function stripSensitive<T>(value: T): T {
-  if (Array.isArray(value)) return value.map((v) => stripSensitive(v)) as T;
-  if (value && typeof value === 'object' && !(value instanceof Date)) {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      if (SENSITIVE_KEYS.has(k)) continue;
-      out[k] = stripSensitive(v);
-    }
-    return out as T;
-  }
-  return value;
-}
-
-/** Stabilní JSON (seřazené klíče) pro kontrolní součet exportu. */
-export function stableStringify(value: unknown): string {
-  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
-  if (value instanceof Date) return JSON.stringify(value.toISOString());
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
-  const entries = Object.entries(value as Record<string, unknown>)
-    .filter(([, v]) => v !== undefined)
-    .sort(([a], [b]) => a.localeCompare(b));
-  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stableStringify(v)}`).join(',')}}`;
-}
-
-export function sha256Hex(text: string): string {
-  return crypto.createHash('sha256').update(text, 'utf8').digest('hex');
-}
-
-export class CoParentError extends Error {
-  statusCode: number;
-  constructor(message: string, statusCode = 400) {
-    super(message);
-    this.statusCode = statusCode;
-  }
-}
-
-function getDelegate(p: any, ...names: string[]) {
-  if (!p) return undefined;
-  for (const n of names) {
-    if (p[n]) return p[n];
-  }
-  const lower = names[0]?.toLowerCase();
-  if (lower) {
-    for (const k of Object.keys(p)) {
-      if (k.toLowerCase() === lower) return p[k];
-    }
-  }
-  return undefined;
-}
-
-function requireDb() {
-  const p = prisma;
-  if (!isPrismaAvailable() || !p) throw new CoParentError('Databáze není dostupná.', 503);
-  return p;
-}
-
-function delegate(p: any, name: string) {
-  const d = getDelegate(p, name);
-  if (!d) throw new CoParentError(`Prisma model ${name} není dostupný.`, 503);
-  return d;
-}
-
-async function audit(p: any, spaceId: string, userId: string, action: string, entity: string, entityId: string | null, details: string) {
-  const auditLogDelegate = getDelegate(p, 'coParentAuditLog');
-  if (!auditLogDelegate) return;
-  await auditLogDelegate.create({
-    data: { spaceId, userId, action, entity, entityId, details },
-  });
-}
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-export function normalizeEmail(value: unknown): string {
-  return String(value || '').trim().toLowerCase();
-}
-
-/**
- * Všechny e-maily účtu: hlavní i propojené Google/Microsoft. Pozvánka může
- * znít na kterýkoli z nich — dřív se porovnával jen hlavní e-mail, takže
- * druhý rodič přihlášený přes Google pozvánku na svůj Google e-mail
- * přijmout nemohl. req.user propojené e-maily nenese (sanitizeUser je
- * odstraňuje), proto se dotahují z DB.
- */
-export async function accountEmails(p: any, user: any): Promise<string[]> {
-  const emails = new Set<string>();
-  for (const v of [user?.email, user?.googleEmail, user?.microsoftEmail]) {
-    const e = normalizeEmail(v);
-    if (e) emails.add(e);
-  }
-  const userDelegate = getDelegate(p, 'user');
-  if (userDelegate?.findUnique && user?.id) {
-    try {
-      const dbUser = await userDelegate.findUnique({
-        where: { id: user.id },
-        select: { email: true, googleEmail: true, microsoftEmail: true },
-      });
-      for (const v of [dbUser?.email, dbUser?.googleEmail, dbUser?.microsoftEmail]) {
-        const e = normalizeEmail(v);
-        if (e) emails.add(e);
-      }
-    } catch { /* hlavní e-mail z req.user stačí jako záloha */ }
-  }
-  return [...emails];
-}
-
-/** Pořadí prostorů uživatele: sdílené (oba rodiče) první, pak nejstarší. */
-export function sortSpacesForUser<T extends { members?: unknown[]; createdAt?: unknown }>(spaces: T[]): T[] {
-  return [...spaces].sort((a, b) => {
-    const am = Array.isArray(a.members) ? a.members.length : 0;
-    const bm = Array.isArray(b.members) ? b.members.length : 0;
-    const aShared = am > 1 ? 0 : 1;
-    const bShared = bm > 1 ? 0 : 1;
-    if (aShared !== bShared) return aShared - bShared;
-    if (am !== bm) return bm - am;
-    return new Date(a.createdAt as any).getTime() - new Date(b.createdAt as any).getTime();
-  });
-}
-
 export class CoParentService {
   /**
    * Ověří, že uživatel je vlastník nebo člen prostoru. Vrací prostor.
@@ -178,6 +61,31 @@ export class CoParentService {
     const memberDelegate = delegate(p, 'coParentMember');
     const member = await memberDelegate.findFirst({ where: { spaceId, userId } });
     if (!member) throw new CoParentError('Nejste členem tohoto spolurodičovského prostoru.', 403);
+    return space;
+  }
+
+  /** Členství včetně role; vlastník má vždy plná rodičovská práva. */
+  public static async assertMemberRole(spaceId: string, userId: string) {
+    const space = await CoParentService.assertMember(spaceId, userId);
+    if (space.ownerId === userId) return { space, role: 'PARENT', isOwner: true };
+    const member = await delegate(requireDb(), 'coParentMember')
+      .findFirst({ where: { spaceId, userId } });
+    return { space, role: String(member?.role || ''), isOwner: false };
+  }
+
+  /**
+   * Jen rodič (Rodič/Otec/Matka, vč. vlastníka). Mediátor a advokát mají
+   * čtení + komunikaci; správa členů/pozvánek, děti, dohody, rozhodování
+   * a nastavení prostoru jim backend odmítne (403), ne jen skryje v UI.
+   */
+  public static async assertParent(spaceId: string, userId: string) {
+    const { space, role } = await CoParentService.assertMemberRole(spaceId, userId);
+    if (!isParentRole(role)) {
+      throw new CoParentError(
+        'Tuto akci může provést jen rodič. Mediátor a advokát mají v prostoru jen čtení a komunikaci.',
+        403,
+      );
+    }
     return space;
   }
 
@@ -261,7 +169,7 @@ export class CoParentService {
   /** Dashboard ze skutečných dat prostoru; jen pro člena. */
   public static async getDashboard(spaceId: string, userId: string) {
     const p = requireDb();
-    await CoParentService.assertMember(spaceId, userId);
+    const { role: viewerRole } = await CoParentService.assertMemberRole(spaceId, userId);
     const spaceDelegate = delegate(p, 'coParentSpace');
 
     const space = await spaceDelegate.findUnique({
@@ -286,8 +194,9 @@ export class CoParentService {
     });
     if (!space) throw new CoParentError('Spolurodičovský prostor nenalezen.', 404);
 
+    // Čekající pozvánky včetně kódu vidí jen rodič, ne mediátor/advokát.
     const inviteDelegate = getDelegate(p, 'coParentInvite');
-    const pendingInvites = inviteDelegate?.findMany
+    const pendingInvites = isParentRole(viewerRole) && inviteDelegate?.findMany
       ? (await inviteDelegate.findMany({
           where: { spaceId, status: 'PENDING' },
           orderBy: { createdAt: 'desc' },
@@ -340,7 +249,7 @@ export class CoParentService {
     if (!(COPARENT_CONFLICT_MODES as readonly string[]).includes(conflictMode)) {
       throw new CoParentError('Neplatný režim konfliktu.', 400);
     }
-    await CoParentService.assertMember(spaceId, user.id);
+    await CoParentService.assertParent(spaceId, user.id);
     const spaceDelegate = delegate(p, 'coParentSpace');
     const updated = await spaceDelegate.update({
       where: { id: spaceId },
@@ -379,7 +288,7 @@ export class CoParentService {
     const requestDelegate = delegate(p, 'coParentRequest');
     const request = await requestDelegate.findUnique({ where: { id: requestId } });
     if (!request) throw new CoParentError('Žádost nenalezena.', 404);
-    await CoParentService.assertMember(request.spaceId, userId);
+    await CoParentService.assertParent(request.spaceId, userId);
     if (request.status !== 'PENDING') {
       throw new CoParentError('O této žádosti už bylo rozhodnuto.', 409);
     }
@@ -502,7 +411,7 @@ export class CoParentService {
     }
     const currency = String(data.currency || 'CZK').toUpperCase();
     if (!/^[A-Z]{3}$/.test(currency)) throw new CoParentError('Neplatná měna.', 400);
-    await CoParentService.assertMember(spaceId, userId);
+    await CoParentService.assertParent(spaceId, userId);
     const expenseDelegate = delegate(p, 'coParentExpense');
     const expense = await expenseDelegate.create({
       data: {
@@ -531,7 +440,7 @@ export class CoParentService {
     const expenseDelegate = delegate(p, 'coParentExpense');
     const expense = await expenseDelegate.findUnique({ where: { id: expenseId } });
     if (!expense) throw new CoParentError('Výdaj nenalezen.', 404);
-    await CoParentService.assertMember(expense.spaceId, userId);
+    await CoParentService.assertParent(expense.spaceId, userId);
     if (expense.status !== 'PENDING') {
       throw new CoParentError('O tomto výdaji už bylo rozhodnuto.', 409);
     }
@@ -550,7 +459,7 @@ export class CoParentService {
     if (!data?.title?.trim() || !data?.content?.trim() || data.content.length > 20000) {
       throw new CoParentError('Dohoda musí mít název a obsah (max. 20000 znaků).', 400);
     }
-    await CoParentService.assertMember(spaceId, userId);
+    await CoParentService.assertParent(spaceId, userId);
     const agreementDelegate = delegate(p, 'coParentAgreement');
     const agreement = await agreementDelegate.create({
       data: {
@@ -588,7 +497,7 @@ export class CoParentService {
     if (!(COPARENT_ROLES as readonly string[]).includes(role)) {
       throw new CoParentError('Neplatná role pozvaného.', 400);
     }
-    await CoParentService.assertMember(spaceId, userId);
+    await CoParentService.assertParent(spaceId, userId);
     const inviteDelegate = delegate(p, 'coParentInvite');
 
     // Pozvat sám sebe ani stávajícího člena nedává smysl a mate to:
@@ -747,7 +656,7 @@ export class CoParentService {
   /** Apply AI Extracted Judgment Setup — jen pro člena prostoru. */
   public static async applyJudgmentSetup(spaceId: string, userId: string, data: any) {
     const p = requireDb();
-    await CoParentService.assertMember(spaceId, userId);
+    await CoParentService.assertParent(spaceId, userId);
 
     const nameParts = (data.childName || 'Dítě Novák').trim().split(' ');
     const firstName = nameParts[0] || 'Dítě';
@@ -773,20 +682,6 @@ export class CoParentService {
     });
 
     const handoverDelegate = delegate(p, 'coParentHandover');
-    const inviteDelegate = getDelegate(p, 'coParentInvite');
-    const pendingInvites = inviteDelegate?.findMany
-      ? (await inviteDelegate.findMany({
-          where: { spaceId, status: 'PENDING' },
-          orderBy: { createdAt: 'desc' },
-        })).filter((inv: any) => new Date(inv.expiresAt) > new Date())
-          .map((inv: any) => ({
-            // Kód vidí jen ověřený člen prostoru (assertMember výše) —
-            // Jiří ho v UI nikde neviděl, takže pozvánku nemohl předat.
-            id: inv.id, email: inv.email, role: inv.role, code: inv.code,
-            invitedBy: inv.invitedBy, expiresAt: inv.expiresAt, createdAt: inv.createdAt,
-          }))
-      : [];
-
     const now = new Date();
     const handover = await handoverDelegate.create({
       data: {

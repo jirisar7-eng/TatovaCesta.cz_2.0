@@ -230,6 +230,21 @@ export class CoParentController {
     }
   }
 
+  public static async resendInvite(req: AuthenticatedRequest, res: Response) {
+    try {
+      const { spaceId, inviteId } = req.body || {};
+      if (!spaceId || !inviteId) return res.status(400).json({ success: false, message: 'Chybí spaceId nebo inviteId.' });
+      const invite: any = await CoParentSharingService.resendInvite(spaceId, req.user!.id, inviteId);
+      res.status(201).json({
+        success: true, code: invite.code, invite,
+        emailSent: invite.emailSent === true,
+        ...(invite.emailSkipped ? { emailSkipped: invite.emailSkipped } : {}),
+      });
+    } catch (err: any) {
+      handleError(res, err, 'Chyba při opětovném odeslání pozvánky.');
+    }
+  }
+
   public static async removeMember(req: AuthenticatedRequest, res: Response) {
     try {
       const { spaceId, userId } = req.body || {};

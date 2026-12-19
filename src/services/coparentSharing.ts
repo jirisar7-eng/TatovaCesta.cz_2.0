@@ -51,7 +51,8 @@ export class CoParentSharingService {
    */
   public static async listPendingInvites(spaceId: string, userId: string) {
     const p = requireDb();
-    await CoParentService.assertMember(spaceId, userId);
+    // Pozvánky včetně kódu spravuje jen rodič, ne mediátor/advokát.
+    await CoParentService.assertParent(spaceId, userId);
     const invites = await delegate(p, 'coParentInvite').findMany({
       where: { spaceId, status: 'PENDING' },
       orderBy: { createdAt: 'desc' },
@@ -69,7 +70,7 @@ export class CoParentSharingService {
   /** Zneplatnění čekající pozvánky členem prostoru. */
   public static async revokeInvite(spaceId: string, userId: string, inviteId: string) {
     const p = requireDb();
-    await CoParentService.assertMember(spaceId, userId);
+    await CoParentService.assertParent(spaceId, userId);
     const inviteDelegate = delegate(p, 'coParentInvite');
     const invite = await inviteDelegate.findUnique({ where: { id: inviteId } });
     if (!invite || invite.spaceId !== spaceId) throw new CoParentError('Pozvánka nenalezena.', 404);
@@ -78,6 +79,30 @@ export class CoParentSharingService {
     await audit(p, spaceId, userId, 'INVITE_REVOKED', 'CoParentInvite', inviteId,
       `Zneplatněna pozvánka pro ${invite.email}.`);
     return stripSensitive({ id: updated.id, status: updated.status });
+  }
+
+  /**
+   * Znovu poslat pozvánku: starý kód zneplatní a vydá nový (stejný e-mail
+   * i role), zobrazí ho zvoucímu a pošle e-mailem. Platný je vždy jen
+   * nejnovější kód; stav odeslání e-mailu se vrací pravdivě.
+   */
+  public static async resendInvite(
+    spaceId: string, userId: string, inviteId: string,
+    deps: { sendEmail?: Parameters<typeof CoParentService.createInvite>[4]['sendEmail'] } = {},
+  ) {
+    const p = requireDb();
+    await CoParentService.assertParent(spaceId, userId);
+    const invite = await delegate(p, 'coParentInvite').findUnique({ where: { id: inviteId } });
+    if (!invite || invite.spaceId !== spaceId) throw new CoParentError('Pozvánka nenalezena.', 404);
+    if (invite.status !== 'PENDING') throw new CoParentError('Tato pozvánka už nečeká na přijetí.', 409);
+    // createInvite zneplatní předchozí čekající pozvánky pro stejný e-mail
+    // (tedy i tuto), vydá nový kód a pošle pozvánkový e-mail.
+    const created: any = await CoParentService.createInvite(
+      spaceId, userId, invite.email, invite.role, deps,
+    );
+    await audit(p, spaceId, userId, 'INVITE_RESENT', 'CoParentInvite', created.id,
+      `Pozvánka pro ${invite.email} odeslána znovu s novým kódem; starý kód zneplatněn.`);
+    return created;
   }
 
   /**
@@ -91,8 +116,13 @@ export class CoParentSharingService {
     if (targetUserId === space.ownerId) {
       throw new CoParentError('Vlastníka prostoru nelze odebrat.', 400);
     }
-    if (actorId !== space.ownerId && actorId !== targetUserId) {
-      throw new CoParentError('Odebrat jiného člena může jen vlastník prostoru; sami můžete prostor opustit.', 403);
+    if (actorId !== targetUserId) {
+      // Správa členů je jen pro rodiče a v rámci nich jen pro vlastníka;
+      // sami prostor opustit může každý člen vč. mediátora/advokáta.
+      await CoParentService.assertParent(spaceId, actorId);
+      if (actorId !== space.ownerId) {
+        throw new CoParentError('Odebrat jiného člena může jen vlastník prostoru; sami můžete prostor opustit.', 403);
+      }
     }
     const memberDelegate = delegate(p, 'coParentMember');
     const member = await memberDelegate.findFirst({ where: { spaceId, userId: targetUserId } });
@@ -114,7 +144,7 @@ export class CoParentSharingService {
     if (birthDate && !/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
       throw new CoParentError('Datum narození zadejte ve tvaru RRRR-MM-DD.', 400);
     }
-    await CoParentService.assertMember(spaceId, userId);
+    await CoParentService.assertParent(spaceId, userId);
     const child = await delegate(p, 'coParentChild').create({
       data: { spaceId, firstName, lastName, birthDate, notes: text(data?.notes, 2000) || null },
     });
@@ -133,7 +163,7 @@ export class CoParentSharingService {
     if (endDate && endDate < startDate) throw new CoParentError('Konec události nesmí být před začátkem.', 400);
     const category = (COPARENT_EVENT_CATEGORIES as readonly string[]).includes(data?.category)
       ? data.category : 'CARE';
-    await CoParentService.assertMember(spaceId, userId);
+    await CoParentService.assertParent(spaceId, userId);
     const event = await delegate(p, 'coParentEvent').create({
       data: { spaceId, title, description: text(data?.description, 5000) || null, startDate, endDate, category },
     });
@@ -154,7 +184,7 @@ export class CoParentSharingService {
     if (!location) throw new CoParentError('U předání uveďte místo.', 400);
     const status = (COPARENT_HANDOVER_STATUSES as readonly string[]).includes(data?.status)
       ? data.status : 'SCHEDULED';
-    await CoParentService.assertMember(spaceId, userId);
+    await CoParentService.assertParent(spaceId, userId);
     const handover = await delegate(p, 'coParentHandover').create({
       data: { spaceId, scheduledAt, location, status, notes: text(data?.notes, 5000) || null },
     });
@@ -168,7 +198,7 @@ export class CoParentSharingService {
     const p = requireDb();
     const name = text(data?.name, 300);
     if (!name) throw new CoParentError('Věc musí mít název.', 400);
-    const space = await CoParentService.assertMember(spaceId, userId);
+    const space = await CoParentService.assertParent(spaceId, userId);
     const holderId = text(data?.holderId, 100) || userId;
     if (holderId !== space.ownerId) {
       const holder = await delegate(p, 'coParentMember').findFirst({
@@ -195,7 +225,7 @@ export class CoParentSharingService {
     if (!healthNotes && !schoolNotes) {
       throw new CoParentError('Denní záznam musí mít poznámku o zdraví nebo škole.', 400);
     }
-    await CoParentService.assertMember(spaceId, userId);
+    await CoParentService.assertParent(spaceId, userId);
     const child = await delegate(p, 'coParentChild').findUnique({ where: { id: childId } });
     if (!child || child.spaceId !== spaceId) {
       throw new CoParentError('Dítě nepatří do tohoto prostoru.', 400);
@@ -231,7 +261,7 @@ export class CoParentSharingService {
         throw new CoParentError('Odkaz na dokument musí začínat https://.', 400);
       }
     }
-    await CoParentService.assertMember(spaceId, userId);
+    await CoParentService.assertParent(spaceId, userId);
     const document = await delegate(p, 'coParentDocument').create({
       data: {
         spaceId, title, fileUrl,

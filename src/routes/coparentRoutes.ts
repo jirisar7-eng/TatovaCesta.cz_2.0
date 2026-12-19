@@ -44,6 +44,7 @@ router.post('/invite/accept', inviteAcceptLimiter as any, CoParentController.acc
 router.get('/members', CoParentController.getMembers);
 router.get('/invite/pending', CoParentController.listPendingInvites);
 router.post('/invite/revoke', CoParentController.revokeInvite);
+router.post('/invite/resend', inviteCreateLimiter as any, CoParentController.resendInvite);
 router.post('/members/remove', CoParentController.removeMember);
 router.post('/children', CoParentController.addChild);
 router.post('/events', CoParentController.createEvent);

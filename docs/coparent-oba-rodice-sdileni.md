@@ -12,7 +12,9 @@ Stav k 19. 12. 2026 (lokálně, runtime na produkci NOT_VERIFIED).
    SMTP na serveru se e-mail neodešle a UI to pravdivě ohlásí
    (`emailSent: false`); kód je v tom případě vidět zvoucímu hned po
    vytvoření i u čekajících pozvánek v přehledu a Nastavení (monospace,
-   kopírovatelný) — vidí ho jen ověření členové prostoru. Selhání
+   kopírovatelný) — vidí ho jen rodič v prostoru (ne mediátor/advokát).
+   Tlačítko **Znovu poslat / nový kód** u čekající pozvánky starý kód
+   zneplatní, vydá nový, zobrazí ho a pošle e-mailem. Selhání
    e-mailu pozvánku neruší a kód se nikdy nezapisuje do audit logu.
 3. Přijmout pozvánku může účet, jehož hlavní **nebo propojený
    Google/Microsoft e-mail** odpovídá e-mailu pozvánky.
@@ -27,6 +29,17 @@ Stav k 19. 12. 2026 (lokálně, runtime na produkci NOT_VERIFIED).
    odebrat nejde.
 6. Pozvat sám sebe ani stávajícího člena nejde — server to odmítne
    s vysvětlením.
+
+## Práva rolí
+
+Rodič/Otec/Matka (vč. vlastníka) mají plná rodičovská práva. Mediátor
+a advokát/právní zástupce mají jen čtení a komunikaci (zprávy,
+strukturované žádosti, export záznamů). Backend jim odmítne (403):
+pozvánky a jejich správu vč. seznamu čekajících s kódem, správu členů
+(sami prostor opustit smí), přidávání dětí/událostí/předání/věcí/
+denních záznamů/dokumentů, výdaje a dohody, rozhodování o žádostech
+a výdajích, režim konfliktu a import rozsudku. Mazání dětí/dohod
+endpoint nemá; kdyby vznikl, musí být jen pro rodiče.
 
 ## Sdílený obsah
 

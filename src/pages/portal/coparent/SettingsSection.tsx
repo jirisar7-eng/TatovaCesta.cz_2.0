@@ -17,7 +17,7 @@ export const SettingsSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
       setTimeout(() => setCopiedInviteId(null), 3000);
     } catch { /* kód jde označit a zkopírovat ručně (select-all) */ }
   };
-  const { activeTab, space, dashboard, setShowInviteModal, pairCodeInput, setPairCodeInput, members, handleAcceptInvite, handleConflictModeChange, conflictMode, spaces, switchSpace, handleRevokeInvite, handleRemoveMember } = cp;
+  const { activeTab, space, dashboard, setShowInviteModal, pairCodeInput, setPairCodeInput, members, handleAcceptInvite, handleConflictModeChange, conflictMode, spaces, switchSpace, handleRevokeInvite, handleRemoveMember, handleResendInvite, inviteResult, setInviteResult } = cp;
   return (
     <>
       {/* TAB 14: SETTINGS */}
@@ -135,15 +135,50 @@ export const SettingsSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
                         </span>
                       )}
                     </div>
-                    <button
-                      onClick={() => handleRevokeInvite(inv.id)}
-                      className="min-h-[44px] px-4 py-2 bg-white text-rose-700 border border-rose-300 rounded-xl text-sm font-bold cursor-pointer hover:bg-rose-50 shrink-0"
-                    >
-                      Zneplatnit
-                    </button>
+                    <span className="flex flex-wrap gap-2 shrink-0">
+                      <button
+                        onClick={() => handleResendInvite(inv.id)}
+                        className="min-h-[44px] px-4 py-2 bg-blue-900 text-white rounded-xl text-sm font-bold cursor-pointer hover:bg-blue-800"
+                      >
+                        Znovu poslat / nový kód
+                      </button>
+                      <button
+                        onClick={() => handleRevokeInvite(inv.id)}
+                        className="min-h-[44px] px-4 py-2 bg-white text-rose-700 border border-rose-300 rounded-xl text-sm font-bold cursor-pointer hover:bg-rose-50"
+                      >
+                        Zneplatnit
+                      </button>
+                    </span>
                   </div>
                 ))}
-                <p className="text-sm text-amber-800">Pozvánku posíláme pozvanému e-mailem; kód tu vidíte jako zálohu, kdyby e-mail nedorazil. Kód vidí jen členové prostoru a přijmout ho může jen účet s pozvaným e-mailem (platí i propojený Google/Microsoft).</p>
+                <p className="text-sm text-amber-800">Pozvánku posíláme pozvanému e-mailem; kód tu vidíte jako zálohu, kdyby e-mail nedorazil. Kód a čekající pozvánky vidí a spravuje jen rodič (ne mediátor/advokát) a přijmout ho může jen účet s pozvaným e-mailem (platí i propojený Google/Microsoft). Tlačítko „Znovu poslat / nový kód“ starý kód zneplatní, vydá nový a pošle ho e-mailem.</p>
+                {inviteResult?.code && (
+                  <div className="bg-white rounded-xl border border-emerald-300 p-4 space-y-3 text-center">
+                    <div className="text-sm font-bold text-slate-700">Nový párovací kód pro {inviteResult.invite?.email}</div>
+                    <div className="text-3xl font-extrabold font-mono tracking-widest text-blue-900 bg-slate-50 py-3 px-6 rounded-xl border border-slate-300 inline-block select-all">
+                      {inviteResult.code}
+                    </div>
+                    <p className="text-sm text-slate-700">
+                      {inviteResult.emailSent
+                        ? 'Pozvánka s tímto kódem byla odeslána e-mailem. Platnost je 48 hodin.'
+                        : 'E-mail se nepodařilo odeslat (odesílání e-mailů není na serveru nastavené, nebo odeslání selhalo). Kód zkopírujte a předejte pozvanému sami. Platnost je 48 hodin.'}
+                    </p>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <button
+                        onClick={() => copyInviteCode({ id: 'resent', code: inviteResult.code })}
+                        className="min-h-[44px] px-5 py-2 bg-blue-900 text-white rounded-xl text-sm font-bold cursor-pointer hover:bg-blue-800"
+                      >
+                        {copiedInviteId === 'resent' ? 'Zkopírováno' : 'Kopírovat kód'}
+                      </button>
+                      <button
+                        onClick={() => setInviteResult(null)}
+                        className="min-h-[44px] px-5 py-2 bg-slate-100 text-slate-700 rounded-xl text-sm font-bold cursor-pointer hover:bg-slate-200"
+                      >
+                        Skrýt kód
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
