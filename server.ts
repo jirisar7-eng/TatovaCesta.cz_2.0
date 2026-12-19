@@ -272,6 +272,7 @@ app.use('/api/ai', aiRoutes);
 // Config and quota status
 app.use(stateRoutes);
 app.use(authRoutes);
+import('./src/services/outboxService').then(m => m.startEmailOutboxWorker()).catch(() => {});
 app.use(authSecurityRoutes);
 app.use(adminUsersRoutes);
 app.use(adminSystemRoutes);

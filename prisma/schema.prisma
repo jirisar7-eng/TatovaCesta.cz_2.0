@@ -69,6 +69,9 @@ model User {
   profile                  UserProfile?
   preferences              UserPreference?
   pushSubscriptions        PushSubscription[]
+  authSessions             AuthSession[]
+  authTokens               AuthToken[]
+  emailVerifiedAt          DateTime?
   documentData             UserDocumentData[]
   userRoles                UserRole[]
   articles                 Article[]                  @relation("UserArticles")
@@ -3376,4 +3379,116 @@ model PushSubscription {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([userId])
+}
+
+// Nocni smena 19./20. 12. 2026: provozni jadro, auth, identita,
+// dukazni vrstva a AI evidence. Vse aditivni, stare modely se nemazou.
+enum OutboxStatus { PENDING PROCESSING SENT FAILED DEAD }
+model EmailOutbox {
+  id String @id @default(uuid())
+  idempotencyKey String @unique
+  recipient String
+  subject String
+  html String @db.Text
+  text String @db.Text
+  status OutboxStatus @default(PENDING)
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  claimedUntil DateTime?
+  lastError String?
+  sentAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status, nextAttemptAt])
+}
+model AuthSession {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  tokenHash String @unique
+  userAgent String? @db.Text
+  expiresAt DateTime
+  revokedAt DateTime?
+  lastSeenAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  @@index([userId, revokedAt, expiresAt])
+}
+enum AuthTokenPurpose { PASSWORD_RESET EMAIL_VERIFY }
+model AuthToken {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  purpose AuthTokenPurpose
+  tokenHash String @unique
+  expiresAt DateTime
+  usedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([userId, purpose, usedAt, expiresAt])
+}
+model IdentityLink {
+  id String @id @default(uuid())
+  canonicalKey String
+  entityKind String @default("CHILD")
+  status String @default("CANDIDATE")
+  method String @default("BACKFILL_HEURISTIC")
+  sourceSystem String
+  sourceModel String
+  sourceId String
+  relation String @default("same-person")
+  confidence String @default("candidate")
+  createdById String?
+  createdAt DateTime @default(now())
+  @@unique([sourceSystem, sourceModel, sourceId])
+  @@index([canonicalKey])
+}
+model StoredFile {
+  id String @id @default(uuid())
+  ownerId String?
+  bucket String
+  objectKey String
+  fileHash String
+  size Int
+  mimeType String
+  scanStatus String @default("NOT_SCANNED")
+  scannedAt DateTime?
+  retentionUntil DateTime?
+  deletedAt DateTime?
+  createdAt DateTime @default(now())
+  @@unique([bucket, objectKey])
+  @@index([fileHash])
+  @@index([ownerId, deletedAt])
+}
+model AuditEvent {
+  id String @id @default(uuid())
+  actorId String?
+  action String
+  entityType String
+  entityId String?
+  metadata Json?
+  prevHash String?
+  eventHash String @unique
+  createdAt DateTime @default(now())
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+}
+model AiRun {
+  id String @id @default(uuid())
+  provider String
+  model String
+  purpose String
+  status String @default("QUEUED")
+  actorId String?
+  sensitiveData Boolean @default(true)
+  policyDecision String?
+  tokenSource String?
+  parentRunId String?
+  promptVersion String?
+  inputTokens Int?
+  outputTokens Int?
+  latencyMs Int?
+  errorCode String?
+  createdAt DateTime @default(now())
+  finishedAt DateTime?
+  @@index([provider, model, createdAt])
+  @@index([purpose, status, createdAt])
 }
