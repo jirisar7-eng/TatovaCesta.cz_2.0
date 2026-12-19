@@ -28,7 +28,7 @@ export class AresApiClient {
       throw new Error('AresApiClient can only be instantiated in a secure server-side Node.js environment.');
     }
 
-    this.baseUrl = config?.baseUrl || process.env.ARES_BASE_URL || 'https://ares.gov.cz/ekonomicke-subjekty-v-ares/restApi';
+    this.baseUrl = config?.baseUrl || process.env.ARES_BASE_URL || 'https://ares.gov.cz/ekonomicke-subjekty-v-be/rest';
     this.timeoutMs = config?.timeoutMs ?? 10000;
     this.maxResponseSizeBytes = config?.maxResponseSizeBytes ?? 10 * 1024 * 1024; // 10MB
     this.customFetch = config?.customFetch;

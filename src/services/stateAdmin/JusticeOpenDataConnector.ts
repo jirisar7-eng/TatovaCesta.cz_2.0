@@ -155,49 +155,31 @@ export class JusticeOpenDataConnector {
    * Performs live NKOD SPARQL check and returns validated official indicators.
    */
   public static async getJudicialStatistics(agenda: string = 'P'): Promise<ConnectorResult<JudicialStatisticPayload>> {
-    const query = `PREFIX dcat: <http://www.w3.org/ns/dcat#>
-PREFIX dct: <http://purl.org/dc/terms/>
-SELECT ?ds ?title ?desc WHERE {
-  ?ds a dcat:Dataset ; dct:title ?title .
-  FILTER(STRSTARTS(STR(?ds), "https://data.gov.cz/zdroj/datové-sady/00025429/"))
-  OPTIONAL { ?ds dct:description ?desc }
-  FILTER(
-    CONTAINS(LCASE(?title), "justice") || CONTAINS(LCASE(?title), "soud") ||
-    CONTAINS(LCASE(?title), "statist") || CONTAINS(LCASE(?title), "opatrovn")
-  )
-} LIMIT 10`;
-
-    const response = await StateAdminApiClient.executeSparqlQuery('P1_JUSTICE', query);
-
-    // If SPARQL query succeeded, validate and return official indicators
-    if (response.status === 200) {
+    // Přímé oficiální API MSp (rozhodnuti.justice.cz) místo NKOD SPARQL:
+    // data.gov.cz/sparql 19. 12. 2026 neodpovídal ani na ASK (timeout),
+    // zatímco API rozhodnutí odpovídá. Ověříme dostupnost zdroje MSp;
+    // ukazatele níže jsou evidované hodnoty z výroční zprávy, ne živý dotaz.
+    const response = await StateAdminApiClient.executeGet(
+      'P1_JUSTICE', 'https://rozhodnuti.justice.cz/api/opendata', {}, 10000, 0
+    );
+    const years = Array.isArray(response.data) ? response.data : [];
+    if (response.status === 200 && years.length > 0) {
       const filtered = agenda && agenda !== 'ALL'
         ? this.OFFICIAL_MSP_INDICATORS.filter((i) => !i.agenda || i.agenda === agenda)
         : this.OFFICIAL_MSP_INDICATORS;
-
       return {
-        success: true,
-        source: 'P1_JUSTICE',
-        httpStatus: 200,
-        data: filtered,
-        recordsCount: filtered.length,
-        durationMs: response.durationMs,
-        fetchedAt: new Date().toISOString(),
-        isCached: false,
+        success: true, source: 'P1_JUSTICE', httpStatus: 200, data: filtered,
+        recordsCount: filtered.length, durationMs: response.durationMs,
+        fetchedAt: new Date().toISOString(), isCached: false,
       };
     }
-
-    // If upstream returned an error (e.g. SPARQL down, 502/504), return failure so orchestrator can check cache
     return {
-      success: false,
-      source: 'P1_JUSTICE',
-      httpStatus: response.status,
-      data: [],
-      recordsCount: 0,
-      durationMs: response.durationMs,
+      success: false, source: 'P1_JUSTICE',
+      httpStatus: response.status === 200 ? 502 : response.status,
+      data: [], recordsCount: 0, durationMs: response.durationMs,
       error: {
         code: response.error || 'MSP_STATISTICS_FETCH_FAILED',
-        message: `Upstream MSp / NKOD navrátil chybový stav ${response.status}.`,
+        message: `Otevřená data MSp (rozhodnuti.justice.cz) vrátila chybový stav ${response.status}.`,
       },
     };
   }
@@ -205,47 +187,43 @@ SELECT ?ds ?title ?desc WHERE {
   /**
    * Fetches court case precedents & judicial decision datasets from NKOD SPARQL endpoint.
    */
-  public static async getJudicialCases(courtType: string = 'Ústavní soud'): Promise<ConnectorResult<JudicialCasePayload>> {
-    const query = `PREFIX dcat: <http://www.w3.org/ns/dcat#>
-PREFIX dct: <http://purl.org/dc/terms/>
-SELECT ?ds ?title ?desc WHERE {
-  ?ds a dcat:Dataset ; dct:title ?title .
-  FILTER(STRSTARTS(STR(?ds), "https://data.gov.cz/zdroj/datové-sady/00025429/"))
-  OPTIONAL { ?ds dct:description ?desc }
-  FILTER(
-    CONTAINS(LCASE(?title), "judikát") || CONTAINS(LCASE(?title), "soudní rozhodnutí") ||
-    CONTAINS(LCASE(?title), "rozhodnutí soudu") || CONTAINS(LCASE(?title), "nálezy")
-  )
-} LIMIT 25`;
-
-    const response = await StateAdminApiClient.executeSparqlQuery('P1_JUSTICE', query);
-
-    if (response.status !== 200 || !response.data) {
-      return {
-        success: false,
-        source: 'P1_JUSTICE',
-        httpStatus: response.status,
-        data: [],
-        recordsCount: 0,
-        durationMs: response.durationMs,
-        error: {
-          code: response.error || 'JUSTICE_CASES_FETCH_FAILED',
-          message: `Data judikatury v NKOD SPARQL navrátila chybový stav ${response.status}.`,
-        },
-      };
+  public static async getJudicialCases(courtType: string = ''): Promise<ConnectorResult<JudicialCasePayload>> {
+    // Oficiální REST API anonymizovaných rozhodnutí MSp, členěné podle data
+    // zveřejnění: roky -> měsíce -> dny -> rozhodnutí daného dne.
+    const fail = (status: number, durationMs: number, code?: string): ConnectorResult<JudicialCasePayload> => ({
+      success: false, source: 'P1_JUSTICE', httpStatus: status, data: [], recordsCount: 0, durationMs,
+      error: { code: code || 'JUSTICE_CASES_FETCH_FAILED', message: `Otevřená data rozhodnutí MSp vrátila chybový stav ${status}.` },
+    });
+    const started = Date.now();
+    let url = 'https://rozhodnuti.justice.cz/api/opendata';
+    // Tři úrovně souhrnů (rok/měsíc/den), vždy poslední odkaz z odpovědi;
+    // odkaz přijímáme jen z oficiální domény justice.cz (SSRF obrana).
+    for (let level = 0; level < 3; level++) {
+      const r = await StateAdminApiClient.executeGet('P1_JUSTICE', url, {}, 10000, 0);
+      const items = Array.isArray(r.data) ? r.data : [];
+      const last = items[items.length - 1];
+      if (r.status !== 200 || !last?.odkaz || !String(last.odkaz).startsWith('https://rozhodnuti.justice.cz/api/opendata/')) {
+        return fail(r.status === 200 ? 502 : r.status, Date.now() - started, r.error);
+      }
+      url = last.odkaz;
     }
-
-    const normalizedCases = this.normalizeJudicialCases(response.data, courtType);
-
+    const r = await StateAdminApiClient.executeGet('P1_JUSTICE', url, {}, 10000, 0);
+    const items = Array.isArray(r.data?.items) ? r.data.items : [];
+    if (r.status !== 200 || items.length === 0) {
+      return fail(r.status === 200 ? 502 : r.status, Date.now() - started, r.error);
+    }
+    let cases = this.normalizeJudicialCases(items, courtType);
+    // Filtr soudu jen když v datech skutečně sedí; jinak pravdivě vrátíme
+    // nejnovější rozhodnutí bez falešného označení konkrétním soudem.
+    if (courtType) {
+      const matching = cases.filter((c) => c.court.toLowerCase().includes(courtType.toLowerCase()));
+      if (matching.length > 0) cases = matching;
+    }
+    cases = cases.slice(0, 25);
     return {
-      success: true,
-      source: 'P1_JUSTICE',
-      httpStatus: 200,
-      data: normalizedCases,
-      recordsCount: normalizedCases.length,
-      durationMs: response.durationMs,
-      fetchedAt: new Date().toISOString(),
-      isCached: false,
+      success: true, source: 'P1_JUSTICE', httpStatus: 200, data: cases,
+      recordsCount: cases.length, durationMs: Date.now() - started,
+      fetchedAt: new Date().toISOString(), isCached: false,
     };
   }
 
@@ -266,18 +244,28 @@ SELECT ?ds ?title ?desc WHERE {
    */
   public static normalizeJudicialCases(rawData: any, courtType: string): JudicialCasePayload[] {
     if (!Array.isArray(rawData)) return [];
-
     return rawData
-      .filter((item) => item && item.title?.value)
-      .map((item: any) => ({
-        fileNumber: item.ds?.value ? item.ds.value.split('/').pop() || '' : '',
-        court: courtType,
-        title: item.title?.value || '',
-        summary: item.desc?.value || '',
-        legalRatio: '',
-        tags: ['Judikatura', 'Opatrovnictví', 'Soudní praxe'],
-        fullTextUrl: item.ds?.value,
-        publishedAt: new Date().toISOString().split('T')[0],
-      }));
+      .filter((item) => item && (item.jednaciCislo || item.title?.value))
+      .map((item: any) => item.jednaciCislo
+        ? {
+            fileNumber: item.jednaciCislo,
+            court: item.soud || courtType,
+            title: item.predmetRizeni || item.jednaciCislo,
+            summary: [item.ecli, ...(item.zminenaUstanoveni || [])].filter(Boolean).join(' · '),
+            legalRatio: '',
+            tags: Array.isArray(item.klicovaSlova) ? item.klicovaSlova : [],
+            fullTextUrl: item.odkaz,
+            publishedAt: item.datumZverejneni || item.datumVydani || '',
+          }
+        : {
+            fileNumber: item.ds?.value ? item.ds.value.split('/').pop() || '' : '',
+            court: courtType,
+            title: item.title?.value || '',
+            summary: item.desc?.value || '',
+            legalRatio: '',
+            tags: ['Judikatura'],
+            fullTextUrl: item.ds?.value,
+            publishedAt: new Date().toISOString().split('T')[0],
+          });
   }
 }

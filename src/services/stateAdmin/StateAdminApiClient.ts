@@ -131,6 +131,30 @@ export class StateAdminApiClient {
     timeoutMs: number = 10000,
     maxRetries: number = 1
   ): Promise<{ status: number; data: any; durationMs: number; error?: string }> {
+    return this.executeRequest(source, urlStr, headers, timeoutMs, maxRetries, 'GET');
+  }
+
+  /** POST s JSON tělem (např. ARES vyhledávání) se stejnou SSRF/audit ochranou. */
+  public static async executePostJson(
+    source: StateAdminSourceCategory,
+    urlStr: string,
+    payload: Record<string, unknown>,
+    timeoutMs: number = 10000
+  ): Promise<{ status: number; data: any; durationMs: number; error?: string }> {
+    return this.executeRequest(
+      source, urlStr, { 'Content-Type': 'application/json' }, timeoutMs, 0, 'POST', JSON.stringify(payload)
+    );
+  }
+
+  private static async executeRequest(
+    source: StateAdminSourceCategory,
+    urlStr: string,
+    headers: Record<string, string>,
+    timeoutMs: number,
+    maxRetries: number,
+    method: 'GET' | 'POST',
+    body?: string
+  ): Promise<{ status: number; data: any; durationMs: number; error?: string }> {
     const startTime = Date.now();
 
     // 1. Browser Defense Check
@@ -179,7 +203,8 @@ export class StateAdminApiClient {
 
       try {
         const response = await apiFetch(urlStr, {
-          method: 'GET',
+          method,
+          ...(body ? { body } : {}),
           headers: {
             'User-Agent': 'TataMaPravo-StateAdminHub/1.0 (+https://ai.tatovacesta.cz)',
             Accept: 'application/json, text/plain, */*',
@@ -216,7 +241,7 @@ export class StateAdminApiClient {
           };
         }
 
-        this.recordAudit(source, urlStr, 200, durationMs, true, Array.isArray(json) ? json.length : 1);
+        this.recordAudit(source, urlStr, 200, durationMs, true, Array.isArray(json) ? json.length : Array.isArray(json.items) ? json.items.length : Array.isArray(json.ekonomickeSubjekty) ? json.ekonomickeSubjekty.length : 1);
         return {
           status: 200,
           data: json,

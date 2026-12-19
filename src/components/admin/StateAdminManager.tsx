@@ -207,7 +207,7 @@ export const StateAdminManager: React.FC = () => {
                 State Administration Hub
               </span>
               <span className="text-xs text-slate-500 font-mono">
-                ČSÚ • NKOD • MSp • e-Sbírka
+                ČSÚ DataStat • MSp rozhodnutí • ARES • e-Sbírka
               </span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
@@ -396,7 +396,7 @@ export const StateAdminManager: React.FC = () => {
             >
               <option value="ALL">Všechny zdroje ({auditLogs.length})</option>
               <option value="P1_JUSTICE">P1: MSp OpenData</option>
-              <option value="P2_CSU_NKOD">P2: ČSÚ / NKOD</option>
+              <option value="P2_CSU_NKOD">P2: ČSÚ DataStat</option>
               <option value="P3_PUBLIC_REGISTRY">P3: Registr OVM</option>
               <option value="P4_E_LEGISLATIVA">P4: e-Legislativa</option>
             </select>

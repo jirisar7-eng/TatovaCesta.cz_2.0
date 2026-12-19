@@ -42,7 +42,7 @@ export class StateAdminHubService {
     const newest = audits[0]?.timestamp ? new Date(audits[0].timestamp).getTime() : 0;
     if (!audits.length || Date.now() - newest > 60 * 60 * 1000) {
       await Promise.allSettled([
-        JusticeOpenDataConnector.getJudicialCases('Ústavní soud').catch(() => null),
+        JusticeOpenDataConnector.getJudicialCases('').catch(() => null),
         CsuNkodConnector.searchNkodDatasets('rodina').catch(() => null),
         PublicRegistryConnector.getOvmEntities('SOUD').catch(() => null),
         ELegislativaConnector.getLegislativeBills('89/2012').catch(() => null),
@@ -116,21 +116,21 @@ export class StateAdminHubService {
         'Otevřená data a judikatura MSp',
         'Ministerstvo spravedlnosti ČR',
         'P1',
-        'https://data.gov.cz/sparql (MSp Datasets)'
+        'https://rozhodnuti.justice.cz/api/opendata (MSp rozhodnutí)'
       ),
       P2_CSU_NKOD: buildConnectorHealth(
         'P2_CSU_NKOD',
-        'Demografické statistiky a NKOD',
-        'Český statistický úřad & NKOD',
+        'Demografické statistiky ČSÚ',
+        'Český statistický úřad (DataStat)',
         'P2',
-        'https://data.gov.cz/sparql (ČSÚ Datasets)'
+        'https://data.csu.gov.cz/api/katalog/v1/sady (ČSÚ DataStat)'
       ),
       P3_PUBLIC_REGISTRY: buildConnectorHealth(
         'P3_PUBLIC_REGISTRY',
-        'Registr orgánů veřejné moci (OVM)',
+        'Registr subjektů (ARES)',
         'Soudy, OSPOD & ARES',
         'P3',
-        'https://data.gov.cz/sparql (OVM Registry)'
+        'https://ares.gov.cz/ekonomicke-subjekty-v-be/rest (ARES)'
       ),
       P4_E_LEGISLATIVA: buildConnectorHealth(
         'P4_E_LEGISLATIVA',
@@ -174,7 +174,7 @@ export class StateAdminHubService {
   }> {
     // Run all connector queries with isolated try/catch so one failure never blocks others
     await Promise.allSettled([
-      JusticeOpenDataConnector.getJudicialCases('Ústavní soud').catch(() => null),
+      JusticeOpenDataConnector.getJudicialCases('').catch(() => null),
       CsuNkodConnector.searchNkodDatasets('rodina').catch(() => null),
       PublicRegistryConnector.getOvmEntities('SOUD').catch(() => null),
       ELegislativaConnector.getLegislativeBills('89/2012').catch(() => null),

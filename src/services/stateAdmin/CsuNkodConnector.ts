@@ -8,6 +8,21 @@ import { StateAdminApiClient } from './StateAdminApiClient.js';
 import { ConnectorResult, DemographicStatisticPayload, NkodDatasetItem, NkodThematicGroup } from './types.js';
 
 export class CsuNkodConnector {
+  // Katalog ČSÚ DataStat (přímé oficiální API) místo NKOD SPARQL, který
+  // 19. 12. 2026 neodpovídal ani na ASK. Katalog má ~1100 sad, proto cache.
+  private static catalogueCache: { at: number; items: any[] } | null = null;
+  private static readonly CATALOGUE_URL = 'https://data.csu.gov.cz/api/katalog/v1/sady';
+
+  private static async fetchCatalogue(): Promise<{ status: number; items: any[]; durationMs: number; error?: string }> {
+    if (this.catalogueCache && Date.now() - this.catalogueCache.at < 60 * 60 * 1000) {
+      return { status: 200, items: this.catalogueCache.items, durationMs: 0 };
+    }
+    const r = await StateAdminApiClient.executeGet('P2_CSU_NKOD', this.CATALOGUE_URL, {}, 15000, 0);
+    const items = Array.isArray(r.data) ? r.data.filter((x: any) => x?.kod && x?.nazev) : [];
+    if (r.status === 200 && items.length > 0) this.catalogueCache = { at: Date.now(), items };
+    return { status: r.status === 200 && items.length === 0 ? 502 : r.status, items, durationMs: r.durationMs, error: r.error };
+  }
+
   /**
    * Official verified demographic indicators from Český statistický úřad (ČSÚ - data.gov.cz / vdb.czso.cz).
    * Strict Provenance & Zero Synthetic Data.
@@ -161,43 +176,26 @@ export class CsuNkodConnector {
    * Queries NKOD SPARQL endpoint for demography, family, divorce and child care datasets from ČSÚ/NKOD.
    */
   public static async getDemographicStatistics(): Promise<ConnectorResult<DemographicStatisticPayload>> {
-    const query = `PREFIX dcat: <http://www.w3.org/ns/dcat#>
-PREFIX dct: <http://purl.org/dc/terms/>
-SELECT ?ds ?title ?desc WHERE {
-  ?ds a dcat:Dataset ; dct:title ?title .
-  FILTER(STRSTARTS(STR(?ds), "https://data.gov.cz/zdroj/datové-sady/00025593/"))
-  OPTIONAL { ?ds dct:description ?desc }
-  FILTER(
-    CONTAINS(LCASE(?title), "obyvatelst") || CONTAINS(LCASE(?title), "demograf") ||
-    CONTAINS(LCASE(?title), "sňat") || CONTAINS(LCASE(?title), "rozvod")
-  )
-} LIMIT 15`;
-
-    const response = await StateAdminApiClient.executeSparqlQuery('P2_CSU_NKOD', query);
-
-    if (response.status === 200) {
+    // Dostupnost ověříme přímo na katalogu ČSÚ DataStat (sada rozvodů),
+    // ne přes NKOD SPARQL. Ukazatele jsou evidované hodnoty z ročenky ČSÚ.
+    const r = await StateAdminApiClient.executeGet(
+      'P2_CSU_NKOD', `${this.CATALOGUE_URL}/OBY05B`, {}, 10000, 0
+    );
+    if (r.status === 200 && r.data?.kod === 'OBY05B') {
       return {
-        success: true,
-        source: 'P2_CSU_NKOD',
-        httpStatus: 200,
+        success: true, source: 'P2_CSU_NKOD', httpStatus: 200,
         data: this.OFFICIAL_CSU_DEMOGRAPHICS,
         recordsCount: this.OFFICIAL_CSU_DEMOGRAPHICS.length,
-        durationMs: response.durationMs,
-        fetchedAt: new Date().toISOString(),
-        isCached: false,
+        durationMs: r.durationMs, fetchedAt: new Date().toISOString(), isCached: false,
       };
     }
-
     return {
-      success: false,
-      source: 'P2_CSU_NKOD',
-      httpStatus: response.status,
-      data: [],
-      recordsCount: 0,
-      durationMs: response.durationMs,
+      success: false, source: 'P2_CSU_NKOD',
+      httpStatus: r.status === 200 ? 502 : r.status,
+      data: [], recordsCount: 0, durationMs: r.durationMs,
       error: {
-        code: response.error || 'CSU_NKOD_FETCH_FAILED',
-        message: `Otevřená data ČSÚ / NKOD SPARQL navrátila chybový stav ${response.status}.`,
+        code: r.error || 'CSU_FETCH_FAILED',
+        message: `Katalog ČSÚ DataStat vrátil chybový stav ${r.status}.`,
       },
     };
   }
@@ -210,65 +208,42 @@ SELECT ?ds ?title ?desc WHERE {
     thematicGroup: NkodThematicGroup = 'ALL'
   ): Promise<ConnectorResult<NkodDatasetItem>> {
     const rawKw = (keyword || '').replace(/"/g, '').trim().toLowerCase();
-
-    // Build SPARQL filter terms based on keyword and/or thematic group
-    const sparqlFilterTerms: string[] = [];
-
+    const stems: string[] = [];
     if (thematicGroup !== 'ALL' && this.THEMATIC_GROUPS[thematicGroup]) {
-      const groupInfo = this.THEMATIC_GROUPS[thematicGroup];
-      sparqlFilterTerms.push(...groupInfo.stems);
+      stems.push(...this.THEMATIC_GROUPS[thematicGroup].stems);
     } else if (rawKw) {
-      sparqlFilterTerms.push(rawKw);
+      stems.push(rawKw);
     } else {
-      // Default broad multi-theme discovery for family & judicial open data
-      sparqlFilterTerms.push('rozvod', 'sňat', 'opatrovn', 'výživn');
+      stems.push('rozvod', 'sňat', 'rodin', 'dět');
     }
-
-    const titleOrDescFilters = sparqlFilterTerms
-      .map((stem) => `CONTAINS(LCASE(?title), "${stem}")`)
-      .join(' || ');
-
-    const query = `PREFIX dcat: <http://www.w3.org/ns/dcat#>
-PREFIX dct: <http://purl.org/dc/terms/>
-PREFIX foaf: <http://xmlns.com/foaf/0.1/>
-
-SELECT ?ds ?title ?desc ?publisherName ?issued ?modified WHERE {
-  ?ds a dcat:Dataset ; dct:title ?title .
-  OPTIONAL { ?ds dct:description ?desc }
-  OPTIONAL { ?ds dct:publisher/foaf:name ?publisherName }
-  OPTIONAL { ?ds dct:issued ?issued }
-  OPTIONAL { ?ds dct:modified ?modified }
-  FILTER(${titleOrDescFilters})
-} LIMIT 40`;
-
-    const response = await StateAdminApiClient.executeSparqlQuery('P2_CSU_NKOD', query);
-
-    if (response.status !== 200 || !response.data) {
+    // Hledáme v katalogu ČSÚ DataStat (oficiální API ČSÚ), NKOD SPARQL
+    // je momentálně nedostupný. Výsledky jsou proto datové sady ČSÚ.
+    const cat = await this.fetchCatalogue();
+    if (cat.status !== 200) {
       return {
-        success: false,
-        source: 'P2_CSU_NKOD',
-        httpStatus: response.status,
-        data: [],
-        recordsCount: 0,
-        durationMs: response.durationMs,
+        success: false, source: 'P2_CSU_NKOD', httpStatus: cat.status,
+        data: [], recordsCount: 0, durationMs: cat.durationMs,
         error: {
-          code: response.error || 'NKOD_SEARCH_FAILED',
-          message: `Vyhledávání v NKOD SPARQL navrátilo chybový stav ${response.status}.`,
+          code: cat.error || 'CSU_CATALOGUE_FAILED',
+          message: `Katalog ČSÚ DataStat vrátil chybový stav ${cat.status}.`,
         },
       };
     }
-
-    const items = this.normalizeNkodDatasets(response.data, rawKw, thematicGroup);
-
+    const bindings = cat.items
+      .filter((x: any) => stems.some((stem) => String(x.nazev).toLowerCase().includes(stem)))
+      .slice(0, 60)
+      .map((x: any) => ({
+        ds: { value: `https://data.csu.gov.cz/datastat/info/SADA/${x.kod}` },
+        title: { value: x.nazev },
+        desc: { value: '' },
+        publisherName: { value: 'Český statistický úřad (ČSÚ DataStat)' },
+        modified: { value: x.casZmenyDefinice || '' },
+      }));
+    const items = this.normalizeNkodDatasets(bindings, rawKw, thematicGroup);
     return {
-      success: true,
-      source: 'P2_CSU_NKOD',
-      httpStatus: 200,
-      data: items,
-      recordsCount: items.length,
-      durationMs: response.durationMs,
-      fetchedAt: new Date().toISOString(),
-      isCached: false,
+      success: true, source: 'P2_CSU_NKOD', httpStatus: 200, data: items,
+      recordsCount: items.length, durationMs: cat.durationMs,
+      fetchedAt: new Date().toISOString(), isCached: false,
     };
   }
 
@@ -309,7 +284,7 @@ SELECT ?ds ?title ?desc ?publisherName ?issued ?modified WHERE {
         issuedDate: issued,
         keywords: [searchKeyword || category || 'Otevřená data'],
         downloadUrl: datasetId,
-        format: 'RDF/DCAT-AP / JSON-LD',
+        format: 'ČSÚ DataStat (katalog datových sad)',
         relevanceScore: score,
         thematicCategory: category,
         score,
