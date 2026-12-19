@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAnalyticsManager } from './analytics/useAnalyticsManager';
 import { AnalyticsHeader } from './analytics/AnalyticsHeader';
+import { AnalyticsDetailedTab } from './analytics/AnalyticsDetailedTab';
 import { AnalyticsOverviewTab } from './analytics/AnalyticsOverviewTab';
 import { AnalyticsJourneyTab } from './analytics/AnalyticsJourneyTab';
 import { AnalyticsFunnelsTab } from './analytics/AnalyticsFunnelsTab';
@@ -29,6 +30,7 @@ export const AnalyticsManager: React.FC = () => {
   return (
     <div className="space-y-6">
       <AnalyticsHeader analytics={analytics} />
+      <AnalyticsDetailedTab analytics={analytics} />
       <AnalyticsOverviewTab analytics={analytics} />
       <AnalyticsJourneyTab analytics={analytics} />
       <AnalyticsFunnelsTab analytics={analytics} />

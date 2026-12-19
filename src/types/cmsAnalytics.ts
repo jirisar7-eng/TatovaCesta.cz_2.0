@@ -325,6 +325,25 @@ export interface AnalyticsAiInsightsData {
   highEngagementFeatures: { featureId: string; label: string; completeCount: number; completionRate: number }[];
 }
 
+
+export interface DetailedAnalyticsStats {
+  timeRange: AnalyticsTimeRange; generatedAt: string; periodStart: string; periodEnd: string;
+  totals: { sessions:number; visitors:number; pageViews:number; events:number; bounceRate:number; avgPagesPerSession:number; avgSessionSeconds:number; newVisitors:number; returningVisitors:number; registeredSessions:number; anonymousSessions:number };
+  comparison: { sessions:number; visitors:number; pageViews:number; events:number };
+  daily: { date:string; sessions:number; visitors:number; pageViews:number; events:number }[];
+  hourly: { hour:number; sessions:number; pageViews:number }[];
+  weekdays: { label:string; sessions:number; pageViews:number }[];
+  pages: { route:string; views:number; sessions:number; share:number; entries:number; exits:number }[];
+  services: { id:string; label:string; events:number; pageViews:number; sessions:number; visitors:number; sessionShare:number; opens:number; uses:number; completions:number; completionRate:number; searches:number; downloads:number; forms:number; trend:number }[];
+  devices: { label:string; sessions:number; share:number }[]; browsers: { label:string; sessions:number; share:number }[];
+  operatingSystems: { label:string; sessions:number; share:number }[]; languages: { label:string; sessions:number; share:number }[];
+  sources: { label:string; sessions:number; share:number }[]; campaigns: { label:string; sessions:number; share:number }[];
+  eventTypes: { id:string; label:string; count:number; share:number }[];
+  peakDay: { date:string; sessions:number; visitors:number; pageViews:number; events:number } | null;
+  peakHour: { hour:number; sessions:number; pageViews:number } | null;
+  dataQuality: { events:number; firstEventAt:string|null; lastEventAt:string|null; deviceCoverage:number; sourceCoverage:number; trackedServices:number };
+}
+
 export * from './databaseAudit';
 export * from './handoffTypes';
 export * from './agentRegistry';

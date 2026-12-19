@@ -27,6 +27,7 @@ import { FEATURE_LABELS, REGISTERED_FUNNELS } from './analyticsConstants';
 import { getUserJourneyStatsImpl, getFunnelStatsImpl } from './analyticsInsights';
 import { getSearchIntelligenceImpl, getFeatureDeepAnalyticsImpl, getUserIndividualHistoryImpl } from './analyticsInsights2';
 import { computeRealStatsImpl } from './analyticsStats';
+import { computeDetailedStats, parseUserAgent } from './analyticsDetailed';
 
 export class AnalyticsService {
   constructor() {
@@ -67,7 +68,7 @@ export class AnalyticsService {
       'flowType',
       'actionType',
       'filter',
-      'hasResults',
+      'hasResults', 'device', 'browser', 'os', 'language', 'source', 'utmSource', 'utmMedium', 'utmCampaign', 'viewport', 'displayMode', 'isAuth',
     ];
 
     for (const key of allowedKeys) {
@@ -128,7 +129,7 @@ export class AnalyticsService {
     userAgent?: string | null;
   }): Promise<AnalyticsEvent> {
     const isAnonymous = !params.userId;
-    const sanitizedMeta = this.sanitizeMetadata(params.metadata);
+    const sanitizedMeta = this.sanitizeMetadata({ ...parseUserAgent(params.userAgent), ...(params.metadata || {}) });
     const sanitizedRoute = (params.route || '/').split('?')[0].substring(0, 200);
     const sanitizedFeature = params.featureId ? params.featureId.substring(0, 80) : null;
     const sanitizedSessionId = (params.sessionId || 'anonymous-session').substring(0, 100);
@@ -493,6 +494,8 @@ export class AnalyticsService {
   async computeRealStats(eventsParam?: AnalyticsEvent[], now: Date = new Date()) {
     return computeRealStatsImpl(this, eventsParam, now);
   }
+
+  async getDetailedStats(timeRange: AnalyticsTimeRange = '30d') { return computeDetailedStats(await this.getAllEvents(), timeRange); }
 
   async getAdminStats(): Promise<AdminAnalyticsStats> {
     const settings = await this.getSettings();

@@ -78,7 +78,19 @@ class AnalyticsClient {
     this.lastTrackedRoute = currentRoute;
     this.lastTrackedTime = now;
 
-    this.sendEvent('page_view', currentRoute, null, metadata);
+const params = new URLSearchParams(window.location.search);
+    let source = params.get('utm_source') || 'Přímá návštěva';
+    try { if (document.referrer) source = new URL(document.referrer).hostname.replace(/^www\./, ''); } catch {}
+    this.sendEvent('page_view', currentRoute, null, {
+      source,
+      utmSource: params.get('utm_source') || undefined,
+      utmMedium: params.get('utm_medium') || undefined,
+      utmCampaign: params.get('utm_campaign') || undefined,
+      language: navigator.language?.split('-')[0] || 'cs',
+      viewport: window.innerWidth < 640 ? 'Mobilní šířka' : window.innerWidth < 1024 ? 'Tabletová šířka' : 'Desktopová šířka',
+      displayMode: window.matchMedia?.('(display-mode: standalone)').matches ? 'Aplikace (PWA)' : 'Prohlížeč',
+      ...(metadata || {}),
+    });
   }
 
   /**

@@ -19,7 +19,7 @@ import { AnalyticsTimeRange } from '../../../types';
 import type { AnalyticsState } from './useAnalyticsManager';
 
 export const AnalyticsHeader: React.FC<{ analytics: AnalyticsState }> = ({ analytics }) => {
-  const { activeTab, setActiveTab, timeRange, setTimeRange, successMessage, errorMessage, fetchOverviewStats, fetchJourneyStats, fetchFunnelStats, fetchSearchStats, fetchFeatureStats, fetchAiInsights } = analytics;
+  const { activeTab, setActiveTab, timeRange, setTimeRange, successMessage, errorMessage, fetchOverviewStats, fetchDetailedStats, fetchJourneyStats, fetchFunnelStats, fetchSearchStats, fetchFeatureStats, fetchAiInsights } = analytics;
   return (
     <>
       {/* Header */}
@@ -55,7 +55,7 @@ export const AnalyticsHeader: React.FC<{ analytics: AnalyticsState }> = ({ analy
             <button
               key={t.id}
               onClick={() => setTimeRange(t.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+              className={`min-h-11 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                 timeRange === t.id
                   ? 'bg-blue-900 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'
@@ -67,6 +67,7 @@ export const AnalyticsHeader: React.FC<{ analytics: AnalyticsState }> = ({ analy
           <button
             onClick={() => {
               fetchOverviewStats();
+              fetchDetailedStats();
               fetchJourneyStats();
               fetchFunnelStats();
               fetchSearchStats();
@@ -98,6 +99,7 @@ export const AnalyticsHeader: React.FC<{ analytics: AnalyticsState }> = ({ analy
       {/* Navigation Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
         {[
+          { id: 'detailed', label: 'Detailní statistiky', icon: BarChart2 },
           { id: 'overview', label: '1. Přehled & Realita', icon: BarChart2 },
           { id: 'journey', label: '2. User Journey (Cesty)', icon: Compass },
           { id: 'funnels', label: '3. Konverzní Funnels', icon: Filter },
@@ -114,7 +116,7 @@ export const AnalyticsHeader: React.FC<{ analytics: AnalyticsState }> = ({ analy
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all ${
+              className={`min-h-11 flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all ${
                 isActive
                   ? 'bg-blue-900 text-white shadow-md'
                   : 'bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-slate-200'

@@ -317,3 +317,13 @@ analyticsRouter.post(
   }
 );
 
+
+analyticsRouter.get('/admin/detailed', requireAuth, requireRole('ADMIN'), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const timeRange = (['today','7d','30d','all'].includes(String(req.query.timeRange)) ? req.query.timeRange : '30d') as any;
+    return res.json(await analyticsService.getDetailedStats(timeRange));
+  } catch (err) {
+    console.error('[AnalyticsRouter] Error fetching detailed stats:', err);
+    return res.status(500).json({ error: 'Chyba při načítání detailních statistik' });
+  }
+});

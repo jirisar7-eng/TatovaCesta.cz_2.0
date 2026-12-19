@@ -10,12 +10,13 @@ import {
   FeatureAnalyticsDeepStat,
   UserAnalyticsHistory,
   AnalyticsAiInsightsData,
+  DetailedAnalyticsStats,
 } from '../../../types';
 
 export const useAnalyticsManager = () => {
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'journey' | 'funnels' | 'search' | 'zero_results' | 'features' | 'user_history' | 'ai_insights' | 'simulation'
-  >('overview');
+    'detailed' | 'overview' | 'journey' | 'funnels' | 'search' | 'zero_results' | 'features' | 'user_history' | 'ai_insights' | 'simulation'
+  >('detailed');
 
   const [timeRange, setTimeRange] = useState<AnalyticsTimeRange>('30d');
   const [loading, setLoading] = useState<boolean>(true);
@@ -33,6 +34,7 @@ export const useAnalyticsManager = () => {
   const [searchData, setSearchData] = useState<SearchIntelligenceStats | null>(null);
   const [featureData, setFeatureData] = useState<FeatureAnalyticsDeepStat[]>([]);
   const [aiInsights, setAiInsights] = useState<AnalyticsAiInsightsData | null>(null);
+  const [detailedData, setDetailedData] = useState<DetailedAnalyticsStats | null>(null);
 
   // User Timeline search state
   const [searchUserId, setSearchUserId] = useState<string>('');
@@ -82,6 +84,11 @@ export const useAnalyticsManager = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const fetchDetailedStats = async () => {
+    try { const res = await apiFetch(`/api/analytics/admin/detailed?timeRange=${timeRange}`); if (res.ok) setDetailedData(await res.json()); }
+    catch { console.warn('Failed to load detailed analytics'); }
   };
 
   const fetchJourneyStats = async () => {
@@ -153,6 +160,7 @@ export const useAnalyticsManager = () => {
   // Load all analytics modules on mount and timeRange change
   useEffect(() => {
     fetchOverviewStats();
+    fetchDetailedStats();
     fetchJourneyStats();
     fetchFunnelStats();
     fetchSearchStats();
@@ -244,6 +252,7 @@ export const useAnalyticsManager = () => {
     searchData,
     featureData,
     aiInsights,
+    detailedData,
     searchUserId,
     setSearchUserId,
     userHistoryData,
@@ -255,6 +264,7 @@ export const useAnalyticsManager = () => {
     sim,
     pub,
     fetchOverviewStats,
+    fetchDetailedStats,
     fetchJourneyStats,
     fetchFunnelStats,
     fetchSearchStats,
