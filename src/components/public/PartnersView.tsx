@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { SeoHead } from './SeoHead';
+import { PartnerBanners } from './PartnerBanners';
 import { Handshake, ArrowUpRight, Building2, Newspaper } from 'lucide-react';
 
 interface Partner { id: string; name: string; description: string; logoUrl?: string | null; websiteUrl?: string | null; type: string; order: number; }
@@ -51,6 +52,8 @@ export const PartnersView: React.FC = () => {
           </article>
         ))}
       </div>
+
+      <PartnerBanners />
 
       {articles.length > 0 && (
         <section className="max-w-3xl mx-auto">

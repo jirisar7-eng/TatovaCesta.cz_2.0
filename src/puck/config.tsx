@@ -17,6 +17,7 @@ import { ColumnsAdapter, ColumnsAdapterProps } from './adapters/ColumnsAdapter';
 import { FaqFeedAdapter, FaqFeedAdapterProps } from './adapters/FaqFeedAdapter';
 import { ArticlesFeedAdapter, ArticlesFeedAdapterProps } from './adapters/ArticlesFeedAdapter';
 import { HomepageNewsAdapter, HomepageNewsAdapterProps } from './adapters/HomepageNewsAdapter';
+import { PartnerBannersAdapter, PartnerBannersAdapterProps } from './adapters/PartnerBannersAdapter';
 import {
   SituationSelectorAdapter,
   SituationSelectorProps,
@@ -95,6 +96,7 @@ export type Props = {
   FaqFeedBlock: FaqFeedAdapterProps;
   ArticlesFeedBlock: ArticlesFeedAdapterProps;
   HomepageNewsBlock: HomepageNewsAdapterProps;
+  PartnerBannersBlock: PartnerBannersAdapterProps;
 };
 
 export const puckConfig: Config<Props> = {
@@ -634,6 +636,16 @@ export const puckConfig: Config<Props> = {
         limitPerGroup: 3,
       },
       render: (props) => <HomepageNewsAdapter {...props} />,
+    },
+
+    PartnerBannersBlock: {
+      fields: {
+        title: { type: 'text' },
+      },
+      defaultProps: {
+        title: 'Bannery pro partnery',
+      },
+      render: (props) => <PartnerBannersAdapter {...props} />,
     },
   },
 };

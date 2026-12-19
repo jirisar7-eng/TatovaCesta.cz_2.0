@@ -288,6 +288,13 @@ export const defaultPages: Page[] = [
           },
         },
         {
+          type: 'PartnerBannersBlock',
+          props: {
+            id: 'bannery-partneri',
+            title: 'Bannery pro partnery',
+          },
+        },
+        {
           type: 'CallToAction',
           props: {
             id: 'cta-partneri',
