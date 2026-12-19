@@ -36,3 +36,33 @@ export async function revokeAllAuthSessions(userId: string) {
   const r = await (prisma as any).authSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
   return r.count;
 }
+
+// --- AuthSession ridi autentizaci (audit nocni smeny) ---
+// JWT nese jen sid; platnost urcuje zaznam v DB. Revokace (reset hesla,
+// logout, zmena 2FA) proto okamzite zneplatni i dosud platny JWT.
+export async function createSessionRecord(userId: string, userAgent?: string, ttlMs = 24 * 60 * 60 * 1000) {
+  if (!isPrismaAvailable()) throw new Error('DATABASE_UNAVAILABLE');
+  const id = crypto.randomUUID();
+  const row = await (prisma as any).authSession.create({
+    data: { id, userId, tokenHash: hashAuthToken(id), userAgent: userAgent?.slice(0, 500), expiresAt: new Date(Date.now() + ttlMs) },
+  });
+  return { id: row.id as string, expiresAt: row.expiresAt as Date };
+}
+export async function verifyAuthSession(sessionId: unknown, userId: string): Promise<boolean> {
+  if (!isPrismaAvailable() || typeof sessionId !== 'string' || !sessionId) return false;
+  const row = await (prisma as any).authSession.findUnique({ where: { id: sessionId } });
+  if (!row || row.userId !== userId || row.revokedAt || row.expiresAt <= new Date()) return false;
+  // lastSeenAt jen obcas, at kazdy request nepise do DB.
+  if (Date.now() - new Date(row.lastSeenAt).getTime() > 5 * 60 * 1000) {
+    await (prisma as any).authSession.updateMany({
+      where: { id: sessionId, revokedAt: null, lastSeenAt: { lt: new Date(Date.now() - 5 * 60 * 1000) } },
+      data: { lastSeenAt: new Date() },
+    }).catch(() => {});
+  }
+  return true;
+}
+export async function revokeAuthSessionById(sessionId: unknown) {
+  if (!isPrismaAvailable() || typeof sessionId !== 'string' || !sessionId) return false;
+  const r = await (prisma as any).authSession.updateMany({ where: { id: sessionId, revokedAt: null }, data: { revokedAt: new Date() } });
+  return r.count === 1;
+}

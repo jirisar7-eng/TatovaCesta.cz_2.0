@@ -2,7 +2,8 @@ import { getClearCookieOptions } from '../utils/cookieUtils';
 import { Request, Response, NextFunction } from 'express';
 import { AuthService } from '../services/authService';
 import { User, UserRole } from '../types';
-import { prisma } from '../db/prisma';
+import { prisma, isPrismaAvailable } from '../db/prisma';
+import { verifyAuthSession } from '../services/authTokenService';
 import jwt from 'jsonwebtoken';
 import { roleRequiresMfa, isMfaSetupRoute } from '../services/mfaPolicy';
 
@@ -28,6 +29,7 @@ export function isAiStudioPreview(): boolean {
 
 export async function parseAuthToken(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   let userId: string | undefined = undefined;
+  let sessionId: string | undefined = undefined;
   let tokenMfaVerified = false;
 
   // 1. Try Bearer header
@@ -39,6 +41,7 @@ export async function parseAuthToken(req: AuthenticatedRequest, res: Response, n
         const decoded = jwt.verify(token, process.env.JWT_SECRET as string, { algorithms: ['HS256'] }) as any;
         if (decoded && decoded.type !== 'mfa_pending' && (decoded.sub || decoded.userId || decoded.id)) {
           userId = decoded.sub || decoded.userId || decoded.id;
+          sessionId = typeof decoded.sid === 'string' ? decoded.sid : undefined;
           tokenMfaVerified = decoded.mfaVerified === true;
         }
       } catch (err) {
@@ -56,11 +59,25 @@ export async function parseAuthToken(req: AuthenticatedRequest, res: Response, n
         const decoded = jwt.verify(cookieToken, process.env.JWT_SECRET as string, { algorithms: ['HS256'] }) as any;
         if (decoded && decoded.type !== 'mfa_pending' && (decoded.sub || decoded.userId || decoded.id)) {
           userId = decoded.sub || decoded.userId || decoded.id;
+          sessionId = typeof decoded.sid === 'string' ? decoded.sid : undefined;
           tokenMfaVerified = decoded.mfaVerified === true;
         }
       } catch (err) {
         // Token invalid or expired - do NOT set userId
       }
+    }
+  }
+
+  // 2b. AuthSession ridi autentizaci: s dostupnou DB musi JWT nest sid
+  // a zaznam musi existovat, patrit uzivateli, nebyti revokovany ani
+  // prosly. Reset hesla/logout/2FA revokaci tak zneplatni i platny JWT.
+  // Legacy token bez sid se s DB odmita (fail-closed).
+  if (userId && isPrismaAvailable()) {
+    const sessionOk = sessionId ? await verifyAuthSession(sessionId, userId).catch(() => false) : false;
+    if (!sessionOk) {
+      userId = undefined;
+      sessionId = undefined;
+      tokenMfaVerified = false;
     }
   }
 
@@ -76,6 +93,7 @@ export async function parseAuthToken(req: AuthenticatedRequest, res: Response, n
   req.session = {
     ...req.session,
     userId,
+    sessionId,
     pendingMfaUserId: req.session?.pendingMfaUserId || pendingMfaCookie,
     regenerate: () => {
       res.clearCookie('token', getClearCookieOptions(false));

@@ -19,6 +19,7 @@ import { CmsService } from '../services/cmsService.ts';
 import { StudyService } from '../services/studyService.ts';
 import { MinioStorageService } from '../services/minioStorageService.ts';
 import { ClamAvService } from '../services/clamAvService.ts';
+import { getOutboxStats, retryEmailOutbox } from '../services/outboxService';
 import { ComplianceService } from '../services/complianceService.ts';
 import { AuditService } from '../services/auditService.ts';
 import { BrandingService } from '../services/brandingService.ts';
@@ -49,6 +50,20 @@ import { sendHeartbeat, controlConfigured } from '../services/synthesisControlCl
 import { cookieOptions, authRateLimiter, auditRateLimiter, publicWriteRateLimiter } from './sharedServerHelpers';
 
 const router = express.Router();
+
+
+// Outbox monitoring a rucni retry (audit nocni smeny). Statistiky bez
+// prijemcu a obsahu; DEAD po scrubu payloadu retry odmita.
+router.get('/api/admin/outbox/stats', requireAuth as any, requireRole('ADMIN') as any, async (_req: AuthenticatedRequest, res) => {
+  const stats = await getOutboxStats();
+  if (!stats) return res.status(503).json({ error: 'Databáze je nedostupná.' });
+  return res.json({ ok: true, ...stats });
+});
+router.post('/api/admin/outbox/:id/retry', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
+  const result = await retryEmailOutbox(String(req.params.id || ''));
+  if (!result.ok) return res.status(result.reason === 'not-found' ? 404 : 409).json({ ok: false, reason: result.reason });
+  return res.json({ ok: true });
+});
 
 router.get('/api/mailcow/health', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
   try {

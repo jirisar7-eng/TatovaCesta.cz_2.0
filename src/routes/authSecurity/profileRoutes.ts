@@ -1,4 +1,5 @@
 import { getClearCookieOptions } from '../../utils/cookieUtils';
+import { revokeAuthSessionById } from '../../services/authTokenService';
 import express from 'express';
 import dotenv from 'dotenv';
 import cookieParser from 'cookie-parser';
@@ -123,7 +124,8 @@ router.get('/api/profile', requireAuth as any, async (req: AuthenticatedRequest,
   res.json({ user: req.user, profile: (req.user as any)?.profile || null });
 });
 
-router.post('/api/auth/logout', (req: AuthenticatedRequest, res) => {
+router.post('/api/auth/logout', async (req: AuthenticatedRequest, res) => {
+  await revokeAuthSessionById((req.session as any)?.sessionId).catch(() => false);
   if (req.session && req.session.destroy) {
     req.session.destroy();
   }

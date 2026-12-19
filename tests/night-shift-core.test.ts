@@ -18,7 +18,7 @@ describe('nocni smena provozni jadro', () => {
   });
   it('audit metadata bez PII a hash retez', () => {
     expect(sanitizeAuditMetadata({ status: 'OK', email: 'a@b.cz', ip: '1.2.3.4' })).toEqual({ status: 'OK' });
-    expect(auditEventHash(null, 'A', 'User', '1', '2026-12-20')).toMatch(/^[a-f0-9]{64}$/);
+    expect(auditEventHash(null, 'u1', 'A', 'User', '1', { status: 'OK' }, '2026-12-20T00:00:00.000Z', 1n)).toMatch(/^[a-f0-9]{64}$/);
   });
   it('schema a migrace obsahuji nove modely', () => {
     const schema = fs.readFileSync('prisma/schema.prisma', 'utf8');

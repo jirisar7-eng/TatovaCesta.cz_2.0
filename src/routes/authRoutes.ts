@@ -539,7 +539,7 @@ router.get(['/api/auth/google/callback', '/api/auth/callback/google'], async (re
       dbStore.logAudit('GOOGLE_LOGIN_MFA_REQUIRED', 'AUTH', `Přihlášení přes Google čeká na místní 2FA: ${cleanEmail}`, user);
       return respondWithPopupHtml(res, { success: true, mfaRequired: true, mfaToken }, '/login');
     }
-    const token = AuthService.generateToken(user, false);
+    const token = await AuthService.issueSessionToken(user, false);
     res.cookie('token', token, cookieOptions(user.role));
     console.log('[Google OAuth] Uživatel úspěšně přihlášen:', user.email);
     console.log('[Google OAuth] Přesměrovávám na /portal');
@@ -668,7 +668,7 @@ router.get(['/api/auth/microsoft/callback', '/api/auth/callback/microsoft'], asy
       dbStore.logAudit('MICROSOFT_LOGIN_MFA_REQUIRED', 'AUTH', `Přihlášení přes Microsoft čeká na místní 2FA: ${cleanEmail}`, user);
       return respondWithPopupHtml(res, { success: true, mfaRequired: true, mfaToken }, '/login');
     }
-    const token = AuthService.generateToken(user, false);
+    const token = await AuthService.issueSessionToken(user, false);
     res.cookie('token', token, cookieOptions(user.role));
     console.log('[Microsoft OAuth] Uživatel úspěšně přihlášen:', user.email);
     console.log('[Microsoft OAuth] Přesměrovávám na /portal');

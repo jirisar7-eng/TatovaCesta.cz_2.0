@@ -33,7 +33,7 @@ test('po otisku se TOTP kód znovu nevyžaduje, token nese splněné MFA', () =>
   assert.match(routes, /user\.totpEnabled && !verification\.authenticationInfo\.userVerified/);
   // Session token po otisku má mfaVerified, jinak by ho middleware
   // (checkUserStatusAndMfa) stejně zablokoval a 2FA by se vynutilo.
-  assert.match(routes, /generateToken\(user, verification\.authenticationInfo\.userVerified === true\)/);
+  assert.match(routes, /issueSessionToken\(user, verification\.authenticationInfo\.userVerified === true\)/);
   assert.ok(!routes.includes('generateToken(user, false)'));
 });
 

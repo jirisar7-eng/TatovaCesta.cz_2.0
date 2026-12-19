@@ -7,6 +7,7 @@ import { dbStore } from '../../services/dbStore.ts';
 import { getPrismaClient, isPrismaAvailable } from '../../db/prisma';
 import { requireAuth, AuthenticatedRequest } from '../../middleware/authMiddleware';
 import { cookieOptions, mfaRateLimiter } from '../sharedServerHelpers';
+import { revokeAllAuthSessions } from '../../services/authTokenService';
 
 // Dvoufázové ověření (TOTP + záložní kódy).
 // Zásady: aktivní secret/záložní kódy se mění až po ověření kódu z nového
@@ -158,7 +159,8 @@ router.post('/api/auth/2fa/enable', mfaRateLimiter as any, requireAuth as any, a
     }
 
     await audit(user, '2FA_ENABLED', `Uživatel ${user.email} si aktivoval dvoufázové ověření.`);
-    const token = AuthService.generateToken(user, true);
+    await revokeAllAuthSessions(user.id);
+    const token = await AuthService.issueSessionToken(user, true);
     res.cookie('token', token, cookieOptions(user.role));
     return res.json({ success: true, message: 'Dvoufázové ověření bylo úspěšně aktivováno.', token, backupCodesRemaining: data.totpBackupCodes.length });
   } catch (err) {
@@ -248,7 +250,7 @@ router.post(['/api/auth/2fa/verify', '/api/auth/mfa/verify'], mfaRateLimiter as 
     res.clearCookie('pending_mfa_user', getClearCookieOptions(true));
     await audit(user, '2FA_VERIFIED', `Uživatel ${user.email} se úspěšně přihlásil s 2FA${isBackupUsed ? ' (použit záložní kód)' : ''}.`);
 
-    const token = AuthService.generateToken(user, true);
+    const token = await AuthService.issueSessionToken(user, true);
     res.cookie('token', token, cookieOptions(user.role));
     return res.json({
       success: true,
@@ -309,7 +311,8 @@ router.post('/api/auth/2fa/disable', mfaRateLimiter as any, requireAuth as any, 
       mfaPendingExpiresAt: null,
     });
     await audit(user, '2FA_DISABLED', `Uživatel ${user.email} si po ověření vypnul dvoufázové ověření.`);
-    const token = AuthService.generateToken(user, false);
+    await revokeAllAuthSessions(user.id);
+    const token = await AuthService.issueSessionToken(user, false);
     res.cookie('token', token, cookieOptions(user.role));
     return res.json({ success: true, message: 'Dvoufázové ověření bylo vypnuto.', token });
   } catch (err) {

@@ -352,7 +352,7 @@ router.post('/api/auth/passkey/login/verify', async (req: AuthenticatedRequest, 
         return res.json({ mfaRequired: true, mfaToken });
       }
 
-      const token = AuthService.generateToken(user, verification.authenticationInfo.userVerified === true);
+      const token = await AuthService.issueSessionToken(user, verification.authenticationInfo.userVerified === true);
       res.cookie('token', token, cookieOptions(user.role));
       dbStore.logAudit('PASSKEY_LOGIN_SUCCESS', 'AUTH', `Uživatel se úspěšně přihlásil přes Passkey s ověřením uživatele (otisk/obličej/PIN), 2FA splněno: ${passkey.name || 'Passkey'}`, user);
 

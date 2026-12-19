@@ -115,3 +115,32 @@ export function verifiedJudgmentScanStatus(
   const expectedPayload = attestationPayload(caseId, userId, meta, parsed.expiresAt);
   return payload === expectedPayload ? 'CLEAN' : 'NOT_SCANNED';
 }
+
+// --- StoredFile atestace (audit nocni smeny) ---
+// scanStatus smi nastavit jen server po skutecnem ClamAV skenu. Klientsky
+// dodany scanStatus se ignoruje; CLEAN/INFECTED plati jen s platnou
+// serverovou atestaci vazanou na bucket, klic, hash a velikost souboru.
+export interface StoredFileScanMeta { bucket: string; objectKey: string; fileHash: string; size: number }
+function storedFilePayload(meta: StoredFileScanMeta, status: string, expiresAt: number): string {
+  return JSON.stringify({ v: 2, kind: 'stored-file', bucket: meta.bucket, objectKey: meta.objectKey, fileHash: meta.fileHash, size: Number(meta.size || 0), scanStatus: status, expiresAt });
+}
+export function issueStoredFileScanAttestation(meta: StoredFileScanMeta, status: 'CLEAN' | 'INFECTED', now = Date.now()): string | undefined {
+  const secret = attestationSecret();
+  if (!secret || !meta.bucket || !meta.objectKey || !meta.fileHash) return undefined;
+  const payload = storedFilePayload(meta, status, now + ATTESTATION_TTL_MS);
+  return `${Buffer.from(payload, 'utf8').toString('base64url')}.${sign(payload, secret)}`;
+}
+export function verifiedStoredFileScanStatus(meta: StoredFileScanMeta, attestation: unknown, now = Date.now()): 'CLEAN' | 'INFECTED' | 'NOT_SCANNED' {
+  const secret = attestationSecret();
+  if (!secret || typeof attestation !== 'string' || !attestation) return 'NOT_SCANNED';
+  const [encoded, signature, extra] = attestation.split('.');
+  if (!encoded || !signature || extra) return 'NOT_SCANNED';
+  let payload: string; let parsed: any;
+  try { payload = Buffer.from(encoded, 'base64url').toString('utf8'); parsed = JSON.parse(payload); } catch { return 'NOT_SCANNED'; }
+  const given = Buffer.from(signature); const wanted = Buffer.from(sign(payload, secret));
+  if (given.length !== wanted.length || !crypto.timingSafeEqual(given, wanted)) return 'NOT_SCANNED';
+  if (!parsed || parsed.v !== 2 || parsed.kind !== 'stored-file') return 'NOT_SCANNED';
+  if (parsed.scanStatus !== 'CLEAN' && parsed.scanStatus !== 'INFECTED') return 'NOT_SCANNED';
+  if (typeof parsed.expiresAt !== 'number' || parsed.expiresAt <= now) return 'NOT_SCANNED';
+  return payload === storedFilePayload(meta, parsed.scanStatus, parsed.expiresAt) ? parsed.scanStatus : 'NOT_SCANNED';
+}

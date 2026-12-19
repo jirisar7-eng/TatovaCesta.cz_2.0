@@ -3406,6 +3406,7 @@ model EmailOutbox {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([status, nextAttemptAt])
+  @@index([status, claimedUntil])
 }
 model AuthSession {
   id String @id @default(uuid())
@@ -3460,6 +3461,7 @@ model StoredFile {
   mimeType String
   scanStatus String @default("NOT_SCANNED")
   scannedAt DateTime?
+  scanAttestationHash String?
   retentionUntil DateTime?
   deletedAt DateTime?
   createdAt DateTime @default(now())
@@ -3469,6 +3471,7 @@ model StoredFile {
 }
 model AuditEvent {
   id String @id @default(uuid())
+  seq BigInt @unique @default(autoincrement())
   actorId String?
   action String
   entityType String

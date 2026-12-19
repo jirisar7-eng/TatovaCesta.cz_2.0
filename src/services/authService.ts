@@ -10,6 +10,7 @@ import dotenv from 'dotenv';
 import { isOwnerIdentityEmail, ownerAccountEmail } from './secretVaultCrypto.ts';
 import { generateAvatar, type AvatarGender } from '../utils/avatarGenerator.ts';
 import { roleAtLeast } from '../config/rbac';
+import { createSessionRecord } from './authTokenService';
 
 // .env se musí načíst před kontrolou secretu, jinak by nastavení jen
 // v .env souboru (bez env v shellu/Dockeru) server zabilo při importu.
@@ -51,7 +52,7 @@ export class AuthService {
     };
   }
 
-  static generateToken(user: { id: string; role: string }, mfaVerified = false): string {
+  static generateToken(user: { id: string; role: string }, mfaVerified = false, sessionId?: string): string {
     const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'SUPER_ADMIN_OWNER' || user.role === 'SYSTEM_ADMIN';
     const expiresIn = isAdmin ? '2h' : '24h';
     return jwt.sign(
@@ -59,10 +60,22 @@ export class AuthService {
         sub: user.id,
         role: user.role,
         mfaVerified,
+        ...(sessionId ? { sid: sessionId } : {}),
       },
       JWT_SECRET,
       { algorithm: 'HS256', expiresIn }
     );
+  }
+
+  // Vydani prihlasovaciho JWT vazaneho na AuthSession zaznam. Middleware
+  // zaznam overuje pri kazdem requestu, takze revokace (reset hesla,
+  // logout, zmena 2FA) zneplatni i dosud platny JWT. Bez DB (in-memory
+  // fallback mimo produkci) se vydava legacy token bez sid.
+  static async issueSessionToken(user: { id: string; role: string }, mfaVerified = false, userAgent?: string): Promise<string> {
+    if (!isPrismaAvailable()) return AuthService.generateToken(user, mfaVerified);
+    const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'SUPER_ADMIN_OWNER' || user.role === 'SYSTEM_ADMIN';
+    const session = await createSessionRecord(user.id, userAgent, (isAdmin ? 2 : 24) * 60 * 60 * 1000);
+    return AuthService.generateToken(user, mfaVerified, session.id);
   }
 
   static generateMfaToken(userId: string): string {
@@ -220,7 +233,7 @@ export class AuthService {
           return { mfaRequired: true, mfaToken, user: AuthService.sanitizeUser(user) };
         }
 
-        const token = AuthService.generateToken(user, false);
+        const token = await AuthService.issueSessionToken(user, false);
         return { token, user: AuthService.sanitizeUser(user) };
       } catch (err: any) {
         if (err.message === 'Účet je pozastaven.') throw err;
@@ -248,7 +261,7 @@ export class AuthService {
       return { mfaRequired: true, mfaToken, user: AuthService.sanitizeUser(user) };
     }
 
-    const token = AuthService.generateToken(user, false);
+    const token = await AuthService.issueSessionToken(user, false);
     return { token, user: AuthService.sanitizeUser(user) };
   }
 
@@ -369,7 +382,7 @@ export class AuthService {
           },
         });
 
-        const token = AuthService.generateToken(newUser, false);
+        const token = await AuthService.issueSessionToken(newUser, false);
         return { token, user: AuthService.sanitizeUser(newUser) };
       } catch (err: any) {
         if (err.message?.includes('existuje') || err.message?.includes('heslo') || err.message?.includes('e-mail') || err.message?.includes('telefonní') || err.message?.includes('PSČ')) {
@@ -400,7 +413,7 @@ export class AuthService {
     dbStore.users.push(newUser);
     dbStore.logAudit('USER_REGISTER', 'AUTH', `Registrován nový uživatel.`, newUser);
 
-    const token = AuthService.generateToken(newUser, false);
+    const token = await AuthService.issueSessionToken(newUser, false);
     return { token, user: AuthService.sanitizeUser(newUser) };
   }
 
