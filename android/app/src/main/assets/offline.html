@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jste offline | Táta má právo</title>
+    <style>
+      :root { --bg:#f8fafc; --card:#fff; --title:#0f172a; --text:#475569; --brand:#1e3a8a; --border:#e2e8f0; }
+      @media (prefers-color-scheme: dark) { :root { --bg:#0f172a; --card:#1e293b; --title:#f8fafc; --text:#cbd5e1; --brand:#2563eb; --border:#334155; } }
+      * { box-sizing: border-box; }
+      body { margin:0; padding:1.5rem; background:var(--bg); color:var(--text);
+        font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+        display:flex; align-items:center; justify-content:center; min-height:100vh; }
+      .card { max-width:440px; width:100%; background:var(--card); border:1px solid var(--border);
+        border-radius:20px; padding:2rem 1.5rem; text-align:center; }
+      h1 { color:var(--title); font-size:1.5rem; margin:0 0 .5rem; }
+      p { font-size:1rem; line-height:1.55; margin:0 0 1.25rem; }
+      .retry { display:block; width:100%; min-height:48px; border:0; border-radius:12px;
+        background:var(--brand); color:#fff; font-size:1rem; font-weight:600; cursor:pointer; }
+      .links { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-top:1rem; }
+      .links a { display:flex; align-items:center; justify-content:center; min-height:48px;
+        border:1px solid var(--border); border-radius:12px; color:var(--title);
+        text-decoration:none; font-size:.95rem; padding:.5rem; }
+      .crisis { margin-top:1.5rem; border-top:1px solid var(--border); padding-top:1rem; }
+      .crisis strong { color:var(--title); display:block; margin-bottom:.5rem; }
+      .crisis a { color:var(--brand); font-weight:700; text-decoration:none; }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>Jste offline</h1>
+      <p>Tato část portálu potřebuje připojení. Uložené veřejné stránky
+      a články můžete číst dál i bez internetu.</p>
+      <button class="retry" type="button" onclick="window.location.reload()">Zkusit znovu</button>
+      <nav class="links" aria-label="Dostupné offline">
+        <a href="/">Úvodní stránka</a>
+        <a href="/krizova-pomoc">Krizová pomoc</a>
+        <a href="/clanky">Články</a>
+        <a href="/faq">Časté dotazy</a>
+      </nav>
+      <div class="crisis">
+        <strong>V ohrožení života volejte hned:</strong>
+        <a href="tel:112">112</a> · <a href="tel:150">150 hasiči</a> ·
+        <a href="tel:155">155 záchranka</a> · <a href="tel:158">158 policie</a>
+      </div>
+    </main>
+    <script>
+      // Jakmile se připojení vrátí, stránka se sama obnoví.
+      window.addEventListener('online', function () { window.location.reload(); });
+    </script>
+  </body>
+</html>

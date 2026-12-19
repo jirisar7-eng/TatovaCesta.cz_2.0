@@ -22,6 +22,7 @@ const TeamCenterDashboard = lazy(() => import('./components/team/TeamCenterDashb
 
 import SupportUsPage from './pages/SupportUsPage';
 import { PWAInstallPrompt } from './components/common/PWAInstallPrompt';
+import { OfflineBanner } from './components/common/OfflineBanner';
 import { OrionGlobalShell } from './components/orion/OrionGlobalShell';
 
 
@@ -101,6 +102,7 @@ function MainApp() {
 
   return (
     <div className="min-h-screen bg-[var(--color-background,#f8fafc)] text-[var(--color-text,#1e293b)] flex flex-col font-sans antialiased selection:bg-blue-200 selection:text-blue-900">
+      <OfflineBanner />
       {/* Top Header Navigation & Layer Switcher */}
       <Header
         currentView={currentView === 'login' || currentView === 'register' ? 'public' : currentView}

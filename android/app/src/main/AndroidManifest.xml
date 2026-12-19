@@ -10,6 +10,9 @@
          systémový DownloadManager. Žádné CALL_PHONE,
          odkazy tel: otevírá systémová aplikace. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- ACCESS_NETWORK_STATE: jen zjištění návratu připojení pro
+         automatické obnovení offline stránky, žádná data o síti ven. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-feature android:name="android.hardware.location" android:required="false" />

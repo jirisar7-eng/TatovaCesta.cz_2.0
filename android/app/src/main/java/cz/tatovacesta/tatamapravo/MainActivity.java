@@ -6,6 +6,10 @@ import android.app.DownloadManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -20,6 +24,10 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import android.widget.Toast;
 
 /**
@@ -27,7 +35,9 @@ import android.widget.Toast;
  * Jedna platforma: APK ukazuje stejný web jako prohlížeč, data i účet
  * drží server. Nativní kód řeší jen to, co WebView samo neumí:
  * výběr souboru pro nahrání dokumentů, stahování, externí odkazy,
- * tlačítko Zpět a pravdivou offline obrazovku.
+ * tlačítko Zpět a offline režim: uložený obsah přes service worker
+ * portálu, přibalená offline stránka s krizovými čísly a automatické
+ * obnovení po návratu připojení.
  */
 public class MainActivity extends Activity {
     private static final String HOME_URL = "https://tatovacesta.cz/";
@@ -38,6 +48,8 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
+    private boolean showingOfflinePage;
+    private ConnectivityManager.NetworkCallback networkCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,6 +69,10 @@ public class MainActivity extends Activity {
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
         settings.setGeolocationEnabled(true);
+        // Offline: WebView cache + service worker portálu drží uložený
+        // veřejný obsah; osobní data se do cache nikdy neukládají
+        // (vynucuje service worker na straně webu).
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         // Pravdivá identifikace aplikace pro server i statistiky.
         settings.setUserAgentString(settings.getUserAgentString()
                 + " TataMaPravoAndroid/2.0.2");
@@ -68,13 +84,21 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return handleUrl(request.getUrl());
+                boolean handled = handleUrl(request.getUrl());
+                if (!handled) {
+                    // Uživatel z offline stránky odešel na portál.
+                    showingOfflinePage = false;
+                }
+                return handled;
             }
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request,
                                         WebResourceError error) {
-                if (request.isForMainFrame()) {
+                // Jen hlavní rámec a jen když nejde o přibalenou
+                // offline stránku; uložený obsah z cache/service
+                // workeru se chybou dílčího zdroje neruší.
+                if (request.isForMainFrame() && !showingOfflinePage) {
                     showOfflinePage();
                 }
             }
@@ -139,6 +163,7 @@ public class MainActivity extends Activity {
             }
         });
 
+        registerNetworkCallback();
         if (savedInstanceState == null) {
             webView.loadUrl(HOME_URL);
         } else {
@@ -172,19 +197,59 @@ public class MainActivity extends Activity {
     }
 
     private void showOfflinePage() {
-        String html = "<!doctype html><html lang=\"cs\"><head><meta charset=\"utf-8\">"
-                + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-                + "<title>Táta má právo</title><style>"
-                + "body{font-family:sans-serif;background:#0f172a;color:#f8fafc;"
-                + "display:flex;min-height:100vh;align-items:center;justify-content:center;"
-                + "margin:0;padding:24px;box-sizing:border-box;text-align:center}"
-                + "h1{font-size:24px}p{font-size:16px;line-height:1.5;color:#cbd5e1}"
-                + "a{display:inline-block;margin-top:16px;padding:14px 28px;background:#2563eb;"
-                + "color:#fff;border-radius:12px;text-decoration:none;font-size:16px}"
-                + "</style></head><body><div><h1>Táta má právo</h1>"
-                + "<p>Portál se nepodařilo načíst. Zkontrolujte prosím připojení k internetu.</p>"
-                + "<a href=\"" + HOME_URL + "\">Zkusit znovu</a></div></body></html>";
-        webView.loadDataWithBaseURL(HOME_URL, html, "text/html", "UTF-8", null);
+        // Přibalená stránka funguje i při prvním spuštění bez sítě,
+        // kdy ještě žádná cache neexistuje. Obsahuje krizová čísla
+        // a odkazy na uložené veřejné stránky.
+        showingOfflinePage = true;
+        // Base URL je portál, takže relativní odkazy offline stránky
+        // (/krizova-pomoc, /clanky…) míří na uložený obsah portálu
+        // a tel: odkazy na systémovou aplikaci.
+        webView.loadDataWithBaseURL(HOME_URL, readOfflineAsset(),
+                "text/html", "UTF-8", null);
+    }
+
+    private String readOfflineAsset() {
+        try (InputStream in = getAssets().open("offline.html")) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+            return out.toString(StandardCharsets.UTF_8.name());
+        } catch (Exception e) {
+            return "<!doctype html><html lang=\"cs\"><meta charset=\"utf-8\">"
+                    + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+                    + "<body style=\"font-family:sans-serif;background:#0f172a;color:#f8fafc;"
+                    + "text-align:center;padding:24px\"><h1>Táta má právo</h1>"
+                    + "<p>Jste offline. V ohrožení života volejte 112.</p>"
+                    + "<p><a style=\"color:#93c5fd\" href=\"" + HOME_URL
+                    + "\">Zkusit znovu</a></p></body></html>";
+        }
+    }
+
+    /** Po návratu připojení se offline stránka sama nahradí portálem. */
+    private void registerNetworkCallback() {
+        ConnectivityManager manager =
+                (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        if (manager == null) return;
+        networkCallback = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(Network network) {
+                runOnUiThread(() -> {
+                    if (showingOfflinePage && webView != null) {
+                        showingOfflinePage = false;
+                        webView.loadUrl(HOME_URL);
+                    }
+                });
+            }
+        };
+        NetworkRequest request = new NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build();
+        try {
+            manager.registerNetworkCallback(request, networkCallback);
+        } catch (Exception ignored) {
+            networkCallback = null;
+        }
     }
 
     @Override
@@ -246,6 +311,15 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (networkCallback != null) {
+            ConnectivityManager manager =
+                    (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            if (manager != null) {
+                try { manager.unregisterNetworkCallback(networkCallback); }
+                catch (Exception ignored) { }
+            }
+            networkCallback = null;
+        }
         if (webView != null) {
             webView.destroy();
         }

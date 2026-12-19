@@ -52,6 +52,7 @@ sed 's/<manifest /<manifest package="cz.tatovacesta.tatamapravo" /' \
   --target-sdk-version 35 \
   --version-code "$VERSION_CODE" \
   --version-name "$VERSION" \
+  -A "$ANDROID_DIR/app/src/main/assets" \
   "$WORK_DIR/resources.zip"
 
 "$JAVA_HOME/bin/javac" \
