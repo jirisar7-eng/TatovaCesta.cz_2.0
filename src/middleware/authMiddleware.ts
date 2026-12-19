@@ -116,7 +116,7 @@ export async function parseAuthToken(req: AuthenticatedRequest, res: Response, n
   next();
 }
 
-const ROLES_REQUIRING_MFA = ['SUPER_ADMIN', 'SYSTEM_ADMIN', 'CONTENT_MANAGER', 'LEGAL_EDITOR', 'MODERATOR', 'ADMIN'];
+const ROLES_REQUIRING_MFA = ['SUPER_ADMIN_OWNER', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'CONTENT_MANAGER', 'LEGAL_EDITOR', 'MODERATOR', 'ADMIN'];
 
 function checkUserStatusAndMfa(user: User, req: Request, res: Response): boolean {
   const authReq = req as AuthenticatedRequest;
@@ -212,7 +212,7 @@ export function requirePermission(permissionKey: string) {
         return;
       }
 
-      if (dbUser.role === 'SUPER_ADMIN') {
+      if (dbUser.role === 'SUPER_ADMIN' || dbUser.role === 'SUPER_ADMIN_OWNER') {
         req.user = dbUser;
         return next();
       }

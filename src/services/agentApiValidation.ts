@@ -44,7 +44,8 @@ export function volunteerCanAccessTicket(role: unknown, userId: unknown, ticket:
 }
 
 export function isValidRole(value: unknown): boolean {
-  return typeof value === 'string' && (RBAC_ROLES as readonly string[]).includes(value);
+  // Roli majitele nelze udělit přes API ani agentní token.
+  return typeof value === 'string' && value !== 'SUPER_ADMIN_OWNER' && (RBAC_ROLES as readonly string[]).includes(value);
 }
 
 export function isValidTicketStatus(value: unknown): boolean {

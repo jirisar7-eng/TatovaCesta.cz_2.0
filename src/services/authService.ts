@@ -372,12 +372,15 @@ export class AuthService {
       throw new Error('Přístup odepřen: Chybí identifikace administrátora.');
     }
 
-    if (adminUser.role !== 'ADMIN' && adminUser.role !== 'SUPER_ADMIN') {
+    if (adminUser.role !== 'ADMIN' && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
       throw new Error('Přístup odepřen: Nedostatečné oprávnění.');
     }
 
     // Only SUPER_ADMIN can assign SUPER_ADMIN role
-    if (newRole === 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN') {
+    if (newRole === 'SUPER_ADMIN_OWNER') {
+      throw new Error('Přístup odepřen: Roli majitele nelze udělit přes API.');
+    }
+    if (newRole === 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
       throw new Error('Přístup odepřen: Pouze SUPER_ADMIN může udělit roli SUPER_ADMIN.');
     }
 
@@ -387,7 +390,7 @@ export class AuthService {
         if (!target) throw new Error('Uživatel nenalezen');
 
         // ADMIN cannot modify a SUPER_ADMIN
-        if (target.role === 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN') {
+        if ((target.role === 'SUPER_ADMIN' || target.role === 'SUPER_ADMIN_OWNER') && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
           throw new Error('Přístup odepřen: Administrátor nemůže upravovat účet SUPER_ADMIN.');
         }
 
@@ -424,7 +427,7 @@ export class AuthService {
     const user = dbStore.users.find((u) => u.id === userId);
     if (!user) throw new Error('Uživatel nenalezen');
 
-    if (user.role === 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN') {
+    if ((user.role === 'SUPER_ADMIN' || user.role === 'SUPER_ADMIN_OWNER') && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
       throw new Error('Přístup odepřen: Administrátor nemůže upravovat účet SUPER_ADMIN.');
     }
 
@@ -478,11 +481,14 @@ export class AuthService {
       throw new Error('Přístup odepřen: Chybí identifikace administrátora.');
     }
 
-    if (adminUser.role !== 'ADMIN' && adminUser.role !== 'SUPER_ADMIN') {
+    if (adminUser.role !== 'ADMIN' && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
       throw new Error('Přístup odepřen: Nedostatečné oprávnění.');
     }
 
-    if (data.role === 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN') {
+    if (data.role === 'SUPER_ADMIN_OWNER') {
+        throw new Error('Přístup odepřen: Roli majitele nelze udělit přes API.');
+      }
+      if (data.role === 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
       throw new Error('Přístup odepřen: Pouze SUPER_ADMIN může udělit roli SUPER_ADMIN.');
     }
 
@@ -491,7 +497,7 @@ export class AuthService {
         const target = await prisma.user.findUnique({ where: { id: userId } });
         if (!target) throw new Error('Uživatel nenalezen');
 
-        if (target.role === 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN') {
+        if ((target.role === 'SUPER_ADMIN' || target.role === 'SUPER_ADMIN_OWNER') && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
           throw new Error('Přístup odepřen: Administrátor nemůže upravovat účet SUPER_ADMIN.');
         }
 
@@ -526,7 +532,7 @@ export class AuthService {
     const user = dbStore.users.find((u) => u.id === userId);
     if (!user) throw new Error('Uživatel nenalezen');
 
-    if (user.role === 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN') {
+    if ((user.role === 'SUPER_ADMIN' || user.role === 'SUPER_ADMIN_OWNER') && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
       throw new Error('Přístup odepřen: Administrátor nemůže upravovat účet SUPER_ADMIN.');
     }
 
@@ -540,7 +546,7 @@ export class AuthService {
   }
 
   static async deleteUser(userId: string, adminUser?: User | null): Promise<boolean> {
-    if (!adminUser || (adminUser.role !== 'ADMIN' && adminUser.role !== 'SUPER_ADMIN')) {
+    if (!adminUser || (adminUser.role !== 'ADMIN' && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER')) {
       throw new Error('Přístup odepřen.');
     }
 
@@ -553,7 +559,7 @@ export class AuthService {
         const target = await prisma.user.findUnique({ where: { id: userId } });
         if (!target) throw new Error('Uživatel nenalezen');
 
-        if (target.role === 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN') {
+        if ((target.role === 'SUPER_ADMIN' || target.role === 'SUPER_ADMIN_OWNER') && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
           throw new Error('Přístup odepřen: Administrátor nemůže smazat účet SUPER_ADMIN.');
         }
 
@@ -603,7 +609,7 @@ export class AuthService {
   }
 
   static async adminResetPassword(userId: string, adminUser: User): Promise<string> {
-    if (!adminUser || (adminUser.role !== 'ADMIN' && adminUser.role !== 'SUPER_ADMIN')) {
+    if (!adminUser || (adminUser.role !== 'ADMIN' && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER')) {
       throw new Error('Přístup odepřen.');
     }
 
@@ -611,7 +617,7 @@ export class AuthService {
       const target = await prisma.user.findUnique({ where: { id: userId } });
       if (!target) throw new Error('Uživatel nenalezen');
 
-      if (target.role === 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN') {
+      if ((target.role === 'SUPER_ADMIN' || target.role === 'SUPER_ADMIN_OWNER') && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
         throw new Error('Přístup odepřen: Administrátor nemůže resetovat heslo účtu SUPER_ADMIN.');
       }
     }
@@ -663,6 +669,7 @@ export class AuthService {
       SYSTEM_ADMIN: 5,
       ADMIN: 5,
       SUPER_ADMIN: 6,
+      SUPER_ADMIN_OWNER: 7,
     };
 
     if (!(requiredRole in roleHierarchy)) return false; // neznámá role = fail-closed

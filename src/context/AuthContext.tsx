@@ -83,8 +83,8 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const ADMIN_ROLES = ['SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN'];
-const ROLES_REQUIRING_MFA = ['SUPER_ADMIN', 'SYSTEM_ADMIN', 'CONTENT_MANAGER', 'LEGAL_EDITOR', 'MODERATOR', 'ADMIN'];
+const ADMIN_ROLES = ['SUPER_ADMIN_OWNER', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'ADMIN'];
+const ROLES_REQUIRING_MFA = ['SUPER_ADMIN_OWNER', 'SUPER_ADMIN', 'SYSTEM_ADMIN', 'CONTENT_MANAGER', 'LEGAL_EDITOR', 'MODERATOR', 'ADMIN'];
 
 const canFetchUsers = (user: User | null) => {
   if (!user) return false;
@@ -348,6 +348,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       SYSTEM_ADMIN: 5,
       ADMIN: 5,
       SUPER_ADMIN: 6,
+      SUPER_ADMIN_OWNER: 7,
     };
     return (roleHierarchy[currentUser.role] || 0) >= (roleHierarchy[requiredRole] || 1);
   };

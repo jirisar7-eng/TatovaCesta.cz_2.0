@@ -16,6 +16,7 @@ enum UserRoleType {
   MODERATOR
   ADMIN
   SUPER_ADMIN
+  SUPER_ADMIN_OWNER
   SYSTEM_ADMIN
   CONTENT_MANAGER
   LEGAL_EDITOR
@@ -63,6 +64,7 @@ model User {
   userRoles                UserRole[]
   articles                 Article[]                  @relation("UserArticles")
   auditLogs                AuditLog[]
+  secretVaultEntries       SecretVaultEntry[] @relation("SecretVaultOwner")
   consents                 Consent[]
   cases                    UserCase[]
   children                 UserChild[]
@@ -3257,4 +3259,30 @@ model SofieChatQuestion {
   createdAt     DateTime  @default(now())
 
   @@index([status, createdAt])
+}
+
+// Zabezpečená složka tajemství majitele (19. 12. 2026).
+// Hodnota je vždy šifrovaná AES-256-GCM klíčem ze serverového prostředí
+// (SECRET_VAULT_KEY), v DB nikdy není plaintext. Číst smí jen účet
+// s rolí SUPER_ADMIN_OWNER a e-mailem majitele; agentní token smí jen
+// zapisovat (scope vault:write), nikdy číst.
+model SecretVaultEntry {
+  id           String    @id @default(uuid())
+  ownerId      String
+  owner        User      @relation("SecretVaultOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  label        String
+  category     String    @default("ostatni")
+  ciphertext   String
+  iv           String
+  authTag      String
+  keyVersion   Int       @default(1)
+  createdById  String?
+  createdBy    String    @default("owner")
+  revealedAt   DateTime?
+  revealCount  Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  @@index([ownerId, deletedAt, createdAt])
 }

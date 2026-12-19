@@ -62,7 +62,7 @@ test('sweep je throttlovaný a zapojený do zařazení/výpisu/claimu', () => {
 
 test('chat scopes jen pro ADMIN/SUPER_ADMIN, dobrovolník ne', () => {
   assert.ok((AGENT_SCOPES as readonly string[]).includes('chat:read'));
-  assert.deepEqual([...AGENT_SCOPE_ROLES['chat:answer']], ['ADMIN', 'SUPER_ADMIN']);
+  assert.deepEqual([...AGENT_SCOPE_ROLES['chat:answer']], ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER']);
   const volunteer = { token: { scopes: ['chat:read', 'chat:answer'] }, user: { role: 'VOLUNTEER' } };
   assert.equal(agentCan(volunteer, 'chat:read'), false);
   const sofie = { token: { scopes: ['chat:read'] }, user: { role: 'SUPER_ADMIN' } };

@@ -3,7 +3,7 @@
 // administrace a specializace dobrovolníků, které samy oprávnění nedávají.
 export const RBAC_ROLES = [
   'USER', 'REGISTERED_USER', 'VERIFIED_USER', 'VOLUNTEER', 'VERIFIED_CONTRIBUTOR',
-  'MODERATOR', 'LEGAL_EDITOR', 'CONTENT_MANAGER', 'SYSTEM_ADMIN', 'ADMIN', 'SUPER_ADMIN',
+  'MODERATOR', 'LEGAL_EDITOR', 'CONTENT_MANAGER', 'SYSTEM_ADMIN', 'ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER',
 ] as const;
 export type RbacRole = (typeof RBAC_ROLES)[number];
 

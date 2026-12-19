@@ -19,6 +19,7 @@ import {
   Building2,
   Terminal,
   FlaskConical,
+  KeyRound,
   Cpu,
   Scale,
   Landmark,
@@ -64,7 +65,8 @@ export type AdminTabId =
   | 'github'
   | 'vps'
   | 'tests'
-  | 'team-center';
+  | 'team-center'
+  | 'trezor';
 
 export interface AdminNavItem {
   id: AdminTabId;
@@ -401,6 +403,16 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         keywords: ['github', 'publisher', 'git', 'push', 'commit', 'release', 'repozitář'],
       },
       {
+        id: 'trezor',
+        title: 'Trezor tajemství',
+        subtitle: 'Šifrovaná složka jen pro účet majitele',
+        icon: KeyRound,
+        badge: { text: 'MAJITEL', variant: 'rose' },
+        requiredRole: 'SUPER_ADMIN_OWNER',
+        path: '/administrace/trezor',
+        keywords: ['trezor', 'tajemství', 'tokeny', 'hesla', 'klíče', 'vault'],
+      },
+      {
         id: 'experimenty',
         title: '🧪 Experimentální Lab',
         subtitle: 'Syntetický test-bed, Sofie AI a technická laboratoř',
@@ -434,7 +446,8 @@ export function getVisibleAdminSections(userRole?: UserRole, isExperimentalAppro
   if (!userRole) return [];
 
   // Hierarchy check for SUPER_ADMIN vs ADMIN vs others
-  const isSuperAdmin = userRole === 'SUPER_ADMIN';
+  const isOwner = userRole === 'SUPER_ADMIN_OWNER';
+  const isSuperAdmin = isOwner || userRole === 'SUPER_ADMIN';
   const isAdminOrSuper = isSuperAdmin || userRole === 'ADMIN' || userRole === 'SYSTEM_ADMIN';
 
   if (!isAdminOrSuper) {
@@ -444,7 +457,7 @@ export function getVisibleAdminSections(userRole?: UserRole, isExperimentalAppro
         if (item.id === 'experimenty') {
           return !!isExperimentalApproved;
         }
-        if (item.requiredRole === 'SUPER_ADMIN') return false;
+        if (item.requiredRole === 'SUPER_ADMIN' || item.requiredRole === 'SUPER_ADMIN_OWNER') return false;
         if (item.requiredRole === 'ADMIN' && !isAdminOrSuper) return false;
         
         // Granular checks
@@ -463,6 +476,9 @@ export function getVisibleAdminSections(userRole?: UserRole, isExperimentalAppro
     const visibleItems = section.items.filter((item) => {
       if (item.id === 'experimenty') {
         return isSuperAdmin || !!isExperimentalApproved;
+      }
+      if (item.requiredRole === 'SUPER_ADMIN_OWNER') {
+        return isOwner;
       }
       if (item.requiredRole === 'SUPER_ADMIN') {
         return isSuperAdmin;
@@ -541,6 +557,7 @@ export function resolveAdminTabFromUrl(urlOrPath?: string): AdminTabId {
   if (target.startsWith('/administrace/ai-control-center') || target.startsWith('/admin/ai-control-center') || target.includes('tab=ai-control-center')) return 'ai-control-center';
   if (target.includes('/administrace/orion') || target.includes('/admin/orion') || target.includes('tab=orion') || target.includes('/experimenty/orion')) return 'orion';
   if (target.includes('/administrace/experimenty') || target.includes('/admin/experimenty') || target.includes('tab=experimenty') || target.includes('/experimenty')) return 'experimenty';
+  if (target.includes('/administrace/trezor') || target.includes('tab=trezor')) return 'trezor';
   if (target.includes('/qa/copilot') || target.includes('tab=copilot')) return 'copilot';
   if (target.includes('/qa') || target.includes('/administrace/qa') || target.includes('/admin/copilot')) return 'qa';
   if (target.includes('/audity') || target.includes('/administrace/audity') || target.includes('/admin/audit-center')) return 'audits';

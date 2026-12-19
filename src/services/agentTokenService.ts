@@ -4,7 +4,7 @@ import { getPrismaClient, isPrismaAvailable } from '../db/prisma';
 // Agentní přístup pro Muse dle RBAC (vlna D).
 // Token patří konkrétnímu uživateli, nikdy není sdílený. Server vynucuje
 // průnik scopes tokenu a role uživatele a každou akci audituje na člověka.
-export const AGENT_SCOPES = ['content:read', 'content:write', 'users:read', 'users:write', 'forum:read', 'forum:write', 'tickets:read', 'tickets:write', 'settings:read', 'settings:write', 'audits:read', 'audits:write', 'qa:read', 'qa:write', 'chat:read', 'chat:answer'] as const;
+export const AGENT_SCOPES = ['content:read', 'content:write', 'users:read', 'users:write', 'forum:read', 'forum:write', 'tickets:read', 'tickets:write', 'settings:read', 'settings:write', 'audits:read', 'audits:write', 'qa:read', 'qa:write', 'chat:read', 'chat:answer', 'vault:write'] as const;
 export type AgentScope = (typeof AGENT_SCOPES)[number];
 
 // Průnik scopes a RBAC: explicitní matice rolí pro každý scope, výchozí
@@ -12,28 +12,31 @@ export type AgentScope = (typeof AGENT_SCOPES)[number];
 // forum:read prošly každé roli včetně USER (i nepublikovaný obsah) a
 // MODERATOR směl přes content:write publikovat články a stránky.
 export const AGENT_SCOPE_ROLES: Record<AgentScope, readonly string[]> = {
-  'content:read': ['VOLUNTEER', 'VERIFIED_CONTRIBUTOR', 'MODERATOR', 'LEGAL_EDITOR', 'CONTENT_MANAGER', 'SYSTEM_ADMIN', 'ADMIN', 'SUPER_ADMIN'],
-  'content:write': ['CONTENT_MANAGER', 'LEGAL_EDITOR', 'ADMIN', 'SUPER_ADMIN'],
-  'forum:read': ['VOLUNTEER', 'MODERATOR', 'ADMIN', 'SUPER_ADMIN'],
-  'forum:write': ['MODERATOR', 'ADMIN', 'SUPER_ADMIN'],
-  'tickets:read': ['VOLUNTEER', 'MODERATOR', 'ADMIN', 'SUPER_ADMIN'],
-  'tickets:write': ['VOLUNTEER', 'MODERATOR', 'ADMIN', 'SUPER_ADMIN'],
-  'users:read': ['ADMIN', 'SUPER_ADMIN'],
-  'users:write': ['SUPER_ADMIN'],
-  'settings:read': ['SYSTEM_ADMIN', 'ADMIN', 'SUPER_ADMIN'],
-  'settings:write': ['SUPER_ADMIN'],
+  'content:read': ['VOLUNTEER', 'VERIFIED_CONTRIBUTOR', 'MODERATOR', 'LEGAL_EDITOR', 'CONTENT_MANAGER', 'SYSTEM_ADMIN', 'ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'content:write': ['CONTENT_MANAGER', 'LEGAL_EDITOR', 'ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'forum:read': ['VOLUNTEER', 'MODERATOR', 'ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'forum:write': ['MODERATOR', 'ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'tickets:read': ['VOLUNTEER', 'MODERATOR', 'ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'tickets:write': ['VOLUNTEER', 'MODERATOR', 'ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'users:read': ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'users:write': ['SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'settings:read': ['SYSTEM_ADMIN', 'ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'settings:write': ['SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
   // Audit/QA/release gate: čtení jako session requireRole('ADMIN')
   // (hierarchie 5 = SYSTEM_ADMIN/ADMIN/SUPER_ADMIN), zápis (sync auditů,
   // spuštění QA) užší jen ADMIN/SUPER_ADMIN. Dobrovolník ani moderátor
   // se k auditům přes token nedostane, i kdyby scope na tokenu měl.
-  'audits:read': ['SYSTEM_ADMIN', 'ADMIN', 'SUPER_ADMIN'],
-  'audits:write': ['ADMIN', 'SUPER_ADMIN'],
-  'qa:read': ['SYSTEM_ADMIN', 'ADMIN', 'SUPER_ADMIN'],
-  'qa:write': ['ADMIN', 'SUPER_ADMIN'],
+  'audits:read': ['SYSTEM_ADMIN', 'ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'audits:write': ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'qa:read': ['SYSTEM_ADMIN', 'ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'qa:write': ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
   // Fronta dotazů pro Sofii: dotazy návštěvníků mohou obsahovat osobní
   // údaje, proto jen ADMIN/SUPER_ADMIN (profil Sofie), ne dobrovolníci.
-  'chat:read': ['ADMIN', 'SUPER_ADMIN'],
-  'chat:answer': ['ADMIN', 'SUPER_ADMIN'],
+  'chat:read': ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  'chat:answer': ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
+  // Trezor majitele: agent smí jen zapisovat (Sofie ukládá tajemství
+  // pro Jiřího), číst smí výhradně majitel přes vlastní session.
+  'vault:write': ['SUPER_ADMIN', 'SUPER_ADMIN_OWNER'],
 };
 
 export function hashAgentToken(token: string): string {

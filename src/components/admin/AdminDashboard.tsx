@@ -38,6 +38,7 @@ import { CustomModuleManager } from './CustomModuleManager';
 import { SubjektManager } from './SubjektManager';
 import { ContactModerationManager } from './ContactModerationManager';
 import { CockpitManagement } from './CockpitManagement';
+import { SecretVaultManager } from './SecretVaultManager';
 import { TestRunnerCard } from './TestRunnerCard';
 import { QADashboard } from './qa/QADashboard';
 import { AiContextManager } from './AiContextManager';
@@ -129,6 +130,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onN
   // Check role authorization for admin area
   const isAuthorized =
     hasRole('ADMIN') ||
+    currentUser.role === 'SUPER_ADMIN_OWNER' ||
     currentUser.role === 'SUPER_ADMIN' ||
     currentUser.role === 'SYSTEM_ADMIN' ||
     currentUser.role === 'CONTENT_MANAGER' ||
@@ -439,6 +441,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onN
           {activeTab === 'dns' && <DnsManagementPage />}
           {activeTab === 'vps' && <CockpitManagement />}
           {activeTab === 'github' && <GitHubPublisher />}
+          {activeTab === 'trezor' && <SecretVaultManager />}
 
           {/* 🏛️ Team Center Slot */}
           {activeTab === 'team-center' && <TeamCenterSlot />}

@@ -12,7 +12,8 @@ export type UserRole =
   | 'CONTENT_MANAGER'
   | 'SYSTEM_ADMIN'
   | 'ADMIN'
-  | 'SUPER_ADMIN';
+  | 'SUPER_ADMIN'
+  | 'SUPER_ADMIN_OWNER';
 
 export interface UserProfile {
   id?: string;
