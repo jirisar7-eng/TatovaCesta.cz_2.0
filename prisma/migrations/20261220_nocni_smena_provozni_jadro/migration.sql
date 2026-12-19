@@ -26,3 +26,7 @@ CREATE INDEX IF NOT EXISTS "AiRun_provider_model_createdAt_idx" ON "AiRun"("prov
 CREATE INDEX IF NOT EXISTS "AiRun_purpose_status_createdAt_idx" ON "AiRun"("purpose","status","createdAt");
 DO $$ BEGIN ALTER TABLE "AuthSession" ADD CONSTRAINT "AuthSession_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN ALTER TABLE "AuthToken" ADD CONSTRAINT "AuthToken_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+-- Selektivni CHECK pro nove modely, stare statusy se hromadne nemigruji.
+DO $$ BEGIN ALTER TABLE "StoredFile" ADD CONSTRAINT "StoredFile_scanStatus_check" CHECK ("scanStatus" IN ('NOT_SCANNED','PENDING','CLEAN','INFECTED','REJECTED')); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN ALTER TABLE "AiRun" ADD CONSTRAINT "AiRun_status_check" CHECK ("status" IN ('QUEUED','RUNNING','SUCCEEDED','FAILED','BLOCKED_POLICY','SKIPPED')); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN ALTER TABLE "IdentityLink" ADD CONSTRAINT "IdentityLink_status_check" CHECK ("status" IN ('CANDIDATE','ASSERTED','REJECTED','SUPERSEDED')); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
