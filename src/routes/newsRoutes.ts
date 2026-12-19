@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '../lib/prisma';
+import { canSeeUnpublished } from '../utils/publishedVisibility';
 
 const router = Router();
 
@@ -22,7 +23,9 @@ router.get('/:id', async (req, res) => {
     const newsItem = await prisma.newsItem.findUnique({
       where: { id: req.params.id }
     });
-    if (!newsItem) return res.status(404).json({ error: 'News not found' });
+    if (!newsItem || (newsItem.published === false && !canSeeUnpublished((req as any).user))) {
+      return res.status(404).json({ error: 'News not found' });
+    }
     res.json(newsItem);
   } catch (error) {
     console.error('Error fetching news detail:', error);

@@ -7,6 +7,29 @@ import { publicWriteRateLimiter } from './sharedServerHelpers';
 
 const router = Router();
 
+// Veřejné DTO diskuse: interní userId autora se ven neposílá (stačí
+// zobrazované jméno/přezdívka), fallback z dbStore se nesmí šířit
+// spreadem celého záznamu.
+const toPublicPost = (p: any) => ({
+  id: p.id,
+  threadId: p.threadId,
+  author: p.author || 'Anonymní Otec',
+  text: p.text ?? p.content,
+  content: p.content ?? p.text,
+  createdAt: p.createdAt,
+});
+const toPublicThread = (t: any, posts: any[]) => ({
+  id: t.id,
+  category: t.category,
+  title: t.title,
+  author: t.author || 'Anonymní Otec',
+  content: t.content,
+  createdAt: t.createdAt,
+  updatedAt: t.updatedAt,
+  repliesCount: posts.length,
+  posts: posts.map(toPublicPost),
+});
+
 // Serverová kontrola citlivých údajů (PII) — stejná pravidla jako klientská
 // kontrola ve ForumView, ale vynucená i pro přímá API volání a pro odpovědi.
 const detectSensitiveData = (text: string): string | null => {
@@ -53,7 +76,6 @@ router.get('/threads', async (req: Request, res: Response) => {
       category: t.category,
       title: t.title,
       author: t.author || 'Anonymní Otec',
-      userId: t.userId,
       content: t.content,
       createdAt: t.createdAt ? new Date(t.createdAt).toISOString() : new Date().toISOString(),
       updatedAt: t.updatedAt ? new Date(t.updatedAt).toISOString() : new Date().toISOString(),
@@ -62,7 +84,6 @@ router.get('/threads', async (req: Request, res: Response) => {
         id: p.id,
         threadId: p.threadId,
         author: p.author || 'Anonymní Otec',
-        userId: p.userId,
         text: p.content,
         content: p.content,
         createdAt: p.createdAt ? new Date(p.createdAt).toISOString() : new Date().toISOString(),
@@ -80,11 +101,7 @@ router.get('/threads', async (req: Request, res: Response) => {
 
     const threads = filtered.map((t) => {
       const postsForThread = dbStore.forumPosts.filter((p) => p.threadId === t.id);
-      return {
-        ...t,
-        repliesCount: postsForThread.length,
-        posts: postsForThread,
-      };
+      return toPublicThread(t, postsForThread);
     });
 
     return res.json(threads);
@@ -117,7 +134,6 @@ router.get('/threads/:id', async (req: Request, res: Response) => {
       category: dbThread.category,
       title: dbThread.title,
       author: dbThread.author || 'Anonymní Otec',
-      userId: dbThread.userId,
       content: dbThread.content,
       createdAt: dbThread.createdAt ? new Date(dbThread.createdAt).toISOString() : new Date().toISOString(),
       updatedAt: dbThread.updatedAt ? new Date(dbThread.updatedAt).toISOString() : new Date().toISOString(),
@@ -126,7 +142,6 @@ router.get('/threads/:id', async (req: Request, res: Response) => {
         id: p.id,
         threadId: p.threadId,
         author: p.author || 'Anonymní Otec',
-        userId: p.userId,
         text: p.content,
         content: p.content,
         createdAt: p.createdAt ? new Date(p.createdAt).toISOString() : new Date().toISOString(),
@@ -143,11 +158,7 @@ router.get('/threads/:id', async (req: Request, res: Response) => {
     }
 
     const postsForThread = dbStore.forumPosts.filter((p) => p.threadId === id);
-    return res.json({
-      ...localThread,
-      repliesCount: postsForThread.length,
-      posts: postsForThread,
-    });
+    return res.json(toPublicThread(localThread, postsForThread));
   }
 });
 

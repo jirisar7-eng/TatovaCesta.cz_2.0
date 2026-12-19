@@ -49,9 +49,26 @@ import { cookieOptions, authRateLimiter, auditRateLimiter } from './sharedServer
 
 const router = express.Router();
 
-router.get('/api/content', async (_req, res) => {
+// Minimalizace veřejných odpovědí: administrace (s tokenem) vidí vše
+// včetně neaktivních položek a interních údajů, veřejnost jen to, co
+// potřebuje k zobrazení webu. Konfigurace modulů může obsahovat
+// interní data (např. týmová znalostní báze v nepublic modulu),
+// proto se ven nikdy neposílá a nepublic moduly veřejnost nevidí.
+const ADMIN_LIKE_ROLES = ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER', 'SYSTEM_ADMIN', 'CONTENT_MANAGER', 'LEGAL_EDITOR', 'MODERATOR'];
+const isAdminLike = (req: any) => !!req?.user?.role && ADMIN_LIKE_ROLES.includes(req.user.role);
+const toPublicText = (t: any) => ({
+  id: t.id, key: t.key, category: t.category,
+  valueCzech: t.valueCzech, valueEnglish: t.valueEnglish, active: t.active !== false,
+});
+const toPublicModule = (m: any) => ({
+  id: m.id, key: m.key, name: m.name, version: m.version,
+  enabled: m.enabled, public: m.public !== false,
+  description: m.description, icon: m.icon,
+});
+
+router.get('/api/content', async (req, res) => {
   const texts = await TextService.getAllTexts();
-  res.json(texts);
+  res.json(isAdminLike(req) ? texts : texts.filter((t: any) => t.active !== false).map(toPublicText));
 });
 
 router.get('/api/content/map', async (req, res) => {
@@ -62,10 +79,10 @@ router.get('/api/content/map', async (req, res) => {
 
 router.get('/api/content/:key', async (req, res) => {
   const text = await TextService.getTextByKey(req.params.key);
-  if (!text) {
+  if (!text || ((text as any).active === false && !isAdminLike(req))) {
     return res.status(404).json({ error: 'Textový klíč nenalezen' });
   }
-  res.json(text);
+  res.json(isAdminLike(req) ? text : toPublicText(text));
 });
 
 router.post('/api/content', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
@@ -113,9 +130,9 @@ router.delete('/api/content/:key', requireAuth as any, requireRole('ADMIN') as a
 });
 
 // Alias routes for /api/texts
-router.get('/api/texts', async (_req, res) => {
+router.get('/api/texts', async (req, res) => {
   const texts = await TextService.getAllTexts();
-  res.json(texts);
+  res.json(isAdminLike(req) ? texts : texts.filter((t: any) => t.active !== false).map(toPublicText));
 });
 
 router.put('/api/texts/:key', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
@@ -140,9 +157,10 @@ router.post('/api/texts', requireAuth as any, requireRole('ADMIN') as any, async
 });
 
 // 3. THEME
-router.get('/api/themes', async (_req, res) => {
+router.get('/api/themes', async (req, res) => {
   const themes = await ThemeService.getThemes();
-  res.json(themes);
+  // Veřejnost potřebuje jen aktivní téma; neaktivní jsou pracovní návrhy.
+  res.json(isAdminLike(req) ? themes : themes.filter((t: any) => t.active));
 });
 
 router.get('/api/themes/active', async (req, res) => {
@@ -215,17 +233,17 @@ router.put('/api/themes', requireAuth as any, requireRole('ADMIN') as any, async
 });
 
 // 4. MODULES
-router.get('/api/modules', async (_req, res) => {
+router.get('/api/modules', async (req, res) => {
   const modules = await ModuleService.getAllModules();
-  res.json(modules);
+  res.json(isAdminLike(req) ? modules : modules.filter((m: any) => m.public !== false).map(toPublicModule));
 });
 
 router.get('/api/modules/:key', async (req, res) => {
   const moduleData = await ModuleService.getModuleByKey(req.params.key);
-  if (!moduleData) {
+  if (!moduleData || ((moduleData as any).public === false && !isAdminLike(req))) {
     return res.status(404).json({ error: `Modul '${req.params.key}' nenalezen.` });
   }
-  res.json(moduleData);
+  res.json(isAdminLike(req) ? moduleData : toPublicModule(moduleData));
 });
 
 router.post('/api/modules/:key/enable', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {

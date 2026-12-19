@@ -7,6 +7,13 @@ import { PartnerType } from '../types';
 const router = Router();
 const adminRouter = Router();
 
+// Veřejné DTO partnera: jen údaje pro zobrazení, žádné interní
+// příznaky ani časové údaje správy.
+const toPublicPartner = (p: any) => ({
+  id: p.id, name: p.name, type: p.type, description: p.description,
+  logoUrl: p.logoUrl ?? null, websiteUrl: p.websiteUrl ?? null, order: p.order ?? 0,
+});
+
 /**
  * GET /api/partners
  * Veřejný seznam aktivních sponzorů seřazených podle priority (order).
@@ -17,13 +24,13 @@ router.get('/', async (_req: Request, res: Response) => {
       where: { isActive: true },
       orderBy: { order: 'asc' },
     });
-    return res.json(dbPartners);
+    return res.json(dbPartners.map(toPublicPartner));
   } catch (error: any) {
     console.warn('[Partners API Warning] Nelze načíst sponzory z DB, používám dbStore:', error?.message);
     const fallbackPartners = dbStore.partners
       .filter((p: any) => p.isActive)
       .sort((a: any, b: any) => (a.order || 0) - (b.order || 0));
-    return res.json(fallbackPartners);
+    return res.json(fallbackPartners.map(toPublicPartner));
   }
 });
 

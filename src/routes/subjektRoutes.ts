@@ -31,7 +31,7 @@ router.get('/lookup', async (req, res) => {
     if (!court) {
       return res.status(404).json({ error: 'Court not found' });
     }
-    return res.json(court);
+    return res.json(toPublicSubjektDto(court, false));
   } catch (error) {
     console.error('Error looking up court:', error);
     return res.status(500).json({ error: 'Server error during lookup' });

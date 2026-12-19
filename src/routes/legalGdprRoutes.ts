@@ -49,10 +49,19 @@ import { resolveConsentTargetUserId } from '../utils/consentTarget';
 
 const router = express.Router();
 
+// Veřejný seznam právních dokumentů: jen publikovaná verze, bez
+// historie verzí (koncepty patří do administrace) a bez autora.
+// Plná data včetně konceptů má admin endpoint /api/compliance/docs.
+const toPublicLegalDoc = (d: any) => ({
+  id: d.id, key: d.key, title: d.title, type: d.type,
+  description: d.description, content: d.content, version: d.version,
+  effectiveDate: d.effectiveDate, updatedAt: d.updatedAt, status: d.status,
+});
+
 router.get('/api/legal/documents', async (_req, res) => {
   try {
     const docs = await ComplianceService.getDocs();
-    res.json(docs);
+    res.json(docs.filter((d: any) => d.status === 'PUBLISHED').map(toPublicLegalDoc));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -61,11 +70,11 @@ router.get('/api/legal/documents', async (_req, res) => {
 // 2. GET /api/legal/documents/:slug – Detail aktuální nebo konkrétní verze
 router.get('/api/legal/documents/:slug', async (req, res) => {
   try {
-    const doc = await ComplianceService.getDocByKey(req.params.slug);
+    const doc = await ComplianceService.getPublishedDoc(req.params.slug);
     if (!doc) {
       return res.status(404).json({ error: 'Právní dokument nebyl nalezen.' });
     }
-    res.json(doc);
+    res.json(toPublicLegalDoc(doc));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }

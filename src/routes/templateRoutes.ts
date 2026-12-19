@@ -15,7 +15,7 @@ const router = Router();
  * GET /api/templates
  * Vrátí seznam všech šablon (volitelně filtrováno podle category)
  */
-router.get('/', async (req: Request, res: Response) => {
+router.get('/', requireAuth as any, requireRole('ADMIN') as any, async (req: Request, res: Response) => {
   try {
     const category = req.query.category as string | undefined;
     const templates = await getAllTemplates(category);
@@ -30,7 +30,7 @@ router.get('/', async (req: Request, res: Response) => {
  * GET /api/templates/:id
  * Vrátí konkrétní šablonu podle ID
  */
-router.get('/:id', async (req: Request, res: Response) => {
+router.get('/:id', requireAuth as any, requireRole('ADMIN') as any, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const template = await getTemplateById(id);

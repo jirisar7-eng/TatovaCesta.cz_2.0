@@ -46,6 +46,7 @@ import { getPrismaClient, isPrismaAvailable, checkDatabaseReachable, markPrismaU
 import { parseAuthToken, requireAuth, requireRole, requirePermission, AuthenticatedRequest } from '../middleware/authMiddleware';
 import { sendHeartbeat, controlConfigured } from '../services/synthesisControlClient';
 import { cookieOptions, authRateLimiter, auditRateLimiter } from './sharedServerHelpers';
+import { publicStatusFilter, isVisibleStatus } from '../utils/publishedVisibility';
 
 const router = express.Router();
 
@@ -53,7 +54,7 @@ router.get('/api/cms/studies', async (req, res) => {
   try {
     const { status, category, search } = req.query;
     const studies = await StudyService.getStudies({
-      status: status as string,
+      status: publicStatusFilter((req as any).user, status as string),
       category: category as string,
       search: search as string,
     });
@@ -66,7 +67,7 @@ router.get('/api/cms/studies', async (req, res) => {
 router.get('/api/cms/studies/slug/:slug', async (req, res) => {
   try {
     const study = await StudyService.getStudyBySlug(req.params.slug);
-    if (!study) {
+    if (!isVisibleStatus(study as any, (req as any).user)) {
       return res.status(404).json({ error: 'Vědecká studie nenalezena.' });
     }
     res.json(study);
@@ -78,7 +79,7 @@ router.get('/api/cms/studies/slug/:slug', async (req, res) => {
 router.get('/api/cms/studies/:id', async (req, res) => {
   try {
     const study = await StudyService.getStudyById(req.params.id);
-    if (!study) {
+    if (!isVisibleStatus(study as any, (req as any).user)) {
       return res.status(404).json({ error: 'Vědecká studie nenalezena.' });
     }
     res.json(study);
@@ -119,7 +120,7 @@ router.get('/api/cms/wiki', async (req, res) => {
   try {
     const { status, category, search, letter } = req.query;
     const terms = await CmsService.getWikiTerms({
-      status: status as string,
+      status: publicStatusFilter((req as any).user, status as string),
       category: category as string,
       search: search as string,
       letter: letter as string,
@@ -133,7 +134,7 @@ router.get('/api/cms/wiki', async (req, res) => {
 router.get('/api/cms/wiki/slug/:slug', async (req, res) => {
   try {
     const term = await CmsService.getWikiTermBySlug(req.params.slug);
-    if (!term) {
+    if (!isVisibleStatus(term as any, (req as any).user)) {
       return res.status(404).json({ error: 'Wiki pojem nenalezen.' });
     }
     res.json(term);
@@ -145,7 +146,7 @@ router.get('/api/cms/wiki/slug/:slug', async (req, res) => {
 router.get('/api/cms/wiki/:id', async (req, res) => {
   try {
     const term = await CmsService.getWikiTermById(req.params.id);
-    if (!term) {
+    if (!isVisibleStatus(term as any, (req as any).user)) {
       return res.status(404).json({ error: 'Wiki pojem nenalezen.' });
     }
     res.json(term);
@@ -186,7 +187,7 @@ router.get('/api/cms/legal-guides', async (req, res) => {
   try {
     const { status, category, search } = req.query;
     const guides = await CmsService.getLegalGuides({
-      status: status as string,
+      status: publicStatusFilter((req as any).user, status as string),
       category: category as string,
       search: search as string,
     });
@@ -199,7 +200,7 @@ router.get('/api/cms/legal-guides', async (req, res) => {
 router.get('/api/cms/legal-guides/slug/:slug', async (req, res) => {
   try {
     const guide = await CmsService.getLegalGuideBySlug(req.params.slug);
-    if (!guide) {
+    if (!isVisibleStatus(guide as any, (req as any).user)) {
       return res.status(404).json({ error: 'Právní průvodce nenalezen.' });
     }
     res.json(guide);
@@ -211,7 +212,7 @@ router.get('/api/cms/legal-guides/slug/:slug', async (req, res) => {
 router.get('/api/cms/legal-guides/:id', async (req, res) => {
   try {
     const guide = await CmsService.getLegalGuideById(req.params.id);
-    if (!guide) {
+    if (!isVisibleStatus(guide as any, (req as any).user)) {
       return res.status(404).json({ error: 'Právní průvodce nenalezen.' });
     }
     res.json(guide);
@@ -255,7 +256,7 @@ router.get('/api/cms/videos', async (req, res) => {
   try {
     const { status, category, search } = req.query;
     const items = await CmsService.getVideos({
-      status: status as string,
+      status: publicStatusFilter((req as any).user, status as string),
       category: category as string,
       search: search as string,
     });
@@ -268,7 +269,7 @@ router.get('/api/cms/videos', async (req, res) => {
 router.get('/api/cms/videos/slug/:slug', async (req, res) => {
   try {
     const item = await CmsService.getVideoBySlug(req.params.slug);
-    if (!item) {
+    if (!isVisibleStatus(item as any, (req as any).user)) {
       return res.status(404).json({ error: 'Video nenalezeno' });
     }
     res.json(item);
@@ -280,7 +281,7 @@ router.get('/api/cms/videos/slug/:slug', async (req, res) => {
 router.get('/api/cms/videos/:id', async (req, res) => {
   try {
     const item = await CmsService.getVideoById(req.params.id);
-    if (!item) {
+    if (!isVisibleStatus(item as any, (req as any).user)) {
       return res.status(404).json({ error: 'Video nenalezeno' });
     }
     res.json(item);
@@ -324,7 +325,7 @@ router.get('/api/cms/quizzes', async (req, res) => {
   try {
     const { status, category, search } = req.query;
     const items = await CmsService.getQuizzes({
-      status: status as string,
+      status: publicStatusFilter((req as any).user, status as string),
       category: category as string,
       search: search as string,
     });
@@ -337,7 +338,7 @@ router.get('/api/cms/quizzes', async (req, res) => {
 router.get('/api/cms/quizzes/slug/:slug', async (req, res) => {
   try {
     const item = await CmsService.getQuizBySlug(req.params.slug);
-    if (!item) {
+    if (!isVisibleStatus(item as any, (req as any).user)) {
       return res.status(404).json({ error: 'Kvíz nenalezen' });
     }
     res.json(item);
@@ -349,7 +350,7 @@ router.get('/api/cms/quizzes/slug/:slug', async (req, res) => {
 router.get('/api/cms/quizzes/:id', async (req, res) => {
   try {
     const item = await CmsService.getQuizById(req.params.id);
-    if (!item) {
+    if (!isVisibleStatus(item as any, (req as any).user)) {
       return res.status(404).json({ error: 'Kvíz nenalezen' });
     }
     res.json(item);
@@ -393,7 +394,7 @@ router.get('/api/cms/memento', async (req, res) => {
   try {
     const { status, category, search } = req.query;
     const items = await CmsService.getMementoCases({
-      status: status as string,
+      status: publicStatusFilter((req as any).user, status as string),
       category: category as string,
       search: search as string,
     });
@@ -406,7 +407,7 @@ router.get('/api/cms/memento', async (req, res) => {
 router.get('/api/cms/memento/slug/:slug', async (req, res) => {
   try {
     const item = await CmsService.getMementoCaseBySlug(req.params.slug);
-    if (!item) {
+    if (!isVisibleStatus(item as any, (req as any).user)) {
       return res.status(404).json({ error: 'Memento případ nenalezen' });
     }
     res.json(item);
@@ -418,7 +419,7 @@ router.get('/api/cms/memento/slug/:slug', async (req, res) => {
 router.get('/api/cms/memento/:id', async (req, res) => {
   try {
     const item = await CmsService.getMementoCaseById(req.params.id);
-    if (!item) {
+    if (!isVisibleStatus(item as any, (req as any).user)) {
       return res.status(404).json({ error: 'Memento případ nenalezen' });
     }
     res.json(item);

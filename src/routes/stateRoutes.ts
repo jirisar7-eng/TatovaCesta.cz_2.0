@@ -490,7 +490,16 @@ function sendStateAdminResponse(res: express.Response, result: any) {
 router.get('/api/state-admin/health', async (req: express.Request, res: express.Response) => {
   try {
     const health = await StateAdminHubService.getHealthStatus();
-    res.json({ success: true, ...health });
+    // Veřejně jen souhrnný stav; endpointy, chyby a počty záznamů
+    // konektorů patří do administrace (/api/admin/state-admin/health).
+    res.json({
+      success: true,
+      status: health.status,
+      lastCheckedAt: health.lastCheckedAt,
+      connectors: Object.fromEntries(Object.entries(health.connectors || {}).map(([key, c]: [string, any]) => [key, {
+        id: c.id, name: c.name, status: c.status, lastCheckedAt: c.lastCheckedAt,
+      }])),
+    });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message || 'Error checking State Admin Hub health' });
   }
@@ -572,7 +581,8 @@ router.get('/api/state-admin/e-legislativa/bills', async (req: express.Request, 
   }
 });
 
-router.get('/api/state-admin/audits', async (req: express.Request, res: express.Response) => {
+// Auditní logy konektorů nejsou veřejné (admin verze níže).
+router.get('/api/state-admin/audits', requireAuth as any, requireRole('ADMIN') as any, async (req: express.Request, res: express.Response) => {
   try {
     const audits = StateAdminHubService.getAuditLogs();
     res.json({ success: true, count: audits.length, audits });

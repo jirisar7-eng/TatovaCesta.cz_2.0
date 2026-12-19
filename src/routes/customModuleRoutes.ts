@@ -4,15 +4,23 @@ import { requireAuth, requireRole, AuthenticatedRequest } from '../middleware/au
 
 const router = Router();
 
+// Veřejné DTO: jen údaje potřebné k vykreslení modulu, žádné interní
+// časové údaje. Neaktivní modul veřejnost nevidí ani přes ?all=true
+// ani přímým odkazem (správa všeho je /admin za ADMIN rolí).
+const toPublicCustomModule = (m: any) => ({
+  id: m.id, slug: m.slug, title: m.title, category: m.category,
+  icon: m.icon, showInMenu: m.showInMenu, isActive: m.isActive,
+  contentJson: m.contentJson,
+});
+
 /**
  * GET /api/custom-modules
  * Veřejný seznam aktivních dynamických modulů
  */
 router.get('/', async (req: Request, res: Response) => {
   try {
-    const onlyActive = req.query.all !== 'true';
-    const modules = await CustomModuleService.getAllCustomModules(onlyActive);
-    return res.json(modules);
+    const modules = await CustomModuleService.getAllCustomModules(true);
+    return res.json(modules.map(toPublicCustomModule));
   } catch (error: any) {
     return res.status(500).json({ error: error?.message || 'Chyba při načítání modulů' });
   }
@@ -39,10 +47,10 @@ router.get('/slug/:slug', async (req: Request, res: Response) => {
   try {
     const { slug } = req.params;
     const moduleItem = await CustomModuleService.getCustomModuleBySlug(slug);
-    if (!moduleItem) {
+    if (!moduleItem || !moduleItem.isActive) {
       return res.status(404).json({ error: 'Modul nebyl nalezena nebo je neaktivní' });
     }
-    return res.json(moduleItem);
+    return res.json(toPublicCustomModule(moduleItem));
   } catch (error: any) {
     return res.status(500).json({ error: error?.message || 'Chyba při načítání detailu modulu' });
   }
@@ -55,10 +63,10 @@ router.get('/:id', async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const moduleItem = await CustomModuleService.getCustomModuleById(id);
-    if (!moduleItem) {
+    if (!moduleItem || !moduleItem.isActive) {
       return res.status(404).json({ error: 'Modul nebyl nalezen' });
     }
-    return res.json(moduleItem);
+    return res.json(toPublicCustomModule(moduleItem));
   } catch (error: any) {
     return res.status(500).json({ error: error?.message || 'Chyba při načítání modulu' });
   }
