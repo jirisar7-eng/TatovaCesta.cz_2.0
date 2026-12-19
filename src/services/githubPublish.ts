@@ -1,11 +1,9 @@
-import dotenv from "dotenv";
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import path from 'path';
-import fs from 'fs';
-import { GoogleGenAI } from '@google/genai';
 import { User } from '../types';
 import { AuditService } from './auditService';
+import { gitAuthEnv, redactGithubSecret } from './githubPublisherConfig';
 
 const execFileAsync = promisify(execFile);
 
@@ -45,6 +43,8 @@ export interface GitStatusResult {
   forbiddenFiles: string[];
   currentBranch: string;
   lastCommit?: string;
+  workTreeAvailable: boolean;
+  workTreeProblem?: string;
 }
 
 export interface PublishResult {
@@ -70,17 +70,6 @@ const FORBIDDEN_SECRET_PATTERNS = [
 function isForbiddenFile(filePath: string): boolean {
   const normalized = filePath.replace(/\\/g, '/').trim();
   return FORBIDDEN_SECRET_PATTERNS.some((pattern) => pattern.test(normalized));
-}
-
-function redactToken(input: string, token?: string): string {
-  if (!input) return '';
-  let result = input;
-  if (token && token.trim().length > 0) {
-    result = result.replace(new RegExp(token, 'g'), '***GITHUB_TOKEN_REDACTED***');
-  }
-  // Generic URL token redaction regex: https://[token]@github.com
-  result = result.replace(/https:\/\/[^@]+@github\.com/gi, 'https://***REDACTED***@github.com');
-  return result;
 }
 
 function describeGitStatus(code: string): string {
@@ -157,6 +146,10 @@ export async function publishToGithubImpl(
     );
   }
 
+  if (!statusResult.workTreeAvailable) {
+    throw new Error(statusResult.workTreeProblem || 'Pracovní adresář není git checkout projektu.');
+  }
+
   if (statusResult.clean) {
     throw new Error('Pracovní adresář je čistý (žádné neuložené změny k publikování).');
   }
@@ -168,11 +161,12 @@ export async function publishToGithubImpl(
     // Step B: Create commit with safe parameter array
     await execFileAsync('git', ['commit', '-m', cleanMsg], { cwd: workDir });
 
-    const remoteUrl = `https://${token}@github.com/${repo}.git`;
+    const remoteUrl = `https://github.com/${repo}.git`;
+    const gitEnv = gitAuthEnv(token);
 
     // Step C: Fetch remote to check divergence
     try {
-      await execFileAsync('git', ['fetch', remoteUrl, branch], { cwd: workDir });
+      await execFileAsync('git', ['fetch', remoteUrl, branch], { cwd: workDir, env: gitEnv });
       const { stdout: revCount } = await execFileAsync(
         'git',
         ['rev-list', '--left-right', '--count', `HEAD...FETCH_HEAD`],
@@ -197,7 +191,7 @@ export async function publishToGithubImpl(
     const localSha = localShaOut.trim();
 
     // Step D: Push to GitHub using server-side auth URL in command argument
-    await execFileAsync('git', ['push', remoteUrl, `HEAD:${branch}`], { cwd: workDir });
+    await execFileAsync('git', ['push', remoteUrl, `HEAD:${branch}`], { cwd: workDir, env: gitEnv });
 
     // Run mandatory post-push verification gate
     const filesToVerify = statusResult.files.map(f => f.file);
@@ -237,7 +231,7 @@ export async function publishToGithubImpl(
     };
   } catch (err: any) {
     const rawError = err.stderr || err.stdout || err.message || 'Neznámá chyba při spouštění Git příkazů.';
-    const safeErrorMsg = redactToken(rawError, token);
+    const safeErrorMsg = redactGithubSecret(rawError, token);
 
     console.error('[GithubPublisherService] Push failed:', safeErrorMsg);
 
@@ -294,8 +288,8 @@ export async function forcePushToGithubImpl(
     throw new Error(`FORCE PUSH je povolen výhradně pro cílovou větev 'main'. Zadaná větev: '${branch}'.`);
   }
 
-  if (!repo.toLowerCase().includes('jirisar7-eng/dev3')) {
-    throw new Error(`FORCE PUSH je povolen výhradně pro repozitář 'jirisar7-eng/dev3'. Zadaný repozitář: '${repo}'.`);
+  if (repo !== GithubPublisherService.getConfig().repository) {
+    throw new Error('FORCE PUSH je povolen výhradně pro nastavený cílový repozitář.');
   }
 
   const token = GithubPublisherService.getToken();
@@ -327,6 +321,10 @@ export async function forcePushToGithubImpl(
     );
   }
 
+  if (!statusResult.workTreeAvailable) {
+    throw new Error(statusResult.workTreeProblem || 'Pracovní adresář není git checkout projektu.');
+  }
+
   // Additional security check: verify Git index (tracked files) for secret files or token exposure
   try {
     const { stdout: trackedFiles } = await execFileAsync('git', ['ls-files'], { cwd: workDir });
@@ -341,12 +339,13 @@ export async function forcePushToGithubImpl(
   }
 
   const cleanMsg = (commitMessage || '').trim();
-  const remoteUrl = `https://${token}@github.com/${repo}.git`;
+  const remoteUrl = `https://github.com/${repo}.git`;
+    const gitEnv = gitAuthEnv(token);
 
   try {
     // Step A: Fetch current remote state first
     try {
-      await execFileAsync('git', ['fetch', remoteUrl, branch], { cwd: workDir });
+      await execFileAsync('git', ['fetch', remoteUrl, branch], { cwd: workDir, env: gitEnv });
     } catch (fetchErr) {
       // Non-fatal if remote repo is fresh
     }
@@ -364,7 +363,7 @@ export async function forcePushToGithubImpl(
     const localSha = localShaOut.trim();
 
     // Step C: Execute git push --force origin HEAD:main
-    await execFileAsync('git', ['push', '--force', remoteUrl, `HEAD:${branch}`], { cwd: workDir });
+    await execFileAsync('git', ['push', '--force', remoteUrl, `HEAD:${branch}`], { cwd: workDir, env: gitEnv });
 
     // Run mandatory post-push verification gate
     const filesToVerify = statusResult.files.map(f => f.file);
@@ -404,7 +403,7 @@ export async function forcePushToGithubImpl(
     };
   } catch (err: any) {
     const rawError = err.stderr || err.stdout || err.message || 'Neznámá chyba při spouštění FORCE PUSH.';
-    const safeErrorMsg = redactToken(rawError, token);
+    const safeErrorMsg = redactGithubSecret(rawError, token);
 
     console.error('[GithubPublisherService] Force push failed:', safeErrorMsg);
 

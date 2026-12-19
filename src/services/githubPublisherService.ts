@@ -1,4 +1,3 @@
-import dotenv from "dotenv";
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import path from 'path';
@@ -6,6 +5,9 @@ import fs from 'fs';
 import { GoogleGenAI } from '@google/genai';
 import { User } from '../types';
 import { AuditService } from './auditService';
+import { resolveGithubPublisherConfig, redactGithubSecret, gitAuthEnv, isValidBranchName } from './githubPublisherConfig';
+
+export const redactToken = redactGithubSecret;
 
 const execFileAsync = promisify(execFile);
 
@@ -45,6 +47,8 @@ export interface GitStatusResult {
   forbiddenFiles: string[];
   currentBranch: string;
   lastCommit?: string;
+  workTreeAvailable: boolean;
+  workTreeProblem?: string;
 }
 
 export interface PublishResult {
@@ -72,17 +76,6 @@ function isForbiddenFile(filePath: string): boolean {
   return FORBIDDEN_SECRET_PATTERNS.some((pattern) => pattern.test(normalized));
 }
 
-function redactToken(input: string, token?: string): string {
-  if (!input) return '';
-  let result = input;
-  if (token && token.trim().length > 0) {
-    result = result.replace(new RegExp(token, 'g'), '***GITHUB_TOKEN_REDACTED***');
-  }
-  // Generic URL token redaction regex: https://[token]@github.com
-  result = result.replace(/https:\/\/[^@]+@github\.com/gi, 'https://***REDACTED***@github.com');
-  return result;
-}
-
 function describeGitStatus(code: string): string {
   const trimmed = code.trim();
   if (trimmed === 'M') return 'Změněno (Modified)';
@@ -97,87 +90,65 @@ function describeGitStatus(code: string): string {
 import { publishToGithubImpl, forcePushToGithubImpl } from './githubPublish';
 
 export class GithubPublisherService {
+  static getConfig() {
+    return resolveGithubPublisherConfig();
+  }
+
   static getRepo(): string {
-    return process.env.GITHUB_REPOSITORY || 'jirisar7-eng/dev3';
+    return resolveGithubPublisherConfig().repository;
   }
 
   static getBranch(): string {
-    return process.env.GITHUB_BRANCH || 'main';
+    return resolveGithubPublisherConfig().branch;
   }
 
   static getToken(): string | undefined {
-    // Dynamické načtení z .env pro jistotu aktuálnosti
-    dotenv.config({ override: true });
     const token = process.env.GITHUB_TOKEN;
     return token && token.trim().length > 0 ? token.trim() : undefined;
   }
 
   static resolveWorkDir(): string {
-    const explicitPath = '/var/www/tatovacesta_dev3';
-    if (fs.existsSync(explicitPath)) {
-      return explicitPath;
-    }
-    return process.cwd();
+    return resolveGithubPublisherConfig().workDir || process.cwd();
   }
 
-  private static async ensureGitRepo(workDir: string): Promise<void> {
-    const token = this.getToken();
-    let isRepo = false;
+  static validateCopilotBranch(branchName: string): void {
+    if (!branchName || !branchName.startsWith('copilot/') || !isValidBranchName(branchName) || branchName === 'copilot/') {
+      throw new Error('Větev musí začínat copilot/ a mít platný název.');
+    }
+  }
+
+  /**
+   * Jen ověří, že pracovní adresář je existující git checkout.
+   * Nikdy nic nezakládá ani nemaže: dřívější automatická oprava uměla smazat
+   * .git a založit prázdný repozitář, což v kontejneru bez checkoutu
+   * znamenalo publikování nesmyslu místo pravdivé chyby.
+   */
+  static async checkWorkTree(workDir: string = this.resolveWorkDir()): Promise<{ available: boolean; problem?: string }> {
+    if (!fs.existsSync(workDir)) {
+      return { available: false, problem: 'Pracovní adresář na serveru neexistuje.' };
+    }
     try {
       const { stdout } = await execFileAsync('git', ['rev-parse', '--is-inside-work-tree'], { cwd: workDir });
-      isRepo = stdout.trim() === 'true';
-    } catch {
-      isRepo = false;
-    }
-
-    // AUTO-HEALING mechanism
-    if (isRepo) {
-      try {
-        // Zkusíme, zda git funguje (často padne na index corruption)
-        await execFileAsync('git', ['status'], { cwd: workDir });
-      } catch (err: any) {
-        const errText = (err.stderr || err.message || '').toLowerCase();
-        if (errText.includes('corrupt') || errText.includes('fatal:') || errText.includes('error:')) {
-          console.warn('[GithubPublisherService] Detekováno poškození Git indexu. Pokus o auto-healing...');
-          try {
-            await execFileAsync('rm', ['-f', '.git/index'], { cwd: workDir });
-            await execFileAsync('git', ['reset'], { cwd: workDir });
-            await execFileAsync('git', ['status'], { cwd: workDir });
-            console.log('[GithubPublisherService] Git index byl úspěšně opraven (auto-healed).');
-          } catch (healErr) {
-            console.warn('[GithubPublisherService] Oprava indexu selhala. Přistupuji k úplné re-inicializaci repozitáře...', healErr);
-            await execFileAsync('rm', ['-rf', '.git'], { cwd: workDir });
-            isRepo = false; // Vynutí novou inicializaci v bloku níže
-          }
-        }
+      if (stdout.trim() !== 'true') {
+        return { available: false, problem: 'Pracovní adresář není git checkout projektu.' };
       }
-    }
-
-    console.log(`[GithubPublisherService] Diagnostics - WorkDir: '${workDir}', Git Repository Detected: ${isRepo}`);
-
-    if (!isRepo) {
-      try {
-        await execFileAsync('git', ['init'], { cwd: workDir });
-        await execFileAsync('git', ['config', 'user.name', 'System Admin Publisher'], { cwd: workDir });
-        await execFileAsync('git', ['config', 'user.email', 'admin@tatovacesta.cz'], { cwd: workDir });
-        await execFileAsync('git', ['checkout', '-B', 'main'], { cwd: workDir });
-        console.log(`[GithubPublisherService] Initialized new Git repository in '${workDir}'.`);
-      } catch (err: any) {
-        console.error('[GithubPublisherService] Failed to initialize git repo in workDir:', redactToken(err.message, token));
-      }
-    }
-
-    try {
-      await execFileAsync('git', ['config', 'user.name', 'System Admin Publisher'], { cwd: workDir });
-      await execFileAsync('git', ['config', 'user.email', 'admin@tatovacesta.cz'], { cwd: workDir });
+      await execFileAsync('git', ['rev-parse', '--verify', 'HEAD'], { cwd: workDir });
+      return { available: true };
     } catch {
-      // non-fatal
+      return { available: false, problem: 'Pracovní adresář není git checkout projektu s commitem.' };
+    }
+  }
+
+  private static async requireWorkTree(workDir: string): Promise<void> {
+    const check = await this.checkWorkTree(workDir);
+    if (!check.available) {
+      throw new Error(check.problem || 'Pracovní adresář není dostupný.');
     }
   }
 
   static async getStatus(): Promise<GitStatusResult> {
     const workDir = this.resolveWorkDir();
-    await this.ensureGitRepo(workDir);
+    const workTree = await this.checkWorkTree(workDir);
 
     const repo = this.getRepo();
     const branch = this.getBranch();
@@ -187,12 +158,29 @@ export class GithubPublisherService {
     let currentBranch = 'main';
     let lastCommit = '';
 
+    if (!workTree.available) {
+      return {
+        repository: repo,
+        branch: this.getBranch(),
+        hasToken: !!this.getToken(),
+        clean: false,
+        fileCount: 0,
+        files: [],
+        secretRiskDetected: false,
+        forbiddenFiles: [],
+        currentBranch: this.getBranch(),
+        lastCommit: '',
+        workTreeAvailable: false,
+        workTreeProblem: workTree.problem,
+      };
+    }
+
     try {
       const { stdout } = await execFileAsync('git', ['status', '--porcelain'], { cwd: workDir });
       statusOutput = stdout;
       console.log(`[GithubPublisherService] Diagnostics - git status exit code: 0, workDir: '${workDir}'`);
     } catch (err: any) {
-      const safeStderr = redactToken(err.stderr || err.message || '', token);
+      const safeStderr = redactGithubSecret(err.stderr || err.message || '', token);
       console.error(`[GithubPublisherService] Diagnostics - git status error (exit code: ${err.code || 1}), workDir: '${workDir}', stderr: ${safeStderr}`);
     }
 
@@ -251,6 +239,7 @@ export class GithubPublisherService {
       forbiddenFiles,
       currentBranch,
       lastCommit,
+      workTreeAvailable: true,
     };
   }
 
@@ -272,7 +261,7 @@ export class GithubPublisherService {
 
   public static async suggestPushName(): Promise<{ suggestedName: string; source: 'gemini' | 'fallback' }> {
     const workDir = this.resolveWorkDir();
-    await this.ensureGitRepo(workDir);
+    await this.requireWorkTree(workDir);
 
     let diffText = '';
     let changedFiles: string[] = [];
@@ -384,46 +373,109 @@ ${truncatedDiff}`;
 
   public static async createCopilotBranch(user: User, branchName: string, ip?: string): Promise<any> {
     const workDir = this.resolveWorkDir();
-    await this.ensureGitRepo(workDir);
-    const safeBranch = branchName.replace(/[^a-zA-Z0-9_\-\/]/g, '_');
     try {
-      await execFileAsync('git', ['checkout', '-b', safeBranch], { cwd: workDir });
+      this.validateCopilotBranch(branchName);
+      await this.requireWorkTree(workDir);
+      await execFileAsync('git', ['checkout', '-b', branchName], { cwd: workDir });
       if (user) {
-        await AuditService.recordLog('CREATE', 'COPILOT_BRANCH', `Vytvořena větev ${safeBranch}`, user, ip || '127.0.0.1');
+        await AuditService.recordLog('CREATE', 'COPILOT_BRANCH', `Vytvořena větev ${branchName}`, user, ip || '127.0.0.1');
       }
-      return { success: true, branch: safeBranch };
+      return { success: true, branch: branchName };
     } catch (err: any) {
-      return { success: false, error: err.message || 'Nepodařilo se vytvořit větev' };
+      return { success: false, error: redactGithubSecret(err.message || 'Nepodařilo se vytvořit větev', this.getToken()) };
     }
   }
 
   public static async publishCopilotBranch(user: User, branchName: string, commitMessage: string, ip?: string): Promise<any> {
     const workDir = this.resolveWorkDir();
-    await this.ensureGitRepo(workDir);
-    const safeBranch = branchName.replace(/[^a-zA-Z0-9_\-\/]/g, '_');
+    const token = this.getToken();
     try {
-      await execFileAsync('git', ['add', '.'], { cwd: workDir });
-      await execFileAsync('git', ['commit', '-m', commitMessage || `feat(copilot): update on ${safeBranch}`], { cwd: workDir });
-      if (user) {
-        await AuditService.recordLog('PUBLISH', 'COPILOT_BRANCH', `Publikována větev ${safeBranch}`, user, ip || '127.0.0.1');
+      this.validateCopilotBranch(branchName);
+      if (!token) throw new Error('Přístup ke GitHubu není na serveru nastavený.');
+      await this.requireWorkTree(workDir);
+      const status = await this.getStatus();
+      if (status.secretRiskDetected) {
+        throw new Error(`Publikování zastaveno: citlivé soubory (${status.forbiddenFiles.join(', ')}).`);
       }
-      return { success: true, branch: safeBranch };
+      if (!status.clean) {
+        await execFileAsync('git', ['add', '-A'], { cwd: workDir });
+        await execFileAsync('git', ['commit', '-m', commitMessage || `feat(copilot): update on ${branchName}`], { cwd: workDir });
+      }
+      const remoteUrl = `https://github.com/${this.getRepo()}.git`;
+      await execFileAsync('git', ['push', remoteUrl, `HEAD:${branchName}`], { cwd: workDir, env: gitAuthEnv(token) });
+      if (user) {
+        await AuditService.recordLog('PUBLISH', 'COPILOT_BRANCH', `Publikována větev ${branchName}`, user, ip || '127.0.0.1');
+      }
+      return { success: true, branch: branchName, pushed: true };
     } catch (err: any) {
-      return { success: false, error: err.message || 'Nepodařilo se publikovat větev' };
+      return { success: false, error: redactGithubSecret(err.stderr || err.message || 'Nepodařilo se publikovat větev', token) };
     }
   }
 
   public static async createPullRequest(user: User, branchName: string, title: string, body?: string, ip?: string): Promise<any> {
-    const safeBranch = branchName.replace(/[^a-zA-Z0-9_\-\/]/g, '_');
-    if (user) {
-      await AuditService.recordLog('CREATE', 'COPILOT_PR', `Vytvořen PR pro větev ${safeBranch}`, user, ip || '127.0.0.1');
+    const token = this.getToken();
+    try {
+      this.validateCopilotBranch(branchName);
+      if (!token) throw new Error('Přístup ke GitHubu není na serveru nastavený.');
+      const res = await fetch(`https://api.github.com/repos/${this.getRepo()}/pulls`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'tatovacesta-admin',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ title: title || branchName, body: body || '', head: branchName, base: this.getBranch() }),
+        signal: AbortSignal.timeout(8000),
+      });
+      const data: any = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { success: false, branch: branchName, status: 'FAILED', error: `GitHub PR odmítl (HTTP ${res.status}).` };
+      }
+      if (user) {
+        await AuditService.recordLog('CREATE', 'COPILOT_PR', `Vytvořen PR #${data.number} pro větev ${branchName}`, user, ip || '127.0.0.1');
+      }
+      return { success: true, branch: branchName, title, status: 'CREATED', number: data.number, url: data.html_url };
+    } catch (err: any) {
+      return { success: false, branch: branchName, status: 'FAILED', error: redactGithubSecret(err.message || 'PR se nepodařilo vytvořit', token) };
     }
-    return { success: true, branch: safeBranch, title, status: 'DRAFT_CREATED' };
   }
 
-  public static async getCiStatus(user: User, branchName: string, ip?: string): Promise<any> {
-    const safeBranch = (branchName || 'main').replace(/[^a-zA-Z0-9_\-\/]/g, '_');
-    return { success: true, branch: safeBranch, ciStatus: 'SUCCESS', checks: [] };
+  public static async getCiStatus(_user: User, branchName: string, _ip?: string): Promise<any> {
+    const token = this.getToken();
+    const branch = branchName || this.getBranch();
+    if (!isValidBranchName(branch)) {
+      return { success: false, branch, ciStatus: 'NOT_VERIFIED', checks: [], error: 'Neplatný název větve.' };
+    }
+    if (!token) {
+      return { success: false, branch, ciStatus: 'NOT_VERIFIED', checks: [], error: 'Přístup ke GitHubu není na serveru nastavený.' };
+    }
+    try {
+      const res = await fetch(
+        `https://api.github.com/repos/${this.getRepo()}/actions/runs?branch=${encodeURIComponent(branch)}&per_page=5`,
+        {
+          headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'tatovacesta-admin' },
+          signal: AbortSignal.timeout(8000),
+        },
+      );
+      if (!res.ok) {
+        return { success: false, branch, ciStatus: 'NOT_VERIFIED', checks: [], error: `GitHub CI stav nevrátil (HTTP ${res.status}).` };
+      }
+      const data: any = await res.json().catch(() => ({}));
+      const runs = Array.isArray(data.workflow_runs) ? data.workflow_runs : [];
+      if (runs.length === 0) {
+        return { success: true, branch, ciStatus: 'NO_RUNS', checks: [] };
+      }
+      const latest = runs[0];
+      return {
+        success: true,
+        branch,
+        ciStatus: latest.status === 'completed' ? String(latest.conclusion || 'unknown').toUpperCase() : String(latest.status || 'unknown').toUpperCase(),
+        checks: runs.map((run: any) => ({ name: run.name, status: run.status, conclusion: run.conclusion, url: run.html_url })),
+      };
+    } catch (err: any) {
+      return { success: false, branch, ciStatus: 'NOT_VERIFIED', checks: [], error: redactGithubSecret(err.message || 'CI stav se nepodařilo načíst', token) };
+    }
   }
 
   private static async fetchAllPages(url: string, token: string): Promise<any[]> {
@@ -561,7 +613,7 @@ ${truncatedDiff}`;
       result.reason = undefined;
       return result;
     } catch (error: any) {
-      result.reason = redactToken(`API verification error: ${error.message || error}`, token);
+      result.reason = redactGithubSecret(`API verification error: ${error.message || error}`, token);
       return result;
     }
   }

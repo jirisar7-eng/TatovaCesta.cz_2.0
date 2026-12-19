@@ -30,6 +30,11 @@ interface GitStatusResponse {
   repository: string;
   branch: string;
   hasToken: boolean;
+  authenticated?: boolean;
+  username?: string;
+  repositoryAccessible?: boolean;
+  workTreeAvailable?: boolean;
+  diagnostic?: { category: string; hint: string };
   clean: boolean;
   fileCount: number;
   files: GitFileChange[];
@@ -106,7 +111,7 @@ export const GitHubPublisher: React.FC = () => {
       
       if ((data as any).status === 'NOT_CONFIGURED' || data.hasToken === false) {
         setErrorMsg('Publikování na GitHub není na serveru nastavené. Akce jsou proto vypnuté.');
-        setStatus({ ...data, hasToken: false, clean: false, fileCount: 0, files: [] });
+        setStatus({ ...data, hasToken: false });
         return;
       }
 
@@ -134,7 +139,7 @@ export const GitHubPublisher: React.FC = () => {
     }
   }, [currentUser]);
 
-  const canPublish = status?.hasToken === true && !loadingStatus && !pushing;
+  const canPublish = status?.hasToken === true && status?.authenticated === true && status?.repositoryAccessible === true && status?.workTreeAvailable === true && !loadingStatus && !pushing;
 
   const handleOpenConfirm = () => {
     if (!canPublish || status?.clean || status?.secretRiskDetected || !commitMessage.trim()) return;
@@ -277,10 +282,15 @@ export const GitHubPublisher: React.FC = () => {
             Autentizace (Server-Side)
           </span>
           <div className="flex items-center gap-2 font-bold text-xs">
-            {status?.hasToken ? (
+            {status?.authenticated ? (
               <span className="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg flex items-center gap-1.5 font-bold">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>Přístup ke GitHubu je nastavený</span>
+                <span>Ověřeno{status.username ? ` jako ${status.username}` : ''}</span>
+              </span>
+            ) : status?.hasToken ? (
+              <span className="text-rose-800 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg flex items-center gap-1.5 font-bold">
+                <AlertTriangle className="w-4 h-4 text-rose-600" />
+                <span>Přístup je nastavený, ale GitHub ho neověřil</span>
               </span>
             ) : (
               <span className="text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg flex items-center gap-1.5 font-bold">
@@ -301,6 +311,16 @@ export const GitHubPublisher: React.FC = () => {
           <p>Před publikováním se kontrolují soubory s citlivými údaji; při riziku se publikování zastaví. Přepisování historie (force push) je z bezpečnostních důvodů vypnuté.</p>
         </div>
       </div>
+
+      {status?.diagnostic && status.diagnostic.category !== 'ok' && (
+        <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-3 text-xs text-amber-900">
+          <Info className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div>
+            <span className="font-bold block">Diagnostika nastavení</span>
+            <p>{status.diagnostic.hint}</p>
+          </div>
+        </div>
+      )}
 
       {/* Notifications */}
       {errorMsg && (
@@ -396,7 +416,13 @@ export const GitHubPublisher: React.FC = () => {
           <div className="p-8 text-center bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-800">
             <AlertTriangle className="w-8 h-8 text-amber-600 mx-auto mb-2" />
             <p className="font-bold text-sm">Publikování na GitHub není na serveru nastavené.</p>
-            <p className="text-[11px] mt-1">Stav změn proto nelze ověřit a publikační akce jsou vypnuté.</p>
+            <p className="text-[11px] mt-1">Cílový repozitář a větev výše jsou známé z nastavení; chybí jen přístup a publikační akce jsou vypnuté.</p>
+          </div>
+        ) : status?.workTreeAvailable === false ? (
+          <div className="p-8 text-center bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-800">
+            <AlertTriangle className="w-8 h-8 text-amber-600 mx-auto mb-2" />
+            <p className="font-bold text-sm">Na serveru není připojený pracovní adresář projektu.</p>
+            <p className="text-[11px] mt-1">Není co publikovat a publikační akce jsou vypnuté. Podrobnosti v diagnostice výše.</p>
           </div>
         ) : !status ? (
           <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200 text-xs text-slate-600">

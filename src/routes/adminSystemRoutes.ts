@@ -31,6 +31,7 @@ import { ensureAllModulePagesExist, convertAllPagesToPuck } from '../services/Pa
 import { seedSystemTemplates } from '../services/templateService';
 import { UserDataService } from '../services/userDataService.ts';
 import { GithubPublisherService } from '../services/githubPublisherService.ts';
+import { diagnoseGithubPublisher } from '../services/githubPublisherConfig.ts';
 import { EsbirkaService } from '../services/EsbirkaService.ts';
 import { EsbirkaScheduler } from '../services/esbirka/EsbirkaScheduler.ts';
 import { EsbirkaLegalRepository } from '../services/esbirka/EsbirkaLegalRepository.ts';
@@ -302,7 +303,8 @@ const requireGithubPublishAccess = (req: AuthenticatedRequest, res: any, next: a
 
 // Bez nastaveného přístupu ke GitHubu se žádná publikační akce nespustí (fail-closed).
 const requireGithubConfigured = (_req: AuthenticatedRequest, res: any, next: any) => {
-  if (!process.env.GITHUB_TOKEN) {
+  const config = GithubPublisherService.getConfig();
+  if (!config.tokenConfigured || !config.valid) {
     return res.status(503).json({ success: false, error: 'Publikování na GitHub není na serveru nastavené.' });
   }
   return next();
@@ -310,60 +312,73 @@ const requireGithubConfigured = (_req: AuthenticatedRequest, res: any, next: any
 
 router.get('/api/admin/github/status', requireAuth as any, requireGithubPublishAccess as any, async (req: AuthenticatedRequest, res) => {
   try {
-    // Dynamické načtení z .env pro jistotu aktuálnosti
-    dotenv.config({ override: true });
-    const token = process.env.GITHUB_TOKEN;
-    if (!token) {
-      return res.json({
-        status: 'NOT_CONFIGURED',
-        hasToken: false,
-        tokenConfigured: false,
-        clean: false,
-        fileCount: 0,
-        files: [],
-        secretRiskDetected: false,
-        forbiddenFiles: [],
-      });
-    }
-
-    let authenticated = false;
-    let username = '';
-    try {
-      const githubRes = await fetch('https://api.github.com/user', {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'User-Agent': 'tatovacesta-admin'
-        }
-      });
-      if (githubRes.ok) {
-        authenticated = true;
-        const data = await githubRes.json();
-        username = data.login;
-      }
-    } catch (e) {
-      console.error('[System] Chyba při ověřování GitHub tokenu:', e);
-    }
-
-    const repository = process.env.GITHUB_REPOSITORY || 'jirisar7-eng/dev3';
-    const branch = process.env.GITHUB_BRANCH || 'main';
-
+    const config = GithubPublisherService.getConfig();
+    const token = GithubPublisherService.getToken();
+    // Pracovní strom se čte jen read-only; nic se nezakládá ani nemaže.
     const localStatus = await GithubPublisherService.getStatus();
 
+    let username = '';
+    let userStatus: number | null = null;
+    let repositoryStatus: number | null = null;
+    let networkError: 'timeout' | 'network' | null = null;
+
+    if (token && config.valid) {
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'tatovacesta-admin',
+      };
+      try {
+        const userRes = await fetch('https://api.github.com/user', {
+          headers,
+          signal: AbortSignal.timeout(8000),
+        });
+        userStatus = userRes.status;
+        if (userRes.ok) {
+          const data: any = await userRes.json().catch(() => ({}));
+          username = typeof data.login === 'string' ? data.login : '';
+          const repoRes = await fetch(`https://api.github.com/repos/${config.repository}`, {
+            headers,
+            signal: AbortSignal.timeout(8000),
+          });
+          repositoryStatus = repoRes.status;
+        }
+      } catch (err: any) {
+        networkError = err?.name === 'TimeoutError' || err?.name === 'AbortError' ? 'timeout' : 'network';
+      }
+    }
+
+    const diagnostic = diagnoseGithubPublisher({
+      config,
+      userStatus,
+      repositoryStatus,
+      networkError,
+      workTreeAvailable: localStatus.workTreeAvailable,
+    });
+
+    // Cílové repo a větev se vrací vždy, i bez tokenu — jinak UI
+    // nepravdivě ukazovalo „Neznámý“, ačkoli cíl je známý z nastavení.
     return res.json({
-      status: 'OK',
-      authenticated,
+      status: diagnostic.category === 'ok' ? 'OK' : diagnostic.category.toUpperCase(),
+      authenticated: diagnostic.authenticated,
       username,
-      repository,
-      branch,
-      tokenConfigured: true,
-      hasToken: true,
+      repository: config.repository,
+      branch: config.branch,
+      repositorySource: config.repositorySource,
+      branchSource: config.branchSource,
+      tokenConfigured: config.tokenConfigured,
+      hasToken: config.tokenConfigured,
+      repositoryAccessible: diagnostic.repositoryAccessible,
+      workTreeAvailable: localStatus.workTreeAvailable,
+      workTreeProblem: localStatus.workTreeProblem || null,
+      diagnostic,
       clean: localStatus.clean,
       fileCount: localStatus.fileCount,
       files: localStatus.files,
       secretRiskDetected: localStatus.secretRiskDetected,
       forbiddenFiles: localStatus.forbiddenFiles,
       currentBranch: localStatus.currentBranch,
-      lastCommit: localStatus.lastCommit
+      lastCommit: localStatus.lastCommit,
     });
   } catch (err: any) {
     console.error('[GitHub Publisher] Načtení stavu selhalo:', err?.message);

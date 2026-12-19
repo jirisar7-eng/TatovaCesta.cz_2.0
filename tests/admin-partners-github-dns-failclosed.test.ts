@@ -94,7 +94,7 @@ describe('GitHub Publisher — fail-closed bez nastaveného přístupu', () => {
     assert.match(routes, /'\/api\/admin\/github\/push'[^;]*requireGithubConfigured/);
     assert.match(routes, /'\/api\/admin\/github\/copilot\/push'[^;]*requireGithubConfigured/);
     assert.match(routes, /force-push[\s\S]{0,300}status\(403\)/);
-    assert.match(routes, /hasToken: false/);
-    assert.match(routes, /hasToken: true/);
+    assert.match(routes, /hasToken: config\.tokenConfigured/);
+    assert.match(routes, /repository: config\.repository/);
   });
 });

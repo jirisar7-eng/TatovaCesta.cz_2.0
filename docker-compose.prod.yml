@@ -26,6 +26,13 @@ services:
       # Natvrdo omezená proxy: staré DOCKER_HOST z .env nesmí vrátit přímý socket.
       DOCKER_HOST: http://docker-proxy:2375
       MAILCOW_API_KEY: ${MAILCOW_API_KEY:-}
+      # GitHub Publisher: cíl je veřejná informace, token patří jen do
+      # serverového .env (fine-grained, jen tento repozitář, Contents RW).
+      # Bez tokenu a připojeného checkoutu (GITHUB_WORKDIR) je vypnutý.
+      GITHUB_REPOSITORY: ${GITHUB_REPOSITORY:-jirisar7-eng/TatovaCesta.cz_2.0}
+      GITHUB_BRANCH: ${GITHUB_BRANCH:-main}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_WORKDIR: ${GITHUB_WORKDIR:-}
     networks:
       - default
       - caddy_net
