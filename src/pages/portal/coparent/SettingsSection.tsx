@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Settings, ShieldCheck, AlertTriangle, ShieldAlert, Plus, Copy, Check } from 'lucide-react';
 import type { CoParentState } from './useCoParent';
+import { displayChildName } from '../../../services/coparent/childName';
 
 
 const ROLE_LABELS: Record<string, string> = {
@@ -102,7 +103,7 @@ export const SettingsSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
                       className={`w-full min-h-[44px] text-left p-3 rounded-xl border text-sm cursor-pointer ${sp.id === space?.id ? 'border-blue-900 bg-blue-50 font-bold text-blue-900' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'}`}
                     >
                       {sp.title} — {sp.shared ? `sdílený (${sp.memberCount} členové)` : 'jen vy'}
-                      {sp.children?.length ? ` · ${sp.children.map((c: any) => `${c.firstName} ${c.lastName}`).join(', ')}` : ''}
+                      {sp.children?.length ? ` · ${sp.children.map((c: any) => displayChildName(c)).join(', ')}` : ''}
                       {sp.id === space?.id ? ' · právě otevřený' : ''}
                     </button>
                   ))}

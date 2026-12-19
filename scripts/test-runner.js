@@ -79,6 +79,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/admin-prehled-vylepseny.test.ts'], name: 'Přehled administrace: živý stav, role, pravdivé texty' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/coparent-pozvanky-email.test.ts'], name: 'CoParent pozvánky e-mailem, viditelný kód, všechny role' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/coparent-role-prava.test.ts'], name: 'CoParent práva rolí (mediátor/advokát jen čtení+komunikace) a nový kód pozvánky' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/rozsudek-prepis-historie.test.ts'], name: 'Nový rozsudek přepíše aktuální údaje, původní v historii, čisté jméno dítěte' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/hierarchie-roli-majitel.test.ts'], name: 'Hierarchie rolí v backendu: majitel a e-Sbírka manuální sync, fail-closed' }
 ];
 

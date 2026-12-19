@@ -1,6 +1,7 @@
 import React from 'react';
 import { Folder, Backpack, BookOpen } from 'lucide-react';
 import type { CoParentState } from './useCoParent';
+import { displayChildName } from '../../../services/coparent/childName';
 
 // Dokumenty, věci a denní záznamy se zobrazují jen ze skutečných záznamů
 // prostoru. Když žádné nejsou, říkáme to — nic nepředstíráme.
@@ -11,7 +12,7 @@ export const DocumentsItemsDailySection: React.FC<{ cp: CoParentState }> = ({ cp
   const dailyUpdates = dashboard?.dailyUpdates || [];
   const childName = (childId: string) => {
     const child = (dashboard?.children || []).find((c: any) => c.id === childId);
-    return child ? `${child.firstName} ${child.lastName}` : 'Dítě v prostoru';
+    return child ? displayChildName(child) : 'Dítě v prostoru';
   };
   return (
     <>

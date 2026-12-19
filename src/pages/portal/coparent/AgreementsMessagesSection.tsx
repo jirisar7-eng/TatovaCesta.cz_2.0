@@ -23,22 +23,26 @@ export const AgreementsMessagesSection: React.FC<{ cp: CoParentState }> = ({ cp 
             )}
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-600">
             Dohody vytvořené v CoParent Hubu slouží jako strukturovaný rámec pro oba rodiče. Dohody uložené v prostoru můžete uložit i do svého Osobního spisu. Uložení v aplikaci z dohody nedělá soudně schválený dokument.
+            Import nového rozsudku nebo dohody přepíše aktuální údaje; původní dohoda se nemaže — zůstává níže jako historie s označením, od kdy platila a kdy byla nahrazena.
           </div>
 
           {dashboard?.agreements?.length ? (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {dashboard.agreements.map((agr: any) => (
+              {[...dashboard.agreements].sort((a: any, b: any) => (a.status === 'SUPERSEDED' ? 1 : 0) - (b.status === 'SUPERSEDED' ? 1 : 0) || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map((agr: any) => (
                 <div key={agr.id} className="p-5 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col justify-between space-y-4">
                   <div>
                     <h3 className="font-bold text-slate-900 text-base">{agr.title}</h3>
                     <p className="text-sm leading-relaxed text-slate-700 mt-1 whitespace-pre-wrap">{formatAgreementContent(agr.content)}</p>
-                    <span className="inline-block mt-3 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-xs font-bold">
-                      {agr.status === 'ACCEPTED' ? 'Přijatá dohoda' : agr.status === 'REJECTED' ? 'Zamítnutá dohoda' : 'Navržená dohoda'}
+                    <span className={`inline-block mt-3 px-2.5 py-1 rounded-lg text-xs font-bold ${agr.status === 'SUPERSEDED' ? 'bg-slate-200 text-slate-700' : 'bg-emerald-100 text-emerald-800'}`}>
+                      {agr.status === 'ACCEPTED' ? 'Aktuálně platná dohoda' : agr.status === 'SUPERSEDED' ? 'Nahrazená dohoda (historie)' : agr.status === 'REJECTED' ? 'Zamítnutá dohoda' : 'Navržená dohoda'}
                     </span>
-                    <span className="block mt-1 text-[11px] text-slate-400">
+                    <span className="block mt-1 text-sm text-slate-500">
                       Vytvořeno {new Date(agr.createdAt).toLocaleString('cs-CZ')}
+                      {agr.status === 'SUPERSEDED' && agr.updatedAt
+                        ? ` · nahrazena novějším rozsudkem/dohodou ${new Date(agr.updatedAt).toLocaleString('cs-CZ')}`
+                        : ''}
                     </span>
                   </div>
                   <button
@@ -105,7 +109,7 @@ export const AgreementsMessagesSection: React.FC<{ cp: CoParentState }> = ({ cp 
               V režimu vysokého konfliktu je přímý chat vypnutý. Použijte záložku Žádosti.
             </div>
           )}
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-600">
             Zprávy se ukládají tak, jak je napíšete — aplikace je automaticky nekontroluje,
             nepřepisuje ani nehodnotí podle metody BIFF. BIFF (stručně, věcně, zdvořile, pevně)
             je jen doporučený styl psaní, který si hlídáte sami.

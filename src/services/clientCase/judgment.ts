@@ -4,8 +4,10 @@ import { AuditService } from '../auditService';
 import { CarePlanService } from '../care/carePlanService';
 import { CareOccurrenceEngine } from '../care/careOccurrenceEngine';
 import { DeterministicJudgmentParser } from '../deterministicJudgmentParser';
-import { buildAgreementContent, custodyLabel, scheduleLabel } from '../coparent/agreementText';
-import { generateCareEvents } from '../care/careEventsFromJudgment';
+import { custodyLabel, scheduleLabel } from '../coparent/agreementText';
+import { cleanChildName, displayChildName } from '../coparent/childName';
+import { applyJudgmentSetupToSpace } from '../coparent/judgmentSetup';
+import { sortSpacesForUser } from '../coparent/dbHelpers';
 import {
   User, ClientCase, CaseParticipant, CaseChild, CaseEvent, CaseDeadline,
   CaseTask, CaseNote, CaseDocument, CaseEvidence, CaseCommunication,
@@ -167,20 +169,22 @@ export class JudgmentCase extends CaseCore {
       let child: any = null;
       if (extractedData.childName) {
         const rawChildName = typeof extractedData.childName === 'string' ? extractedData.childName : (extractedData.childName as any)?.value || 'Dítě';
-        const cleanChildName = rawChildName.replace(/\s+(?:se\s+svěřuje|nar\.?|dne|bytem|zastoupený|zastoupená|v\s+péči).*/i, '').trim();
-        const parts = cleanChildName.split(' ');
-        const firstName = parts[0] || 'Dítě';
+        const cleanedName = cleanChildName(rawChildName);
+        const firstName = cleanedName.firstName || 'Dítě';
         const existingChildren = await tx.child.findMany({ where: { caseId } });
-        const lastName = parts.slice(1).join(' ') || (existingChildren[0]?.lastName || '');
+        const lastName = cleanedName.lastName || (existingChildren[0] ? cleanChildName(displayChildName(existingChildren[0])).lastName : '');
         const birthDateStr = extractedData.childBirthDate ? (typeof extractedData.childBirthDate === 'string' ? extractedData.childBirthDate : (extractedData.childBirthDate as any)?.value) : null;
 
-        if (existingChildren && existingChildren.length > 0) {
+        const matchedChild = (existingChildren || []).find(
+          (c: any) => displayChildName(c) === cleanedName.fullName,
+        ) || (existingChildren?.length === 1 ? existingChildren[0] : null);
+        if (matchedChild) {
           child = await tx.child.update({
-            where: { id: existingChildren[0].id },
+            where: { id: matchedChild.id },
             data: {
               firstName,
-              lastName: lastName || existingChildren[0].lastName,
-              dateOfBirth: birthDateStr || existingChildren[0].dateOfBirth,
+              lastName: lastName || cleanChildName(displayChildName(matchedChild)).lastName,
+              dateOfBirth: birthDateStr || matchedChild.dateOfBirth,
               notes: `Zdroj: rozsudek. Režim: ${custodyLabel(extractedData.custodyType) || 'neuvedeno'}, Rozvrh: ${scheduleLabel(extractedData.scheduleType) || 'neuvedeno'}`
             }
           });
@@ -288,15 +292,10 @@ export class JudgmentCase extends CaseCore {
       };
 
       // CaseEvidence
-      const evidenceTitle = `Soudní rozsudek (${extractedData.court || 'Soud'}${extractedData.caseNumber ? ', sp. zn. ' + extractedData.caseNumber : ''})`;
+      const evidenceDate = extractedData.effectiveDate || extractedData.judgmentDate;
+      const evidenceTitle = `Soudní rozsudek (${extractedData.court || 'Soud'}${extractedData.caseNumber ? ', sp. zn. ' + extractedData.caseNumber : ''}${evidenceDate ? ', platí od ' + evidenceDate : ''})`;
       const existingEvidence = await tx.caseEvidence.findFirst({
-        where: {
-          caseId,
-          OR: [
-            { documentId: caseDoc.id },
-            { title: evidenceTitle }
-          ]
-        }
+        where: { caseId, title: evidenceTitle }
       });
 
       if (!existingEvidence) {
@@ -316,6 +315,11 @@ export class JudgmentCase extends CaseCore {
 
       // d1) CENTRAL JUDGMENT, SENTENCES, LEGAL FACTS & FINANCIAL OBLIGATIONS
       const courtName = extractedData.court || 'Okresní soud';
+      // Nový rozsudek přepíše aktuální úpravu; původní zůstává v historii.
+      await tx.judgment.updateMany({
+        where: { caseId, status: 'CONFIRMED' },
+        data: { status: 'SUPERSEDED' }
+      });
       const judgment = await tx.judgment.create({
         data: {
           caseId,
@@ -422,8 +426,13 @@ export class JudgmentCase extends CaseCore {
       const alimonyDue = Number(extractedData.alimonyDueDate) || 15;
       const debtAmt = Number(extractedData.alimonyDebtAmount) || 0;
 
-      // Create Financial Obligations
+      // Create Financial Obligations — předchozí závazky téhož druhu
+      // přejdou do historie (SUPERSEDED), aktuální je jen nový.
       if (alimonyAmt > 0) {
+        await tx.financialObligation.updateMany({
+          where: { caseId, type: 'REGULAR_CHILD_SUPPORT', status: 'ACTIVE' },
+          data: { status: 'SUPERSEDED' }
+        });
         const sentenceId = findSentenceForText(extractedData.metadata?.fields?.alimonyAmount?.sourceText);
         await tx.financialObligation.create({
           data: {
@@ -444,6 +453,10 @@ export class JudgmentCase extends CaseCore {
       }
 
       if (debtAmt > 0) {
+        await tx.financialObligation.updateMany({
+          where: { caseId, type: 'CHILD_SUPPORT_ARREARS', status: 'ACTIVE' },
+          data: { status: 'SUPERSEDED' }
+        });
         const sentenceId = findSentenceForText(extractedData.metadata?.fields?.alimonyDebtAmount?.sourceText);
         await tx.financialObligation.create({
           data: {
@@ -642,7 +655,7 @@ export class JudgmentCase extends CaseCore {
       // e) CarePlan, CareDays, CareHolidayRule, and CaseEvent Synchronization
       await tx.carePlan.updateMany({
         where: { caseId, status: 'ACTIVE' },
-        data: { status: 'DRAFT' }
+        data: { status: 'ARCHIVED', endDate: new Date() }
       });
 
       const now = new Date();
@@ -746,7 +759,8 @@ export class JudgmentCase extends CaseCore {
       await tx.caseEvent.deleteMany({
         where: {
           caseId,
-          sourceType: 'CARE_PLAN'
+          sourceType: 'CARE_PLAN',
+          eventDate: { gte: now }
         }
       });
 
@@ -793,102 +807,30 @@ export class JudgmentCase extends CaseCore {
         }
       }
 
-      // f) Synchronize with CoParent Hub (CoParentSpace, Child, Handover, Expense, Agreement, Event)
-      const space = await tx.coParentSpace.findFirst({
+      // f) Synchronize with CoParent Hub — stejná logika jako přímý
+      // import v CoParentu: aktuální údaje se přepíšou, předchozí
+      // dohoda a výživné zůstanou v historii (SUPERSEDED).
+      const userSpaces = await tx.coParentSpace.findMany({
         where: {
           OR: [
             { ownerId: requestingUser.id },
             { members: { some: { userId: requestingUser.id } } }
           ]
-        }
+        },
+        include: { members: true }
       });
+      const space: any = userSpaces?.length ? sortSpacesForUser(userSpaces as any[])[0] : null;
 
       if (space) {
-        if (child) {
-          const birthDateFormatted = child.dateOfBirth ? (typeof child.dateOfBirth === 'string' ? child.dateOfBirth : child.dateOfBirth.toISOString().split('T')[0]) : null;
-          const existingCoChild = await tx.coParentChild.findFirst({
-            where: { spaceId: space.id, firstName: child.firstName, lastName: child.lastName }
-          });
-          if (existingCoChild) {
-            await tx.coParentChild.update({
-              where: { id: existingCoChild.id },
-              data: {
-                birthDate: birthDateFormatted,
-                notes: `Režim péče: ${custodyLabel(extractedData.custodyType) || 'neuvedeno'}, Rozvrh: ${scheduleLabel(extractedData.scheduleType) || 'neuvedeno'}${extractedData.evenWeek?.summary ? `. Sudý týden: ${extractedData.evenWeek.summary}` : ''}${extractedData.oddWeek?.summary ? `. Lichý týden: ${extractedData.oddWeek.summary}` : ''}`
-              }
-            });
-          } else {
-            await tx.coParentChild.create({
-              data: {
-                spaceId: space.id,
-                firstName: child.firstName,
-                lastName: child.lastName,
-                birthDate: birthDateFormatted,
-                notes: `Režim péče: ${custodyLabel(extractedData.custodyType) || 'neuvedeno'}, Rozvrh: ${scheduleLabel(extractedData.scheduleType) || 'neuvedeno'}${extractedData.evenWeek?.summary ? `. Sudý týden: ${extractedData.evenWeek.summary}` : ''}${extractedData.oddWeek?.summary ? `. Lichý týden: ${extractedData.oddWeek.summary}` : ''}`
-              }
-            });
-          }
-        }
-
-        await tx.coParentHandover.create({
-          data: {
-            spaceId: space.id,
-            scheduledAt: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000),
-            location: handoverLocation,
-            status: 'SCHEDULED',
-            notes: `Čas předání dle rozsudku: ${handoverTime} (${extractedData.handoverDay || 'Pravidelný rozvrh'})`
-          }
+        await applyJudgmentSetupToSpace(tx, space.id, requestingUser.id, {
+          ...extractedData,
+          childName: child ? `${child.firstName} ${child.lastName}`.trim() : extractedData.childName,
+          childBirthDate: child?.dateOfBirth
+            ? (typeof child.dateOfBirth === 'string'
+              ? child.dateOfBirth
+              : child.dateOfBirth.toISOString().split('T')[0])
+            : extractedData.childBirthDate,
         });
-
-        if (alimonyAmt > 0) {
-          await tx.coParentExpense.create({
-            data: {
-              spaceId: space.id,
-              title: `Měsíční výživné (${alimonyDue}. den v měsíci)`,
-              amount: alimonyAmt,
-              currency: 'CZK',
-              category: 'ALIMONY',
-              status: 'APPROVED',
-              createdBy: requestingUser.id
-            }
-          });
-        }
-
-        if (debtAmt > 0) {
-          await tx.coParentExpense.create({
-            data: {
-              spaceId: space.id,
-              title: `Dlužné výživné (${debtAmt} Kč${extractedData.alimonyDebtPeriod ? ' za ' + extractedData.alimonyDebtPeriod : ''})`,
-              amount: debtAmt,
-              currency: 'CZK',
-              category: 'ALIMONY',
-              status: 'PENDING',
-              createdBy: requestingUser.id
-            }
-          });
-        }
-
-        await tx.coParentAgreement.create({
-          data: {
-            spaceId: space.id,
-            title: `Soudní rozsudek / Dohoda (${extractedData.court || 'Soud'} ${extractedData.caseNumber || ''})`,
-            content: buildAgreementContent(extractedData),
-            status: 'ACCEPTED'
-          }
-        });
-
-        for (const event of generateCareEvents(extractedData, now, 60)) {
-          await tx.coParentEvent.create({
-            data: {
-              spaceId: space.id,
-              title: event.title,
-              description: event.description,
-              startDate: event.startDate,
-              endDate: event.endDate,
-              category: event.category
-            }
-          });
-        }
       }
 
       return {
@@ -915,10 +857,9 @@ export class JudgmentCase extends CaseCore {
       };
 
       const rawChildName = typeof extractedData.childName === 'string' ? extractedData.childName : (extractedData.childName as any)?.value || 'Dítě';
-      const cleanChildName = rawChildName.replace(/\s+(?:se\s+svěřuje|nar\.?|dne|bytem|zastoupený|zastoupená|v\s+péči).*/i, '').trim();
-      const parts = cleanChildName.split(' ');
-      const firstName = parts[0] || 'Dítě';
-      const lastName = parts.slice(1).join(' ') || '';
+      const cleanedName = cleanChildName(rawChildName);
+      const firstName = cleanedName.firstName || 'Dítě';
+      const lastName = cleanedName.lastName;
       const birthDateStr = extractedData.childBirthDate ? (typeof extractedData.childBirthDate === 'string' ? extractedData.childBirthDate : (extractedData.childBirthDate as any)?.value) : null;
 
       const child = extractedData.childName ? {
@@ -1037,12 +978,12 @@ export class JudgmentCase extends CaseCore {
       if (txResult.carePlan) {
         if (!memCase.carePlans) memCase.carePlans = [];
         memCase.carePlans.forEach((p: any) => {
-          if (p.status === 'ACTIVE') p.status = 'DRAFT';
+          if (p.status === 'ACTIVE') { p.status = 'ARCHIVED'; p.endDate = new Date(); }
         });
         memCase.carePlans.push(txResult.carePlan);
       }
       if (!memCase.events) memCase.events = [];
-      memCase.events = memCase.events.filter((e: any) => e.sourceType !== 'CARE_PLAN');
+      memCase.events = memCase.events.filter((e: any) => e.sourceType !== 'CARE_PLAN' || new Date(e.eventDate) < new Date());
       memCase.events.push({
         id: `evt-${Date.now()}-1`,
         caseId,

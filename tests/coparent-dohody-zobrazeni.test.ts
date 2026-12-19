@@ -93,7 +93,7 @@ test('UI a generátor používají společný český model', () => {
   const ui = read('src/pages/portal/coparent/AgreementsMessagesSection.tsx');
   assert.match(ui, /formatAgreementContent\(agr\.content\)/);
   assert.ok(!ui.includes('(HIGH_CONFLICT)'), 'anglický enum v UI');
-  const service = read('src/services/coparentService.ts');
+  const service = read('src/services/coparent/judgmentSetup.ts');
   assert.match(service, /buildAgreementContent\(data\)/);
   assert.ok(!service.includes('Čas od-do: ${'), 'starý generátor s undefined');
   const modal = read('src/components/coparent/JudgmentImportModal.tsx');

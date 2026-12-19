@@ -6,6 +6,7 @@ const STATUS_LABEL: Record<string, string> = {
   PENDING: 'Čeká na schválení',
   APPROVED: 'Schváleno',
   REJECTED: 'Zamítnuto',
+  SUPERSEDED: 'Nahrazeno novějším rozsudkem (historie)',
 };
 
 export const ExpensesSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {

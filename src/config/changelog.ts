@@ -60,6 +60,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Škola, školka a informovanost rodiče; lékařská péče, OČR a dokumentace',
           'Výzkumy citové vazby a přespávání',
           'CoParent Hub — společný nástroj rodičů: zprávy, žádosti, výdaje, dohody a pozvánky',
+          'Nový rozsudek nebo dohoda přepíše aktuální údaje v CoParentu i Mém případě (péče, rozvrh, výživné) bez duplicitního dítěte; původní dohody, rozsudky, plány péče i výživné zůstávají v historii s datem platnosti a nahrazení. Jméno dítěte už nikdy neobsahuje větu z výroku rozsudku',
           'CoParent pozvánky chodí pozvanému e-mailem s kódem, rolí (rodič/otec/matka/mediátor/advokát) a platností 48 hodin; kód je vidět i u čekajících pozvánek v přehledu a Nastavení jako záloha a portál pravdivě hlásí, když se e-mail neodeslal',
           'CoParent role s omezenými právy: mediátor a advokát mají jen čtení a komunikaci, správu členů, pozvánek, dětí a dohod i rozhodování mají jen rodiče; čekající pozvánku lze poslat znovu s novým kódem (starý přestane platit)',
           'Majitel portálu už není odmítaný u akcí pro administrátory (například ruční synchronizace e-Sbírky) — role v administraci fungují jako hierarchie, vyšší zahrnuje nižší',

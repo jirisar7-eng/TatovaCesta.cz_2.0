@@ -5,6 +5,8 @@
 // aby uživatel nikdy neviděl technické hodnoty; nové dohody se
 // generují rovnou česky přes buildAgreementContent.
 
+import { cleanChildName } from './childName';
+
 const CUSTODY_LABELS: Record<string, string> = {
   SHARED: 'Střídavá péče',
   JOINT: 'Společná péče',
@@ -56,11 +58,15 @@ export function buildAgreementContent(data: Record<string, any>): string {
   const judge = cleanValue(data.judge);
   if (judge) lines.push(`Soudce: ${judge}`);
 
-  const childName = cleanValue(data.childName);
+  const childName = cleanChildName(cleanValue(data.childName)).fullName;
   if (childName) {
     const birth = cleanValue(data.childBirthDate);
     lines.push(`Dítě: ${childName}${birth ? ` (narozeno ${birth})` : ''}`);
   }
+  // Od kdy úprava platí — historie dohod pak ukazuje, co platilo dřív.
+  const effective = cleanValue(data.effectiveDate);
+  if (effective) lines.push(`Platí od (právní moc): ${effective}`);
+  else if (judgmentDate) lines.push(`Platí od (datum rozsudku/dohody): ${judgmentDate}`);
   const mother = cleanValue(data.motherName);
   if (mother) lines.push(`Matka: ${mother}`);
   const father = cleanValue(data.fatherName);
@@ -170,6 +176,12 @@ export function formatAgreementContent(content: unknown): string {
       if (EMPTY_TOKENS.has(value.toLowerCase())) {
         if (/prázdnin/i.test(label)) out.push(`${label}: není určeno`);
         continue;
+      }
+      if (/^dítě$/i.test(label)) {
+        // Starší importy uložily do jména větu z výroku; zobraz jen jména.
+        const born = value.match(/\(narozeno[^)]*\)/i)?.[0];
+        value = cleanChildName(value.replace(/\(narozeno[^)]*\)/i, '')).fullName
+          + (born ? ` ${born}` : '');
       }
       if (/^typ péče$/i.test(label)) value = custodyLabel(value) ?? value;
       if (/^rozvrh$/i.test(label)) value = scheduleLabel(value) ?? value;

@@ -5,8 +5,6 @@ import {
   coparentRequestDecisionPush, coparentExpensePush, coparentExpenseDecisionPush,
   coparentAgreementPush, coparentInviteAcceptedPush,
 } from './pushEvents';
-import { buildAgreementContent, custodyLabel, scheduleLabel } from './coparent/agreementText';
-import { generateCareEvents } from './care/careEventsFromJudgment';
 import { buildCoParentInviteEmail, sendPortalEmail } from './emailService';
 import { stripSensitive, stableStringify, sha256Hex } from './coparent/sanitize';
 import {
@@ -14,6 +12,8 @@ import {
   normalizeEmail, accountEmails, sortSpacesForUser,
 } from './coparent/dbHelpers';
 import { isParentRole } from './coparent/roles';
+import { projectChildName } from './coparent/childName';
+import { applyJudgmentSetupToSpace } from './coparent/judgmentSetup';
 
 export { stripSensitive, stableStringify, sha256Hex, CoParentError, normalizeEmail, accountEmails, sortSpacesForUser };
 
@@ -114,7 +114,7 @@ export class CoParentService {
       memberCount: (space.members || []).length,
       shared: (space.members || []).length > 1,
       members: space.members || [],
-      children: (space.children || []).map((c: any) => ({ id: c.id, firstName: c.firstName, lastName: c.lastName })),
+      children: (space.children || []).map((c: any) => projectChildName({ id: c.id, firstName: c.firstName, lastName: c.lastName })),
       createdAt: space.createdAt,
     })));
   }
@@ -225,7 +225,7 @@ export class CoParentService {
         createdAt: space.createdAt,
       },
       conflictMode: space.conflictMode,
-      children: space.children || [],
+      children: (space.children || []).map((c: any) => projectChildName(c)),
       members: space.members || [],
       events: space.events || [],
       handovers: space.handovers || [],
@@ -653,109 +653,14 @@ export class CoParentService {
     return stripSensitive(members);
   }
 
-  /** Apply AI Extracted Judgment Setup — jen pro člena prostoru. */
+  /** Import nového rozsudku/dohody: přepis aktuálních údajů, historie zůstává. */
   public static async applyJudgmentSetup(spaceId: string, userId: string, data: any) {
     const p = requireDb();
     await CoParentService.assertParent(spaceId, userId);
-
-    const nameParts = (data.childName || 'Dítě Novák').trim().split(' ');
-    const firstName = nameParts[0] || 'Dítě';
-    const lastName = nameParts.slice(1).join(' ') || '';
-
-    const childDelegate = delegate(p, 'coParentChild');
-    const child = await childDelegate.create({
-      data: {
-        spaceId,
-        firstName,
-        lastName,
-        birthDate: data.childBirthDate || null,
-        notes: [
-          custodyLabel(data.custodyType) ? `Režim péče: ${custodyLabel(data.custodyType)}` : null,
-          scheduleLabel(data.scheduleType) ? `Rozvrh: ${scheduleLabel(data.scheduleType)}` : null,
-          data.evenWeek?.summary ? `Sudý týden: ${data.evenWeek.summary}` : null,
-          data.oddWeek?.summary ? `Lichý týden: ${data.oddWeek.summary}` : null,
-          data.court ? `Soud: ${data.court}` : null,
-          data.caseNumber ? `Spisová značka: ${data.caseNumber}` : null,
-          `Prázdniny: ${data.holidaysRule || 'není určeno'}`,
-        ].filter(Boolean).join('. '),
-      },
-    });
-
-    const handoverDelegate = delegate(p, 'coParentHandover');
-    const now = new Date();
-    const handover = await handoverDelegate.create({
-      data: {
-        spaceId,
-        scheduledAt: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000),
-        location: data.handoverLocation || 'Předávací místo / Bydliště',
-        status: 'SCHEDULED',
-        notes: [
-          data.handoverStartTime || data.handoverTime
-            ? `Čas předání dle rozsudku: od ${data.handoverStartTime || data.handoverTime}${data.handoverEndTime ? ` do ${data.handoverEndTime}` : ''}`
-            : 'Předání dle rozsudku',
-          data.informationDuty ? `Informační povinnost: ${data.informationDuty}` : null,
-        ].filter(Boolean).join('. '),
-      },
-    });
-
-    const expenseDelegate = delegate(p, 'coParentExpense');
-    if (data.alimonyAmount && data.alimonyAmount > 0) {
-      await expenseDelegate.create({
-        data: {
-          spaceId,
-          title: `Měsíční výživné na ${firstName} (${data.alimonyDueDate}. den v měsíci)`,
-          amount: Number(data.alimonyAmount),
-          currency: 'CZK',
-          category: 'ALIMONY',
-          status: 'APPROVED',
-          createdBy: userId,
-        },
-      });
-    }
-
-    if (data.alimonyDebtAmount && data.alimonyDebtAmount > 0) {
-      await expenseDelegate.create({
-        data: {
-          spaceId,
-          title: `Dlužné výživné na ${firstName}${data.alimonyDebtPeriod ? ` za ${data.alimonyDebtPeriod}` : ''}${data.alimonyDebtDueDate ? ` (${data.alimonyDebtDueDate})` : ''}`,
-          amount: Number(data.alimonyDebtAmount),
-          currency: 'CZK',
-          category: 'ALIMONY',
-          status: 'PENDING',
-          createdBy: userId,
-        },
-      });
-    }
-
-    const contentStr = buildAgreementContent(data);
-
-    const agreementDelegate = delegate(p, 'coParentAgreement');
-    await agreementDelegate.create({
-      data: {
-        spaceId,
-        title: `Soudní rozsudek / Dohoda o péči - ${firstName} ${lastName}`,
-        content: contentStr,
-        status: 'ACCEPTED',
-      },
-    });
-
-    const eventDelegate = delegate(p, 'coParentEvent');
-    for (const event of generateCareEvents(data, now, 60)) {
-      await eventDelegate.create({
-        data: {
-          spaceId,
-          title: event.title,
-          description: event.description,
-          startDate: event.startDate,
-          endDate: event.endDate,
-          category: event.category,
-        },
-      });
-    }
-
-    await audit(p, spaceId, userId, 'JUDGMENT_IMPORTED', 'CoParentChild', child?.id || null,
-      `Importován rozsudek / dohoda pro dítě ${firstName} ${lastName} (AI Extractor).`);
-
-    return stripSensitive({ success: true, child, handover });
+    const result = await applyJudgmentSetupToSpace(p, spaceId, userId, data);
+    await audit(p, spaceId, userId, 'JUDGMENT_IMPORTED', 'CoParentChild', result.child?.id || null,
+      `Importován nový rozsudek / dohoda pro dítě ${result.childFullName}; aktuální údaje přepsány, předchozí dohoda a výživné zachovány v historii (SUPERSEDED).`);
+    return stripSensitive({ success: true, child: result.child, handover: result.handover });
   }
+
 }

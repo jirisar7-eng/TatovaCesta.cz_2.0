@@ -1,6 +1,7 @@
 import React from 'react';
 import { Users, Calendar, MapPin } from 'lucide-react';
 import type { CoParentState } from './useCoParent';
+import { displayChildName } from '../../../services/coparent/childName';
 
 // Děti a kalendář se zobrazují jen ze skutečných záznamů prostoru
 // (dashboard.children / dashboard.events / dashboard.handovers).
@@ -46,7 +47,7 @@ export const ChildrenCalendarSection: React.FC<{ cp: CoParentState }> = ({ cp })
               {children.map((child: any) => (
                 <div key={child.id} className="p-5 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-slate-900 text-base">{child.firstName} {child.lastName}</h3>
+                    <h3 className="font-bold text-slate-900 text-base">{displayChildName(child)}</h3>
                     <span className="px-2.5 py-1 bg-blue-100 text-blue-900 rounded-lg text-xs font-bold">Záznam v prostoru</span>
                   </div>
                   {child.birthDate && <p className="text-xs text-slate-600">Datum narození: {child.birthDate}</p>}

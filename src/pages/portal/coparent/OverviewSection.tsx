@@ -1,6 +1,7 @@
 import React from 'react';
 import { Home, Calendar, MessageSquare, DollarSign, Send, Clock, MapPin, FileText, Sparkles, Users, UserPlus } from 'lucide-react';
 import type { CoParentState } from './useCoParent';
+import { displayChildName } from '../../../services/coparent/childName';
 
 export const OverviewSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
   const { activeTab, space, dashboard, setShowJudgmentModal, setShowInviteModal, setActiveTab } = cp;
@@ -99,7 +100,7 @@ export const OverviewSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
                   <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Děti v prostoru</div>
                   <div className="text-lg font-extrabold text-slate-900 mt-1">
                     {dashboard?.children?.length
-                      ? dashboard.children.map((c: any) => `${c.firstName} ${c.lastName}`).join(', ')
+                      ? dashboard.children.map((c: any) => displayChildName(c)).join(', ')
                       : 'Zatím žádné dítě'}
                   </div>
                   <p className="text-xs text-slate-600 mt-1">
