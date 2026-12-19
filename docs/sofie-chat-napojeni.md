@@ -76,3 +76,13 @@ dostat odpověď. Neexistuje endpoint „zeptej se Sofie“. Reálné možnosti:
    každých 15 minut mezi 7:00 a 23:00 (cron v Muse), v noci dotazy
    počkají do rána — UI to říká pravdivě. Při práci s Jiřím kontrola
    i ručně na požádání.
+
+## Hybrid (19. 12. 2026, lokálně nad 600488f)
+
+Jiří schválil spolupráci: okamžitá odpověď AI asistenta portálu přes
+registr modelů (sekundy, pravdivě označená „není to Sofie“, prompt zakazuje
+vydávat se za Sofii) + fronta pro Sofii na složitější dotazy. UI má přepínač
+„Hned — AI portálu / Sofie osobně — fronta“, pod okamžitou odpovědí tlačítko
+„Předat Sofii“ (u složitějšího dotazu doporučené). Bez schváleného modelu
+v registru okamžitý režim pravdivě řekne, že AI není dostupná, a nabídne
+frontu — citlivé přepínače se nezapínají. Retence fronty 7 dní sweepem.

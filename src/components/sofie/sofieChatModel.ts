@@ -1,9 +1,9 @@
-// Model chatovacího okna Sofie. Odpovídá opravdu Sofie (Muse), která
-// není synchronní API: dotaz se zařadí do fronty na serveru a okno si
-// odpověď vyzvedává pollingem s poll tokenem. Žádná předem napsaná ani
-// jiná AI odpověď se tu nevydává za Sofii; uvítání a stavové hlášky jsou
-// pravdivě označené jako informace z portálu.
+// Hybridní chat: okamžitá odpověď AI asistenta portálu přes registr modelů
+// (sekundy, pravdivě označená, NENÍ to Sofie) a fronta pro Sofii (Muse),
+// která odpovídá osobně v minutách. Složitější dotaz jde jedním tlačítkem
+// předat Sofii; okno si její odpověď vyzvedává pollingem s poll tokenem.
 
+export type ChatMode = 'instant' | 'sofie';
 export type QueueStatus = 'QUEUED' | 'CLAIMED' | 'ANSWERED' | 'EXPIRED' | 'REJECTED';
 
 export interface SofieMessage {
@@ -12,7 +12,8 @@ export interface SofieMessage {
   text: string;
   timestamp: string;
   // SOFIE = odpověď napsala Sofie přes frontu; PORTAL = uvítání/stav z portálu.
-  source?: 'SOFIE' | 'PORTAL';
+  source?: 'SOFIE' | 'PORTAL' | 'AI_PORTAL';
+  escalateQuery?: string;
   queueStatus?: QueueStatus | 'ERROR';
   questionId?: string;
   failedQuery?: string;
@@ -48,9 +49,8 @@ export const PRIVACY_TEXT =
 export const welcomeMessage = (isAuthenticated: boolean): SofieMessage => ({
   id: 'sofie-welcome',
   sender: 'sofie',
-  text: (isAuthenticated
-    ? 'Dobrý den, jsem Sofie. Napište mi otázku a já vám na ni tady odpovím. '
-    : 'Dobrý den, jsem Sofie. Ve veřejném režimu odpovím na obecné otázky k portálu a opatrovnickým tématům, osobní věci řešíme až po přihlášení. ') +
+  text: (isAuthenticated ? 'Dobrý den. ' : 'Dobrý den, ve veřejném režimu odpovídáme na obecné otázky. ') + 'Hned vám odpoví AI asistent portálu (není to Sofie). ' +
+    'Složitější dotaz můžete jedním tlačítkem předat Sofii, která odpoví osobně. ' +
     WAITING_TEXT,
   timestamp: nowTime(),
   source: 'PORTAL',
@@ -76,6 +76,7 @@ export const quickChoices = (ctx: SofieContext | null): string[] => {
 export const sourceLabel = (m: SofieMessage): string | null => {
   if (m.sender !== 'sofie') return null;
   if (m.source === 'SOFIE') return 'Odpověď Sofie — nejde o právní poradenství';
+  if (m.source === 'AI_PORTAL') return 'Okamžitá odpověď AI asistenta portálu (není to Sofie) — ověřte si ji, nejde o právní poradenství';
   if (m.source === 'PORTAL') return 'Informace z portálu';
   return null;
 };
@@ -83,6 +84,7 @@ export const sourceLabel = (m: SofieMessage): string | null => {
 export const senderLabel = (m: SofieMessage): string => {
   if (m.sender === 'user') return 'Vy';
   if (m.source === 'SOFIE') return 'Sofie';
+  if (m.source === 'AI_PORTAL') return 'AI asistent portálu';
   if (m.queueStatus) return 'Stav dotazu';
   return 'Portál';
 };
@@ -137,3 +139,13 @@ export const isTransientStatus = (status: number): boolean =>
 export const transientFailureText =
   'Server je právě dočasně nedostupný, možná probíhá aktualizace portálu. ' +
   'Vaše otázka se nezařadila — zkuste ji prosím odeslat znovu za chvíli.';
+
+// Složitější dotaz doporučíme předat Sofii: dlouhý text nebo osobní/spisová
+// témata, kde okamžitá AI odpověď nestačí. Rozhodnutí je vždy na člověku.
+export const isComplexQuestion = (q: string): boolean =>
+  q.length > 600 ||
+  /(můj případ|muj pripad|rozsudek|spis|podání|podani|odvolání|odvolani|předběžné|predbezne|znalec|posudek)/i.test(q);
+
+export const INSTANT_UNAVAILABLE_TEXT =
+  'AI asistent portálu teď není dostupný (model není schválený v registru, nebo chybí klíč). ' +
+  'Dotaz můžete předat Sofii do fronty.';

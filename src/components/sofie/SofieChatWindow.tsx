@@ -2,9 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { MessageCircle, RotateCcw, Send, X } from 'lucide-react';
 import { apiFetch, safeJsonResponse } from '../../utils/apiClient';
 import {
-  FIRST_POLL_DELAY_MS, PENDING_STORAGE_KEY, PRIVACY_TEXT, PendingQuestion, QueueStatus,
+  ChatMode, FIRST_POLL_DELAY_MS, INSTANT_UNAVAILABLE_TEXT, PENDING_STORAGE_KEY, PRIVACY_TEXT, PendingQuestion, QueueStatus,
   SofieContext, SofieMessage, TRANSIENT_RETRY_DELAYS_MS, isTerminalStatus, isTransientStatus,
-  modeLabel, nowTime, parsePending, pollDelayMs, queueStatusText, quickChoices, senderLabel,
+  isComplexQuestion, modeLabel, nowTime, parsePending, pollDelayMs, queueStatusText, quickChoices, senderLabel,
   sourceLabel, transientFailureText, welcomeMessage,
 } from './sofieChatModel';
 
@@ -43,6 +43,7 @@ export const SofieChatWindow: React.FC<Props> = ({ currentPath = '/' }) => {
   const [messages, setMessages] = useState<SofieMessage[]>(() => restoredMessages(pendingInit));
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [mode, setMode] = useState<ChatMode>('instant');
   const [waiting, setWaiting] = useState(pendingInit.length);
   const [ctx, setCtx] = useState<SofieContext | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -155,7 +156,44 @@ export const SofieChatWindow: React.FC<Props> = ({ currentPath = '/' }) => {
     return () => document.removeEventListener('keydown', onKey);
   }, [isOpen]);
 
-  const send = async (preset?: string) => {
+  const sendInstant = async (query: string) => {
+    setMessages((p) => [...p, { id: `u-${Date.now()}`, sender: 'user', text: query, timestamp: nowTime() }]);
+    setSending(true);
+    try {
+      let res: Response | null = null; let data: any = null;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          res = await apiFetch('/api/orion', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: query, currentRoute: currentPath }),
+          });
+          data = await safeJsonResponse<any>(res);
+          if (!isTransientStatus(res.status)) break;
+        } catch { res = null; data = null; }
+        if (attempt >= TRANSIENT_RETRY_DELAYS_MS.length) break;
+        await new Promise((r) => setTimeout(r, TRANSIENT_RETRY_DELAYS_MS[attempt]));
+      }
+      const answer = typeof data?.message === 'string' ? data.message : '';
+      if (!res || !answer) {
+        setMessages((p) => [...p, { id: `e-${Date.now()}`, sender: 'sofie', timestamp: nowTime(), source: 'PORTAL',
+          text: transientFailureText, escalateQuery: query }]);
+        return;
+      }
+      const ai = data.source === 'AI';
+      setMessages((p) => [...p, { id: `a-${Date.now()}`, sender: 'sofie', timestamp: nowTime(),
+        source: ai ? 'AI_PORTAL' : 'PORTAL',
+        text: ai ? answer : `${answer}\n\n${INSTANT_UNAVAILABLE_TEXT}`,
+        escalateQuery: query }]);
+    } finally { setSending(false); }
+  };
+
+  const send = async (preset?: string, forceMode?: ChatMode) => {
+    const q0 = (preset ?? input).trim();
+    if ((forceMode ?? mode) === 'instant' && q0.length >= 3 && !sending) {
+      if (!preset) setInput('');
+      await sendInstant(q0);
+      return;
+    }
     const query = (preset ?? input).trim();
     if (!query || sending) return;
     if (query.length < 3) {
@@ -235,7 +273,7 @@ export const SofieChatWindow: React.FC<Props> = ({ currentPath = '/' }) => {
         <header className="flex items-start justify-between gap-3 border-b border-slate-800 bg-slate-950 px-4 py-3">
           <div>
             <h2 className="text-base font-bold text-white">Sofie</h2>
-            <p className="text-xs text-slate-400">{modeLabel(ctx)} · Odpovídám osobně přes frontu dotazů, nejde o právní poradenství.</p>
+            <p className="text-xs text-slate-400">{modeLabel(ctx)} · AI portálu odpoví hned, Sofie osobně přes frontu. Nejde o právní poradenství.</p>
           </div>
           <button type="button" onClick={() => { setIsOpen(false); launcherRef.current?.focus(); }}
             aria-label="Zavřít chat"
@@ -260,6 +298,12 @@ export const SofieChatWindow: React.FC<Props> = ({ currentPath = '/' }) => {
                   </p>
                 )}
                 {m.text}
+                {m.escalateQuery && (
+                  <button type="button" disabled={sending} onClick={() => send(m.escalateQuery, 'sofie')}
+                    className="mt-2 flex min-h-11 items-center gap-1.5 rounded-lg bg-cyan-800 px-3 py-2 text-xs font-semibold text-white hover:bg-cyan-700 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300">
+                    Předat Sofii{isComplexQuestion(m.escalateQuery) ? ' (doporučeno u složitějšího dotazu)' : ''}
+                  </button>
+                )}
                 {m.failedQuery && (
                   <button type="button" onClick={() => send(m.failedQuery)}
                     className="mt-2 flex min-h-11 items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
@@ -269,17 +313,27 @@ export const SofieChatWindow: React.FC<Props> = ({ currentPath = '/' }) => {
               </div>
               <span className="mt-1 px-1 text-[11px] text-slate-500">
                 {senderLabel(m)} · {m.timestamp}
-                {sourceLabel(m) && m.source === 'SOFIE' ? ` · ${sourceLabel(m)}` : ''}
+                {sourceLabel(m) && (m.source === 'SOFIE' || m.source === 'AI_PORTAL') ? ` · ${sourceLabel(m)}` : ''}
               </span>
             </div>
           ))}
           {sending && (
-            <p role="status" className="text-sm text-slate-400">Odesílám dotaz do fronty…</p>
+            <p role="status" className="text-sm text-slate-400">{mode === 'instant' ? 'AI asistent portálu píše…' : 'Odesílám dotaz do fronty…'}</p>
           )}
           <div ref={endRef} />
         </div>
 
         <div className="border-t border-slate-800 bg-slate-950 px-3 py-2">
+          <div role="group" aria-label="Režim odpovědi" className="mb-2 grid grid-cols-2 gap-1.5">
+            <button type="button" aria-pressed={mode === 'instant'} onClick={() => setMode('instant')}
+              className={`min-h-11 rounded-lg px-2 py-2 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${mode === 'instant' ? 'bg-cyan-700 text-white' : 'bg-slate-800 text-slate-300'}`}>
+              Hned — AI portálu
+            </button>
+            <button type="button" aria-pressed={mode === 'sofie'} onClick={() => setMode('sofie')}
+              className={`min-h-11 rounded-lg px-2 py-2 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${mode === 'sofie' ? 'bg-cyan-700 text-white' : 'bg-slate-800 text-slate-300'}`}>
+              Sofie osobně — fronta
+            </button>
+          </div>
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Rychlé volby</p>
           <div className="flex gap-1.5 overflow-x-auto pb-1">
             {quickChoices(ctx).map((q) => (

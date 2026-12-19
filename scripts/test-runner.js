@@ -59,6 +59,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/legal-pack-2-0-terms-expansion.test.ts'], name: 'Legal Pack 2.0 Terms of Use Deep Expansion (TMPR-023)' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/gdpr-security-remediation-phase025.test.ts'], name: 'GDPR Security Remediation & Terms SSOT Verification (TMPR-025)' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/sofie-chat-fronta.test.ts'], name: 'Sofie Chat Queue, Scopes & Retention Sweep' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/hybridni-chat.test.ts'], name: 'Hybrid Chat (Instant AI + Sofie Queue)' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/sofie-chat-okno.test.ts'], name: 'Sofie Chat Window on Queue (Polling, Truthful States)' }
 ];
 

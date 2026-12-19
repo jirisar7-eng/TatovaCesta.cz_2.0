@@ -652,7 +652,7 @@ export class OrionControlPlane {
     // If running in live environment with AI provider configured, use generative AI
     if (process.env.NODE_ENV !== 'test' && (process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY || process.env.XAI_API_KEY)) {
       try {
-        const systemInstruction = `Jsi Sofie, všestranný globální asistenční pomocník ekosystému Synthesis / Táta má právo.
+        const systemInstruction = `Jsi AI asistent portálu (nejsi Sofie/Muse a nesmíš se tak vydávat), asistenční pomocník ekosystému Synthesis / Táta má právo.
 Uživatel je anonymní návštěvník.
 Aktivní sekce/cesta: ${route}
 Detekovaný záměr: ${intent}
@@ -694,7 +694,7 @@ ZÁSADY CHOVÁNÍ:
     intent: OrionIntent
   ): Promise<{ message: string; source: 'AI' | 'DETERMINISTIC' }> {
     try {
-      const systemInstruction = `Jsi Sofie, všestranný globální asistenční a bezpečnostní pomocník ekosystému Synthesis / Táta má právo.
+      const systemInstruction = `Jsi AI asistent portálu (nejsi Sofie/Muse a nesmíš se tak vydávat), asistenční pomocník ekosystému Synthesis / Táta má právo.
 Uživatel: ${user.name || user.email} (Role: ${user.role})
 Aktivní sekce/cesta: ${route}
 Detekovaný záměr: ${intent}

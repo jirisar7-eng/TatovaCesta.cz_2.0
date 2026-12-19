@@ -63,14 +63,15 @@ test('čekající dotazy přežijí obnovení stránky, poškozená data se igno
   assert.deepEqual(parsePending(JSON.stringify([{ id: 1 }, null, 'x'])), []);
 });
 
-test('okno jede přes frontu s poll tokenem, ne přes synchronní chat', () => {
+test('hybridní okno: fronta Sofie s poll tokenem + okamžitá AI portálu', () => {
   assert.ok(win.includes("apiFetch('/api/sofie-chat/questions'"));
   assert.ok(win.includes('/api/sofie-chat/questions/${encodeURIComponent(p.id)}'));
   assert.ok(win.includes("'X-Poll-Token': p.pollToken"));
   assert.ok(win.includes('sessionStorage'));
   assert.ok(win.includes('PRIVACY_TEXT'));
-  // Starý synchronní endpoint ani předstírání psaní nesmí zůstat.
-  assert.ok(!win.includes("apiFetch('/api/orion',"));
+  // Okamžitý režim jde přes AI portálu, pravdivě označený, ne jako Sofie.
+  assert.ok(win.includes("apiFetch('/api/orion'"));
+  assert.ok(win.includes('AI asistent portálu píše'));
   assert.ok(!win.includes('Sofie píše'));
   assert.ok(win.includes('Čeká na Sofii'));
   assert.ok(win.includes('Sofie zpracovává'));
