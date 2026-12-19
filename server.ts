@@ -119,7 +119,8 @@ const __dirname = path.dirname(__filename);
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
-const PORT = 3000;
+// Port z prostředí (Docker/E2E), výchozí 3000 jako dosud.
+const PORT = Number(process.env.PORT) || 3000;
 
 // Zamezí pádu náhledu v AI Studiu, když není dostupná databáze postgres_db_dev
 process.on('unhandledRejection', (reason: any) => {
@@ -465,13 +466,29 @@ async function startServer() {
   });
   if (process.env.NODE_ENV === "production") {
     const distPath = path.resolve(process.cwd(), "dist");
-    app.use("/assets", express.static(path.join(distPath, "assets")));
+    // Hashované assety jsou neměnné; index, service worker a verze se
+    // nikdy nesmí držet v cache, jinak po nasazení odkazují na smazané
+    // chunky („Failed to fetch dynamically imported module").
+    app.use("/assets", express.static(path.join(distPath, "assets"), {
+      immutable: true,
+      maxAge: "1y",
+    }));
     app.use("/fonts", express.static(path.join(distPath, "fonts")));
     // Veřejné statické soubory z public/ (logo, ikony, manifest, sw.js):
     // bez toho catch-all vracel index.html i pro /images/logo.webp
     // a logo v hlavičce bylo rozbité.
-    app.use(express.static(distPath, { index: false }));
-    app.get("*", (_req, res) => res.sendFile(path.join(distPath, "index.html")));
+    app.use(express.static(distPath, {
+      index: false,
+      setHeaders: (res, filePath) => {
+        if (/\/(?:index\.html|sw\.js|version\.json|manifest\.json)$/.test(filePath)) {
+          res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+        }
+      },
+    }));
+    app.get("*", (_req, res) => {
+      res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+      res.sendFile(path.join(distPath, "index.html"));
+    });
   }
 
 

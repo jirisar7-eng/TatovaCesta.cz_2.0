@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useText } from '../../context/TextContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useModules } from '../../context/ModuleContext';
+import { isChunkLoadError, recoverFromStaleChunk } from '../../utils/chunkRecovery';
 
 interface Props {
   children: ReactNode;
@@ -51,6 +52,8 @@ class StartupErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('[Startup Initialization Error]:', error, errorInfo);
+    // Starý chunk po nasazení: jednou automaticky vyčistit cache a načíst čerstvou verzi.
+    if (isChunkLoadError(error)) void recoverFromStaleChunk();
     showPreloaderError(error.message || 'Nepodařilo se inicializovat aplikaci. Zkontrolujte připojení.');
   }
 
@@ -68,10 +71,10 @@ class StartupErrorBoundary extends Component<Props, State> {
             <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-2">Chyba při startu aplikace</h2>
             <p className="text-sm text-slate-600 dark:text-slate-400 mb-6">{this.state.errorMessage}</p>
             <button
-              onClick={() => window.location.reload()}
+              onClick={() => { void recoverFromStaleChunk(true); }}
               className="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2.5 px-4 rounded-xl transition duration-200 shadow-md"
             >
-              Zkusit znovu
+              Načíst čerstvou verzi
             </button>
           </div>
         </div>

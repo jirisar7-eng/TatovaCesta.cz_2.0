@@ -6,7 +6,7 @@
 //    stale-while-revalidate: offline se ukáže poslední uložená verze.
 //  - Osobní a citlivé cesty se NIKDY necachují a nikdy se nevrací
 //    z cache. API offline vrací pravdivé JSON 503, ne HTML stránku.
-const CACHE_VERSION = 'v6';
+const CACHE_VERSION = 'v7';
 const SHELL_CACHE = `tata-ma-pravo-shell-${CACHE_VERSION}`;
 const STATIC_CACHE = `tata-ma-pravo-static-${CACHE_VERSION}`;
 const PUBLIC_CACHE = `tata-ma-pravo-public-${CACHE_VERSION}`;
@@ -57,10 +57,16 @@ const isPublicApi = (path) =>
   PUBLIC_API_EXACT.includes(path) || PUBLIC_API_PREFIX.some((p) => path.startsWith(p));
 const isOfflinePublicRoute = (path) => hasPrefix(path, OFFLINE_PUBLIC_ROUTES);
 
+async function precacheFresh(cache, url) {
+  const response = await fetch(new URL(url, self.location.origin).href, { cache: 'no-store' });
+  if (response && response.status === 200) await cache.put(url, response);
+}
+
 async function precacheShell() {
   const cache = await caches.open(SHELL_CACHE);
   // Jednotlivě, ne addAll: jeden chybějící soubor nesmí shodit instalaci.
-  await Promise.allSettled(PRECACHE_ASSETS.map((url) => cache.add(url)));
+  // Vždy čerstvě ze sítě, ať se neprecachuje starý index po nasazení.
+  await Promise.allSettled(PRECACHE_ASSETS.map((url) => precacheFresh(cache, url)));
   // Hashované JS/CSS z indexu — bez nich shell offline nenastartuje.
   // Při první návštěvě je prohlížeč stáhl ještě před aktivací SW,
   // takže v runtime cache být nemusí.
@@ -71,7 +77,7 @@ async function precacheShell() {
       const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)]
         .map((m) => m[1]);
       const staticCache = await caches.open(STATIC_CACHE);
-      await Promise.allSettled([...new Set(assets)].map((url) => staticCache.add(url)));
+      await Promise.allSettled([...new Set(assets)].map((url) => precacheFresh(staticCache, url)));
     }
   } catch (e) { /* shell bez assetů pořád lepší než žádný SW */ }
 }
@@ -163,7 +169,8 @@ self.addEventListener('fetch', (event) => {
   // citlivá cesta -> offline stránka, ostatní -> shell (SPA si poradí).
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      // Index vždy čerstvý ze sítě, jinak po nasazení odkazuje na smazané chunky.
+      fetch(request, { cache: 'no-store' })
         .then((response) => {
           if (response && response.status === 200 && !isSensitive(path)) {
             const clone = response.clone();
@@ -186,6 +193,12 @@ self.addEventListener('fetch', (event) => {
       || /\.(?:js|css|woff2?|ttf)$/.test(path)) {
     event.respondWith(
       caches.match(request).then((cached) => cached || fetch(request).then((response) => {
+        if (response && response.status === 404 && path.startsWith('/assets/')) {
+          // Chunk ze staré verze už na serveru není: stránka si sama obnoví cache.
+          self.clients.matchAll({ type: 'window' }).then((list) => {
+            list.forEach((c) => c.postMessage({ type: 'CHUNK_MISSING', url: request.url }));
+          }).catch(() => {});
+        }
         if (response && response.status === 200) {
           const clone = response.clone();
           caches.open(STATIC_CACHE).then((cache) => cache.put(request, clone));
