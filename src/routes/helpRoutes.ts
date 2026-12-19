@@ -1,37 +1,40 @@
 import { Router } from 'express';
 import { prisma } from '../lib/prisma';
+import { USER_MANUAL_SECTIONS, type ManualSection } from '../config/userManual';
 
 const router = Router();
 
-
-const HELP_CATEGORIES = [
-  { id: 'start', title: 'Jak začít s aplikací', description: 'Základní průvodce nastavením účtu a prvními kroky.', iconType: 'play' },
-  { id: 'cases', title: 'Spis a dokumenty', description: 'Návody k nahrávání a správě právních dokumentů.', iconType: 'file' },
-  { id: 'ai', title: 'AI Právní asistent', description: 'Využití AI pro analýzu případu a generování podání.', iconType: 'shield' },
-  { id: 'support', title: 'Podpora a SOS', description: 'Co dělat v krizové situaci a jak kontaktovat podporu.', iconType: 'lifebuoy' }
-];
-
+// Manuál stojí na vestavěném obsahu (src/config/userManual.ts), aby
+// hledání našlo každou funkci i bez článků v databázi. Publikované
+// help články z DB se k odpovídajícím sekcím jen přidávají; výpadek
+// DB manuál nesmí shodit.
 router.get('/', async (req, res) => {
+  const sections: ManualSection[] = USER_MANUAL_SECTIONS.map((section) => ({
+    ...section,
+    articles: [...section.articles],
+  }));
   try {
     const articles = await prisma.article.findMany({
-      where: { published: true, categoryName: { startsWith: 'help-' } }
+      where: { published: true, categoryName: { startsWith: 'help-' } },
     });
-    
-    const sections = HELP_CATEGORIES.map(cat => ({
-      id: cat.id,
-      title: cat.title,
-      description: cat.description,
-      iconType: cat.iconType,
-      articles: articles
-        .filter(a => a.categoryName === `help-${cat.id}`)
-        .map(a => ({ id: a.id, title: a.title, link: `/clanky/${a.slug}`, type: 'text' }))
-    }));
-
-    res.json(sections);
+    for (const article of articles) {
+      const sectionId = article.categoryName.replace(/^help-/, '');
+      const section = sections.find((s) => s.id === sectionId);
+      if (!section) continue;
+      if (section.articles.some((a) => a.link === `/clanky/${article.slug}`)) continue;
+      section.articles.push({
+        id: article.id,
+        title: article.title,
+        link: `/clanky/${article.slug}`,
+        type: 'text',
+        summary: '',
+        keywords: '',
+      });
+    }
   } catch (error) {
-    console.error('Error fetching help sections:', error);
-    res.status(500).json({ error: 'Failed to fetch help sections' });
+    console.error('Help articles from DB unavailable, serving built-in manual:', error);
   }
+  res.json(sections);
 });
 
 export default router;

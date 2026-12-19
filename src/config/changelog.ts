@@ -86,7 +86,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Dobrovolnictví: hledáme dobrovolníky, kodex dobrovolníka a e-dohoda o spolupráci',
           'Podpořte nás a vznik připravovaného spolku',
           'Sponzoři a partneři včetně bannerů pro partnery s kódem pro vložení',
-          'Kontakt, uživatelský manuál a mapa stránek',
+          'Kontakt, uživatelský manuál všech funkcí s hledáním bez diakritiky (včetně bannerů pro partnery) a mapa stránek',
           'Veřejný changelog všech funkcí (tato stránka)',
         ],
       },

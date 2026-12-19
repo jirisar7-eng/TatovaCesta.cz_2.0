@@ -2,21 +2,9 @@ import { apiFetch } from '../../utils/apiClient';
 import React, { useState, useEffect } from 'react';
 import { SeoHead } from './SeoHead';
 import { ShieldCheck, Book, Search, PlayCircle, FileText, LifeBuoy, ArrowRight } from 'lucide-react';
+import { filterManualSections, type ManualSection } from '../../config/userManual';
 
-interface HelpArticle {
-  id: string;
-  title: string;
-  link: string;
-  type: 'video' | 'text';
-}
-
-interface HelpSection {
-  id: string;
-  title: string;
-  description: string;
-  iconType: string;
-  articles: HelpArticle[];
-}
+type HelpSection = ManualSection;
 
 interface UserManualPageProps { onNavigate?: (path: string) => void; }
 
@@ -56,15 +44,7 @@ export const UserManualPage: React.FC<UserManualPageProps> = ({ onNavigate }) =>
     }
   };
 
-  const filteredData = helpData.map(section => ({
-    ...section,
-    articles: section.articles.filter(article => 
-      article.title.toLowerCase().includes(searchQuery.toLowerCase())
-    )
-  })).filter(section => 
-    section.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    section.articles.length > 0
-  );
+  const filteredData = filterManualSections(helpData, searchQuery);
 
   return (
     <div className="min-h-screen bg-[var(--color-background,#f8fafc)] pb-20">
@@ -87,7 +67,7 @@ export const UserManualPage: React.FC<UserManualPageProps> = ({ onNavigate }) =>
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
             <input
               type="text"
-              placeholder="Hledat v nápovědě (např. 'nastavení 2FA', 'jak nahrát důkaz')..."
+              placeholder="Hledat v manuálu (např. 'banner', '2FA', 'soukromé zprávy', 'CoParent')..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-12 pr-4 py-4 bg-white/10 border border-white/20 rounded-2xl text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 backdrop-blur-sm transition-all text-sm sm:text-base"
@@ -105,7 +85,7 @@ export const UserManualPage: React.FC<UserManualPageProps> = ({ onNavigate }) =>
             <p className="text-rose-700 font-bold">{loadError}</p>
             <button
               onClick={() => window.location.reload()}
-              className="mt-4 px-5 py-2.5 bg-blue-900 text-white font-bold text-xs rounded-xl hover:bg-blue-950 transition-colors"
+              className="mt-4 px-5 py-2.5 min-h-[44px] bg-blue-900 text-white font-bold text-xs rounded-xl hover:bg-blue-950 transition-colors"
             >
               Načíst znovu
             </button>
@@ -135,7 +115,7 @@ export const UserManualPage: React.FC<UserManualPageProps> = ({ onNavigate }) =>
                     <a 
                       key={idx} 
                       href={article.link} 
-                      className="group flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-100 transition-colors"
+                      className="group flex items-center justify-between gap-3 p-3 min-h-[44px] rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-100 transition-colors"
                     >
                       <div className="flex items-center gap-3">
                         {article.type === 'video' ? (
@@ -143,7 +123,12 @@ export const UserManualPage: React.FC<UserManualPageProps> = ({ onNavigate }) =>
                         ) : (
                           <FileText className="w-4 h-4 text-slate-400" />
                         )}
-                        <span className="text-sm font-semibold text-slate-700 group-hover:text-blue-700">{article.title}</span>
+                        <span>
+                          <span className="block text-sm font-semibold text-slate-700 group-hover:text-blue-700">{article.title}</span>
+                          {article.summary ? (
+                            <span className="block text-sm text-slate-500 mt-0.5">{article.summary}</span>
+                          ) : null}
+                        </span>
                       </div>
                       <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-blue-600 transition-colors" />
                     </a>
@@ -174,7 +159,7 @@ export const UserManualPage: React.FC<UserManualPageProps> = ({ onNavigate }) =>
             <p className="text-slate-300 mb-6 max-w-lg mx-auto">
               Náš tým podpory je připraven vám pomoci. Otevřete nový tiket a my se vám ozveme co nejdříve.
             </p>
-            <a href="/podpora" className="inline-flex px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm rounded-xl transition-colors">
+            <a href="/podpora" className="inline-flex items-center min-h-[44px] px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm rounded-xl transition-colors">
               Kontaktovat podporu
             </a>
           </div>
