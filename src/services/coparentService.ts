@@ -296,7 +296,9 @@ export class CoParentService {
     if (request.requesterId === userId) {
       throw new CoParentError('Vlastní žádost nemůžete schválit ani zamítnout; rozhoduje druhý člen prostoru.', 403);
     }
-    const updated = await requestDelegate.update({ where: { id: requestId }, data: { status } });
+    const claim = await requestDelegate.updateMany({ where: { id: requestId, status: 'PENDING' }, data: { status } });
+    if (claim.count !== 1) throw new CoParentError('O této žádosti už bylo rozhodnuto.', 409);
+    const updated = { ...request, status };
     await audit(p, request.spaceId, userId, `REQUEST_${status}`, 'CoParentRequest', requestId,
       `Žádost byla ${status === 'APPROVED' ? 'schválena' : 'zamítnuta'}.`);
     void notifyPush(request.requesterId, coparentRequestDecisionPush(status));
@@ -454,7 +456,9 @@ export class CoParentService {
     if (expense.createdBy === userId) {
       throw new CoParentError('Vlastní výdaj nemůžete schválit ani zamítnout; rozhoduje druhý člen prostoru.', 403);
     }
-    const updated = await expenseDelegate.update({ where: { id: expenseId }, data: { status } });
+    const claim = await expenseDelegate.updateMany({ where: { id: expenseId, status: 'PENDING' }, data: { status } });
+    if (claim.count !== 1) throw new CoParentError('O tomto výdaji už bylo rozhodnuto.', 409);
+    const updated = { ...expense, status };
     await audit(p, expense.spaceId, userId, `EXPENSE_${status}`, 'CoParentExpense', expenseId,
       `Výdaj "${expense.title}" byl ${status === 'APPROVED' ? 'schválen' : 'zamítnut'}.`);
     void notifyPush(expense.createdBy, coparentExpenseDecisionPush(status));

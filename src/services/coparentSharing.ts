@@ -77,7 +77,9 @@ export class CoParentSharingService {
     const invite = await inviteDelegate.findUnique({ where: { id: inviteId } });
     if (!invite || invite.spaceId !== spaceId) throw new CoParentError('Pozvánka nenalezena.', 404);
     if (invite.status !== 'PENDING') throw new CoParentError('Tato pozvánka už nečeká na přijetí.', 409);
-    const updated = await inviteDelegate.update({ where: { id: inviteId }, data: { status: 'REVOKED' } });
+    const claim = await inviteDelegate.updateMany({ where: { id: inviteId, status: 'PENDING' }, data: { status: 'REVOKED' } });
+    if (claim.count !== 1) throw new CoParentError('Tato pozvánka už nečeká na přijetí.', 409);
+    const updated = { ...invite, status: 'REVOKED' };
     await audit(p, spaceId, userId, 'INVITE_REVOKED', 'CoParentInvite', inviteId,
       `Zneplatněna pozvánka pro ${invite.email}.`);
     return stripSensitive({ id: updated.id, status: updated.status });

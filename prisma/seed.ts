@@ -435,7 +435,7 @@ export async function runSeed() {
             isVerified: s.isVerified,
             lat: (s as any).lat,
             lng: (s as any).lng,
-            status: 'VERIFIED',
+            status: s.isVerified ? 'VERIFIED' : 'PENDING_VERIFICATION',
           },
           create: {
             type: s.type as any,
@@ -454,7 +454,7 @@ export async function runSeed() {
             lng: (s as any).lng,
             avgRating: 0.0,
             reviewCount: 0,
-            status: 'VERIFIED',
+            status: s.isVerified ? 'VERIFIED' : 'PENDING_VERIFICATION',
           },
         });
       }

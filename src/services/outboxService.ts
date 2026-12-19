@@ -32,7 +32,7 @@ export async function processEmailOutbox(limit = 20, send = sendPortalEmail) {
     const result = await send(row.recipient, row.subject, row.html, row.text);
     if (result.sent) {
       sent++;
-      await (prisma as any).emailOutbox.update({ where: { id: row.id }, data: { status: 'SENT', sentAt: new Date(), claimedUntil: null, lastError: null } });
+      await (prisma as any).emailOutbox.update({ where: { id: row.id }, data: { status: 'SENT', sentAt: new Date(), claimedUntil: null, lastError: null, html: '', text: '' } });
     } else {
       failed++;
       const attempts = row.attempts + 1;
