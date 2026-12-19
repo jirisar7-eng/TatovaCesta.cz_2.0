@@ -57,7 +57,9 @@ test('sweep je throttlovaný a zapojený do zařazení/výpisu/claimu/soukromýc
   assert.equal(shouldSweep(SOFIE_CHAT_SWEEP_INTERVAL_MS, 0), true);
   assert.equal(shouldSweep(SOFIE_CHAT_SWEEP_INTERVAL_MS - 1, 0), false);
   const service = readFileSync('src/services/sofieChatQueue.ts', 'utf8');
-  assert.equal((service.match(/await maybeSweepExpired\(\)/g) || []).length, 5);
+  // Zařazení, výpis fronty, claim, výpis zpráv, označení přečtení
+  // a přímé odeslání zprávy přes konektor.
+  assert.equal((service.match(/await maybeSweepExpired\(\)/g) || []).length, 6);
 });
 
 test('chat scopes jen pro ADMIN/SUPER_ADMIN, dobrovolník ne', () => {

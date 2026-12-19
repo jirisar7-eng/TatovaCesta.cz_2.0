@@ -205,12 +205,22 @@ export async function answerQuestion(id: string, claimedBy: string, answer: stri
 // odpověď dál vidí jen v chatovacím okně přes poll token.
 export const PRIVATE_MESSAGES_URL = '/portal/zpravy';
 
+// Přímá zpráva od Sofie (ne odpověď na dotaz) má route soukromých zpráv
+// a předmět uložený v poli question; žádný dotaz uživatele k ní nepatří.
+export const DIRECT_MESSAGE_ROUTE = PRIVATE_MESSAGES_URL;
+
+export function isDirectPrivateMessage(record: { route?: string | null }): boolean {
+  return record.route === DIRECT_MESSAGE_ROUTE;
+}
+
 export function privateMessageFromQuestion(record: any) {
+  const direct = isDirectPrivateMessage(record);
   return {
     id: record.id,
     sender: 'Sofie',
-    subject: 'Odpověď Sofie na váš dotaz',
-    question: record.question,
+    kind: direct ? 'direct' : 'answer',
+    subject: direct ? (record.question || 'Zpráva od Sofie') : 'Odpověď Sofie na váš dotaz',
+    question: direct ? '' : record.question,
     body: record.answer,
     route: record.route,
     answeredAt: record.answeredAt,
@@ -302,4 +312,65 @@ export async function markPrivateMessageRead(userId: string, id: string, client?
     select: { id: true, messageReadAt: true },
   });
   return existing?.messageReadAt ? { id, readAt: existing.messageReadAt } : null;
+}
+
+// Přímé odeslání soukromé zprávy Sofií přes konektor (agentní token,
+// scope chat:answer): zpráva vznikne rovnou jako zodpovězený záznam
+// příjemce, takže platí stejná retence 7 dní, nepřečtený stav i push
+// jako u odpovědi na dotaz. Příjemce se hledá podle e-mailu účtu i
+// propojeného Google/Microsoft e-mailu; neaktivní účet zprávu nedostane.
+// Poll token se nikdy nevrací, v DB je jen hash náhodné hodnoty.
+export const DIRECT_MESSAGE_MAX_SUBJECT = 200;
+
+export function validateDirectMessage(rawSubject: unknown, rawBody: unknown) {
+  const body = validateAnswer(rawBody);
+  if (!body) return null;
+  const subject = typeof rawSubject === 'string' && rawSubject.trim()
+    ? rawSubject.trim().slice(0, DIRECT_MESSAGE_MAX_SUBJECT)
+    : 'Zpráva od Sofie';
+  return { subject, body };
+}
+
+export function directMessageRecipientWhere(to: string) {
+  const email = to.trim().toLowerCase();
+  return {
+    status: 'ACTIVE',
+    OR: [
+      { email: { equals: email, mode: 'insensitive' } },
+      { googleEmail: { equals: email, mode: 'insensitive' } },
+      { microsoftEmail: { equals: email, mode: 'insensitive' } },
+    ],
+  };
+}
+
+export async function sendDirectPrivateMessage(
+  input: { to: string; subject?: unknown; body: unknown },
+  client?: any,
+  now = new Date(),
+) {
+  const prisma = client === undefined ? db() : client;
+  if (!prisma) throw new Error('DATABASE_UNAVAILABLE');
+  const to = typeof input?.to === 'string' ? input.to.trim() : '';
+  const message = validateDirectMessage(input?.subject, input?.body);
+  if (!to || !message) return { error: 'INVALID' as const };
+  if (client === undefined) await maybeSweepExpired();
+  const recipient = await prisma.user.findFirst({
+    where: directMessageRecipientWhere(to),
+    select: { id: true },
+  });
+  if (!recipient) return { error: 'RECIPIENT_NOT_FOUND' as const };
+  const record = await prisma.sofieChatQuestion.create({
+    data: {
+      question: message.subject,
+      route: DIRECT_MESSAGE_ROUTE,
+      status: 'ANSWERED',
+      userId: recipient.id,
+      pollTokenHash: hashPollToken(crypto.randomBytes(32).toString('base64url')),
+      answer: message.body,
+      answeredAt: now,
+      expiresAt: new Date(now.getTime() + SOFIE_CHAT_RETENTION_DAYS * 24 * 60 * 60 * 1000),
+    },
+    select: { id: true, expiresAt: true },
+  });
+  return { id: record.id, userId: recipient.id, expiresAt: record.expiresAt };
 }

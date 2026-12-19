@@ -9,6 +9,7 @@ import { apiFetch, getAuthHeaders, safeJsonResponse } from '../../../utils/apiCl
 interface PrivateMessage {
   id: string;
   sender: string;
+  kind?: 'answer' | 'direct';
   subject: string;
   question: string;
   body: string;
@@ -92,8 +93,8 @@ export const PrivateMessagesTab: React.FC = () => {
             )}
           </h3>
           <p className="text-sm text-slate-600 mt-1">
-            Odpovědi Sofie na vaše dotazy vám přijdou sem. Zpráva se maže po 7 dnech
-            stejně jako dotaz. Nejde o právní poradenství.
+            Odpovědi Sofie na vaše dotazy i její přímé zprávy vám přijdou sem.
+            Zpráva se maže po 7 dnech stejně jako dotaz. Nejde o právní poradenství.
           </p>
         </div>
         <button
@@ -140,12 +141,14 @@ export const PrivateMessagesTab: React.FC = () => {
               </button>
               {open && (
                 <div className="px-4 pb-4 space-y-3 text-sm leading-relaxed">
+                  {message.question && (
+                    <div>
+                      <p className="font-bold text-slate-700">Váš dotaz</p>
+                      <p className="whitespace-pre-wrap text-slate-700">{message.question}</p>
+                    </div>
+                  )}
                   <div>
-                    <p className="font-bold text-slate-700">Váš dotaz</p>
-                    <p className="whitespace-pre-wrap text-slate-700">{message.question}</p>
-                  </div>
-                  <div>
-                    <p className="font-bold text-slate-700">Odpověď Sofie</p>
+                    <p className="font-bold text-slate-700">{message.kind === 'direct' ? 'Zpráva od Sofie' : 'Odpověď Sofie'}</p>
                     <p className="whitespace-pre-wrap text-slate-900">{message.body}</p>
                   </div>
                   <p className="text-xs text-slate-500">

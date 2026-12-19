@@ -4,6 +4,7 @@ import {
   enqueueQuestion, getQuestionForVisitor, listQueuedQuestions,
   claimQuestion, answerQuestion, validateQuestion, validateAnswer,
   listPrivateMessages, markPrivateMessageRead, PRIVATE_MESSAGES_URL,
+  sendDirectPrivateMessage,
 } from '../services/sofieChatQueue';
 import { requireAuth } from '../middleware/authMiddleware';
 import {
@@ -130,6 +131,31 @@ router.post('/agent/chat-queue/:id/answer', requireAgent('chat:answer') as any, 
   void notifyPush(done.userId, sofieAnswerPush(PRIVATE_MESSAGES_URL));
   await auditAgentAction(req.agentAuth, 'CHAT_ANSWER', `POST /api/agent/chat-queue/${req.params.id}/answer`);
   return res.json({ success: true });
+});
+
+// Přímá soukromá zpráva od Sofie konkrétnímu uživateli přes konektor,
+// bez předchozího dotazu. Stejný scope jako odpověď (chat:answer), aby
+// šel použít současný token Sofie; audit bez předmětu, těla i e-mailu.
+router.post('/agent/private-messages', requireAgent('chat:answer') as any, async (req: any, res: Response) => {
+  privateNoStore(res);
+  try {
+    const sent = await sendDirectPrivateMessage({
+      to: String(req.body?.to || ''),
+      subject: req.body?.subject,
+      body: req.body?.body,
+    });
+    if ('error' in sent && sent.error === 'INVALID') {
+      return res.status(400).json({ error: 'Chybí příjemce (to) nebo text zprávy 1 až 8000 znaků.' });
+    }
+    if ('error' in sent) {
+      return res.status(404).json({ error: 'Aktivní účet s tímto e-mailem neexistuje.' });
+    }
+    void notifyPush(sent.userId, sofieAnswerPush(PRIVATE_MESSAGES_URL));
+    await auditAgentAction(req.agentAuth, 'PRIVATE_MESSAGE_SEND', `POST /api/agent/private-messages příjemce: ${sent.userId}`);
+    return res.status(201).json({ success: true, id: sent.id, expiresAt: sent.expiresAt });
+  } catch {
+    return res.status(503).json({ error: 'Soukromé zprávy jsou právě nedostupné.' });
+  }
 });
 
 export default router;

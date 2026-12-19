@@ -56,7 +56,7 @@ export const AGENT_CAPABILITY_AREAS: AgentCapabilityArea[] = [
   { id: 'experimenty', title: 'Experimentální Lab', scopes: ['settings:read'], endpoints: ['GET /api/agent/settings'], humanOnly: 'Seznam schválených uživatelů laboratoře se přes agentní API nevrací ani nemění.' },
   { id: 'team-center', title: 'Team Center', scopes: ['team:read', 'tickets:read', 'tickets:write'], endpoints: ['GET /api/agent/team/volunteers', 'GET /api/agent/tickets'] },
   { id: 'forum', title: 'Komunita a fórum', scopes: ['forum:read', 'forum:write'], endpoints: ['GET /api/agent/forum/threads', 'DELETE /api/agent/forum/posts/:id'] },
-  { id: 'chat', title: 'Chat a soukromé zprávy Sofie', scopes: ['chat:read', 'chat:answer'], endpoints: ['GET /api/agent/chat-queue', 'POST /api/agent/chat-queue/:id/answer'] },
+  { id: 'chat', title: 'Chat a soukromé zprávy Sofie', scopes: ['chat:read', 'chat:answer'], endpoints: ['GET /api/agent/chat-queue', 'POST /api/agent/chat-queue/:id/answer', 'POST /api/agent/private-messages'] },
   { id: 'personal', title: 'Můj případ a CoParent', scopes: [], endpoints: [], humanOnly: 'Osobní spisy a CoParent patří vlastníkovi/členům prostoru; agentní token k nim hromadný přístup nemá.' },
 ];
 
