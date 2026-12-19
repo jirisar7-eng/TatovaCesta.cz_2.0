@@ -14,11 +14,11 @@ import {
 } from 'lucide-react';
 import type { QADashboardState } from './useQADashboard';
 
-export const QACopilotTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
+export const QASofieTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
   const {
     copilotMessage, setCopilotMessage, copilotLoading, copilotPlan,
     copilotExecuting, copilotStepLogs, copilotResults, handleAskCopilot,
-    executeStepByIndex,
+    executeStepByIndex, latestRun, aiStats, runningAI, handleRunAIAnalysis, aiMessage, setAiMessage,
   } = qa;
   return (
     <>
@@ -232,6 +232,84 @@ export const QACopilotTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
             </div>
           )}
         </div>
+      </div>
+
+      {/* AI analýza posledního běhu — dřív samostatná záložka, teď součást Sofie.
+          Telemetrie i report jen tady, žádné verdikty cizích modelů. */}
+      <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-black text-slate-900">AI analýza posledního běhu</h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Okamžitou analýzu dělá AI asistent portálu (Gemini) jen se schváleným modelem;
+              bez něj se pravdivě hlásí nedostupnost. Složitější posouzení dělá Sofie přes frontu výše.
+            </p>
+          </div>
+          <button
+            onClick={handleRunAIAnalysis}
+            disabled={runningAI}
+            className="px-4 py-2.5 min-h-[44px] bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-black flex items-center gap-2 disabled:opacity-50 cursor-pointer self-start"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${runningAI ? 'animate-spin' : ''}`} />
+            {runningAI ? 'Běží AI analýza…' : 'Spustit AI analýzu'}
+          </button>
+        </div>
+        {aiMessage && (
+          <div className="p-3 rounded-2xl bg-purple-50 border border-purple-200 text-purple-900 text-xs font-bold flex items-center justify-between gap-2">
+            <span>{aiMessage}</span>
+            <button onClick={() => setAiMessage(null)} className="font-black cursor-pointer" aria-label="Zavřít zprávu">✕</button>
+          </div>
+        )}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-center">
+          {[
+            ['Provider / model', latestRun?.aiReport?.providerUsed || 'žádný schválený'],
+            ['AI volání', aiStats?.totalCalls ?? 0],
+            ['Cache hits', aiStats?.cacheHits ?? 0],
+            ['Tokeny', `${aiStats?.tokenUsage?.total ?? 0} tok`],
+            ['Odhad ceny', `$${(aiStats?.estimatedCostUsd || 0).toFixed(4)}`],
+            ['Kvóta', aiStats?.isQuotaExceeded ? 'překročena' : `OK (${aiStats?.quotaLimit || 100})`],
+          ].map(([label, value]) => (
+            <div key={label as string} className="bg-slate-50 p-3 rounded-2xl border border-slate-100">
+              <span className="text-[10px] font-bold text-slate-500 uppercase">{label}</span>
+              <div className="text-xs font-black text-slate-900 mt-1 break-words">{value}</div>
+            </div>
+          ))}
+        </div>
+        {latestRun?.aiReport ? (
+          <div className="space-y-2">
+            {[
+              ['Shrnutí', latestRun.aiReport.executiveSummary],
+              ['Technický rozbor', latestRun.aiReport.technicalSummary],
+              ['Analýza příčin', latestRun.aiReport.rootCauseAnalysis],
+              ['Hodnocení rizik', latestRun.aiReport.riskAssessment],
+              ['Připravenost k nasazení', latestRun.aiReport.productionReadinessAssessment],
+            ].filter(([, v]) => v).map(([label, value]) => (
+              <details key={label as string} className="bg-slate-50 rounded-2xl border border-slate-100 p-3">
+                <summary className="text-xs font-black text-slate-900 cursor-pointer">{label}</summary>
+                <p className="text-xs text-slate-700 leading-relaxed mt-2">{value}</p>
+              </details>
+            ))}
+            {Array.isArray(latestRun.aiReport.recommendedFixes) && latestRun.aiReport.recommendedFixes.length > 0 && (
+              <details className="bg-slate-50 rounded-2xl border border-slate-100 p-3">
+                <summary className="text-xs font-black text-slate-900 cursor-pointer">Doporučené opravy ({latestRun.aiReport.recommendedFixes.length})</summary>
+                <ul className="list-disc pl-5 mt-2 space-y-1 text-xs text-slate-700">
+                  {latestRun.aiReport.recommendedFixes.map((fix: string, i: number) => <li key={i}>{fix}</li>)}
+                </ul>
+              </details>
+            )}
+            {Array.isArray(latestRun.aiReport.suggestedTests) && latestRun.aiReport.suggestedTests.length > 0 && (
+              <details className="bg-slate-50 rounded-2xl border border-slate-100 p-3">
+                <summary className="text-xs font-black text-slate-900 cursor-pointer">Doporučené nové testy ({latestRun.aiReport.suggestedTests.length})</summary>
+                <ul className="list-disc pl-5 mt-2 space-y-1 text-xs text-slate-700">
+                  {latestRun.aiReport.suggestedTests.map((t: string, i: number) => <li key={i}>{t}</li>)}
+                </ul>
+              </details>
+            )}
+            <p className="text-[11px] text-slate-500">Konkrétní nálezy jsou na stránce Nálezy, neopakují se tady.</p>
+          </div>
+        ) : (
+          <p className="text-xs text-slate-500 italic">Poslední běh nemá AI report.</p>
+        )}
       </div>
     </div>
     </>

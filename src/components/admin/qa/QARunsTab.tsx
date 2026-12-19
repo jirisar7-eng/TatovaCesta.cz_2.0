@@ -6,7 +6,7 @@ import {
   ArrowRightLeft,
   Clock,
 } from 'lucide-react';
-import { getSeverityBadge, getVerdictBadge } from './qaBadges';
+import { getVerdictBadge } from './qaBadges';
 import type { QADashboardState } from './useQADashboard';
 
 export const QARunsTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
@@ -21,12 +21,12 @@ export const QARunsTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
       <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
         <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
           <ArrowRightLeft className="w-5 h-5 text-indigo-600" />
-          Porovnání dvou auditů (Previous Run vs Current Run)
+          Porovnání dvou běhů
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-bold text-slate-600 mb-1">Previous Run (Starší)</label>
+            <label className="block text-xs font-bold text-slate-600 mb-1">Starší běh</label>
             <select
               value={prevRunId}
               onChange={(e) => setPrevRunId(e.target.value)}
@@ -42,7 +42,7 @@ export const QARunsTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-600 mb-1">Current Run (Novější)</label>
+            <label className="block text-xs font-bold text-slate-600 mb-1">Novější běh</label>
             <select
               value={currRunId}
               onChange={(e) => setCurrRunId(e.target.value)}
@@ -158,7 +158,7 @@ export const QARunsTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
       <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
         <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
           <Clock className="w-5 h-5 text-purple-600" />
-          Historické Běhy Auditu (Kompletní Log)
+          Historie běhů
         </h3>
 
         {runs.length === 0 ? (
@@ -180,21 +180,11 @@ export const QARunsTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
                   </div>
                 </div>
 
-                {r.findings && r.findings.length > 0 ? (
-                  <div className="space-y-1.5">
-                    {r.findings.map((f: any) => (
-                      <div key={f.id} className="p-2.5 rounded-xl bg-white border border-slate-200 text-xs flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2">
-                          {getSeverityBadge(f.severity)}
-                          <span className="text-slate-800 font-medium">{f.message}</span>
-                        </div>
-                        <span className="text-[10px] text-slate-400 uppercase font-mono">{f.category || 'FUNCTIONAL'}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-500 italic">V tomto běhu nebyly zaznamenány žádné specifické nálezy.</p>
-                )}
+                <p className="text-xs text-slate-500">
+                  Nálezy: {r.findings?.length ?? 0}
+                  {r.findings?.length ? ` (P0: ${r.findings.filter((f: any) => f.severity === 'P0').length}, P1: ${r.findings.filter((f: any) => f.severity === 'P1').length}, P2: ${r.findings.filter((f: any) => f.severity === 'P2').length}, P3: ${r.findings.filter((f: any) => f.severity === 'P3').length})` : ''}
+                  {' '}— detail nálezů posledního běhu je na stránce Nálezy.
+                </p>
               </div>
             ))}
           </div>

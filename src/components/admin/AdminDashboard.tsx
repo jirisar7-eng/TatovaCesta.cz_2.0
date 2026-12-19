@@ -325,7 +325,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onN
                 {/* 🤖 Sofie — QA asistentka Card */}
                 {hasRole('ADMIN') && (
                   <div
-                    onClick={() => handleSelectTab('copilot', '/administrace/qa/copilot')}
+                    onClick={() => handleSelectTab('copilot', '/administrace/qa/sofie')}
                     className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs flex flex-col justify-between hover:border-purple-300 transition-all group cursor-pointer"
                   >
                     <div>
@@ -349,7 +349,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onN
 
                     <button
                       onClick={() => {
-                        handleSelectTab('copilot', '/administrace/qa/copilot');
+                        handleSelectTab('copilot', '/administrace/qa/sofie');
                       }}
                       className="w-full py-3 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-purple-700 transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer group-hover:shadow-lg"
                     >

@@ -33,7 +33,7 @@ const getModuleUrl = (key: string): string => {
     case 'volunteering':
       return '/dobrovolnici';
     case 'admin_copilot':
-      return '/administrace/qa/copilot';
+      return '/administrace/qa/sofie';
     default:
       return `/${key}`;
   }

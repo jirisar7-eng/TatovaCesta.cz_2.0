@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   RefreshCw,
   Layers,
@@ -7,8 +7,14 @@ import type { QADashboardState } from './useQADashboard';
 
 export const QARegistryTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
   const {
-    registryItems, fetchRegistry,
+    registryItems, fetchRegistry, handleDiscover, discovering,
   } = qa;
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const visibleItems = registryItems.filter((i: any) =>
+    (statusFilter === 'ALL' || i.status === statusFilter) &&
+    (!search || String(i.key).toLowerCase().includes(search.toLowerCase())));
+  const shownItems = visibleItems.slice(0, 100);
   return (
     <>
     <div className="space-y-6">
@@ -17,19 +23,29 @@ export const QARegistryTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
           <div>
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <Layers className="w-5 h-5 text-purple-600" />
-              Persistentní QA Registr & Graf Závislostí (PostgreSQL)
+              Registr prvků a závislostí
             </h3>
             <p className="text-xs text-slate-500 mt-1">
               Sledování stavů prvků: VERIFIED, CHANGED, INVALIDATED, NOT_TESTED, FAILED, SKIPPED, DISCOVERED. NOT_TESTED znamená neověřeno (prvek se jednotlivě netestoval), FAILED jen skutečné selhání konkrétního prvku.
             </p>
           </div>
+          <div className="flex gap-2">
+          <button
+            onClick={handleDiscover}
+            disabled={discovering}
+            className="px-4 py-2 min-h-[44px] bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${discovering ? 'animate-spin' : ''}`} />
+            {discovering ? 'Objevuji prvky…' : 'Discovery'}
+          </button>
           <button
             onClick={fetchRegistry}
             className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer border border-slate-200"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            Obnovit Registr
+            Obnovit
           </button>
+          </div>
         </div>
 
         {/* Status counts summary */}
@@ -81,13 +97,25 @@ export const QARegistryTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
 
       {/* Registry Items Table */}
       <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-3">
-        <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-          Registrované Prvky ({registryItems.length})
-        </h4>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+            Registrované prvky ({visibleItems.length}{visibleItems.length > shownItems.length ? `, zobrazeno prvních ${shownItems.length}` : ''})
+          </h4>
+          <div className="flex gap-2">
+            <input type="text" placeholder="Hledat prvek..." value={search} onChange={(e) => setSearch(e.target.value)}
+              className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 min-h-[44px] text-xs font-medium text-slate-900" />
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
+              className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 min-h-[44px] text-xs font-medium text-slate-900">
+              {['ALL','VERIFIED','CHANGED','INVALIDATED','NOT_TESTED','FAILED','SKIPPED','DISCOVERED'].map((st) => (
+                <option key={st} value={st}>{st === 'ALL' ? 'Všechny stavy' : st}</option>
+              ))}
+            </select>
+          </div>
+        </div>
 
-        {registryItems.length === 0 ? (
+        {visibleItems.length === 0 ? (
           <p className="text-center text-xs text-slate-500 py-8">
-            Registr je prázdný. Klikněte na &quot;⚡ SPUSTIT INCREMENTAL QA&quot; nebo &quot;▶ SPUSTIT FULL QA&quot; pro inicializaci.
+            Žádné prvky neodpovídají filtru. Prázdný registr naplní Discovery nebo spuštění auditu na Přehledu.
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -103,7 +131,7 @@ export const QARegistryTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {registryItems.map((item) => (
+                {shownItems.map((item) => (
                   <tr key={item.id || item.key} className="hover:bg-slate-50/80 transition-colors">
                     <td className="p-3 font-mono text-[11px] font-bold text-slate-700">
                       <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-800">

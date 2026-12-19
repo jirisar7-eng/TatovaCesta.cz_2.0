@@ -434,7 +434,7 @@ export const UnifiedOperationsCenter: React.FC<UnifiedOperationsCenterProps> = (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* 1. Sofie — QA asistentka */}
             <div
-              onClick={() => navigateToExternalTab('/administrace/qa/copilot')}
+              onClick={() => navigateToExternalTab('/administrace/qa/sofie')}
               className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:border-purple-300 hover:shadow-md transition-all cursor-pointer group"
             >
               <div className="flex items-center justify-between mb-3">

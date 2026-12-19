@@ -1,191 +1,46 @@
 import React from 'react';
-import {
-  Activity,
-  RefreshCw,
-  PlayCircle,
-  AlertCircle,
-  Bot,
-  Layers,
-  Zap,
-  BarChart3,
-  Clock,
-  Sparkles,
-} from 'lucide-react';
-import type { QADashboardState } from './useQADashboard';
+import { Activity, AlertCircle, BarChart3, Clock, Layers, Sparkles } from 'lucide-react';
+import type { QADashboardState, QATab } from './useQADashboard';
 
-export const QAHeader: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
-  const {
-    activeTab, runs, registryItems, latestRun,
-    discovering, auditing, isIncrementalAudit, auditStep,
-    runningAI, handleRunAIAnalysis, handleTabChange, handleDiscover,
-    handleRunQA, pipelineSteps,
-  } = qa;
-  return (
-    <>
-  {/* Top QA Header */}
-  <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-800">
-    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+// Jedno téma na stránku: hlavička je jen název + navigace.
+// Akce (spuštění auditu, AI analýza, discovery) žijí na stránce,
+// ke které patří — ne opakovaně nad každou záložkou.
+const TABS: Array<{ id: QATab; label: (qa: QADashboardState) => string; icon: React.ReactNode }> = [
+  { id: 'dashboard', label: () => 'Přehled', icon: <BarChart3 className="w-4 h-4" /> },
+  { id: 'findings', label: (qa) => `Nálezy (${qa.allFindings.length})`, icon: <AlertCircle className="w-4 h-4" /> },
+  { id: 'registry', label: (qa) => `Registr (${qa.registryItems.length})`, icon: <Layers className="w-4 h-4" /> },
+  { id: 'runs', label: () => 'Historie běhů', icon: <Clock className="w-4 h-4" /> },
+  { id: 'sofie', label: () => 'Sofie a AI analýza', icon: <Sparkles className="w-4 h-4" /> },
+];
+
+export const QAHeader: React.FC<{ qa: QADashboardState }> = ({ qa }) => (
+  <div className="space-y-3">
+    <div className="flex items-center gap-3">
+      <Activity className="w-6 h-6 text-purple-600 shrink-0" />
       <div>
-        <div className="flex items-center gap-2 mb-2">
-          <span className="px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 text-xs font-bold uppercase tracking-wider">
-            SYNTHESIS QA & FUNCTIONAL AUDIT
-          </span>
-          <span className="text-xs text-slate-400 font-mono">
-            Commit posledního běhu: {latestRun?.commitSha || 'neuveden'}
-          </span>
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-3">
-          <Activity className="w-8 h-8 text-purple-400" />
-          Quality Assurance & AI Analyst
-        </h1>
-        <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-          Deterministický QA audit, registr nálezů a AI analýza nad posledním během. AI verdikt platí jen s dostupným schváleným modelem; bez něj systém pravdivě hlásí nedostupnost.
+        <h1 className="text-xl font-black text-slate-900 tracking-tight">QA, Sofie &amp; Audit</h1>
+        <p className="text-xs text-slate-500">
+          Deterministický QA audit a registr nálezů. AI verdikt platí jen s dostupným schváleným
+          modelem; bez něj systém pravdivě hlásí nedostupnost.
         </p>
       </div>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          onClick={handleDiscover}
-          disabled={discovering || auditing || runningAI}
-          className="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 border border-slate-700 disabled:opacity-50 cursor-pointer"
-        >
-          <RefreshCw className={`w-4 h-4 ${discovering ? 'animate-spin' : ''}`} />
-          Discovery
-        </button>
-        <button
-          onClick={() => handleRunQA(true)}
-          disabled={discovering || auditing || runningAI}
-          className="px-5 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-2xl text-xs font-black transition-all flex items-center gap-2 shadow-lg shadow-emerald-600/30 disabled:opacity-50 cursor-pointer"
-        >
-          <Zap className={`w-4 h-4 ${auditing && isIncrementalAudit ? 'animate-bounce' : ''}`} />
-          {auditing && isIncrementalAudit ? 'Běží přírůstkový audit…' : 'Spustit přírůstkový audit'}
-        </button>
-        <button
-          onClick={() => handleRunQA(false)}
-          disabled={discovering || auditing || runningAI}
-          className="px-5 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-2xl text-xs font-black transition-all flex items-center gap-2 shadow-lg shadow-purple-600/30 disabled:opacity-50 cursor-pointer"
-        >
-          <PlayCircle className={`w-4 h-4 ${auditing && !isIncrementalAudit ? 'animate-bounce' : ''}`} />
-          {auditing && !isIncrementalAudit ? 'Běží úplný audit…' : 'Spustit úplný audit'}
-        </button>
-        <button
-          onClick={handleRunAIAnalysis}
-          disabled={discovering || auditing || runningAI}
-          className="px-5 py-3 bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white rounded-2xl text-xs font-black transition-all flex items-center gap-2 shadow-lg shadow-pink-600/30 disabled:opacity-50 cursor-pointer"
-        >
-          <Bot className={`w-4 h-4 ${runningAI ? 'animate-spin' : ''}`} />
-          {runningAI ? 'Běží AI analýza…' : 'Spustit AI analýzu'}
-        </button>
-      </div>
     </div>
-
-    {/* Audit Stepper visualizer */}
-    {auditing && (
-      <div className="mt-6 pt-6 border-t border-slate-800 space-y-3">
-        <div className="flex items-center justify-between text-xs font-bold text-purple-300">
-          <span>Běží {isIncrementalAudit ? 'Inkrementální' : 'Kompletní'} 10-krokový proces auditu...</span>
-          <span>Krok {auditStep} z 10</span>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-5 md:grid-cols-10 gap-1.5">
-          {pipelineSteps.map((step, idx) => {
-            const stepNum = idx + 1;
-            const isCurrent = auditStep === stepNum;
-            const isPassed = auditStep > stepNum;
-            return (
-              <div
-                key={step}
-                className={`p-2 rounded-xl border text-[10px] text-center font-bold transition-all ${
-                  isPassed
-                    ? 'bg-purple-950/80 border-purple-500/50 text-purple-200'
-                    : isCurrent
-                    ? 'bg-purple-600 border-purple-400 text-white animate-pulse'
-                    : 'bg-slate-950 border-slate-800 text-slate-600'
-                }`}
-              >
-                {step}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    )}
+    <nav className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto pb-1" aria-label="Sekce QA">
+      {TABS.map((tab) => (
+        <button
+          key={tab.id}
+          onClick={() => qa.handleTabChange(tab.id)}
+          aria-current={qa.activeTab === tab.id ? 'page' : undefined}
+          className={`px-4 py-2.5 min-h-[44px] rounded-2xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+            qa.activeTab === tab.id
+              ? 'bg-purple-600 text-white shadow-md shadow-purple-600/20'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          {tab.icon}
+          {tab.label(qa)}
+        </button>
+      ))}
+    </nav>
   </div>
-
-  {/* Sub-Navigation Tabs */}
-  <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto pb-1">
-    <button
-      onClick={() => handleTabChange('dashboard')}
-      className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-        activeTab === 'dashboard'
-          ? 'bg-purple-600 text-white shadow-md shadow-purple-600/20'
-          : 'text-slate-600 hover:bg-slate-100'
-      }`}
-    >
-      <BarChart3 className="w-4 h-4" />
-      Přehled QA
-    </button>
-
-    <button
-      onClick={() => handleTabChange('registry')}
-      className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-        activeTab === 'registry'
-          ? 'bg-purple-600 text-white shadow-md shadow-purple-600/20'
-          : 'text-slate-600 hover:bg-slate-100'
-      }`}
-    >
-      <Layers className="w-4 h-4" />
-      QA Registr & Závislosti ({registryItems.length})
-    </button>
-
-    <button
-      onClick={() => handleTabChange('runs')}
-      className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-        activeTab === 'runs'
-          ? 'bg-purple-600 text-white shadow-md shadow-purple-600/20'
-          : 'text-slate-600 hover:bg-slate-100'
-      }`}
-    >
-      <Clock className="w-4 h-4" />
-      Historie běhů
-    </button>
-
-    <button
-      onClick={() => handleTabChange('findings')}
-      className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-        activeTab === 'findings'
-          ? 'bg-purple-600 text-white shadow-md shadow-purple-600/20'
-          : 'text-slate-600 hover:bg-slate-100'
-      }`}
-    >
-      <AlertCircle className="w-4 h-4" />
-      Nálezy P0–P3
-    </button>
-
-    <button
-      onClick={() => handleTabChange('ai')}
-      className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-        activeTab === 'ai'
-          ? 'bg-purple-600 text-white shadow-md shadow-purple-600/20'
-          : 'text-slate-600 hover:bg-slate-100'
-      }`}
-    >
-      <Bot className="w-4 h-4" />
-      AI analýza
-    </button>
-
-    <button
-      onClick={() => handleTabChange('copilot')}
-      className={`px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-        activeTab === 'copilot'
-          ? 'bg-purple-600 text-white shadow-md shadow-purple-600/20'
-          : 'text-slate-600 hover:bg-slate-100'
-      }`}
-    >
-      <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
-      Sofie
-    </button>
-  </div>
-
-    </>
-  );
-};
+);

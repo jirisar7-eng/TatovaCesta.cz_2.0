@@ -96,7 +96,7 @@ test('Copilota nahrazuje Sofie přes frontu, žádné AI Council sliby', () => {
   assert.ok(handler.includes('enqueueQuestion'), 'analýza jde do fronty Sofie');
   assert.ok(handler.includes('queuedForSofie'));
   assert.ok(!handler.includes('synthesisMultiAIOrchestrator.analyze'), 'žádný cizí model za Sofii');
-  const tab = read('src/components/admin/qa/QACopilotTab.tsx');
+  const tab = read('src/components/admin/qa/QASofieTab.tsx');
   assert.ok(tab.includes('Sofie — QA asistentka'));
   assert.ok(!tab.includes('AI Council'));
   assert.ok(!tab.includes('Gemini Verdict'));

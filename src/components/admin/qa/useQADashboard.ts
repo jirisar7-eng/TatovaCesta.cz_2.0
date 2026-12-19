@@ -2,21 +2,20 @@ import { apiFetch } from '../../../utils/apiClient';
 import { dispatchAgent } from '../../../services/agent/agentDispatchClient';
 import { useState, useEffect } from 'react';
 
-export type QATab = 'dashboard' | 'runs' | 'findings' | 'ai' | 'registry' | 'copilot';
+export type QATab = 'dashboard' | 'runs' | 'findings' | 'registry' | 'sofie';
 
 export const useQADashboard = (currentPath?: string, onNavigate?: (path: string) => void) => {
 const getTabFromPath = (path?: string): QATab => {
   const p = path || (typeof window !== 'undefined' ? window.location.pathname + window.location.search + window.location.hash : '');
-  if (p.includes('/qa/copilot') || p.includes('/admin/copilot') || p.includes('tab=copilot') || p.includes('subtab=copilot') || p.includes('sub=copilot') || p.includes('#copilot')) return 'copilot';
+  // AI analýza a Sofie jsou jedna stránka; staré cesty /qa/ai a /qa/copilot jsou aliasy.
+  if (p.includes('/qa/sofie') || p.includes('/qa/copilot') || p.includes('/qa/ai') || p.includes('/admin/copilot') || p.includes('tab=copilot') || p.includes('tab=ai') || p.includes('tab=sofie') || p.includes('#copilot')) return 'sofie';
   if (p.includes('/qa/runs') || p.includes('tab=runs') || p.includes('subtab=runs') || p.includes('sub=runs')) return 'runs';
   if (p.includes('/qa/findings') || p.includes('tab=findings') || p.includes('subtab=findings') || p.includes('sub=findings')) return 'findings';
-  if (p.includes('/qa/ai') || p.includes('tab=ai') || p.includes('subtab=ai') || p.includes('sub=ai')) return 'ai';
   if (p.includes('/qa/registry') || p.includes('tab=registry') || p.includes('subtab=registry') || p.includes('sub=registry')) return 'registry';
   return 'dashboard';
 };
 
 const [activeTab, setActiveTab] = useState<QATab>(getTabFromPath(currentPath));
-const [data, setData] = useState<any>(null);
 const [runs, setRuns] = useState<any[]>([]);
 const [registryItems, setRegistryItems] = useState<any[]>([]);
 const [latestRun, setLatestRun] = useState<any>(null);
@@ -30,7 +29,6 @@ const [discoverResult, setDiscoverResult] = useState<any>(null);
 const [severityFilter, setSeverityFilter] = useState<string>('ALL');
 const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
 const [searchTerm, setSearchTerm] = useState<string>('');
-const [expandedFindings, setExpandedFindings] = useState<Record<string, boolean>>({});
 
 // Git Delta & AI Telemetry State
 const [gitInfo, setGitInfo] = useState<{ currentCommitSha: string; previousCommitSha: string; changedFiles: string[] }>({
@@ -55,21 +53,6 @@ const [prevRunId, setPrevRunId] = useState<string>('');
 const [currRunId, setCurrRunId] = useState<string>('');
 const [comparisonResult, setComparisonResult] = useState<any>(null);
 const [comparing, setComparing] = useState(false);
-
-const fetchDashboard = async () => {
-  setLoading(true);
-  try {
-    const res = await apiFetch('/api/admin/qa/dashboard', {
-      headers: { 'Authorization': `Bearer ${localStorage.getItem('tatovacesta_auth_token')}` }
-    });
-    const json = await res.json();
-    if (json.success) setData(json.data);
-  } catch (e) {
-    console.error(e);
-  } finally {
-    setLoading(false);
-  }
-};
 
 const fetchAiStats = async () => {
   try {
@@ -120,11 +103,12 @@ const fetchRuns = async () => {
     }
   } catch (e) {
     console.error(e);
+  } finally {
+    setLoading(false);
   }
 };
 
 useEffect(() => {
-  fetchDashboard();
   fetchRuns();
   fetchRegistry();
   fetchAiStats();
@@ -167,9 +151,8 @@ const handleTabChange = (tab: QATab) => {
   let targetPath = '/administrace/qa';
   if (tab === 'runs') targetPath = '/administrace/qa/runs';
   if (tab === 'findings') targetPath = '/administrace/qa/findings';
-  if (tab === 'ai') targetPath = '/administrace/qa/ai';
   if (tab === 'registry') targetPath = '/administrace/qa/registry';
-  if (tab === 'copilot') targetPath = '/administrace/qa/copilot';
+  if (tab === 'sofie') targetPath = '/administrace/qa/sofie';
 
   if (onNavigate) {
     onNavigate(targetPath);
@@ -188,8 +171,7 @@ const handleDiscover = async () => {
     const json = await res.json();
     if (json.success) {
       setDiscoverResult(json.result);
-      fetchDashboard();
-      fetchRegistry();
+          fetchRegistry();
     }
   } catch (e) {
     console.error(e);
@@ -391,16 +373,16 @@ const filteredFindings = allFindings.filter((f: any) => {
 });
 
   return {
-    activeTab, data, runs, registryItems,
+    activeTab, runs, registryItems,
     latestRun, loading, discovering, auditing,
     isIncrementalAudit, auditStep, discoverResult, severityFilter,
     setSeverityFilter, categoryFilter, setCategoryFilter, searchTerm,
-    setSearchTerm, expandedFindings, setExpandedFindings, gitInfo,
+    setSearchTerm, gitInfo,
     aiStats, runningAI, aiMessage, setAiMessage, copilotMessage,
     setCopilotMessage, copilotLoading, copilotPlan, copilotExecuting,
     copilotStepLogs, copilotResults, prevRunId, setPrevRunId,
     currRunId, setCurrRunId, comparisonResult, comparing,
-    fetchDashboard, fetchAiStats, fetchRegistry, fetchRuns,
+    fetchAiStats, fetchRegistry, fetchRuns,
     handleRunAIAnalysis, handleTabChange, handleDiscover, handleRunQA,
     handleCompareRuns, handleAskCopilot, executeStepByIndex, pipelineSteps,
     allFindings, filteredFindings,

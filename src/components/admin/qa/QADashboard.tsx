@@ -5,39 +5,25 @@ import { QADashboardTab } from './QADashboardTab';
 import { QARegistryTab } from './QARegistryTab';
 import { QARunsTab } from './QARunsTab';
 import { QAFindingsTab } from './QAFindingsTab';
-import { QAAiTab } from './QAAiTab';
-import { QACopilotTab } from './QACopilotTab';
+import { QASofieTab } from './QASofieTab';
 
 interface QADashboardProps {
   currentPath?: string;
   onNavigate?: (path: string) => void;
 }
 
+// Pět stránek, každá jedno téma: Přehled / Nálezy / Registr / Historie /
+// Sofie a AI analýza (sloučené, dřív dvě záložky s duplicitní telemetrií).
 export const QADashboard: React.FC<QADashboardProps> = ({ currentPath, onNavigate }) => {
   const qa = useQADashboard(currentPath, onNavigate);
-  const { activeTab } = qa;
-
   return (
     <div className="space-y-6">
       <QAHeader qa={qa} />
-
-      {/* TAB 1: OVERVIEW DASHBOARD */}
-      {activeTab === 'dashboard' && <QADashboardTab qa={qa} />}
-
-      {/* TAB: REGISTRY & DEPENDENCY GRAPH */}
-      {activeTab === 'registry' && <QARegistryTab qa={qa} />}
-
-      {/* TAB 2: HISTORY & COMPARISON */}
-      {activeTab === 'runs' && <QARunsTab qa={qa} />}
-
-      {/* TAB 3: FINDINGS MANAGER */}
-      {activeTab === 'findings' && <QAFindingsTab qa={qa} />}
-
-      {/* TAB 4: AI AUDIT ANALYST */}
-      {activeTab === 'ai' && <QAAiTab qa={qa} />}
-
-      {/* TAB 5: SYNTHESIS ADMIN COPILOT */}
-      {activeTab === 'copilot' && <QACopilotTab qa={qa} />}
+      {qa.activeTab === 'dashboard' && <QADashboardTab qa={qa} />}
+      {qa.activeTab === 'findings' && <QAFindingsTab qa={qa} />}
+      {qa.activeTab === 'registry' && <QARegistryTab qa={qa} />}
+      {qa.activeTab === 'runs' && <QARunsTab qa={qa} />}
+      {qa.activeTab === 'sofie' && <QASofieTab qa={qa} />}
     </div>
   );
 };

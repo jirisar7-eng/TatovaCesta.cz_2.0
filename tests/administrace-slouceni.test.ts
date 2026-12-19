@@ -8,7 +8,7 @@ describe('Sloučení duplicitní administrace', () => {
     const nav = read('src/config/adminNavigation.ts');
     for (const id of ['theme', 'copilot', 'audits']) assert.ok(!nav.includes(`id: '${id}',`), id);
     assert.ok(nav.includes('Vzhled & Branding'));
-    assert.ok(nav.includes('QA, Copilot & Audit Syntéza'));
+    assert.ok(nav.includes('QA, Sofie & Audit'));
   });
   test('sloučené managery existují a dashboard je používá, aliasy tabů zůstávají', () => {
     const dash = read('src/components/admin/AdminDashboard.tsx');
