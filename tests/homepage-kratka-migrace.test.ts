@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { isLegacyLongHomepage } from '../src/puck/homepageGuard';
 import { DEFAULT_HOMEPAGE_PUCK_DATA } from '../src/puck/defaultPageData';
 
-assert.equal(DEFAULT_HOMEPAGE_PUCK_DATA.content.length, 3, 'krátká homepage má 3 bloky');
+assert.equal(DEFAULT_HOMEPAGE_PUCK_DATA.content.length, 4, 'krátká homepage má 4 bloky včetně novinek');
 assert.equal(isLegacyLongHomepage(DEFAULT_HOMEPAGE_PUCK_DATA), false, 'krátká se nepřepisuje');
 const long = { content: Array.from({ length: 12 }, (_, i) => ({ type: 'TextBlock', props: { id: String(i) } })), root: { props: {} } };
 assert.equal(isLegacyLongHomepage(long), true, '12 bloků je stará dlouhá');

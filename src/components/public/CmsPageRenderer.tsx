@@ -8,7 +8,7 @@ import { PageRender } from '../builder/PageRender';
 import { SchemaDrivenRenderer } from '../common/SchemaDrivenRenderer';
 import { fetchCmsPublic } from '../../lib/cmsCache';
 import { DEFAULT_HOMEPAGE_PUCK_DATA } from '../../puck/defaultPageData';
-import { isLegacyLongHomepage } from '../../puck/homepageGuard';
+import { isLegacyLongHomepage, withHomepageNews } from '../../puck/homepageGuard';
 import { normalizePuckData } from '../../puck/config';
 import { HUB_SUBPAGES } from '../../config/hubSubpages';
 import { ContextualHelp } from './ContextualHelp';
@@ -209,7 +209,7 @@ export const CmsPageRenderer: React.FC<CmsPageRendererProps> = ({ slug, onNaviga
       // dokud ji migrace při startu nepřepíše i v databázi.
       puckData = normalizePuckData(DEFAULT_HOMEPAGE_PUCK_DATA);
     } else if (raw && typeof raw === 'object' && Array.isArray(raw.content) && raw.root) {
-      puckData = normalizePuckData(raw);
+      puckData = normalizePuckData((slug === 'home' || slug === 'domu') ? withHomepageNews(raw) : raw);
     } else if (slug === 'home' || slug === 'domu') {
       puckData = normalizePuckData(DEFAULT_HOMEPAGE_PUCK_DATA);
     } else if (typeof page.content === 'string' && page.content.trim()) {

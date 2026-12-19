@@ -1,7 +1,7 @@
 import assert from 'node:assert';
 import fs from 'node:fs';
 const home = fs.readFileSync('src/puck/defaultPageData.ts','utf8').split('DEFAULT_CRISIS')[0];
-assert.equal((home.match(/type: '/g)||[]).length, 3, 'homepage má 3 bloky');
+assert.equal((home.match(/type: '/g)||[]).length, 4, 'homepage má 4 bloky včetně novinek');
 assert.ok(!home.includes('WorkspaceSectionBlock'));
 const shell = fs.readFileSync('src/components/orion/OrionGlobalShell.tsx','utf8');
 assert.ok(!/\bORION\b|\bOrion\b/.test(shell), 'chat bez Oriona');

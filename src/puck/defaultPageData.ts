@@ -103,6 +103,15 @@ export const DEFAULT_HOMEPAGE_PUCK_DATA = {
       },
     },
     {
+      type: 'HomepageNewsBlock',
+      props: {
+        id: 'novinky-home',
+        title: 'Novinky',
+        subtitle: 'Vývoj portálu, novinky v tématech, právo i komunita přehledně na jednom místě.',
+        limitPerGroup: 3,
+      },
+    },
+    {
       type: 'PrincipleSectionBlock',
       props: {
         id: 'principle-home',

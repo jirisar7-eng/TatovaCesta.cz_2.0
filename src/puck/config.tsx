@@ -16,6 +16,7 @@ import { ImageAdapter, ImageAdapterProps } from './adapters/ImageAdapter';
 import { ColumnsAdapter, ColumnsAdapterProps } from './adapters/ColumnsAdapter';
 import { FaqFeedAdapter, FaqFeedAdapterProps } from './adapters/FaqFeedAdapter';
 import { ArticlesFeedAdapter, ArticlesFeedAdapterProps } from './adapters/ArticlesFeedAdapter';
+import { HomepageNewsAdapter, HomepageNewsAdapterProps } from './adapters/HomepageNewsAdapter';
 import {
   SituationSelectorAdapter,
   SituationSelectorProps,
@@ -93,6 +94,7 @@ export type Props = {
   FormBlock: FormBlockProps;
   FaqFeedBlock: FaqFeedAdapterProps;
   ArticlesFeedBlock: ArticlesFeedAdapterProps;
+  HomepageNewsBlock: HomepageNewsAdapterProps;
 };
 
 export const puckConfig: Config<Props> = {
@@ -618,6 +620,20 @@ export const puckConfig: Config<Props> = {
         categoryFilter: '',
       },
       render: (props) => <ArticlesFeedAdapter {...props} />,
+    },
+
+    HomepageNewsBlock: {
+      fields: {
+        title: { type: 'text' },
+        subtitle: { type: 'textarea' },
+        limitPerGroup: { type: 'number' },
+      },
+      defaultProps: {
+        title: 'Novinky',
+        subtitle: 'Vývoj portálu, novinky v tématech, právo i komunita přehledně na jednom místě.',
+        limitPerGroup: 3,
+      },
+      render: (props) => <HomepageNewsAdapter {...props} />,
     },
   },
 };
