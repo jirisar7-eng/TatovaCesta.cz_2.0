@@ -48,7 +48,7 @@ assert.ok(chat.includes("window.addEventListener('sofie:open-chat'"));
 // Profil je najitelný: menu i mapa stránek i sitemap.xml zdroj.
 const nav = read('src/config/navigation.ts');
 assert.ok(nav.includes("labelKey: 'Sofie — veřejný profil', url: '/sofie'"));
-assert.ok(nav.includes("parentId: 'cat-community', visibility: 'public'"));
+assert.ok(nav.includes("parentId: 'cat-about', visibility: 'public'"));
 const sitemapPage = read('src/components/public/SitemapPage.tsx');
 assert.ok(sitemapPage.includes("path: '/sofie'"));
 const aiContext = read('src/services/aiContextService.ts');

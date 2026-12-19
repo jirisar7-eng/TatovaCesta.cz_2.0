@@ -90,7 +90,7 @@ assert.ok(page.includes('CHANGELOG_NOTES'));
 // Najitelnost: menu, mapa stránek, sitemap zdroj i offline seznam.
 const nav = read('src/config/navigation.ts');
 assert.ok(nav.includes("labelKey: 'Changelog — historie verzí a funkcí', url: '/changelog'"));
-assert.ok(nav.includes("parentId: 'cat-community', visibility: 'public'"));
+assert.ok(nav.includes("parentId: 'cat-about', visibility: 'public'"));
 const sitemapPage = read('src/components/public/SitemapPage.tsx');
 assert.ok(sitemapPage.includes("path: '/changelog'"));
 const aiContext = read('src/services/aiContextService.ts');

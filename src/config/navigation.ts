@@ -9,6 +9,7 @@ export interface NavAuthContext {
 }
 
 export const ADMIN_ROLES = [
+  'SUPER_ADMIN_OWNER',
   'ADMIN',
   'SUPER_ADMIN',
   'SYSTEM_ADMIN',
@@ -18,12 +19,14 @@ export const ADMIN_ROLES = [
 ];
 
 export const SUPER_ADMIN_ROLES = [
+  'SUPER_ADMIN_OWNER',
   'SUPER_ADMIN',
   'SYSTEM_ADMIN',
   'ADMIN',
 ];
 
 export const TEAM_ROLES = [
+  'SUPER_ADMIN_OWNER',
   'VOLUNTEER',
   'VERIFIED_CONTRIBUTOR',
   'MODERATOR',
@@ -84,11 +87,11 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   { id: 'sub-docs-2', labelKey: 'Generátor formulářů', url: '/ai-formulare', order: 62, target: '_self', isExternal: false, parentId: 'cat-docs', visibility: 'public' },
   { id: 'sub-docs-3', labelKey: 'Právní dokumenty a podmínky portálu', url: '/pravni-dokumenty', order: 63, target: '_self', isExternal: false, parentId: 'cat-docs', visibility: 'public' },
 
-  // Category 6: 🤖 AI Asistenti (Public)
-  { id: 'cat-ai', labelKey: '🤖 AI Asistenti', url: '/ai-asistent', order: 70, target: '_self', isExternal: false, visibility: 'public' },
-  { id: 'sub-ai-1', labelKey: 'AI Právní Asistent — konzultace', url: '/ai-asistent', order: 71, target: '_self', isExternal: false, parentId: 'cat-ai', visibility: 'public' },
-  { id: 'sub-ai-2', labelKey: 'AI Průvodce procesními kroky', url: '/ai-pruvodce', order: 72, target: '_self', isExternal: false, parentId: 'cat-ai', visibility: 'public' },
-  { id: 'sub-ai-3', labelKey: 'AI Analýza spisu & Case Manager', url: '/ai-case-manager', order: 73, target: '_self', isExternal: false, parentId: 'cat-ai', visibility: 'public' },
+  // Category 6: 🤖 Sofie a AI pomoc (Public)
+  { id: 'cat-ai', labelKey: '🤖 Sofie a AI pomoc', url: '/ai-asistent', order: 70, target: '_self', isExternal: false, visibility: 'public' },
+  { id: 'sub-ai-1', labelKey: 'Chat — AI asistent portálu a Sofie osobně', url: '/ai-asistent', order: 71, target: '_self', isExternal: false, parentId: 'cat-ai', visibility: 'public' },
+  { id: 'sub-ai-2', labelKey: 'AI průvodce procesními kroky', url: '/ai-pruvodce', order: 72, target: '_self', isExternal: false, parentId: 'cat-ai', visibility: 'public' },
+  { id: 'sub-ai-3', labelKey: 'AI analýza spisu', url: '/ai-case-manager', order: 73, target: '_self', isExternal: false, parentId: 'cat-ai', visibility: 'public' },
 
   // Category 7: 📚 Knihovna a data (Public)
   { id: 'cat-library', labelKey: '📚 Knihovna a data', url: '/wiki', order: 80, target: '_self', isExternal: false, visibility: 'public' },
@@ -100,43 +103,44 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   { id: 'sub-lib-6', labelKey: 'Videotéka & Webináře', url: '/videoteka', order: 86, target: '_self', isExternal: false, parentId: 'cat-library', visibility: 'public' },
   { id: 'sub-lib-7', labelKey: 'Kvízy & Opatrovnický trenažér', url: '/kvizy', order: 87, target: '_self', isExternal: false, parentId: 'cat-library', visibility: 'public' },
 
-  // Category 8: 📰 Komunita & O projektu (Public)
-  { id: 'cat-community', labelKey: '📰 Komunita & O projektu', url: '/o-projektu', order: 90, target: '_self', isExternal: false, visibility: 'public' },
-  { id: 'sub-comm-1', labelKey: 'O projektu & Tvůrci', url: '/o-projektu', order: 91, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
-  { id: 'sub-8-2', labelKey: 'Moje cesta zakladatele', url: '/moje-cesta-zakladatele', order: 92, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
-  { id: 'sub-comm-sofie', labelKey: 'Sofie — veřejný profil', url: '/sofie', order: 92.5, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
+  // Category 8: 📰 Komunita (Public)
+  { id: 'cat-community', labelKey: '📰 Komunita', url: '/forum', order: 90, target: '_self', isExternal: false, visibility: 'public' },
+  // Category 8b: ℹ️ O projektu a podpora (Public)
+  { id: 'cat-about', labelKey: 'ℹ️ O projektu a podpora', url: '/o-projektu', order: 90.5, target: '_self', isExternal: false, visibility: 'public' },
+  { id: 'sub-comm-1', labelKey: 'O projektu & Tvůrci', url: '/o-projektu', order: 91, target: '_self', isExternal: false, parentId: 'cat-about', visibility: 'public' },
+  { id: 'sub-8-2', labelKey: 'Moje cesta zakladatele', url: '/moje-cesta-zakladatele', order: 92, target: '_self', isExternal: false, parentId: 'cat-about', visibility: 'public' },
+  { id: 'sub-comm-sofie', labelKey: 'Sofie — veřejný profil', url: '/sofie', order: 92.5, target: '_self', isExternal: false, parentId: 'cat-about', visibility: 'public' },
   { id: 'sub-comm-2', labelKey: 'Příběhy a zkušenosti otců', url: '/pribehy', order: 93, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
   { id: 'sub-comm-3', labelKey: 'Fórum / Komunitní podpora', url: '/forum', order: 94, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
   { id: 'sub-comm-4', labelKey: 'Novinky & Zprávy', url: '/novinky', order: 95, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
-  { id: 'sub-comm-changelog', labelKey: 'Changelog — historie verzí a funkcí', url: '/changelog', order: 95.5, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
-  { id: 'sub-comm-aplikace', labelKey: 'Android aplikace — stažení APK', url: '/aplikace', order: 95.75, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
-  { id: 'sub-comm-5', labelKey: 'Podpořte nás', url: '/podporte-nas', order: 96, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
-  { id: 'sub-comm-5b', labelKey: 'Sponzoři a partneři', url: '/partneri', order: 96.5, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
-  { id: 'sub-comm-6', labelKey: 'Kontakt', url: '/kontakt', order: 97, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
-  { id: 'sub-comm-7', labelKey: 'Hledáme dobrovolníky', url: '/dobrovolnictvi', order: 98, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
-  { id: 'sub-comm-8', labelKey: 'Kodex dobrovolníka', url: '/kodex-dobrovolnika', order: 99, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
-  { id: 'sub-comm-9', labelKey: 'Uživatelský manuál portálu', url: '/user-manual', order: 100, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
-  { id: 'sub-comm-10', labelKey: 'Mapa stránek', url: '/sitemap', order: 101, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
+  { id: 'sub-comm-changelog', labelKey: 'Changelog — historie verzí a funkcí', url: '/changelog', order: 95.5, target: '_self', isExternal: false, parentId: 'cat-about', visibility: 'public' },
+  { id: 'sub-comm-aplikace', labelKey: 'Android aplikace — stažení APK', url: '/aplikace', order: 95.75, target: '_self', isExternal: false, parentId: 'cat-about', visibility: 'public' },
+  { id: 'sub-comm-5', labelKey: 'Podpořte nás', url: '/podporte-nas', order: 96, target: '_self', isExternal: false, parentId: 'cat-about', visibility: 'public' },
+  { id: 'sub-comm-5b', labelKey: 'Sponzoři a partneři', url: '/partneri', order: 96.5, target: '_self', isExternal: false, parentId: 'cat-about', visibility: 'public' },
+  { id: 'sub-comm-6', labelKey: 'Kontakt', url: '/kontakt', order: 97, target: '_self', isExternal: false, parentId: 'cat-about', visibility: 'public' },
+  { id: 'sub-comm-7', labelKey: 'Hledáme dobrovolníky', url: '/dobrovolnictvi', order: 98, target: '_self', isExternal: false, parentId: 'cat-about', visibility: 'public' },
+  { id: 'sub-comm-8', labelKey: 'Kodex dobrovolníka', url: '/kodex-dobrovolnika', order: 99, target: '_self', isExternal: false, parentId: 'cat-about', visibility: 'public' },
+  { id: 'sub-comm-9', labelKey: 'Uživatelský manuál portálu', url: '/user-manual', order: 100, target: '_self', isExternal: false, parentId: 'cat-about', visibility: 'public' },
+  { id: 'sub-comm-10', labelKey: 'Mapa stránek', url: '/sitemap', order: 101, target: '_self', isExternal: false, parentId: 'cat-about', visibility: 'public' },
 
   // User Section: 💼 Můj případ (User - Authenticated Only)
-  { id: 'cat-4', labelKey: '💼 Můj případ & Dokumenty', url: '/muj-pripad', order: 110, target: '_self', isExternal: false, visibility: 'user' },
-  { id: 'sub-4-1', labelKey: 'Osobní spis otce', url: '/muj-pripad', order: 111, target: '_self', isExternal: false, parentId: 'cat-4', visibility: 'user' },
-  { id: 'sub-4-2', labelKey: 'Dokumenty případu & důkazy', url: '/portal/dokumenty', order: 112, target: '_self', isExternal: false, parentId: 'cat-4', visibility: 'user' },
+  { id: 'cat-4', labelKey: '💼 Můj případ', url: '/muj-pripad', order: 110, target: '_self', isExternal: false, visibility: 'user' },
+  { id: 'sub-4-1', labelKey: 'Osobní spis', url: '/muj-pripad', order: 111, target: '_self', isExternal: false, parentId: 'cat-4', visibility: 'user' },
+  { id: 'sub-4-2', labelKey: 'Dokumenty a důkazy', url: '/portal/dokumenty', order: 112, target: '_self', isExternal: false, parentId: 'cat-4', visibility: 'user' },
 
   // User Section: 👤 Můj účet (User - Authenticated Only)
   { id: 'cat-9', labelKey: '👤 Můj účet', url: '/portal/profil', order: 120, target: '_self', isExternal: false, visibility: 'user' },
-  { id: 'sub-9-1', labelKey: 'Můj Profil & Nastavení', url: '/portal/profil', order: 121, target: '_self', isExternal: false, parentId: 'cat-9', visibility: 'user' },
+  { id: 'sub-9-1', labelKey: 'Profil a nastavení', url: '/portal/profil', order: 121, target: '_self', isExternal: false, parentId: 'cat-9', visibility: 'user' },
   { id: 'sub-9-1b', labelKey: 'Soukromé zprávy', url: '/portal/zpravy', order: 121.5, target: '_self', isExternal: false, parentId: 'cat-9', visibility: 'user' },
   { id: 'sub-9-2', labelKey: 'Zabezpečení účtu', url: '/portal/zabezpeceni', order: 122, target: '_self', isExternal: false, parentId: 'cat-9', visibility: 'user' },
-  { id: 'sub-9-3', labelKey: 'Uživatelská podpora & Tickety', url: '/portal/tikety', order: 123, target: '_self', isExternal: false, parentId: 'cat-9', visibility: 'user' },
-  { id: 'sub-9-4', labelKey: 'Odhlásit se', url: '/logout', order: 124, target: '_self', isExternal: false, parentId: 'cat-9', visibility: 'user' },
+  { id: 'sub-9-3', labelKey: 'Podpora a tikety', url: '/portal/tikety', order: 123, target: '_self', isExternal: false, parentId: 'cat-9', visibility: 'user' },
 
   // Admin Section: 🛡️ Administrace CMS (Admin Only)
-  { id: 'cat-10', labelKey: '🛡️ Administrace CMS', url: '/administrace', order: 130, target: '_self', isExternal: false, visibility: 'admin' },
-  { id: 'sub-10-1', labelKey: 'Přehled & CMS', url: '/administrace', order: 131, target: '_self', isExternal: false, parentId: 'cat-10', visibility: 'admin' },
-  { id: 'sub-10-2', labelKey: 'Správa uživatelů & RBAC', url: '/admin/users', order: 132, target: '_self', isExternal: false, parentId: 'cat-10', visibility: 'admin' },
-  { id: 'sub-10-3', labelKey: 'AI Context & Administrace', url: '/ai-admin', order: 133, target: '_self', isExternal: false, parentId: 'cat-10', visibility: 'admin' },
-  { id: 'sub-10-4', labelKey: 'Server & Cockpit', url: '/admin/vps', order: 134, target: '_self', isExternal: false, parentId: 'cat-10', visibility: 'admin', requiredRoles: SUPER_ADMIN_ROLES },
+  { id: 'cat-10', labelKey: '🛡️ Administrace', url: '/administrace', order: 130, target: '_self', isExternal: false, visibility: 'admin' },
+  { id: 'sub-10-1', labelKey: 'Přehled administrace', url: '/administrace', order: 131, target: '_self', isExternal: false, parentId: 'cat-10', visibility: 'admin' },
+  { id: 'sub-10-2', labelKey: 'Uživatelé a oprávnění (RBAC)', url: '/admin/users', order: 132, target: '_self', isExternal: false, parentId: 'cat-10', visibility: 'admin' },
+  { id: 'sub-10-3', labelKey: 'AI administrace', url: '/ai-admin', order: 133, target: '_self', isExternal: false, parentId: 'cat-10', visibility: 'admin' },
+  { id: 'sub-10-4', labelKey: 'Server a Cockpit', url: '/admin/vps', order: 134, target: '_self', isExternal: false, parentId: 'cat-10', visibility: 'admin', requiredRoles: SUPER_ADMIN_ROLES },
 ];
 
 /**

@@ -64,7 +64,8 @@ describe('PHASE 02: Navigation Consolidation & Visibility Verification', () => {
     assert.ok(visibleUrls.includes('/portal/dokumenty'), '/portal/dokumenty visible for user');
     assert.ok(visibleUrls.includes('/ai-case-manager'), '/ai-case-manager visible for user');
     assert.ok(visibleUrls.includes('/portal/profil'), '/portal/profil visible for user');
-    assert.ok(visibleUrls.includes('/logout'), '/logout visible for user');
+    // Odhlaseni neni polozka navigace (bylo v menu dvakrat); je jednou v paticce menu.
+    assert.ok(!visibleUrls.includes('/logout'), '/logout is not a nav item anymore');
 
     // Forbidden for standard user: Admin items
     assert.ok(!visibleIds.includes('cat-10'), 'cat-10 must NOT be visible for standard user');

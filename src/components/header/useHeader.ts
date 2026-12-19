@@ -92,6 +92,10 @@ export function useHeader({
 
         navData.forEach((dbItem) => {
           const normUrl = normalizeNavUrl(dbItem.url);
+          // Stare zaznamy z DB se nesmi vratit: odhlaseni je jednou
+          // v paticce menu a kategorie Domu/Verejnost uz neexistuje.
+          if (normUrl === '/logout' || dbItem.id === 'cat-home' || dbItem.id === 'sub-9-4') return;
+          if (!dbItem.parentId && (normUrl === '/' || normUrl === '/verejny-portal')) return;
           // Only append if it's not already covered by canonical ID or canonical URL
           if (!canonicalIds.has(dbItem.id) && !canonicalUrls.has(normUrl)) {
             baseNav.push({ ...dbItem, url: normUrl });

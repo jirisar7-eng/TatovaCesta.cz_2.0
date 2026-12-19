@@ -88,6 +88,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Sponzoři a partneři a sekce bannerů na stránce Podpořte nás: 6 stylů (klasický světlý/tmavý, Dítě potřebuje oba rodiče, fotka otce se synem, Nejsi v tom sám, Spravedlnost pro děti i rodiče) v 8 rozměrech s kódem pro vložení',
           'Kontakt, uživatelský manuál všech funkcí s hledáním bez diakritiky (včetně bannerů pro partnery) a mapa stránek',
           'Oficiální Facebook stránka Táta má právo propojená s portálem — odkaz v patičce, na stránce Kontakt a v manuálu, spolu s komunitní skupinou Tátova cesta',
+          'Přepracované hlavní menu: hledání bez diakritiky, kategorie se rozbalují po jedné na mobilu i tabletu, rychlý přístup bez duplicit a odhlášení jen jednou',
           'Veřejný changelog všech funkcí (tato stránka)',
         ],
       },
