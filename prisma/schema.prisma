@@ -3327,6 +3327,7 @@ model SecretVaultEntry {
   ownerId      String
   owner        User      @relation("SecretVaultOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   label        String
+  alias        String?
   category     String    @default("ostatni")
   ciphertext   String
   iv           String
@@ -3336,11 +3337,14 @@ model SecretVaultEntry {
   createdBy    String    @default("owner")
   revealedAt   DateTime?
   revealCount  Int       @default(0)
+  lastUsedAt   DateTime?
+  lastVerifiedAt DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
 
   @@index([ownerId, deletedAt, createdAt])
+  @@index([ownerId, alias])
 }
 
 model PushSubscription {

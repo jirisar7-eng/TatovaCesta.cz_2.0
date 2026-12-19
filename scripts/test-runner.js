@@ -83,6 +83,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/predani-z-rozvrhu.test.ts'], name: 'Naplánovaná předání jen z rozvrhu rozsudku, do budoucna a bez duplicit' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/rozsudek-prepis-historie.test.ts'], name: 'Nový rozsudek přepíše aktuální údaje, původní v historii, čisté jméno dítěte' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/externi-pravni-api.test.ts'], name: 'Externí právní API: EUR-Lex, HUDOC, datové schránky ISDS' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/mapy-trezor-konfigurace.test.ts'], name: 'Mapy.cz API a tajemství z trezoru jako konfigurace backendu' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/hierarchie-roli-majitel.test.ts'], name: 'Hierarchie rolí v backendu: majitel a e-Sbírka manuální sync, fail-closed' }
 ];
 

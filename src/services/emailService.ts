@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { resolveSecret } from './vaultConfigService';
 import type { PushPayload } from './pushNotificationService';
 
 // Odesílání e-mailů portálu přes SMTP (Mailcow). Bez nastaveného SMTP
@@ -28,8 +29,11 @@ export function escapeHtml(value: unknown): string {
 export type MailSender = (mail: { from: string; to: string; subject: string; html: string; text: string }) => Promise<unknown>;
 
 let cachedTransporter: ReturnType<typeof nodemailer.createTransport> | null = null;
+let cachedTransporterKey = '';
 function defaultSender(cfg: EmailConfig): MailSender {
-  if (!cachedTransporter) {
+  const key = `${cfg.host}:${cfg.port}:${cfg.user}:${cfg.pass.length}`;
+  if (!cachedTransporter || cachedTransporterKey !== key) {
+    cachedTransporterKey = key;
     cachedTransporter = nodemailer.createTransport({
       host: cfg.host, port: cfg.port, secure: cfg.secure,
       auth: { user: cfg.user, pass: cfg.pass },
@@ -44,7 +48,12 @@ export async function sendPortalEmail(
   to: string, subject: string, html: string, text: string,
   deps: { config?: EmailConfig; send?: MailSender } = {},
 ): Promise<{ sent: boolean; skipped?: string }> {
-  const cfg = deps.config ?? emailConfig();
+  let cfg = deps.config ?? emailConfig();
+  // SMTP heslo patří do trezoru (SMTP_PASS); .env je jen fallback.
+  if (!deps.config) {
+    const fromVault = await resolveSecret('SMTP_PASS').catch(() => ({ value: null }));
+    if (fromVault.value) cfg = emailConfig({ ...process.env, SMTP_PASS: fromVault.value });
+  }
   if (!cfg.configured) return { sent: false, skipped: 'smtp-not-configured' };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(to || ''))) return { sent: false, skipped: 'invalid-recipient' };
   try {

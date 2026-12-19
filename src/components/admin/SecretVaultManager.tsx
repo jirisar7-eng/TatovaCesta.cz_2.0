@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { KeyRound, Eye, EyeOff, Trash2, Plus, ShieldCheck } from 'lucide-react';
+import { SecretCatalogPanel } from './SecretCatalogPanel';
 
 // Zabezpečená složka tajemství majitele. Server pouští jen účet
 // SUPER_ADMIN_OWNER s e-mailem majitele; tato obrazovka hodnoty nikdy
@@ -21,6 +22,7 @@ export const SecretVaultManager: React.FC = () => {
   const [label, setLabel] = useState('');
   const [category, setCategory] = useState('token');
   const [value, setValue] = useState('');
+  const [catalogRefresh, setCatalogRefresh] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -62,6 +64,7 @@ export const SecretVaultManager: React.FC = () => {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) { setError(data.error || 'Uložení selhalo.'); return; }
     setLabel(''); setValue(''); setError('');
+    setCatalogRefresh((n) => n + 1);
     load();
   };
 
@@ -73,7 +76,8 @@ export const SecretVaultManager: React.FC = () => {
       <p className="text-sm text-slate-600 mt-2 flex items-start gap-2">
         <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0" />
         Hodnoty jsou šifrované a vidíš je jen ty jako majitel. Sofie sem smí
-        tajemství jen ukládat, nikdy je nečte. Každé odhalení se zapisuje do auditu.
+        tajemství jen ukládat, nikdy je nečte. Backend si klíče z trezoru čte sám
+        jako konfiguraci. Každé odhalení se zapisuje do auditu.
       </p>
 
       {error && <div className="mt-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm px-4 py-3">{error}</div>}
@@ -81,7 +85,7 @@ export const SecretVaultManager: React.FC = () => {
       <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4">
         <h3 className="font-bold text-slate-900 text-sm">Přidat záznam</h3>
         <div className="grid gap-3 mt-3 sm:grid-cols-[1fr_auto]">
-          <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Popisek, např. Token pro frontu Sofie"
+          <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Popisek nebo alias, např. MAPY_API_KEY"
             className="min-h-11 rounded-xl border border-slate-300 px-3 text-sm" />
           <select value={category} onChange={(e) => setCategory(e.target.value)}
             className="min-h-11 rounded-xl border border-slate-300 px-3 text-sm">
@@ -95,6 +99,8 @@ export const SecretVaultManager: React.FC = () => {
           <Plus className="w-4 h-4" /> Uložit do trezoru
         </button>
       </div>
+
+      <SecretCatalogPanel refreshKey={catalogRefresh} onPrefill={(alias) => { setLabel(alias); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
 
       <div className="mt-6 grid gap-3">
         {loading && <p className="text-sm text-slate-500">Načítám…</p>}

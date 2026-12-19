@@ -4,6 +4,7 @@ import { requireAuth, requireRole } from '../middleware/authMiddleware';
 import { eurLexConnector } from '../services/externalLegal/eurLexConnector';
 import { hudocConnector } from '../services/externalLegal/hudocConnector';
 import { isdsConnector } from '../services/externalLegal/isdsConnector';
+import { mapyService } from '../services/mapyService';
 
 // Externí právní zdroje mimo státní správu ČR (19. 12. 2026): EUR-Lex,
 // HUDOC (ESLP) a Seznam datových schránek. Jen bezplatné veřejné zdroje
@@ -38,10 +39,10 @@ router.get('/external-legal/isds/verify', limiter, async (req, res) => {
 });
 
 // Pravdivý stav konektorů pro administraci (Státní data & API Hub).
-router.get('/admin/external-legal/status', requireAuth as any, requireRole('ADMIN') as any, (_req, res) => {
+router.get('/admin/external-legal/status', requireAuth as any, requireRole('ADMIN') as any, async (_req, res) => {
   res.json({
     success: true,
-    connectors: [eurLexConnector.status(), hudocConnector.status(), isdsConnector.status()],
+    connectors: [eurLexConnector.status(), hudocConnector.status(), isdsConnector.status(), await mapyService.status()],
   });
 });
 

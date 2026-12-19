@@ -3,6 +3,7 @@ import { getPrismaClient, isPrismaAvailable } from '../db/prisma';
 import {
   decryptSecret, encryptSecret, isVaultOwner, ownerAccountEmail, vaultKeyFromEnv,
 } from './secretVaultCrypto';
+import { findExpectedSecret } from './secretCatalog';
 
 // Zabezpečená složka tajemství majitele (19. 12. 2026).
 // - Číst, odhalit a mazat smí jen majitel (SUPER_ADMIN_OWNER + jeho e-mail).
@@ -49,8 +50,9 @@ async function findOwner(prisma: any) {
 }
 
 const META_SELECT = {
-  id: true, label: true, category: true, createdBy: true,
-  revealedAt: true, revealCount: true, createdAt: true, updatedAt: true,
+  id: true, label: true, alias: true, category: true, createdBy: true,
+  revealedAt: true, revealCount: true, lastUsedAt: true, lastVerifiedAt: true,
+  createdAt: true, updatedAt: true,
 };
 
 export async function depositSecret(
@@ -65,7 +67,9 @@ export async function depositSecret(
   const enc = encryptSecret(input.value, owner.id, id, k);
   const entry = await prisma.secretVaultEntry.create({
     data: {
-      id, ownerId: owner.id, label: input.label, category: input.category,
+      id, ownerId: owner.id, label: input.label,
+      alias: findExpectedSecret(input.label)?.alias || null,
+      category: findExpectedSecret(input.label)?.category || input.category,
       ...enc, createdById: actor.id || null, createdBy: actor.via,
     },
     select: META_SELECT,
@@ -116,4 +120,35 @@ export async function deleteSecret(ownerUser: any, id: string, ip?: string) {
   await prisma.secretVaultEntry.delete({ where: { id: entry.id } });
   await auditVault(ownerUser, 'DELETE', `Smazání záznamu ${entry.id} „${entry.label}“.`, ip);
   return { success: true };
+}
+
+/**
+ * Přesun hodnoty z .env do trezoru uvnitř serveru: hodnota se nikdy
+ * nevypíše ani nevrátí, do auditu jde jen alias. Bootstrap tajemství
+ * se nepřesouvají (bez nich trezor nejde otevřít).
+ */
+export async function migrateEnvSecretToVault(
+  alias: string, actor: { id?: string; email?: string }, ip?: string,
+): Promise<{ alias: string; migrated: boolean; reason?: string }> {
+  const expected = findExpectedSecret(alias);
+  if (!expected) throw new VaultError(400, 'Neznámý alias tajemství.');
+  if (expected.bootstrap) {
+    return { alias: expected.alias, migrated: false, reason: 'Bootstrap tajemství musí zůstat v serverovém .env.' };
+  }
+  const prisma = db();
+  const owner = await findOwner(prisma);
+  const existing = await prisma.secretVaultEntry.findMany({
+    where: { ownerId: owner.id, deletedAt: null }, select: { alias: true, label: true },
+  });
+  if (existing.some((e: any) => (e.alias || e.label || '').trim().toUpperCase() === expected.alias)) {
+    return { alias: expected.alias, migrated: false, reason: 'V trezoru už záznam s tímto aliasem je.' };
+  }
+  const value = expected.envVars.map((name) => process.env[name]?.trim()).find(Boolean);
+  if (!value) return { alias: expected.alias, migrated: false, reason: 'V .env hodnota není, není co přesunout.' };
+  await depositSecret(
+    { label: expected.alias, category: expected.category, value },
+    { id: actor.id, email: actor.email, via: 'owner-migrate-env' }, ip,
+  );
+  await auditVault(actor, 'MIGRATE_ENV', `Přesun ${expected.alias} z .env do trezoru (bez hodnoty).`, ip);
+  return { alias: expected.alias, migrated: true };
 }

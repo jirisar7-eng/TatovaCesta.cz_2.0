@@ -5,6 +5,7 @@ import { subjektService, toPublicSubjektDto } from '../services/subjektService';
 import { SubjectVerifiedInfoService } from '../services/subjectVerifiedInfoService';
 import { requireAuth, requireRole } from '../middleware/authMiddleware';
 import { roleAtLeast } from '../config/rbac';
+import { mapyService } from '../services/mapyService';
 
 const router = Router();
 
@@ -138,54 +139,36 @@ router.get('/verify-ico/:ico', async (req, res) => {
 
 
 
-// POST /api/subjekty/geocode - Geocode address securely (Rate-limited, GAP-03)
+// POST /api/subjekty/geocode - geokódování uliční adresy přes Mapy.cz
+// (klíč z trezoru MAPY_API_KEY), bez klíče fallback Nominatim.
 router.post('/geocode', geocodeRateLimiter, requireAuth as any, async (req: any, res) => {
   try {
-    const { address, city } = req.body;
+    const { address, city } = req.body || {};
     if (!address && !city) {
       return res.status(400).json({ error: 'Nebylo zadáno město nebo adresa' });
     }
-
     const query = `${address ? address + ', ' : ''}${city || ''}`.trim();
-
-    // Mapy.cz API
-    const apiKey = process.env.MAPY_API_KEY;
-    if (apiKey) {
-      const resp = await apiFetch(`https://api.mapy.cz/v1/geocode?query=${encodeURIComponent(query)}&apikey=${apiKey}`);
-      if (resp.ok) {
-        const data = await resp.json();
-        const items = data?.items || [];
-        if (items.length > 0) {
-           return res.json({
-             lat: items[0].position.lat,
-             lng: items[0].position.lon, // Mapy.cz uses lon
-             name: items[0].name,
-             regionalStructure: items[0].regionalStructure
-           });
-        }
-      }
-    }
-
-    // Fallback to Nominatim if key missing or failed
-    const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&addressdetails=1&limit=1`;
-    const nomResp = await apiFetch(nomUrl, { headers: { 'User-Agent': 'dev3-app' } });
-    if (nomResp.ok) {
-      const data = await nomResp.json();
-      if (data && data.length > 0) {
-        return res.json({
-          lat: parseFloat(data[0].lat),
-          lng: parseFloat(data[0].lon),
-          name: data[0].display_name,
-          address: data[0].address
-        });
-      }
-    }
-
-    return res.status(404).json({ error: 'Lokace nenalezena' });
-  } catch (error) {
-    console.error('Geocode error:', error);
+    const result = await mapyService.geocode(query);
+    if (!result) return res.status(404).json({ error: 'Lokace nenalezena' });
+    return res.json(result);
+  } catch {
     return res.status(500).json({ error: 'Chyba geokódování' });
   }
+});
+
+// POST /api/subjekty/reverse-geocode - kontrola souřadnic registru.
+router.post('/reverse-geocode', geocodeRateLimiter, requireAuth as any, async (req: any, res) => {
+  const lat = Number(req.body?.lat);
+  const lng = Number(req.body?.lng);
+  const result = await mapyService.reverseGeocode(lat, lng);
+  if (!result) return res.status(404).json({ error: 'Souřadnice se nepodařilo ověřit' });
+  return res.json(result);
+});
+
+// GET /api/subjekty/suggest?q= - našeptávač míst a úřadů (Mapy.cz).
+router.get('/suggest', geocodeRateLimiter, requireAuth as any, async (req: any, res) => {
+  const items = await mapyService.suggest(String(req.query.q || ''));
+  return res.json({ items });
 });
 
 // GET /api/subjekty/queue - Moderator queue

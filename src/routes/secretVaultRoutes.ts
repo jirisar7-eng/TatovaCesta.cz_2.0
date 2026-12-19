@@ -4,8 +4,11 @@ import { requireAuth, AuthenticatedRequest } from '../middleware/authMiddleware'
 import { authenticateAgentToken, agentCan } from '../services/agentTokenService';
 import { isVaultOwner, validateVaultDeposit } from '../services/secretVaultCrypto';
 import {
-  VaultError, auditVault, deleteSecret, depositSecret, listSecrets, revealSecret,
+  VaultError, auditVault, deleteSecret, depositSecret, listSecrets,
+  migrateEnvSecretToVault, revealSecret,
 } from '../services/secretVaultService';
+import { loadVaultSecretsIntoEnv, secretCatalogStatus } from '../services/vaultConfigService';
+import { HASHED_SECRETS_NOTE } from '../services/secretCatalog';
 
 // Zabezpečená složka tajemství majitele (19. 12. 2026). Montuje se na /api.
 // Session část jen pro majitele (SUPER_ADMIN_OWNER + jeho e-mail + 2FA přes
@@ -55,6 +58,30 @@ router.post('/admin/secret-vault/:id/reveal', vaultLimiter, noStore, requireAuth
 
 router.delete('/admin/secret-vault/:id', vaultLimiter, noStore, requireAuth as any, requireVaultOwner, async (req: AuthenticatedRequest, res) => {
   try { res.json(await deleteSecret(req.user, String(req.params.id), req.ip)); } catch (err) { fail(res, err); }
+});
+
+// Přehled očekávaných tajemství podle aliasů: nastaveno/chybí, zdroj,
+// poslední použití/ověření. Nikdy hodnoty.
+router.get('/admin/secret-vault/catalog', vaultLimiter, noStore, requireAuth as any, requireVaultOwner, async (_req: AuthenticatedRequest, res) => {
+  try {
+    res.json({ secrets: await secretCatalogStatus(), hashedNote: HASHED_SECRETS_NOTE });
+  } catch (err) { fail(res, err); }
+});
+
+// Přesun hodnoty z .env do trezoru uvnitř serveru (bez vypsání hodnoty).
+router.post('/admin/secret-vault/migrate-env', vaultLimiter, noStore, requireAuth as any, requireVaultOwner, async (req: AuthenticatedRequest, res) => {
+  try {
+    const result = await migrateEnvSecretToVault(String(req.body?.alias || ''), req.user as any, req.ip);
+    if (result.migrated) await loadVaultSecretsIntoEnv().catch(() => {});
+    res.json(result);
+  } catch (err) { fail(res, err); }
+});
+
+// Okamžitá obnova konfigurace backendu z trezoru (rotace klíčů).
+router.post('/admin/secret-vault/refresh-config', vaultLimiter, noStore, requireAuth as any, requireVaultOwner, async (req: AuthenticatedRequest, res) => {
+  const loaded = await loadVaultSecretsIntoEnv().catch(() => [] as string[]);
+  await auditVault(req.user as any, 'REFRESH_CONFIG', `Obnova konfigurace z trezoru: ${loaded.join(', ') || 'žádný alias'}.`, req.ip);
+  res.json({ loaded });
 });
 
 // Jednosměrný vklad pro Sofii: agentní token se scope vault:write zapíše

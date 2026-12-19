@@ -53,3 +53,44 @@ hodnotu tajemství, jen id a popisek záznamu.
 4. Sofii vydat agentní token se scope `vault:write` pro ukládání.
 5. Obrazovka: administrace → Trezor tajemství (`/administrace/trezor`),
    viditelná jen majiteli.
+
+## Trezor jako zdroj konfigurace backendu (19. 12. 2026)
+
+Pokyn Jiřího: „Ukladej všechny klíče a tajemství do trezoru.“
+
+- Katalog očekávaných tajemství: `src/services/secretCatalog.ts`
+  (alias = popisek záznamu i název proměnné prostředí). Administrace
+  trezoru ukazuje podle aliasů nastaveno/chybí, zdroj (trezor/.env),
+  účel, poslední použití backendem a poslední ověření — nikdy hodnoty.
+  Chybějící se doplní formulářem s předvyplněným aliasem.
+- Backend čte hodnoty vnitřně (`vaultConfigService`): pořadí trezor >
+  .env fallback. Při startu a každých 5 minut se hodnoty propíšou do
+  `process.env`, takže i kód čtoucí jen .env (AI poskytovatelé,
+  e-Sbírka, OAuth, GitHub, webhook…) dostane hodnotu z trezoru.
+  Moduly čtoucí env už při importu potřebují restart serveru.
+  Mapy.cz a SMTP heslo se čtou z trezoru přímo při použití.
+- Žádné API hodnotu nevydává; Sofie (agentní token `vault:write`)
+  dál jen zapisuje a nikdy nečte. Do logů/auditu jdou jen aliasy.
+- Přesun z .env do trezoru běží uvnitř serveru
+  (`POST /api/admin/secret-vault/migrate-env`), hodnota se nevypíše.
+- **Bootstrap minimum v .env** (bez něj trezor/DB nejde otevřít):
+  `SECRET_VAULT_KEY`, `DATABASE_URL`, `JWT_SECRET`; dále podle
+  nasazení `TOTP_ENCRYPTION_KEY` a `POSTGRES_PASSWORD`. Tyto se do
+  trezoru jako konfigurace nepřesouvají.
+- Agentní tokeny a hesla uživatelů jsou v DB jen jako hash — hodnotu
+  nelze zpětně získat a backend ji jako konfiguraci nečte. Zálohu
+  vydaného tokenu si majitel může uložit do trezoru ručně.
+- Migrace `20261219_trezor_alias_a_pouziti` přidává `alias`,
+  `lastUsedAt`, `lastVerifiedAt` (jen metadata).
+
+## Mapy.cz
+
+- Klíč Jiřího patří do trezoru jako `MAPY_API_KEY`; na serveru zatím
+  chybí, takže živé ověření se serverovým klíčem je NOT_VERIFIED
+  (hlavní agent ověřil API zvenku 19. 12. 2026: geokódování uliční
+  adresy funguje, dotaz jen na název instituce vrací prázdný seznam).
+- Umí geokódování adres, reverzní geokódování (kontrola souřadnic
+  registru) a našeptávač míst/úřadů; cache 24 h / 1 h šetří kvótu,
+  timeout 8 s. Bez klíče pravdivě „nenastaveno“ a fallback
+  OpenStreetMap/Nominatim. Stav a počty volání v administraci
+  Státní data & API Hub → Externí právní zdroje.

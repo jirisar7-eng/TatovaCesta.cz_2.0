@@ -66,6 +66,7 @@ import sofieChatQueueRoutes from './src/routes/sofieChatQueueRoutes';
 import { startReminderScheduler } from './src/services/pushEvents';
 import secretVaultRoutes from './src/routes/secretVaultRoutes';
 import externalLegalRoutes from './src/routes/externalLegalRoutes';
+import { loadVaultSecretsIntoEnv } from './src/services/vaultConfigService';
 import seoRoutes from './src/routes/seoRoutes';
 import ecosystemRoutes from './src/routes/ecosystemRoutes';
 import controlIntegrationRoutes from './src/routes/controlIntegrationRoutes';
@@ -508,6 +509,11 @@ async function startServer() {
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`[Táta má právo] Core & API Server running on port ${PORT}`);
   });
+
+  // Tajemství z trezoru majitele do konfigurace backendu (fallback .env);
+  // obnova každých 5 minut kvůli rotaci klíčů bez restartu.
+  loadVaultSecretsIntoEnv().catch(() => {});
+  setInterval(() => loadVaultSecretsIntoEnv().catch(() => {}), 5 * 60 * 1000).unref?.();
 
   // Připomínky termínů a lhůt push notifikací (24 h předem, jednou)
   startReminderScheduler();
