@@ -1,0 +1,4 @@
+[
+{"type":"SOUD","name":"Okresní soud Praha - východ","position":"Okresní soud — opatrovnické řízení, péče o děti, výživné","institution":"Soustava soudů ČR","city":"Praha","region":"Středočeský kraj","address":"Na Poříčí 1044/20, 112 97 Praha 1","lat":50.089682,"lng":14.4328456,"email":"podatelna@osoud.phav.justice.cz","website":"https://www.justice.cz/web/okresni-soud-praha-vychod/","sourceUrl":"https://www.justice.cz/web/okresni-soud-praha-vychod/","sourceCheckedAt":"2026-12-19"},
+{"type":"SOUD","name":"Okresní soud Praha - západ","position":"Okresní soud — opatrovnické řízení, péče o děti, výživné","institution":"Soustava soudů ČR","city":"Praha","region":"Středočeský kraj","address":"Karmelitská 19, 118 15 Praha 1","lat":50.086571,"lng":14.4039238,"email":"podatelna@osoud.phaz.justice.cz","website":"https://www.justice.cz/web/okresni-soud-praha-zapad/","sourceUrl":"https://www.justice.cz/web/okresni-soud-praha-zapad/","sourceCheckedAt":"2026-12-19"}
+]
