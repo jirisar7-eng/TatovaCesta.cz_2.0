@@ -74,6 +74,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/judgment-ml-fallback.test.ts'], name: 'Import rozsudku: lokální ML fallback při selhání AI' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/judgment-vyrok-pdf.test.ts'], name: 'Import rozsudku: výrok je autorita, ne odůvodnění (PDF)' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/majitel-pristup-admin.test.ts'], name: 'Přístup majitele SUPER_ADMIN_OWNER do administrace (GitHub Publisher)' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/admin-prehled-vylepseny.test.ts'], name: 'Přehled administrace: živý stav, role, pravdivé texty' }
 ];
 
 let failed = false;

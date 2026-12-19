@@ -105,7 +105,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
       {
         id: 'overview',
         title: 'Přehled systému',
-        subtitle: 'Dashboard, statistiky a stav Fáze 1',
+        subtitle: 'Živý stav portálu, rychlé akce a oblasti administrace',
         icon: LayoutDashboard,
         keywords: ['přehled', 'dashboard', 'systém', 'metriky', 'statistika', 'stav'],
       },
@@ -378,9 +378,9 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
       {
         id: 'dns',
         title: 'Správa DNS',
-        subtitle: 'Vercel DNS záznamy a správa domén',
+        subtitle: 'DNS záznamy u FORPSI a správa domén (jen náhled)',
         icon: Globe,
-        badge: { text: 'Vercel', variant: 'sky' },
+        badge: { text: 'FORPSI', variant: 'sky' },
         path: '/admin/dns',
         keywords: ['dns', 'domény', 'vercel', 'cname', 'záznamy', 'tatovacesta.cz', 'mx'],
       },
@@ -433,9 +433,9 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
       {
         id: 'team-center',
         title: 'Team Center Hub',
-        subtitle: 'Týmová spolupráce a koordinace případů (připravováno)',
+        subtitle: 'Tým projektu, dobrovolníci a koordinace případů',
         icon: Building2,
-        badge: { text: 'Slot', variant: 'slate' },
+        badge: { text: 'Tým', variant: 'slate' },
         keywords: ['team', 'tým', 'koordinace', 'dobrovolníci', 'případy', 'hub', 'spolupráce'],
       },
     ],

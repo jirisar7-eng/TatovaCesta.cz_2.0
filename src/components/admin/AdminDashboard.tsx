@@ -1,21 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { useModules } from '../../context/ModuleContext';
-import { useText } from '../../context/TextContext';
-import {
-  Lock,
-  LayoutDashboard,
-  Sliders,
-  Type,
-  Server,
-  Activity,
-  CheckCircle2,
-  Sparkles,
-  ArrowRight,
-  X,
-} from 'lucide-react';
+import { Lock, X } from 'lucide-react';
 
-import { AdminTabId, ADMIN_NAV_SECTIONS, findSectionByTabId, resolveAdminTabFromUrl } from '../../config/adminNavigation';
+import { AdminTabId, resolveAdminTabFromUrl } from '../../config/adminNavigation';
 import { AdminHeader } from './layout/AdminHeader';
 import { AdminSidebar } from './layout/AdminSidebar';
 import { TeamCenterSlot } from './layout/TeamCenterSlot';
@@ -40,6 +27,7 @@ import { ContactModerationManager } from './ContactModerationManager';
 import { CockpitManagement } from './CockpitManagement';
 import { SecretVaultManager } from './SecretVaultManager';
 import { TestRunnerCard } from './TestRunnerCard';
+import { AdminOverview } from './AdminOverview';
 import { QADashboard } from './qa/QADashboard';
 import { AiContextManager } from './AiContextManager';
 import { EsbirkaAdminPanel } from './EsbirkaAdminPanel';
@@ -60,8 +48,6 @@ interface AdminDashboardProps {
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onNavigate }) => {
   const { currentUser, hasRole } = useAuth();
-  const { modules } = useModules();
-  const { texts } = useText();
 
   const [activeTab, setActiveTab] = useState<AdminTabId>(() => resolveAdminTabFromUrl(currentPath));
   const [mailcowInitName, setMailcowInitName] = useState('');
@@ -167,8 +153,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onN
     );
   }
 
-  const activeModulesCount = modules.filter((m) => m.enabled).length;
-
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       {/* Admin Header with Breadcrumbs & Host Info */}
@@ -227,162 +211,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onN
         {/* Content Area (Right Column) */}
         <div className="lg:col-span-3 min-w-0">
           {activeTab === 'overview' && (
-            <div className="space-y-6">
-              {/* Stat Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-slate-500 uppercase">Aktivní Moduly</span>
-                    <Sliders className="w-5 h-5 text-indigo-600" />
-                  </div>
-                  <span className="text-2xl sm:text-3xl font-black text-slate-900">
-                    {activeModulesCount}{' '}
-                    <span className="text-sm font-normal text-slate-400">/ {modules.length}</span>
-                  </span>
-                  <span className="text-[11px] text-emerald-600 block mt-1.5 font-semibold">
-                    100% Core kompatibilní
-                  </span>
-                </div>
-
-                <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-slate-500 uppercase">Slovník Textů</span>
-                    <Type className="w-5 h-5 text-blue-600" />
-                  </div>
-                  <span className="text-2xl sm:text-3xl font-black text-slate-900">{texts.length}</span>
-                  <span className="text-[11px] text-blue-600 block mt-1.5 font-semibold">
-                    Texty uloženy v databázi
-                  </span>
-                </div>
-
-                <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-slate-500 uppercase">Server / Cockpit</span>
-                    <Server className="w-5 h-5 text-emerald-600" />
-                  </div>
-                  <span className="text-sm sm:text-base font-bold text-slate-900 block font-mono truncate">
-                    {typeof window !== 'undefined' ? window.location.host : 'localhost'}
-                  </span>
-                  <span className="text-[11px] text-emerald-600 block mt-1.5 font-semibold flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    Správa přes Cockpit
-                  </span>
-                </div>
-              </div>
-
-              {/* 8 Areas Quick Hub Grid */}
-              <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                    <LayoutDashboard className="w-4 h-4 text-blue-900" />
-                    Rychlý přehled sekcí administrace
-                  </h3>
-                  <span className="text-[10px] bg-slate-100 text-slate-600 font-mono px-2 py-0.5 rounded-full font-bold">
-                    8 OBLASTÍ
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                  {ADMIN_NAV_SECTIONS.map((sec) => {
-                    const SecIcon = sec.icon;
-                    const firstItem = sec.items[0];
-
-                    return (
-                      <button
-                        key={sec.id}
-                        onClick={() => {
-                          if (firstItem) {
-                            handleSelectTab(firstItem.id, firstItem.path);
-                          }
-                        }}
-                        className="text-left p-4 rounded-2xl border border-slate-200/80 hover:border-blue-900/40 hover:bg-blue-50/30 transition-all group flex flex-col justify-between cursor-pointer"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-xl">{sec.emoji}</span>
-                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-bold">
-                              {sec.items.length} položek
-                            </span>
-                          </div>
-                          <h4 className="text-xs font-bold text-slate-900 group-hover:text-blue-900 transition-colors">
-                            {sec.title}
-                          </h4>
-                          <p className="text-[10px] text-slate-500 line-clamp-2 mt-1 leading-relaxed">
-                            {sec.description}
-                          </p>
-                        </div>
-
-                        <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-blue-900 font-bold">
-                          <span>Otevřít sekci</span>
-                          <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Copilot & Test Runner Section */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {/* 🤖 Sofie — QA asistentka Card */}
-                {hasRole('ADMIN') && (
-                  <div
-                    onClick={() => handleSelectTab('copilot', '/administrace/qa/sofie')}
-                    className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs flex flex-col justify-between hover:border-purple-300 transition-all group cursor-pointer"
-                  >
-                    <div>
-                      <div className="flex items-center gap-3 mb-4">
-                        <div className="w-12 h-12 bg-purple-50 text-purple-600 rounded-2xl flex items-center justify-center border border-purple-100 group-hover:scale-105 transition-transform duration-200 shadow-xs">
-                          <Activity className="w-6 h-6 text-purple-600 animate-pulse" />
-                        </div>
-                        <div>
-                          <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
-                            🤖 Sofie — QA asistentka
-                          </h3>
-                          <span className="text-[9px] px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 font-bold uppercase tracking-wider">
-                            Multi-AI Agent
-                          </span>
-                        </div>
-                      </div>
-                      <p className="text-xs text-slate-600 leading-relaxed mb-6">
-                        AI asistent pro správu, QA, analýzu a bezpečné provádění administrativních úkolů.
-                      </p>
-                    </div>
-
-                    <button
-                      onClick={() => {
-                        handleSelectTab('copilot', '/administrace/qa/sofie');
-                      }}
-                      className="w-full py-3 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-purple-700 transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer group-hover:shadow-lg"
-                    >
-                      <Sparkles className="w-4 h-4 text-purple-300" />
-                      Otevřít Sofii
-                    </button>
-                  </div>
-                )}
-
-                {/* Test Runner Card */}
-                <TestRunnerCard />
-              </div>
-
-              {/* System Info Banner */}
-              <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-3 text-xs text-slate-700">
-                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-blue-600" />
-                  Architektonický stav FÁZE 1 & Redesign FÁZE 3B
-                </h3>
-                <p className="leading-relaxed">
-                  Systém je plně konsolidován do 8 hierarchických oblastí v novém strukturovaném Admin Shellu.
-                  Byly zachovány všechny existující subsystémy: <strong>Auth, RBAC, CMS, Text Manager, Theme Manager, Module Manager, Media, SEO, Compliance, Audit, QA Sofie a Settings</strong>.
-                </p>
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 font-mono text-[11px] space-y-1 text-slate-600">
-                  <p>• Hierarchical Admin Shell with 8 logical clusters & quick search</p>
-                  <p>• React 19 + Express API Server running on port 3000</p>
-                  <p>• Prisma 7 + PostgreSQL 16 Data Schema generated</p>
-                  <p>• Strict Server-Side authorization & RBAC (USER..SUPER_ADMIN)</p>
-                </div>
-              </div>
-            </div>
+            <AdminOverview
+              isExperimentalApproved={isExperimentalApproved}
+              onSelectTab={handleSelectTab}
+            />
           )}
 
           {/* 📝 Obsah & CMS */}

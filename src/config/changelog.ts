@@ -164,6 +164,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Agentní napojení Sofie na oblasti administrace podle oprávnění (scopes) s auditem',
           'Státní data jedou přes přímá oficiální API úřadů (rozhodnutí MSp, katalog ČSÚ DataStat, ARES, e-Sbírka), takže výpadek katalogu NKOD na data.gov.cz je už nezablokuje',
           'Obsah & Projekt opravený: majitel vidí evidenci obsahu a backlog (dřív prázdné nuly), srovnání „co máme vs. co chybí“ ukazuje pravdivý stav místo zastaralých fází',
+          'Přehled administrace vylepšený: živý stav portálu a databáze ověřený při otevření, verze, pravdivé počty modulů a textů, upozornění na to, co potřebuje pozornost, rychlé akce a oblasti jen podle oprávnění role; zastaralé texty o fázích pryč',
         ],
       },
     ],
