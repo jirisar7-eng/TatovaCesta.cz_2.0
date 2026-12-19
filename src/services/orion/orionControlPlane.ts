@@ -140,7 +140,9 @@ export class OrionControlPlane {
     const guidanceKeywords = [
       'kde najdu', 'jak se dostat', 'kde je', 'formulář', 'návod', 'průvodce',
       'střídavá péče', 'výživné', 'kalkulačka', 'biff', 'soud', 'návrh na',
-      'rozsudek', 'předběžné opatření', 'ospod', 'nález soudu', 'judikatur'
+      'rozsudek', 'předběžné opatření', 'ospod', 'nález soudu', 'judikatur',
+      'krizov', 'coparent', 'styk s dítětem', 'osobní spis', 'můj případ',
+      'formulář', 'sponzor'
     ];
     if (guidanceKeywords.some((kw) => lower.includes(kw))) {
       return 'guidance';
@@ -748,37 +750,65 @@ ZÁSADY CHOVÁNÍ:
       if (lower.includes('docker')) {
         return 'Docker je kontejnerizační platforma, která umožňuje balit aplikace a jejich závislosti do izolovaných kontejnerů. Zajišťuje stejné a předvídatelné chování aplikace v lokálním vývoji i na produkčním serveru.';
       }
-      return 'Jako univerzální asistentka Sofie vám ráda vysvětlím jakékoliv technické, obecné nebo procesní téma. Zadejte prosím podrobnosti k vaší otázce.';
+      return 'Na tuhle otázku teď nemám ověřenou odpověď z portálu a AI odpověď není k dispozici, takže si ji nebudu vymýšlet. ' +
+        'Spolehlivě vám poradím s tématy portálu: kalkulačka výživného, BIFF komunikace, příprava na OSPOD a soud, ' +
+        'formuláře, krizová pomoc a orientace v sekcích portálu. Zkuste se zeptat na některé z nich.';
     }
 
     // 3. Guidance intent (portal navigation and procedural/legal guidance)
     if (intent === 'guidance') {
-      if (lower.includes('kalkulačk') || lower.includes('výživn') || route.includes('kalkulacka')) {
-        return 'Kalkulačka výživného na portálu Táta má právo počítá doporučenou výši výživného podle aktuální metodiky Ministerstva spravedlnosti ČR na základě věkových pásem dítěte, počtu vyživovacích povinností a čistého příjmu.';
+      if (lower.includes('krizov')) {
+        return 'Krizový rozcestník najdete na stránce /krizova-pomoc — SOS plán, důležité kontakty a postup, když vám druhý rodič brání ve styku s dítětem. ' +
+          'Je-li dítě nebo vy v bezprostředním ohrožení života či zdraví, volejte 112.';
       }
-      if (lower.includes('ospod') || lower.includes('formulář') || lower.includes('kde najdu')) {
-        return 'Vzory podání a formuláře související s OSPOD a soudním řízením naleznete v sekci Vzory podání a Průvodce řízením na portálu Táta má právo. Doporučujeme také prostudovat metodiku věcné komunikace BIFF.';
+      if (lower.includes('kalkulačk') || lower.includes('výživn') || route.includes('kalkulacka')) {
+        return 'Kalkulačka výživného (/kalkulacka-vyzivneho) počítá orientační doporučenou výši výživného podle metodiky Ministerstva spravedlnosti ČR: ' +
+          'zadáte věk dítěte, počet vyživovacích povinností a čistý příjem povinného rodiče a kalkulačka ukáže doporučené pásmo. ' +
+          'Výsledek je orientační pomůcka pro jednání a přípravu podkladů — o skutečné výši výživného rozhoduje soud podle konkrétních poměrů obou rodičů a potřeb dítěte.';
+      }
+      if (lower.includes('coparent')) {
+        return 'CoParent Hub (/coparent-hub) je společný prostor obou rodičů pro věcnou komunikaci, kalendář předávání, žádosti a výdaje na dítě. ' +
+          'Zprávy se ukládají a dají se vyexportovat, takže máte přehled i doklad o domluvě. Prostor zakládá přihlášený rodič a druhého rodiče do něj pozve.';
+      }
+      if (lower.includes('osobní spis') || lower.includes('můj případ') || lower.includes('svůj spis') || lower.includes('můj spis')) {
+        return 'Osobní spis otce (/muj-pripad) je vaše soukromá složka po přihlášení: chronologie událostí, termíny, dokumenty a důkazy na jednom místě, ' +
+          'aby se údaje nemusely přepisovat do dalších částí portálu. Bez přihlášení se k osobním údajům nedostanete — to je záměr ochrany soukromí.';
+      }
+      if (lower.includes('sponzor') || lower.includes('partneři projektu') || lower.includes('partneri')) {
+        return 'Sponzory a partnery projektu najdete na stránce /partneri. Uvádíme jen partnery zapsané v administraci, žádné vymyšlené dohody.';
+      }
+      if (lower.includes('ospod')) {
+        return 'Na jednání s OSPOD (/ospod) se připravte věcně: vezměte si doklady, přehled péče o dítě a konkrétní návrhy, jak má péče fungovat. ' +
+          'OSPOD v řízení vystupuje jako kolizní opatrovník dítěte a jeho zpráva má u soudu váhu, proto jednejte klidně a vše důležité posílejte i písemně. ' +
+          'Vzory podání najdete v centru formulářů na portálu.';
+      }
+      if (lower.includes('formulář') || lower.includes('kde najdu')) {
+        return 'Vzory podání a formuláře související s OSPOD a soudním řízením naleznete v centru formulářů na portálu Táta má právo. Doporučujeme také prostudovat metodiku věcné komunikace BIFF.';
       }
       if (lower.includes('střídavá péče') || lower.includes('stridava pece')) {
         return 'Střídavá péče znamená, že oba rodiče pečují o dítě ve stanovených časových intervalech (např. po týdnu). Podle ustálené judikatury Ústavního soudu ČR (např. I. ÚS 2482/13) je střídavá péče prioritním modelem, pokud jsou oba rodiče způsobilí dítě vychovávat a mají o něj zájem.\n\n*Upozornění: Tyto informace slouží jako metodická a procesní orientace, nikoliv jako náhrada individuálního právního zastoupení advokátem.*';
       }
       if (lower.includes('biff')) {
-        return 'Metoda BIFF (Brief, Informative, Friendly, Firm) slouží ke kultivaci rodičovské komunikace. Pomáhá zbavit zprávy emocí, výčitek a manipulací a soustředit se na fakta.';
+        return 'BIFF je styl věcné komunikace mezi rodiči: Brief (stručná), Informative (věcná, jen fakta), Friendly (zdvořilá, bez výčitek) a Firm (pevná, jasný návrh a termín). ' +
+          'Zpráva podle BIFF například místo výčitek napíše: „Předání v pátek v 17:00 u školy mi vyhovuje. Potvrď prosím do čtvrtka.“ ' +
+          'Taková komunikace snižuje konflikty a zároveň dobře vypadá jako doklad pro OSPOD i soud.';
       }
       if (lower.includes('judikatur') || lower.includes('nález') || lower.includes('soud')) {
-        return 'V sekci Judikatura a Právo naleznete klíčová rozhodnutí Ústavního soudu ČR a Nejvyššího soudu ČR týkající se střídavé péče, styku s dětmi a nejlepšího zájmu dítěte.';
+        return 'V sekci Judikatura (/judikatura) naleznete rozhodnutí Ústavního soudu ČR a Nejvyššího soudu ČR týkající se střídavé péče, styku s dětmi a nejlepšího zájmu dítěte. ' +
+          'Na soudní jednání (/soud) si připravte chronologii událostí, důkazy o péči a konkrétní návrh úpravy péče; formuláře a vzory podání jsou v centru formulářů.';
       }
       return `Nacházíte se na stránce "${route}". Mohu vám pomoci s orientací v právních průvodcích, kalkulačkách výživného nebo obecných postupech v opatrovnickém řízení.`;
     }
 
     // 4. Content generation intent
     if (intent === 'content_generation') {
-      return 'Rád vám pomohu s formulací textu nebo podání. Pro komunikaci s druhým rodičem či úřadem se zaměřte na věcnost, stručnost a neutrální tón (zásady BIFF).';
+      return 'Ráda vám pomohu s formulací textu nebo podání. Bez AI odpovědi vám dám zásady:  Pro komunikaci s druhým rodičem či úřadem se zaměřte na věcnost, stručnost a neutrální tón (zásady BIFF).';
     }
 
     // 5. Analytical intent
     if (intent === 'analytical') {
-      return 'Analýza dat: Provedeno orientační vyhodnocení parametrů aktuální relace.';
+      return 'Analýzu dat bez AI odpovědi a bez přístupu k vašim údajům provést nemůžu a nebudu předstírat, že proběhla. ' +
+        'Po přihlášení najdete svá data v osobním spisu (/muj-pripad); obecné statistiky a studie jsou v sekcích portálu.';
     }
 
     // Default fallback

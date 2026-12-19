@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, LogIn, MessageCircle, RotateCcw, Send, X } from 'lucide-react';
 import { apiFetch, safeJsonResponse } from '../../utils/apiClient';
 import {
-  SofieContext, SofieMessage, modeLabel, nowTime, quickChoices, sourceLabel, welcomeMessage,
+  SofieContext, SofieMessage, TRANSIENT_RETRY_DELAYS_MS, isTransientStatus, modeLabel,
+  nowTime, quickChoices, sourceLabel, transientFailureText, welcomeMessage,
 } from './sofieChatModel';
 
 interface Props {
@@ -54,17 +55,35 @@ export const SofieChatWindow: React.FC<Props> = ({ currentPath = '/', pageContex
     if (!preset) setInput('');
     setLoading(true);
     try {
-      const res = await apiFetch('/api/orion', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: query, currentRoute: currentPath, pageContext: pageContext || {} }),
-      });
-      const data = await safeJsonResponse<any>(res);
-      if (!res.ok || !data) {
+      // Při restartu serveru (nasazení) proxy vrací 502/503/504 nebo spojení
+      // spadne: dotaz párkrát automaticky zopakujeme, místo abychom ho
+      // hned označili za zamítnutý.
+      let res: Response | null = null;
+      let data: any = null;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          res = await apiFetch('/api/orion', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: query, currentRoute: currentPath, pageContext: pageContext || {} }),
+          });
+          data = await safeJsonResponse<any>(res);
+          if (!isTransientStatus(res.status)) break;
+        } catch {
+          res = null; data = null;
+        }
+        if (attempt >= TRANSIENT_RETRY_DELAYS_MS.length) break;
+        await new Promise((r) => setTimeout(r, TRANSIENT_RETRY_DELAYS_MS[attempt]));
+      }
+      if (!res || !res.ok || !data) {
+        const transient = !res || isTransientStatus(res.status);
         setMessages((p) => [...p, {
-          id: `e-${Date.now()}`, sender: 'sofie', decision: 'DENY', timestamp: nowTime(),
-          text: data?.message || data?.error || 'Dotaz se nepodařilo odeslat. Zkuste to prosím znovu.',
-          failedQuery: res.status >= 500 || !data ? query : undefined,
+          id: `e-${Date.now()}`, sender: 'sofie', timestamp: nowTime(),
+          decision: transient ? undefined : 'DENY',
+          text: transient
+            ? transientFailureText
+            : data?.message || data?.error || 'Dotaz se nepodařilo odeslat. Zkuste to prosím znovu.',
+          failedQuery: transient || (res && res.status >= 500) || !data ? query : undefined,
           correlationId: data?.correlationId,
         }]);
       } else {
@@ -79,8 +98,8 @@ export const SofieChatWindow: React.FC<Props> = ({ currentPath = '/', pageContex
       }
     } catch {
       setMessages((p) => [...p, {
-        id: `e-${Date.now()}`, sender: 'sofie', decision: 'DENY', timestamp: nowTime(),
-        text: 'Spojení selhalo. Zkontrolujte připojení a zkuste to znovu.', failedQuery: query,
+        id: `e-${Date.now()}`, sender: 'sofie', timestamp: nowTime(),
+        text: transientFailureText, failedQuery: query,
       }]);
     } finally { setLoading(false); }
   };

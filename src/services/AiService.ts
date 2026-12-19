@@ -95,16 +95,25 @@ export class AiService {
    * Každý krok musí projít registrem modelů a politikou citlivých dat.
    */
   static async generateContent(prompt: string, options?: AiGenerateOptions): Promise<string> {
+    // timeoutMs je CELKOVÝ rozpočet přes všechny providery i registr,
+    // ne limit na jednoho: jinak 4 provideři × limit drží dotaz desítky
+    // sekund a proxy před serverem mezitím vrátí 502.
     const timeoutMs = options?.timeoutMs || 25000;
+    const deadline = Date.now() + timeoutMs;
+    const remainingMs = () => deadline - Date.now();
     const errors: Array<{ provider: string; error: string }> = [];
     let configuredProviders = 0;
 
     const withTimeout = async <T>(promise: Promise<T>, providerName: string): Promise<T> => {
+      const budget = remainingMs();
+      if (budget <= 0) {
+        throw new Error(`Timeout: celkový limit ${timeoutMs}ms vyčerpán před voláním ${providerName}`);
+      }
       let timer: NodeJS.Timeout;
       const timeoutPromise = new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
-          reject(new Error(`Timeout: ${providerName} neodpověděl do ${timeoutMs}ms`));
-        }, timeoutMs);
+          reject(new Error(`Timeout: ${providerName} neodpověděl do ${budget}ms`));
+        }, budget);
       });
       try {
         return await Promise.race([promise, timeoutPromise]);
@@ -141,7 +150,8 @@ export class AiService {
       if (!process.env[envVar]) continue;
       configuredProviders++;
 
-      const model = await this.resolveRegistryModel('gemini', label, options, errors);
+      if (remainingMs() <= 0) { errors.push({ provider: label, error: 'Timeout: celkový limit vyčerpán.' }); continue; }
+      const model = await withTimeout(this.resolveRegistryModel('gemini', label, options, errors), label).catch((e: any) => { errors.push({ provider: label, error: e?.message || String(e) }); return null; });
       if (!model) continue;
 
       const start = Date.now();
@@ -215,7 +225,8 @@ export class AiService {
       if (!provider.apiKey) continue;
       configuredProviders++;
 
-      const model = await this.resolveRegistryModel(provider.providerKey, provider.label, options, errors);
+      if (remainingMs() <= 0) { errors.push({ provider: provider.label, error: 'Timeout: celkový limit vyčerpán.' }); continue; }
+      const model = await withTimeout(this.resolveRegistryModel(provider.providerKey, provider.label, options, errors), provider.label).catch((e: any) => { errors.push({ provider: provider.label, error: e?.message || String(e) }); return null; });
       if (!model) continue;
 
       const start = Date.now();

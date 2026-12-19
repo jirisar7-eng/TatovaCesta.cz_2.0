@@ -67,3 +67,12 @@ export const sourceLabel = (m: SofieMessage): string | null => {
 
 export const modeLabel = (ctx: SofieContext | null): string =>
   ctx?.isAuthenticated ? `Přihlášen: ${ctx.userName || ctx.userRole}` : 'Veřejný režim';
+
+// Přechodná nedostupnost serveru (restart při nasazení, proxy 502/503/504):
+// dotaz se zopakuje automaticky, není to zamítnutí ani chyba uživatele.
+export const TRANSIENT_RETRY_DELAYS_MS = [1500, 3000, 6000];
+export const isTransientStatus = (status: number): boolean =>
+  status === 502 || status === 503 || status === 504;
+export const transientFailureText =
+  'Server je právě dočasně nedostupný, možná probíhá aktualizace portálu. ' +
+  'Vaše otázka se neztratila — zkuste ji prosím odeslat znovu za chvíli.';

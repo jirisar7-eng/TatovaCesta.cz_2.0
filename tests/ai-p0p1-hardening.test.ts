@@ -208,10 +208,13 @@ describe('AI P0/P1 hardening', () => {
     assert.ok(!/>\s*Aktivní\s*</.test(assistant), 'statický badge Aktivní musí pryč');
 
     const shell = readFileSync(
-      new URL('../src/components/orion/OrionGlobalShell.tsx', import.meta.url), 'utf8'
+      new URL('../src/components/sofie/SofieChatWindow.tsx', import.meta.url), 'utf8'
     );
-    assert.ok(shell.includes('if (!res.ok)'), 'globální Sofie musí kontrolovat res.ok');
-    assert.ok(shell.includes("msg.source === 'AI'"), 'globální Sofie musí zobrazovat zdroj odpovědi');
+    assert.ok(shell.includes('!res.ok'), 'globální Sofie musí kontrolovat res.ok');
+    const model = readFileSync(
+      new URL('../src/components/sofie/sofieChatModel.ts', import.meta.url), 'utf8'
+    );
+    assert.ok(model.includes("m.source === 'AI'"), 'globální Sofie musí zobrazovat zdroj odpovědi');
 
     const orionRoutes = readFileSync(
       new URL('../src/routes/orionGlobalRoutes.ts', import.meta.url), 'utf8'

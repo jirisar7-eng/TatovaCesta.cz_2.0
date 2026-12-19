@@ -152,13 +152,32 @@ router.post('/', orionRateLimiter as any, publicOrAuthenticatedOrionAuth as any,
     return res.status(200).json(result);
   } catch (error: any) {
     console.error(`[OrionGlobalRoutes] Unexpected error (Correlation: ${context.correlationId})`);
+    // Veřejný dotaz nesmí skončit chybou serveru jen proto, že selhala
+    // nadstavba (AI, audit, DB): deterministická odpověď z portálu
+    // funguje i bez AI klíče a bez databáze.
+    if (!user) {
+      try {
+        const intent = OrionControlPlane.classifyIntent(message, currentRoute, requestedCapability);
+        return res.status(200).json({
+          correlationId: context.correlationId,
+          timestamp: new Date().toISOString(),
+          decision: 'AI_RECOMMENDATION',
+          trustLevel: 'AI_RECOMMENDATION',
+          source: 'DETERMINISTIC',
+          message: OrionControlPlane.getDeterministicResponse(undefined, message, currentRoute, intent),
+          effectiveCapabilities: [],
+          intent,
+          scope: 'PUBLIC',
+        });
+      } catch { /* spadne do pravdivé 500 níže */ }
+    }
     return res.status(500).json({
       correlationId: context.correlationId,
       timestamp: new Date().toISOString(),
       decision: 'DENY',
       trustLevel: 'DENY',
       source: 'DETERMINISTIC',
-      message: 'Vnitřní chyba při zpracování dotazu Sofií (FAIL CLOSED).',
+      message: 'Dotaz se nepodařilo zpracovat kvůli vnitřní chybě serveru. Zkuste to prosím znovu za chvíli.',
       effectiveCapabilities: context.effectiveCapabilities,
       error: 'Internal processing failure',
       scope: user ? 'AUTHENTICATED' : 'PUBLIC'
