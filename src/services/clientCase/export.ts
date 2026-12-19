@@ -4,6 +4,7 @@ import { AuditService } from '../auditService';
 import { CarePlanService } from '../care/carePlanService';
 import { CareOccurrenceEngine } from '../care/careOccurrenceEngine';
 import { DeterministicJudgmentParser } from '../deterministicJudgmentParser';
+import { redactJudgmentDownload } from '../scanGate';
 import {
   User, ClientCase, CaseParticipant, CaseChild, CaseEvent, CaseDeadline,
   CaseTask, CaseNote, CaseDocument, CaseEvidence, CaseCommunication,
@@ -63,7 +64,9 @@ export class ExportCase extends CaseCore {
       orderBy: { createdAt: 'desc' }
     });
 
-    return judgments;
+    // Audit 01, 6. kolo: fileUrl/s3 cesta jen kdyz CLEAN nese rozsudek
+    // i dokument; jinak scanGate download cestu odstrani.
+    return judgments.map((j: any) => redactJudgmentDownload(j));
   }
 
   public static async updateLegalFact(

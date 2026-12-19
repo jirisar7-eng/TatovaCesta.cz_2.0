@@ -9,6 +9,7 @@ import { custodyLabel, scheduleLabel } from '../coparent/agreementText';
 import { cleanChildName, displayChildName } from '../coparent/childName';
 import { applyJudgmentSetupToSpace } from '../coparent/judgmentSetup';
 import { sortSpacesForUser } from '../coparent/dbHelpers';
+import { verifiedJudgmentScanStatus } from '../scanGate';
 import {
   User, ClientCase, CaseParticipant, CaseChild, CaseEvent, CaseDeadline,
   CaseTask, CaseNote, CaseDocument, CaseEvidence, CaseCommunication,
@@ -238,10 +239,15 @@ export class JudgmentCase extends CaseCore {
       // c) Create or update CaseDocument & CaseEvidence (Documents & Evidence in /muj-pripad)
       let caseDoc: any = null;
       const fileMeta = extractedData.fileMetadata || {};
+      // CLEAN uznavame jen ze serverove atestace vydane po ClamAV skenu
+      // v parse-judgment. Klientem tvrzeny scanStatus se ignoruje a
+      // textovy import bez souboru zustava NOT_SCANNED.
+      const verifiedScanStatus = verifiedJudgmentScanStatus(caseId, requestingUser.id, fileMeta);
+      const hasVerifiedFile = verifiedScanStatus === 'CLEAN';
       const docName = fileMeta.fileName || `Rozsudek_${extractedData.caseNumber ? extractedData.caseNumber.replace(/[^a-zA-Z0-9]/g, '_') : 'soud'}.pdf`;
-      const fileHash = fileMeta.fileHash || `hash_${caseId}_${Date.now()}`;
+      const fileHash = hasVerifiedFile ? fileMeta.fileHash : null;
 
-      const existingDoc = await tx.caseDocument.findFirst({
+      const foundDoc = await tx.caseDocument.findFirst({
         where: {
           caseId,
           OR: [
@@ -250,14 +256,24 @@ export class JudgmentCase extends CaseCore {
           ]
         }
       });
+      // Overeny soubor s jinym hashem je novy dokument, ne aktualizace
+      // stejne pojmenovaneho historickeho zaznamu.
+      const existingDoc = hasVerifiedFile && foundDoc && foundDoc.fileHash !== fileMeta.fileHash
+        ? null
+        : foundDoc;
 
       if (existingDoc) {
+        // Existujici dokument se na CLEAN povysi jen atestaci pro tentyz
+        // hash; jinak se jeho puvodni scanStatus zachova beze zmeny.
+        const promoted = hasVerifiedFile && existingDoc.fileHash === fileMeta.fileHash;
         caseDoc = await tx.caseDocument.update({
           where: { id: existingDoc.id },
           data: {
-            scanStatus: 'CLEAN',
+            scanStatus: promoted ? 'CLEAN' : existingDoc.scanStatus,
             category: 'COURT',
-            notes: 'Soudní rozsudek (AI Extractor - ověřeno)',
+            notes: promoted
+              ? 'Soudní rozsudek (AI Extractor - ověřeno ClamAV)'
+              : 'Soudní rozsudek (AI Extractor - bez ověřené antivirové atestace)',
             updatedAt: new Date()
           }
         });
@@ -268,28 +284,33 @@ export class JudgmentCase extends CaseCore {
             uploadedBy: requestingUser.id,
             name: docName,
             category: 'COURT',
-            fileUrl: fileMeta.fileUrl || `/api/cases/${caseId}/documents/judgment-file`,
-            s3Bucket: fileMeta.s3Bucket || 'tatovacesta-documents',
-            s3ObjectKey: fileMeta.s3ObjectKey || `cases/${caseId}/${Date.now()}_${docName}`,
+            fileUrl: hasVerifiedFile ? fileMeta.fileUrl : null,
+            s3Bucket: hasVerifiedFile ? fileMeta.s3Bucket : null,
+            s3ObjectKey: hasVerifiedFile ? fileMeta.s3ObjectKey : null,
             fileType: 'pdf',
             mimeType: fileMeta.mimeType || 'application/pdf',
-            size: fileMeta.size || 150000,
+            size: hasVerifiedFile ? Number(fileMeta.size || 0) : 0,
             fileHash,
             storageProvider: fileMeta.storageProvider || 'MinIO',
-            scanStatus: 'CLEAN',
-            notes: 'Soudní rozsudek (AI Extractor - ověřeno ClamAV)'
+            scanStatus: verifiedScanStatus,
+            notes: hasVerifiedFile
+              ? 'Soudní rozsudek (AI Extractor - ověřeno ClamAV)'
+              : 'Soudní rozsudek (AI Extractor - bez ověřené antivirové atestace)'
           }
         });
       }
       caseDoc = {
+        ...caseDoc,
         id: caseDoc?.id || `doc-${Date.now()}`,
         caseId,
         uploadedBy: requestingUser.id,
         name: docName,
         category: 'COURT',
-        scanStatus: 'CLEAN',
-        notes: 'Soudní rozsudek (AI Extractor - ověřeno ClamAV)',
-        createdAt: new Date().toISOString()
+        fileUrl: caseDoc?.scanStatus === 'CLEAN' ? caseDoc.fileUrl : '',
+        s3Bucket: caseDoc?.scanStatus === 'CLEAN' ? caseDoc.s3Bucket : '',
+        s3ObjectKey: caseDoc?.scanStatus === 'CLEAN' ? caseDoc.s3ObjectKey : '',
+        scanStatus: caseDoc?.scanStatus || verifiedScanStatus,
+        createdAt: caseDoc?.createdAt || new Date().toISOString()
       };
 
       // CaseEvidence
@@ -331,7 +352,7 @@ export class JudgmentCase extends CaseCore {
           effectiveDate: extractedData.effectiveDate ? new Date(extractedData.effectiveDate) : null,
           status: 'CONFIRMED',
           sourceFileType: extractedData.extractionMethod === 'MAMMOTH_DOCX' ? 'DOCX' : 'PDF',
-          scanStatus: 'CLEAN',
+          scanStatus: hasVerifiedFile && caseDoc.scanStatus === 'CLEAN' ? 'CLEAN' : 'NOT_SCANNED',
           aiEnriched: !extractedData.aiEnrichmentFailed,
           rawText: extractedData.rawText || null,
           notes: extractedData.userNotice || 'Extrahováno lokálním deterministickým a AI parserem',
@@ -856,6 +877,8 @@ export class JudgmentCase extends CaseCore {
     } else {
       // In-memory fallback execution
       const fileMeta = extractedData.fileMetadata || {};
+      const verifiedScanStatus = verifiedJudgmentScanStatus(caseId, requestingUser.id, fileMeta);
+      const hasVerifiedFile = verifiedScanStatus === 'CLEAN';
       const docName = fileMeta.fileName || `Rozsudek_${extractedData.caseNumber ? extractedData.caseNumber.replace(/[^a-zA-Z0-9]/g, '_') : 'soud'}.pdf`;
       const caseDoc = {
         id: `doc-${Date.now()}`,
@@ -863,8 +886,15 @@ export class JudgmentCase extends CaseCore {
         uploadedBy: requestingUser.id,
         name: docName,
         category: 'COURT',
-        scanStatus: 'CLEAN',
-        notes: 'Soudní rozsudek (AI Extractor - ověřeno ClamAV)',
+        fileUrl: hasVerifiedFile ? fileMeta.fileUrl : '',
+        s3Bucket: hasVerifiedFile ? fileMeta.s3Bucket : '',
+        s3ObjectKey: hasVerifiedFile ? fileMeta.s3ObjectKey : '',
+        fileHash: hasVerifiedFile ? fileMeta.fileHash : null,
+        size: hasVerifiedFile ? Number(fileMeta.size || 0) : 0,
+        scanStatus: verifiedScanStatus,
+        notes: hasVerifiedFile
+          ? 'Soudní rozsudek (AI Extractor - ověřeno ClamAV)'
+          : 'Soudní rozsudek (AI Extractor - bez ověřené antivirové atestace)',
         createdAt: new Date().toISOString()
       };
 

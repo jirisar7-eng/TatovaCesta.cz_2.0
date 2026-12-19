@@ -85,6 +85,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/externi-pravni-api.test.ts'], name: 'Externí právní API: EUR-Lex, HUDOC, datové schránky ISDS' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/mapy-trezor-konfigurace.test.ts'], name: 'Mapy.cz API a tajemství z trezoru jako konfigurace backendu' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/trezor-otisk-stepup.test.ts'], name: 'Trezor vyžaduje otisk prstu (step-up passkey, i tablet)' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/judgment-clamav-attestation.test.ts'], name: 'Audit 01 6. kolo: parse/apply/getJudgments ClamAV atestace fail-closed' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/hierarchie-roli-majitel.test.ts'], name: 'Hierarchie rolí v backendu: majitel a e-Sbírka manuální sync, fail-closed' }
 ];
 

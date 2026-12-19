@@ -4,6 +4,7 @@ import { ClientCaseService } from '../services/clientCaseService';
 import { ClamAvService } from '../services/clamAvService';
 import { MinioStorageService } from '../services/minioStorageService';
 import { JudgmentParserService } from '../services/judgmentParserService';
+import { issueJudgmentScanAttestation } from '../services/scanGate';
 import multer from 'multer';
 // Limit velikosti: bez něj šlo jedním požadavkem zaplnit paměť serveru.
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 1 } });
@@ -275,6 +276,21 @@ router.post('/:caseId/parse-judgment', upload.single('document') as any, async (
     if (!file && !text) {
       return res.status(400).json({ error: 'Musíte nahrát soubor nebo vložit text rozsudku.' });
     }
+    // Audit 01, 6. kolo: explicitni ClamAV sken pred parsovanim i uploadem.
+    // Infekce i nedostupnost skeneru znamenaji fail-closed odmitnuti;
+    // soubor se v takovem pripade vubec neulozi do MinIO.
+    if (file) {
+      try {
+        const scan = await ClamAvService.scanBuffer(file.buffer);
+        if (scan.status !== 'CLEAN') throw new Error('ClamAV nepotvrdil cisty soubor.');
+      } catch (scanErr: any) {
+        return res.status(503).json({
+          error: `Antivirová kontrola není dostupná nebo soubor zamítla: ${scanErr?.message || 'neznámá chyba'}`,
+          scanStatus: 'REJECTED',
+        });
+      }
+    }
+
     const extracted = await JudgmentParserService.parseJudgmentFile(file, text);
 
     let fileMetadata = undefined;
@@ -289,8 +305,16 @@ router.post('/:caseId/parse-judgment', upload.single('document') as any, async (
           mimeType: uploadResult.mimeType,
           size: uploadResult.size,
           fileHash: uploadResult.fileHash,
-          storageProvider: uploadResult.storageProvider
+          storageProvider: uploadResult.storageProvider,
+          scanStatus: 'CLEAN' as const,
+          scanAttestation: undefined as string | undefined,
         };
+        // Serverova atestace vazana na hash, uloziste, pripad a uzivatele.
+        // Bez ni apply-judgment CLEAN nikdy neuzna.
+        fileMetadata.scanAttestation = issueJudgmentScanAttestation(caseId, req.user!.id, fileMetadata);
+        if (!fileMetadata.scanAttestation) {
+          return res.status(503).json({ error: 'Server nemůže vydat atestaci antivirové kontroly, rozsudek nebyl uložen.', scanStatus: 'REJECTED' });
+        }
       } catch (uploadErr) {
         return res.status(503).json({ error: 'Úložiště není dostupné, rozsudek nebyl uložen.' });
       }

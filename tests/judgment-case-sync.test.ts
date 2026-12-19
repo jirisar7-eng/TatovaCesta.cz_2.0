@@ -5,6 +5,8 @@ import { dbStore } from '../src/services/dbStore';
 import { ClientCaseService } from '../src/services/clientCaseService';
 import { JudgmentParserService } from '../src/services/judgmentParserService';
 import { User } from '../src/types';
+import { issueJudgmentScanAttestation } from '../src/services/scanGate';
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-scan-attestation-secret';
 
 describe('Judgment AI Extractor -> Case Persistence Integration', () => {
   const userA: User = {
@@ -182,9 +184,14 @@ describe('Judgment AI Extractor -> Case Persistence Integration', () => {
         fileHash: 'sha256_mock_hash_test_stepan_sar',
         mimeType: 'application/pdf',
         size: 245000,
-        storageProvider: 'MinIO'
+        storageProvider: 'MinIO',
+        fileUrl: '/api/studies/pdf-file/studies%2Frozsudek.pdf',
+        s3Bucket: 'tatovacesta-studies',
+        s3ObjectKey: 'studies/rozsudek.pdf',
+        scanStatus: 'CLEAN'
       }
     };
+    extractedData.fileMetadata.scanAttestation = issueJudgmentScanAttestation(caseId, userA.id, extractedData.fileMetadata);
 
     const res = await ClientCaseService.applyJudgmentToCase(caseId, userA, extractedData, true);
     assert.ok(res.success);
@@ -265,9 +272,14 @@ describe('Judgment AI Extractor -> Case Persistence Integration', () => {
         fileHash: 'sha256_mock_hash_test_stepan_sar',
         mimeType: 'application/pdf',
         size: 245000,
-        storageProvider: 'MinIO'
+        storageProvider: 'MinIO',
+        fileUrl: '/api/studies/pdf-file/studies%2Frozsudek.pdf',
+        s3Bucket: 'tatovacesta-studies',
+        s3ObjectKey: 'studies/rozsudek.pdf',
+        scanStatus: 'CLEAN'
       }
     };
+    extractedData.fileMetadata.scanAttestation = issueJudgmentScanAttestation(caseId, userA.id, extractedData.fileMetadata);
 
     // Apply second time
     const res2 = await ClientCaseService.applyJudgmentToCase(caseId, userA, extractedData, true);
