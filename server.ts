@@ -64,6 +64,7 @@ import agentApiRoutes from './src/routes/agentApiRoutes';
 import agentAdminRoutes from './src/routes/agentAdminRoutes';
 import sofieChatQueueRoutes from './src/routes/sofieChatQueueRoutes';
 import { startReminderScheduler } from './src/services/pushEvents';
+import { startEmailOutboxWorker } from './src/services/outboxService';
 import secretVaultRoutes from './src/routes/secretVaultRoutes';
 import externalLegalRoutes from './src/routes/externalLegalRoutes';
 import { loadVaultSecretsIntoEnv } from './src/services/vaultConfigService';
@@ -272,7 +273,6 @@ app.use('/api/ai', aiRoutes);
 // Config and quota status
 app.use(stateRoutes);
 app.use(authRoutes);
-import('./src/services/outboxService').then(m => m.startEmailOutboxWorker()).catch(() => {});
 app.use(authSecurityRoutes);
 app.use(adminUsersRoutes);
 app.use(adminSystemRoutes);
@@ -509,6 +509,14 @@ async function startServer() {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`[Táta má právo] Core & API Server running on port ${PORT}`);
+    // Outbox worker startuje az s naslouchajicim serverem, staticky
+    // importovany a idempotentni; chyba startu se loguje, nepolyka.
+    try {
+      startEmailOutboxWorker();
+      console.log('[Outbox] worker spuštěn.');
+    } catch (err: any) {
+      console.error('[Outbox] worker se nepodařilo spustit:', err?.message || err);
+    }
   });
 
   // Tajemství z trezoru majitele do konfigurace backendu (fallback .env);

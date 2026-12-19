@@ -11,10 +11,15 @@ export const OUTBOX_MAX_ATTEMPTS = 8;
 export function outboxBackoffMs(attempts: number): number {
   return Math.min(60 * 60 * 1000, 30_000 * 2 ** Math.max(0, attempts - 1));
 }
-export async function enqueueEmail(input: { to: string; subject: string; html: string; text: string; idempotencyKey?: string }) {
+export async function enqueueEmail(input: { to: string; subject: string; html: string; text: string; idempotencyKey?: string }, client: any = prisma) {
   const key = input.idempotencyKey || crypto.createHash('sha256').update(`${input.to}\0${input.subject}\0${input.text}`).digest('hex');
-  if (!isPrismaAvailable()) return { queued: false, skipped: 'db-unavailable', idempotencyKey: key };
-  const row = await (prisma as any).emailOutbox.upsert({
+  if (!isPrismaAvailable()) {
+    // V transakci (explicitni client) nesmi enqueue tise preskocit -
+    // jinak by se token commitnul bez e-mailu. Rollback cele transakce.
+    if (client !== prisma) throw new Error('DATABASE_UNAVAILABLE');
+    return { queued: false, skipped: 'db-unavailable', idempotencyKey: key };
+  }
+  const row = await client.emailOutbox.upsert({
     where: { idempotencyKey: key },
     create: { idempotencyKey: key, recipient: input.to, subject: input.subject, html: input.html, text: input.text },
     update: {},
@@ -28,11 +33,11 @@ export async function recoverExpiredOutboxClaims(now = new Date()) {
   if (!isPrismaAvailable()) return { recovered: 0, dead: 0 };
   const dead = await (prisma as any).emailOutbox.updateMany({
     where: { status: 'PROCESSING', claimedUntil: { lt: now }, attempts: { gte: OUTBOX_MAX_ATTEMPTS } },
-    data: { status: 'DEAD', claimedUntil: null, lastError: 'claim-expired', html: '', text: '' },
+    data: { status: 'DEAD', claimedUntil: null, claimToken: null, lastError: 'claim-expired', html: '', text: '' },
   });
   const recovered = await (prisma as any).emailOutbox.updateMany({
     where: { status: 'PROCESSING', claimedUntil: { lt: now } },
-    data: { status: 'FAILED', claimedUntil: null, lastError: 'claim-expired-recovered', nextAttemptAt: now },
+    data: { status: 'FAILED', claimedUntil: null, claimToken: null, lastError: 'claim-expired-recovered', nextAttemptAt: now },
   });
   return { recovered: recovered.count, dead: dead.count };
 }
@@ -46,9 +51,14 @@ export async function processEmailOutbox(limit = 20, send = sendPortalEmail) {
   });
   let sent = 0, failed = 0, dead = recoveredDead;
   for (const row of rows) {
+    // Fencing token claimu: dokonceni smi zapsat jen vlastnik claimu.
+    // Kdyz claim mezitim vyprsi, recovery ho vrati a jiny worker si
+    // zpravu vezme s novym tokenem, pomaly puvodni worker uz nesmi
+    // prepsat jeho stav (SENT/FAILED/scrub) svym zastaralym vysledkem.
+    const claimToken = crypto.randomUUID();
     const claim = await (prisma as any).emailOutbox.updateMany({
       where: { id: row.id, status: row.status, nextAttemptAt: { lte: new Date() } },
-      data: { status: 'PROCESSING', claimedUntil: new Date(Date.now() + 120_000), attempts: { increment: 1 } },
+      data: { status: 'PROCESSING', claimedUntil: new Date(Date.now() + 120_000), claimToken, attempts: { increment: 1 } },
     });
     if (claim.count !== 1) continue;
     let result: { sent: boolean; skipped?: string };
@@ -60,17 +70,17 @@ export async function processEmailOutbox(limit = 20, send = sendPortalEmail) {
     }
     if (result.sent) {
       const done = await (prisma as any).emailOutbox.updateMany({
-        where: { id: row.id, status: 'PROCESSING' },
-        data: { status: 'SENT', sentAt: new Date(), claimedUntil: null, lastError: null, html: '', text: '' },
+        where: { id: row.id, status: 'PROCESSING', claimToken },
+        data: { status: 'SENT', sentAt: new Date(), claimedUntil: null, claimToken: null, lastError: null, html: '', text: '' },
       });
       if (done.count === 1) sent++;
     } else {
       const attempts = row.attempts + 1;
       const isDead = attempts >= OUTBOX_MAX_ATTEMPTS;
       const done = await (prisma as any).emailOutbox.updateMany({
-        where: { id: row.id, status: 'PROCESSING' },
+        where: { id: row.id, status: 'PROCESSING', claimToken },
         data: {
-          status: isDead ? 'DEAD' : 'FAILED', claimedUntil: null,
+          status: isDead ? 'DEAD' : 'FAILED', claimedUntil: null, claimToken: null,
           lastError: result.skipped || 'send-failed',
           nextAttemptAt: new Date(Date.now() + outboxBackoffMs(attempts)),
           ...(isDead ? { html: '', text: '' } : {}),
@@ -112,17 +122,27 @@ export async function retryEmailOutbox(id: string) {
     return { ok: false, reason: 'processing' };
   }
   const r = await (prisma as any).emailOutbox.updateMany({
-    where: { id, status: row.status },
-    data: { status: 'PENDING', attempts: 0, nextAttemptAt: new Date(), claimedUntil: null, lastError: null },
+    where: { id, status: row.status, claimToken: row.claimToken ?? null },
+    data: { status: 'PENDING', attempts: 0, nextAttemptAt: new Date(), claimedUntil: null, claimToken: null, lastError: null },
   });
   return r.count === 1 ? { ok: true } : { ok: false, reason: 'conflict' };
 }
+let outboxWorkerTimer: ReturnType<typeof setInterval> | null = null;
 export function startEmailOutboxWorker() {
-  const timer = setInterval(() => {
+  // Idempotentni start: opakovane volani (reload, test) nesmi zalozit
+  // druhy worker. Prvni beh hned, ne az za minutu po startu serveru.
+  if (outboxWorkerTimer) return outboxWorkerTimer;
+  const tick = () => {
     processEmailOutbox()
       .then((r) => { if (r.dead > 0) console.warn(`[Outbox] ${r.dead} zprav preslo do DEAD, payload scrubovan.`); })
-      .catch(() => {});
-  }, 60_000);
-  (timer as any).unref?.();
-  return timer;
+      .catch((err) => console.error('[Outbox] worker selhal:', err?.message || err));
+  };
+  tick();
+  outboxWorkerTimer = setInterval(tick, 60_000);
+  (outboxWorkerTimer as any).unref?.();
+  return outboxWorkerTimer;
+}
+export function stopEmailOutboxWorker() {
+  if (outboxWorkerTimer) clearInterval(outboxWorkerTimer);
+  outboxWorkerTimer = null;
 }

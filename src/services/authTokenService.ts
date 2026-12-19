@@ -4,11 +4,53 @@ import { prisma, isPrismaAvailable } from '../db/prisma';
 export const hashAuthToken = (token: string) => crypto.createHash('sha256').update(token).digest('hex');
 export function newAuthToken() { return crypto.randomBytes(32).toString('base64url'); }
 
-export async function issueAuthToken(userId: string, purpose: 'PASSWORD_RESET' | 'EMAIL_VERIFY', ttlMs = 60 * 60 * 1000) {
+export async function issueAuthToken(userId: string, purpose: 'PASSWORD_RESET' | 'EMAIL_VERIFY', ttlMs = 60 * 60 * 1000, client: any = prisma) {
   const token = newAuthToken();
   if (!isPrismaAvailable()) throw new Error('DATABASE_UNAVAILABLE');
-  await (prisma as any).authToken.create({ data: { userId, purpose, tokenHash: hashAuthToken(token), expiresAt: new Date(Date.now() + ttlMs) } });
+  await client.authToken.create({ data: { userId, purpose, tokenHash: hashAuthToken(token), expiresAt: new Date(Date.now() + ttlMs) } });
   return token;
+}
+// P1 auditora: spotreba reset tokenu, zmena hesla a revokace vsech
+// AuthSession musi byt jedna transakce. Jinak selhani uprostred
+// spotrebuje token bez zmeny hesla, nebo zmeni heslo a stare relace
+// zustanou platne. Ostatni cekajici reset tokeny se zneplatni take.
+export async function resetPasswordWithToken(token: string, passwordHash: string): Promise<string | null> {
+  if (!isPrismaAvailable() || !token) return null;
+  return (prisma as any).$transaction(async (tx: any) => {
+    const now = new Date();
+    const row = await tx.authToken.findUnique({ where: { tokenHash: hashAuthToken(token) } });
+    if (!row || row.purpose !== 'PASSWORD_RESET' || row.usedAt || row.expiresAt <= now) return null;
+    const claim = await tx.authToken.updateMany({
+      where: { id: row.id, usedAt: null, expiresAt: { gt: now } },
+      data: { usedAt: now },
+    });
+    if (claim.count !== 1) return null;
+    await tx.user.update({ where: { id: row.userId }, data: { passwordHash } });
+    await tx.authSession.updateMany({
+      where: { userId: row.userId, revokedAt: null },
+      data: { revokedAt: now },
+    });
+    await tx.authToken.updateMany({
+      where: { userId: row.userId, purpose: 'PASSWORD_RESET', usedAt: null },
+      data: { usedAt: now },
+    });
+    return row.userId as string;
+  });
+}
+export async function verifyEmailWithToken(token: string): Promise<string | null> {
+  if (!isPrismaAvailable() || !token) return null;
+  return (prisma as any).$transaction(async (tx: any) => {
+    const now = new Date();
+    const row = await tx.authToken.findUnique({ where: { tokenHash: hashAuthToken(token) } });
+    if (!row || row.purpose !== 'EMAIL_VERIFY' || row.usedAt || row.expiresAt <= now) return null;
+    const claim = await tx.authToken.updateMany({
+      where: { id: row.id, usedAt: null, expiresAt: { gt: now } },
+      data: { usedAt: now },
+    });
+    if (claim.count !== 1) return null;
+    await tx.user.update({ where: { id: row.userId }, data: { emailVerifiedAt: now } });
+    return row.userId as string;
+  });
 }
 export async function consumeAuthToken(token: string, purpose: 'PASSWORD_RESET' | 'EMAIL_VERIFY') {
   if (!isPrismaAvailable() || !token) return null;

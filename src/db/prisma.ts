@@ -40,6 +40,15 @@ export function isFallbackAllowed(): boolean {
   return process.env.DATABASE_FALLBACK_ENABLED !== 'false';
 }
 
+// Auth fallback (in-memory uzivatele, legacy JWT bez AuthSession) je
+// povoleny jen v explicitnim vyvojovem rezimu bez nakonfigurovane DB.
+// Jakmile je DATABASE_URL nastavena nebo bezi produkce, vypadek DB
+// znamena fail-closed: zadne prihlaseni ani platny JWT bez overene
+// AuthSession (P0 auditora 20. 12. 2026).
+export function isAuthFallbackAllowed(): boolean {
+  return process.env.NODE_ENV !== 'production' && !process.env.DATABASE_URL && isFallbackAllowed();
+}
+
 export function markPrismaUnavailable(reason?: any) {
   const errorMsg = reason?.message || String(reason || 'connection failed');
   if (!isFallbackAllowed()) {

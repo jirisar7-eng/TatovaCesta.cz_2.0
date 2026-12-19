@@ -1,4 +1,4 @@
-import { prisma, isPrismaAvailable } from '../db/prisma';
+import { prisma, isPrismaAvailable, isAuthFallbackAllowed } from '../db/prisma';
 import { dbStore } from './dbStore';
 import bcrypt from 'bcryptjs';
 import { hash, verify } from '@node-rs/argon2';
@@ -72,7 +72,10 @@ export class AuthService {
   // logout, zmena 2FA) zneplatni i dosud platny JWT. Bez DB (in-memory
   // fallback mimo produkci) se vydava legacy token bez sid.
   static async issueSessionToken(user: { id: string; role: string }, mfaVerified = false, userAgent?: string): Promise<string> {
-    if (!isPrismaAvailable()) return AuthService.generateToken(user, mfaVerified);
+    if (!isPrismaAvailable()) {
+      if (isAuthFallbackAllowed()) return AuthService.generateToken(user, mfaVerified);
+      throw new Error('DATABASE_UNAVAILABLE');
+    }
     const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'SUPER_ADMIN_OWNER' || user.role === 'SYSTEM_ADMIN';
     const session = await createSessionRecord(user.id, userAgent, (isAdmin ? 2 : 24) * 60 * 60 * 1000);
     return AuthService.generateToken(user, mfaVerified, session.id);
@@ -243,7 +246,9 @@ export class AuthService {
       }
     }
 
-    // Fallback in-memory ONLY if Prisma is explicitly not initialized/available
+    // Fallback in-memory jen v explicitnim dev rezimu bez DB; vypadek
+    // nakonfigurovane DB je fail-closed (P0), ne prihlaseni ze seed dat.
+    if (!isAuthFallbackAllowed()) throw new Error('DATABASE_UNAVAILABLE');
     let user = dbStore.users.find((u:any) => u.email.toLowerCase() === (isOwnerIdentityEmail(cleanEmail) ? ownerAccountEmail() : cleanEmail) || (u.googleEmail||'').toLowerCase()===cleanEmail || (u.microsoftEmail||'').toLowerCase()===cleanEmail);
     if (!user) return null;
 
@@ -393,6 +398,7 @@ export class AuthService {
       }
     }
 
+    if (!isAuthFallbackAllowed()) throw new Error('DATABASE_UNAVAILABLE');
     const existing = dbStore.users.find((u) => u.email.toLowerCase() === cleanEmail);
     if (existing) {
       throw new Error('Uživatel s tímto e-mailem již existuje.');
@@ -429,6 +435,7 @@ export class AuthService {
         throw new Error('DATABASE_UNAVAILABLE');
       }
     }
+    if (!isAuthFallbackAllowed()) throw new Error('DATABASE_UNAVAILABLE');
     return dbStore.users.map((u) => AuthService.sanitizeUser(u));
   }
 
@@ -441,9 +448,12 @@ export class AuthService {
         }
         return null;
       } catch (err) {
+        // Vypadek DB nesmi uzivatele ozivit z in-memory seed dat.
+        if (!isAuthFallbackAllowed()) return null;
         console.warn('[getUserById] Prisma query failed, falling back to dbStore');
       }
     }
+    if (!isAuthFallbackAllowed()) return null;
     const found = dbStore.users.find((u) => u.id === id);
     return found ? AuthService.sanitizeUser(found) : null;
   }

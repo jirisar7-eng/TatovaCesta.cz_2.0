@@ -3401,6 +3401,7 @@ model EmailOutbox {
   attempts Int @default(0)
   nextAttemptAt DateTime @default(now())
   claimedUntil DateTime?
+  claimToken String?
   lastError String?
   sentAt DateTime?
   createdAt DateTime @default(now())

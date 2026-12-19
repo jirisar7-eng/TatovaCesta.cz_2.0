@@ -50,7 +50,7 @@ import { parseAuthToken, requireAuth, requireRole, requirePermission, Authentica
 import { sendHeartbeat, controlConfigured } from '../services/synthesisControlClient';
 import { cookieOptions, authRateLimiter, auditRateLimiter } from './sharedServerHelpers';
 import { safeLocalReturnUrl, escapeHtml, jsonForInlineScript } from '../utils/oauthPopupSecurity';
-import { issueAuthToken, consumeAuthToken, revokeAllAuthSessions } from '../services/authTokenService';
+import { issueAuthToken, resetPasswordWithToken, verifyEmailWithToken } from '../services/authTokenService';
 import { enqueueEmail } from '../services/outboxService';
 import { hash } from '@node-rs/argon2';
 
@@ -66,11 +66,15 @@ router.post('/api/auth/password-reset/request', authRateLimiter as any, async (r
     if (email && isPrismaAvailable()) {
       const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
       if (user) {
-        const token = await issueAuthToken(user.id, 'PASSWORD_RESET');
-        const link = `https://tatovacesta.cz/reset-hesla?token=${encodeURIComponent(token)}`;
-        await enqueueEmail({ to: user.email, subject: 'Reset hesla — Táta má právo',
-          html: `<p>Dobrý den,</p><p>Heslo si nastavíte zde: <a href="${link}">${link}</a></p><p>Odkaz platí 1 hodinu. Pokud jste o reset nežádali, e-mail ignorujte.</p>`,
-          text: `Dobrý den, heslo si nastavíte zde: ${link} Odkaz platí 1 hodinu.` });
+        // Token a outbox zprava v jedne transakci: zadny platny token
+        // bez odeslaneho odkazu ani odkaz na neexistujici token.
+        await (prisma as any).$transaction(async (tx: any) => {
+          const token = await issueAuthToken(user.id, 'PASSWORD_RESET', 60 * 60 * 1000, tx);
+          const link = `https://tatovacesta.cz/reset-hesla?token=${encodeURIComponent(token)}`;
+          await enqueueEmail({ to: user.email, subject: 'Reset hesla — Táta má právo',
+            html: `<p>Dobrý den,</p><p>Heslo si nastavíte zde: <a href="${link}">${link}</a></p><p>Odkaz platí 1 hodinu. Pokud jste o reset nežádali, e-mail ignorujte.</p>`,
+            text: `Dobrý den, heslo si nastavíte zde: ${link} Odkaz platí 1 hodinu.` }, tx);
+        });
       }
     }
   } catch { /* stejna odpoved */ }
@@ -79,27 +83,38 @@ router.post('/api/auth/password-reset/request', authRateLimiter as any, async (r
 router.post('/api/auth/password-reset/confirm', authRateLimiter as any, async (req: AuthenticatedRequest, res) => {
   const password = String(req.body?.password || '');
   if (password.length < 8) return res.status(400).json({ error: 'Heslo musí mít minimálně 8 znaků.' });
-  const userId = await consumeAuthToken(String(req.body?.token || ''), 'PASSWORD_RESET');
+  // Jedna transakce: spotreba tokenu + nove heslo + revokace relaci.
+  const passwordHash = await hash(password);
+  let userId: string | null;
+  try {
+    userId = await resetPasswordWithToken(String(req.body?.token || ''), passwordHash);
+  } catch {
+    return res.status(503).json({ error: 'Reset hesla se nepodařilo dokončit, zkuste to prosím znovu.' });
+  }
   if (!userId) return res.status(400).json({ error: 'Odkaz je neplatný nebo vypršel.' });
-  await prisma.user.update({ where: { id: userId }, data: { passwordHash: await hash(password) } });
-  await revokeAllAuthSessions(userId);
   return res.json({ ok: true });
 });
 router.post('/api/auth/email-verify/request', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   const userId = (req as any).user?.id;
   const user = userId ? await prisma.user.findUnique({ where: { id: userId } }) : null;
   if (!user) return res.status(401).json({ error: 'Nejste přihlášeni.' });
-  const token = await issueAuthToken(user.id, 'EMAIL_VERIFY', 24 * 60 * 60 * 1000);
-  const link = `https://tatovacesta.cz/overeni-emailu?token=${encodeURIComponent(token)}`;
-  await enqueueEmail({ to: user.email, subject: 'Ověření e-mailu — Táta má právo',
-    html: `<p>Dobrý den,</p><p>E-mail ověříte zde: <a href="${link}">${link}</a></p>`,
-    text: `Dobrý den, e-mail ověříte zde: ${link}` });
+  await (prisma as any).$transaction(async (tx: any) => {
+    const token = await issueAuthToken(user.id, 'EMAIL_VERIFY', 24 * 60 * 60 * 1000, tx);
+    const link = `https://tatovacesta.cz/overeni-emailu?token=${encodeURIComponent(token)}`;
+    await enqueueEmail({ to: user.email, subject: 'Ověření e-mailu — Táta má právo',
+      html: `<p>Dobrý den,</p><p>E-mail ověříte zde: <a href="${link}">${link}</a></p>`,
+      text: `Dobrý den, e-mail ověříte zde: ${link}` }, tx);
+  });
   return res.json({ ok: true });
 });
 router.post('/api/auth/email-verify/confirm', authRateLimiter as any, async (req: AuthenticatedRequest, res) => {
-  const userId = await consumeAuthToken(String(req.body?.token || ''), 'EMAIL_VERIFY');
+  let userId: string | null;
+  try {
+    userId = await verifyEmailWithToken(String(req.body?.token || ''));
+  } catch {
+    return res.status(503).json({ error: 'Ověření e-mailu se nepodařilo dokončit, zkuste to prosím znovu.' });
+  }
   if (!userId) return res.status(400).json({ error: 'Odkaz je neplatný nebo vypršel.' });
-  await prisma.user.update({ where: { id: userId }, data: { emailVerifiedAt: new Date() } as any });
   return res.json({ ok: true });
 });
 

@@ -89,6 +89,7 @@ const tests = [
   , { cmd: 'npx', args: ['vitest', 'run', 'tests/night-shift-core.test.ts'], name: 'Nocni smena: outbox, auth tokeny, audit bez PII' }
   , { cmd: 'npx', args: ['vitest', 'run', 'tests/night-shift-audit-fixes.test.ts'], name: 'Nocni smena: opravy nalezu auditora (AuthSession, outbox, audit retez, StoredFile)' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/parse-judgment-http.test.ts'], name: 'Audit 01 7. kolo: HTTP parse-judgment, presna ClamAV odpoved, uklid MinIO po selhani atestace' }
+  , { cmd: 'npx', args: ['vitest', 'run', 'tests/auditor-blockers-20261220.test.ts'], name: 'Auditor blokatory: fail-closed auth, transakcni reset, outbox fencing, StoredFile vlastnictvi' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/hierarchie-roli-majitel.test.ts'], name: 'Hierarchie rolí v backendu: majitel a e-Sbírka manuální sync, fail-closed' }
 ];
 

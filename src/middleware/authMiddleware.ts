@@ -2,7 +2,7 @@ import { getClearCookieOptions } from '../utils/cookieUtils';
 import { Request, Response, NextFunction } from 'express';
 import { AuthService } from '../services/authService';
 import { User, UserRole } from '../types';
-import { prisma, isPrismaAvailable } from '../db/prisma';
+import { prisma, isPrismaAvailable, isAuthFallbackAllowed } from '../db/prisma';
 import { verifyAuthSession } from '../services/authTokenService';
 import jwt from 'jsonwebtoken';
 import { roleRequiresMfa, isMfaSetupRoute } from '../services/mfaPolicy';
@@ -79,6 +79,13 @@ export async function parseAuthToken(req: AuthenticatedRequest, res: Response, n
       sessionId = undefined;
       tokenMfaVerified = false;
     }
+  } else if (userId && !isAuthFallbackAllowed()) {
+    // P0 fail-closed: DB nedostupna (vypadek) nesmi znamenat, ze se
+    // AuthSession proste neoveri a JWT projde. Bez overeni relace
+    // zadna identita; vyjimkou je jen explicitni dev fallback bez DB.
+    userId = undefined;
+    sessionId = undefined;
+    tokenMfaVerified = false;
   }
 
   // 3. Fallback for AI Studio Preview Mode
@@ -129,6 +136,15 @@ export async function parseAuthToken(req: AuthenticatedRequest, res: Response, n
         }
       } catch (err) {
         console.error('Error in parseAuthToken database query:', err);
+      }
+      if (!req.user) {
+        // Fail-closed: identita bez nacteneho uzivatele z DB se nesmi
+        // propisovat do session, radu rout cte session.userId primo.
+        if (req.session) {
+          req.session.userId = undefined;
+          req.session.sessionId = undefined;
+        }
+        req.tokenMfaVerified = false;
       }
     }
   }

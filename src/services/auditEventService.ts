@@ -76,15 +76,23 @@ export async function registerStoredFile(input: {
   size: number; mimeType: string; scanAttestation?: string;
 }) {
   if (!isPrismaAvailable()) return null;
+  const ownerId = input.ownerId ?? null;
   const meta = { bucket: input.bucket, objectKey: input.objectKey, fileHash: input.fileHash, size: input.size };
   const attested = verifiedStoredFileScanStatus(meta, input.scanAttestation);
-  const existing = await (prisma as any).storedFile.findUnique({
+  const findExisting = () => (prisma as any).storedFile.findUnique({
     where: { bucket_objectKey: { bucket: input.bucket, objectKey: input.objectKey } },
   });
+  let existing = await findExisting();
+  // Vlastnictvi: existujici soubor patri svemu vlastnikovi (i systemovy
+  // bez vlastnika). Cizi registrace pod stejnym klicem nesmi prepsat
+  // vlastnika, hash ani scanStatus - odmita se cela.
+  if (existing && (existing.ownerId ?? null) !== ownerId) {
+    throw new Error('STORED_FILE_OWNER_MISMATCH');
+  }
   const keepClean = attested === 'NOT_SCANNED' && existing?.scanStatus === 'CLEAN' && existing?.fileHash === input.fileHash;
   const scanStatus = keepClean ? 'CLEAN' : attested;
   const data = {
-    ownerId: input.ownerId, bucket: input.bucket, objectKey: input.objectKey,
+    ownerId, bucket: input.bucket, objectKey: input.objectKey,
     fileHash: input.fileHash, size: input.size, mimeType: input.mimeType,
     scanStatus,
     scannedAt: scanStatus === 'NOT_SCANNED' ? null : (keepClean ? existing.scannedAt : new Date()),
@@ -92,11 +100,28 @@ export async function registerStoredFile(input: {
       ? (keepClean ? existing.scanAttestationHash : null)
       : crypto.createHash('sha256').update(String(input.scanAttestation)).digest('hex'),
   };
-  return (prisma as any).storedFile.upsert({
-    where: { bucket_objectKey: { bucket: input.bucket, objectKey: input.objectKey } },
-    create: data,
-    update: data,
+  if (!existing) {
+    try {
+      return await (prisma as any).storedFile.create({ data });
+    } catch (err: any) {
+      // Soubezna registrace stejneho klice: rozhoduje vlastnictvi
+      // viteze, porazeny s jinym vlastnikem se odmita nize.
+      if (err?.code !== 'P2002') throw err;
+      existing = await findExisting();
+      if (!existing || (existing.ownerId ?? null) !== ownerId) {
+        throw new Error('STORED_FILE_OWNER_MISMATCH');
+      }
+    }
+  }
+  // Update vazany na vlastnika (fencing): kdyz se vlastnik mezitim
+  // zmenil, update neprobehne a registrace se odmita.
+  const { ownerId: _o, bucket: _b, objectKey: _k, ...updateData } = data;
+  const updated = await (prisma as any).storedFile.updateMany({
+    where: { bucket: input.bucket, objectKey: input.objectKey, ownerId },
+    data: updateData,
   });
+  if (updated.count !== 1) throw new Error('STORED_FILE_OWNER_MISMATCH');
+  return findExisting();
 }
 export async function recordAiRun(input: { provider: string; model: string; purpose: string; status: string; promptVersion?: string; inputTokens?: number; outputTokens?: number; latencyMs?: number; errorCode?: string }) {
   if (!isPrismaAvailable()) return null;
