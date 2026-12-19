@@ -3383,7 +3383,13 @@ model PushSubscription {
 
 // Nocni smena 19./20. 12. 2026: provozni jadro, auth, identita,
 // dukazni vrstva a AI evidence. Vse aditivni, stare modely se nemazou.
-enum OutboxStatus { PENDING PROCESSING SENT FAILED DEAD }
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+  DEAD
+}
 model EmailOutbox {
   id String @id @default(uuid())
   idempotencyKey String @unique
@@ -3413,7 +3419,10 @@ model AuthSession {
   createdAt DateTime @default(now())
   @@index([userId, revokedAt, expiresAt])
 }
-enum AuthTokenPurpose { PASSWORD_RESET EMAIL_VERIFY }
+enum AuthTokenPurpose {
+  PASSWORD_RESET
+  EMAIL_VERIFY
+}
 model AuthToken {
   id String @id @default(uuid())
   userId String
