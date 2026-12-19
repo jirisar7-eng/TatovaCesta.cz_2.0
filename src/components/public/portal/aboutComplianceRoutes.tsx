@@ -6,6 +6,7 @@ import { GdprComplianceCenterPage } from '../GdprComplianceCenterPage';
 import { FounderStoryPage } from '../FounderStoryPage';
 import { SofieProfilePage } from '../SofieProfilePage';
 import { ChangelogPage } from '../ChangelogPage';
+import { AndroidAppPage } from '../AndroidAppPage';
 import { PartnersView } from '../PartnersView';
 import { AboutView } from '../AboutView';
 import { ContactView } from '../ContactView';
@@ -158,6 +159,18 @@ export function renderAboutComplianceRoutes(ctx: PortalRouteContext): React.Reac
   // CMS, aby ho nešlo omylem odpublikovat.
   if (slug === 'changelog' || slug === 'historie-verzi' || slug === 'co-je-noveho') {
     return <ChangelogPage onNavigate={onNavigate} />;
+  }
+
+  // Veřejné informace o Android aplikaci (/aplikace, aliasy /apk,
+  // /android a /stahnout-aplikaci) — viditelné každému i bez přihlášení,
+  // záměrně mimo CMS, aby údaje o APK nešlo omylem odpublikovat.
+  if (
+    slug === 'aplikace' ||
+    slug === 'apk' ||
+    slug === 'android' ||
+    slug === 'stahnout-aplikaci'
+  ) {
+    return <AndroidAppPage onNavigate={onNavigate} />;
   }
 
   return null;

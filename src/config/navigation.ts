@@ -109,6 +109,7 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   { id: 'sub-comm-3', labelKey: 'Fórum / Komunitní podpora', url: '/forum', order: 94, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
   { id: 'sub-comm-4', labelKey: 'Novinky & Zprávy', url: '/novinky', order: 95, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
   { id: 'sub-comm-changelog', labelKey: 'Changelog — historie verzí a funkcí', url: '/changelog', order: 95.5, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
+  { id: 'sub-comm-aplikace', labelKey: 'Android aplikace — stažení APK', url: '/aplikace', order: 95.75, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
   { id: 'sub-comm-5', labelKey: 'Podpořte nás', url: '/podporte-nas', order: 96, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
   { id: 'sub-comm-5b', labelKey: 'Sponzoři a partneři', url: '/partneri', order: 96.5, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },
   { id: 'sub-comm-6', labelKey: 'Kontakt', url: '/kontakt', order: 97, target: '_self', isExternal: false, parentId: 'cat-community', visibility: 'public' },

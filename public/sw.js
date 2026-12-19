@@ -35,6 +35,7 @@ const OFFLINE_PUBLIC_ROUTES = [
   '/zmena-skoly', '/kalkulacka-vyzivneho', '/o-projektu',
   '/dobrovolnictvi', '/pribehy', '/judikatura', '/formulare',
   '/changelog', '/historie-verzi', '/co-je-noveho', '/sofie', '/projekty',
+  '/aplikace', '/apk', '/android', '/stahnout-aplikaci',
 ];
 
 // Osobní/citlivé cesty: nikdy do cache, offline jen offline stránka.

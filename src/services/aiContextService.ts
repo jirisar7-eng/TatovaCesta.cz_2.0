@@ -76,6 +76,13 @@ export class AiContextService {
         category: 'O projektu',
       });
 
+      publicMap.set('aplikace', {
+        slug: 'aplikace',
+        title: 'Android aplikace — stažení APK',
+        description: 'Informace o Android aplikaci Táta má právo 2.0.2, stažení APK, instalace, offline režim, oprávnění a ověření SHA-256.',
+        category: 'O projektu',
+      });
+
       publicMap.set('ai-context', {
         slug: 'ai-context',
         title: 'AI Context & Machine Index • Táta má právo',
