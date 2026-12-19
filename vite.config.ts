@@ -12,8 +12,22 @@ export default defineConfig(() => {
       },
     },
     build: {
+      // Žádné sourcemapy do produkce: zdrojový kód se z prohlížeče
+      // nesmí dát zpětně složit.
+      sourcemap: false,
       rollupOptions: {
         output: {
+          // Neutrální názvy souborů jen z hashe obsahu. Z přímého
+          // odkazu na asset nesmí být poznat, co uvnitř je (dřív
+          // např. /assets/UserDashboard-<hash>.js prozrazoval
+          // strukturu aplikace). Prefix rozlišuje jen druh souboru:
+          // a = vstup, c = chunk, f = ostatní asset (CSS, obrázky).
+          // Pozn.: prohlížeč si assety stahovat musí, takže odkazy
+          // nejdou skrýt úplně — obfuskace názvů jen odstraňuje
+          // sémantiku, skutečnou ochranou je autorizace na API.
+          entryFileNames: 'assets/a-[hash].js',
+          chunkFileNames: 'assets/c-[hash].js',
+          assetFileNames: 'assets/f-[hash][extname]',
           manualChunks: (id: string) => {
             if (id.includes('node_modules/@measured/puck')) return 'puck';
             if (id.includes('node_modules/leaflet') || id.includes('node_modules/react-leaflet')) return 'maps';

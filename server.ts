@@ -466,6 +466,15 @@ async function startServer() {
   });
   if (process.env.NODE_ENV === "production") {
     const distPath = path.resolve(process.cwd(), "dist");
+    // Serverový bundle a sourcemapy leží ve stejném dist/ jako veřejné
+    // soubory, ale ven nesmí: přímý odkaz /server.js(.map) ani žádná
+    // *.map se neservíruje, i kdyby soubor na disku existoval.
+    app.use((req, res, next) => {
+      if (/^\/server\.js(?:\.map)?$/.test(req.path) || req.path.endsWith(".map")) {
+        return res.status(404).json({ error: "Not found" });
+      }
+      next();
+    });
     // Hashované assety jsou neměnné; index, service worker a verze se
     // nikdy nesmí držet v cache, jinak po nasazení odkazují na smazané
     // chunky („Failed to fetch dynamically imported module").

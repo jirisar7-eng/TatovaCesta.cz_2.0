@@ -37,16 +37,22 @@ export function showPreloaderError(message: string) {
   if (errorText) errorText.textContent = message;
 }
 
+// Uživatel nikdy neuvidí surovou chybovou hlášku prohlížeče: obsahuje
+// přímé odkazy na assety (např. /assets/<chunk>.js) a vnitřní detaily.
+// Detail zůstává jen v konzoli pro diagnostiku.
+const PUBLIC_STARTUP_ERROR =
+  'Nepodařilo se načíst část aplikace. Zkuste načíst čerstvou verzi, případně zkontrolujte připojení.';
+
 class StartupErrorBoundary extends Component<Props, State> {
   public state: State = {
     hasError: false,
     errorMessage: null,
   };
 
-  public static getDerivedStateFromError(error: Error): State {
+  public static getDerivedStateFromError(_error: Error): State {
     return {
       hasError: true,
-      errorMessage: error.message || 'Při startu aplikace došlo k neočekávané chybě.',
+      errorMessage: PUBLIC_STARTUP_ERROR,
     };
   }
 
@@ -54,7 +60,7 @@ class StartupErrorBoundary extends Component<Props, State> {
     console.error('[Startup Initialization Error]:', error, errorInfo);
     // Starý chunk po nasazení: jednou automaticky vyčistit cache a načíst čerstvou verzi.
     if (isChunkLoadError(error)) void recoverFromStaleChunk();
-    showPreloaderError(error.message || 'Nepodařilo se inicializovat aplikaci. Zkontrolujte připojení.');
+    showPreloaderError(PUBLIC_STARTUP_ERROR);
   }
 
   public render() {
