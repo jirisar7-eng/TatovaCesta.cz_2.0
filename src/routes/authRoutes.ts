@@ -406,8 +406,10 @@ router.get(['/api/auth/google/callback', '/api/auth/callback/google'], async (re
     let user = isPrismaAvailable()
       ? (await prisma.user.findUnique({ where: { googleId: profile.providerAccountId } })
         || await prisma.user.findUnique({ where: { email: cleanEmail } })
+        || await prisma.user.findFirst({ where: { googleEmail: { equals: cleanEmail, mode: 'insensitive' } } })
         || (isOwnerGoogle ? await prisma.user.findFirst({ where: { email: { equals: ownerAccountEmail(), mode: 'insensitive' } } }) : null))
       : dbStore.users.find((u: any) => u.googleId === profile.providerAccountId || u.email.toLowerCase() === cleanEmail
+        || (u.googleEmail || '').toLowerCase() === cleanEmail
         || (isOwnerGoogle && u.email.toLowerCase() === ownerAccountEmail()));
 
     if (!user) {
@@ -527,8 +529,10 @@ router.get(['/api/auth/microsoft/callback', '/api/auth/callback/microsoft'], asy
 
     // 2. Logging in / Auto-Registration mode
     let user = isPrismaAvailable()
-      ? (await prisma.user.findUnique({ where: { microsoftId: profile.providerAccountId } }) || await prisma.user.findUnique({ where: { email: cleanEmail } }))
-      : dbStore.users.find((u: any) => u.microsoftId === profile.providerAccountId || u.email.toLowerCase() === cleanEmail);
+      ? (await prisma.user.findUnique({ where: { microsoftId: profile.providerAccountId } }) || await prisma.user.findUnique({ where: { email: cleanEmail } })
+        || await prisma.user.findFirst({ where: { microsoftEmail: { equals: cleanEmail, mode: 'insensitive' } } }))
+      : dbStore.users.find((u: any) => u.microsoftId === profile.providerAccountId || u.email.toLowerCase() === cleanEmail
+        || (u.microsoftEmail || '').toLowerCase() === cleanEmail);
 
     if (!user) {
       // Safe Auto-Registration

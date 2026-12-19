@@ -15,7 +15,11 @@ export function ownerAccountEmail(): string {
 // nikdy nesmí vytvořit druhý účet (19. 12. 2026 se tak stalo a účty
 // se musely slučovat migrací). Nastavuje se jen serverovým prostředím.
 export function ownerGoogleEmail(): string {
-  return (process.env.OWNER_GOOGLE_EMAIL || '').trim().toLowerCase();
+  // Výchozí je Jiřího Google e-mail (stejný jako v migraci sloučení):
+  // bez něj pojistka v produkci neběžela, protože env nebyla nastavená,
+  // a Google přihlášení 19. 12. 2026 založilo duplicitní účet USER.
+  // Explicitně prázdná env pojistku vypne.
+  return (process.env.OWNER_GOOGLE_EMAIL ?? 'mallfuriionn@gmail.com').trim().toLowerCase();
 }
 
 // Číst/odhalit/mazat smí jen majitel: role SUPER_ADMIN_OWNER A e-mail

@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ownerGoogleEmail } from '../src/services/secretVaultCrypto.ts';
 
-// Bez env žádný Google e-mail majitele (nic se nehádá).
+// Bez env platí výchozí Google e-mail majitele (pojistka musí běžet
+// i bez nastavené env, jinak vznikne duplicitní účet USER).
 delete process.env.OWNER_GOOGLE_EMAIL;
+assert.equal(ownerGoogleEmail(), 'mallfuriionn@gmail.com');
+process.env.OWNER_GOOGLE_EMAIL = '';
 assert.equal(ownerGoogleEmail(), '');
 process.env.OWNER_GOOGLE_EMAIL = '  Majitel@Gmail.com ';
 assert.equal(ownerGoogleEmail(), 'majitel@gmail.com');
@@ -26,3 +29,11 @@ assert.match(auth, /ownerAccountEmail\(\)/);
 const seed = readFileSync('src/services/seedAdmin.ts', 'utf8');
 assert.match(seed, /ownerGoogleEmail\(\)/);
 console.log('slouceni-uctu-majitele PASS');
+
+// Přihlášení hledá i podle propojeného e-mailu, migrace 2 slučuje znovu.
+assert.match(auth, /googleEmail: \{ equals: cleanEmail/);
+assert.match(auth, /microsoftEmail: \{ equals: cleanEmail/);
+const sql2 = readFileSync('prisma/migrations/20261219_slouceni_uctu_majitele_2/migration.sql', 'utf8');
+assert.match(sql2, /"googleId" = COALESCE\(src\."googleId", "googleId"\)/);
+assert.match(sql2, /DELETE FROM "User" WHERE "id" = source_id/);
+console.log('google-prihlaseni-majitele PASS');
