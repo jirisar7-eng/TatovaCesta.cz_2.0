@@ -8,6 +8,7 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
 import { isOwnerIdentityEmail, ownerAccountEmail } from './secretVaultCrypto.ts';
+import { generateAvatar } from '../utils/avatarGenerator.ts';
 
 // .env se musí načíst před kontrolou secretu, jinak by nastavení jen
 // v .env souboru (bez env v shellu/Dockeru) server zabilo při importu.
@@ -317,7 +318,7 @@ export class AuthService {
             gender: finalGender,
             hasChildrenInitial: finalHasChildren,
             role: userRole,
-            avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(displayName)}`,
+            avatar: generateAvatar(finalGender, displayName),
           },
         });
 
@@ -387,7 +388,9 @@ export class AuthService {
       email: cleanEmail,
       name: displayName,
       role: 'USER',
-      avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(displayName)}`,
+      gender: finalGender,
+      hasChildrenInitial: finalHasChildren,
+      avatar: generateAvatar(finalGender, displayName),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };

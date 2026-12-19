@@ -38,6 +38,7 @@ import { subjektService } from '../services/subjektService.ts';
 import { dbStore } from '../services/dbStore.ts';
 import { StateAdminHubService } from '../services/stateAdmin/StateAdminHubService.ts';
 import { OAuthService } from '../services/oauthService.ts';
+import { generateAvatar, isGeneratedAvatar } from '../utils/avatarGenerator.ts';
 import { oauthRedirectUri } from '../services/oauthRedirect.ts';
 import { oauthEmailField, oauthIdField, parseOAuthLinkCookie, OAuthProvider } from '../services/oauthLinkedAccounts.ts';
 import { ownerAccountEmail, ownerGoogleEmail, ownerMicrosoftEmail } from '../services/secretVaultCrypto.ts';
@@ -293,12 +294,12 @@ async function linkOAuthAccount(user: any, provider: OAuthProvider, profile: any
     const others = await prisma.user.findMany({ where: { OR: [{ [idField]: profile.providerAccountId }, { email: cleanEmail }] } as any });
     if (others.some((other: any) => other.id !== user.id)) throw new Error(`Tento ${provider === 'google' ? 'Google' : 'Microsoft'} účet již patří jinému uživatelskému profilu.`);
     // Chyba zápisu nesmí skončit falešným úspěchem.
-    await prisma.user.update({ where: { id: user.id }, data: { [idField]: profile.providerAccountId, [emailField]: cleanEmail } as any });
+    await prisma.user.update({ where: { id: user.id }, data: { [idField]: profile.providerAccountId, [emailField]: cleanEmail, ...(profile.avatar ? { avatar: profile.avatar } : {}) } as any });
   } else {
     const other = dbStore.users.find((u: any) => u.id !== user.id && (u[idField] === profile.providerAccountId || u.email.toLowerCase() === cleanEmail));
     if (other) throw new Error(`Tento ${provider === 'google' ? 'Google' : 'Microsoft'} účet již patří jinému uživatelskému profilu.`);
     const stored = dbStore.users.find((u: any) => u.id === user.id);
-    if (stored) { stored[idField] = profile.providerAccountId; stored[emailField] = cleanEmail; }
+    if (stored) { stored[idField] = profile.providerAccountId; stored[emailField] = cleanEmail; if (profile.avatar) stored.avatar = profile.avatar; }
   }
   const existing = dbStore.accounts.find((a: any) => a.userId === user.id && a.provider === provider);
   if (existing) { existing.providerAccountId = profile.providerAccountId; existing.email = cleanEmail; }
@@ -415,7 +416,7 @@ router.get(['/api/auth/google/callback', '/api/auth/callback/google'], async (re
     if (!user) {
       // Safe Auto-Registration
       const userName = profile.name || cleanEmail.split('@')[0];
-      const avatarUrl = profile.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(userName)}`;
+      const avatarUrl = profile.avatar || generateAvatar('', userName);
 
       if (isPrismaAvailable()) {
         user = await prisma.user.create({
@@ -456,7 +457,7 @@ router.get(['/api/auth/google/callback', '/api/auth/callback/google'], async (re
               lastLoginAt: new Date(),
               googleId: profile.providerAccountId,
               googleEmail: cleanEmail,
-              ...(!user.avatar && profile.avatar ? { avatar: profile.avatar } : {}),
+              ...(profile.avatar && isGeneratedAvatar(user.avatar) ? { avatar: profile.avatar } : {}),
             }
           });
         } catch (e) {
@@ -544,7 +545,7 @@ router.get(['/api/auth/microsoft/callback', '/api/auth/callback/microsoft'], asy
     if (!user) {
       // Safe Auto-Registration
       const userName = profile.name || cleanEmail.split('@')[0];
-      const avatarUrl = profile.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(userName)}`;
+      const avatarUrl = profile.avatar || generateAvatar('', userName);
 
       if (isPrismaAvailable()) {
         user = await prisma.user.create({
@@ -585,7 +586,7 @@ router.get(['/api/auth/microsoft/callback', '/api/auth/callback/microsoft'], asy
               lastLoginAt: new Date(),
               microsoftId: profile.providerAccountId,
               microsoftEmail: cleanEmail,
-              ...(!user.avatar && profile.avatar ? { avatar: profile.avatar } : {}),
+              ...(profile.avatar && isGeneratedAvatar(user.avatar) ? { avatar: profile.avatar } : {}),
             }
           });
         } catch (e) {

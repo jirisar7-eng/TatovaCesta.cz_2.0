@@ -34,6 +34,8 @@ export class UserDataService {
               firstName: u.profile.firstName || undefined,
               lastName: u.profile.lastName || undefined,
               birthDate: u.profile.birthDate || undefined,
+              gender: u.profile.gender || u.gender || undefined,
+              hasChildrenInitial: u.profile.hasChildrenInitial ?? u.hasChildrenInitial ?? false,
               phone: u.profile.phone || undefined,
               address: u.profile.address || undefined,
               city: u.profile.city || undefined,
@@ -50,6 +52,8 @@ export class UserDataService {
           name: u.name,
           role: u.role as UserRole,
           status: u.status || 'ACTIVE',
+          gender: u.gender || u.profile?.gender || undefined,
+          hasChildrenInitial: u.hasChildrenInitial ?? u.profile?.hasChildrenInitial ?? false,
           phone: u.phone || undefined,
           bio: u.bio || undefined,
           avatar: u.avatar || '',
@@ -130,6 +134,8 @@ export class UserDataService {
       city?: string;
       postalCode?: string;
       autoFillDocs?: boolean;
+      gender?: string | null;
+      hasChildrenInitial?: boolean;
     },
     requestingUser?: User | null
   ): Promise<{ user: User; profile: UserProfile | null }> {
@@ -152,6 +158,21 @@ export class UserDataService {
       }
     }
 
+    if (data.gender !== undefined && data.gender !== null && data.gender !== '' && data.gender !== 'MALE' && data.gender !== 'FEMALE') {
+      throw new Error('Pohlaví musí být muž, žena, nebo neuvedené.');
+    }
+    if (data.hasChildrenInitial !== undefined && typeof data.hasChildrenInitial !== 'boolean') {
+      throw new Error('Údaj o dětech musí být ano, nebo ne.');
+    }
+    const genderValue = data.gender === undefined ? undefined : (data.gender || null);
+    if (data.avatar) {
+      const okAvatar = /^https:\/\/[^\s]+$/.test(data.avatar)
+        || /^data:image\/(png|jpeg|webp|svg\+xml);/.test(data.avatar);
+      if (!okAvatar || data.avatar.length > 700_000) {
+        throw new Error('Avatar musí být obrázek PNG, JPEG, WebP nebo SVG do 700 kB.');
+      }
+    }
+
     if (prisma) {
       try {
         const displayName = data.name || (data.firstName ? `${data.firstName} ${data.lastName || ''}`.trim() : undefined);
@@ -164,6 +185,8 @@ export class UserDataService {
             ...(data.bio !== undefined ? { bio: data.bio } : {}),
             ...(data.avatar !== undefined ? { avatar: data.avatar || null } : {}),
             ...(data.email ? { email: data.email.toLowerCase() } : {}),
+            ...(genderValue !== undefined ? { gender: genderValue } : {}),
+            ...(data.hasChildrenInitial !== undefined ? { hasChildrenInitial: data.hasChildrenInitial } : {}),
           },
         });
 
@@ -179,6 +202,8 @@ export class UserDataService {
             city: data.city || null,
             postalCode: data.postalCode || null,
             autoFillDocs: data.autoFillDocs ?? true,
+            gender: genderValue ?? updatedUser.gender ?? null,
+            hasChildrenInitial: data.hasChildrenInitial ?? updatedUser.hasChildrenInitial ?? false,
           },
           update: {
             ...(data.firstName !== undefined ? { firstName: data.firstName } : {}),
@@ -189,6 +214,8 @@ export class UserDataService {
             ...(data.city !== undefined ? { city: data.city } : {}),
             ...(data.postalCode !== undefined ? { postalCode: data.postalCode } : {}),
             ...(data.autoFillDocs !== undefined ? { autoFillDocs: data.autoFillDocs } : {}),
+            ...(genderValue !== undefined ? { gender: genderValue } : {}),
+            ...(data.hasChildrenInitial !== undefined ? { hasChildrenInitial: data.hasChildrenInitial } : {}),
           },
         });
 
@@ -209,6 +236,8 @@ export class UserDataService {
           name: updatedUser.name,
           role: updatedUser.role as UserRole,
           status: updatedUser.status || 'ACTIVE',
+          gender: updatedUser.gender || undefined,
+          hasChildrenInitial: updatedUser.hasChildrenInitial ?? false,
           phone: updatedUser.phone || undefined,
           bio: updatedUser.bio || undefined,
           avatar: updatedUser.avatar || '',
@@ -222,6 +251,8 @@ export class UserDataService {
           firstName: updatedProfile.firstName || undefined,
           lastName: updatedProfile.lastName || undefined,
           birthDate: updatedProfile.birthDate || undefined,
+          gender: updatedProfile.gender || undefined,
+          hasChildrenInitial: updatedProfile.hasChildrenInitial ?? false,
           phone: updatedProfile.phone || undefined,
           address: updatedProfile.address || undefined,
           city: updatedProfile.city || undefined,
@@ -233,7 +264,7 @@ export class UserDataService {
 
         return { user: userResult, profile: profileResult };
       } catch (err: any) {
-        if (err.message?.includes('telefonní') || err.message?.includes('PSČ')) throw err;
+        if (err.message?.includes('telefonní') || err.message?.includes('PSČ') || err.message?.includes('Pohlaví') || err.message?.includes('dětech') || err.message?.includes('Avatar')) throw err;
         console.warn('Prisma updateUserProfile error, falling back:', err);
       }
     }
@@ -246,6 +277,8 @@ export class UserDataService {
     if (data.bio !== undefined) user.bio = data.bio;
     if (data.avatar !== undefined) user.avatar = data.avatar;
     if (data.email) user.email = data.email.toLowerCase();
+    if (genderValue !== undefined) user.gender = genderValue || undefined;
+    if (data.hasChildrenInitial !== undefined) user.hasChildrenInitial = data.hasChildrenInitial;
     user.updatedAt = new Date().toISOString();
 
     dbStore.logAudit('PROFILE_UPDATE', 'USER_ACCOUNT', `Aktualizace profilových údajů.`, requestingUser);

@@ -15,7 +15,7 @@ export const SocialAccountsTab: React.FC<UseUserProfileReturn> = ({ linkedAccoun
               Propojení se sociálními identitami (OAuth 2.0)
             </h3>
             <p className="text-xs text-slate-500">
-              Propojte svůj profil s Google nebo Microsoft účtem pro jednoduché přihlášení jedním kliknutím.
+              Propojte svůj profil s Google nebo Microsoft účtem pro jednoduché přihlášení jedním kliknutím. Po propojení se jako avatar použije profilová fotka z daného účtu, pokud ji účet má.
             </p>
           </div>
           {securityStatus && <div role="status" className={`p-3 rounded-xl border text-xs font-semibold ${securityStatus.type === 'success' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-red-50 text-red-800 border-red-200'}`}>{securityStatus.text}</div>}

@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { User } from '../../../types';
 import { UseUserProfileReturn } from './useUserProfile';
-import { roleLabel } from './profileModel';
+import { roleLabel, parentProfileLabel, type ProfileGender } from './profileModel';
+import { avatarGallery } from '../../../utils/avatarGenerator';
 import {
   User as UserIcon,
   Mail,
@@ -13,7 +14,11 @@ import {
   Shield,
 } from 'lucide-react';
 
-export const ProfileDetailsTab: React.FC<UseUserProfileReturn & { user: User }> = ({ user, name, setName, email, setEmail, phone, setPhone, avatar, setAvatar, firstName, setFirstName, lastName, setLastName, address, setAddress, city, setCity, postalCode, setPostalCode, bio, setBio, autoFillDocs, setAutoFillDocs, profileDirty, savingProfile, profileMsg, handleRandomAvatar, handleSaveProfile }) => {
+export const ProfileDetailsTab: React.FC<UseUserProfileReturn & { user: User }> = ({ user, name, setName, email, setEmail, phone, setPhone, avatar, setAvatar, firstName, setFirstName, lastName, setLastName, address, setAddress, city, setCity, postalCode, setPostalCode, bio, setBio, autoFillDocs, setAutoFillDocs, gender, setGender, hasChildren, setHasChildren, profileDirty, savingProfile, profileMsg, handleRandomAvatar, handleGenerateAvatarFromPrompt, handleAvatarUpload, avatarPrompt, setAvatarPrompt, avatarPromptMsg, linkedAccounts, handleLinkGoogle, handleLinkMicrosoft, handleSaveProfile }) => {
+  const [showGallery, setShowGallery] = useState(false);
+  const [galleryGender, setGalleryGender] = useState<'MALE' | 'FEMALE'>(gender === 'FEMALE' ? 'FEMALE' : 'MALE');
+  const gallery = useMemo(() => avatarGallery(galleryGender), [galleryGender]);
+  const btn = 'min-h-11 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-bold hover:bg-slate-100 transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-2xs';
   return (
     <>
       {/* --- TAB 1: OSOBNÍ ÚDAJE & AVATAR --- */}
@@ -35,32 +40,111 @@ export const ProfileDetailsTab: React.FC<UseUserProfileReturn & { user: User }> 
             </div>
           )}
 
-          {/* Avatar & Account Banner */}
-          <div className="flex flex-col sm:flex-row items-center gap-6 p-5 rounded-2xl bg-slate-50 border border-slate-200">
-            {avatar || user.avatar ? (
-              <img src={avatar || user.avatar} alt={name} className="w-20 h-20 rounded-2xl border-2 border-blue-600 object-cover bg-white shadow-xs shrink-0" />
-            ) : (
-              <div className="w-20 h-20 rounded-2xl border-2 border-blue-600 bg-blue-50 flex items-center justify-center text-2xl font-black text-blue-900 shrink-0" aria-hidden="true">{(name || '?').slice(0, 1).toUpperCase()}</div>
-            )}
-            <div className="space-y-2 text-center sm:text-left flex-1">
-              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Profilová fotografie / Avatar</h4>
-              <p className="text-[11px] text-slate-500 leading-relaxed">
-                Vygenerujte si nový bezpečný náhodný avatar pro anonymizovanou reprezentaci v komunitních fórech a systému.
-              </p>
-              <button
-                type="button"
-                onClick={handleRandomAvatar}
-                className="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold hover:bg-slate-100 transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
-              >
-                <Camera className="w-3.5 h-3.5 text-blue-600" />
-                Vygenerovat nový avatar
-              </button>
-              {(avatar || user.avatar) && (
-                <button type="button" onClick={() => setAvatar('')} className="ml-2 px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold hover:bg-slate-100 transition-colors cursor-pointer">Odebrat avatar</button>
+          {/* Avatar: galerie 25+25, zadání textem, vlastní fotka, Google/Microsoft */}
+          <section className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4" aria-labelledby="avatar-nadpis">
+            <div className="flex flex-col sm:flex-row items-center gap-5">
+              {avatar || user.avatar ? (
+                <img src={avatar || user.avatar} alt={name} className="w-24 h-24 rounded-2xl border-2 border-blue-600 object-cover bg-white shadow-xs shrink-0" />
+              ) : (
+                <div className="w-24 h-24 rounded-2xl border-2 border-blue-600 bg-blue-50 flex items-center justify-center text-3xl font-black text-blue-900 shrink-0" aria-hidden="true">{(name || '?').slice(0, 1).toUpperCase()}</div>
               )}
-              <p className="text-[11px] text-slate-400">Avatar se uloží až tlačítkem Uložit osobní údaje.</p>
+              <div className="space-y-2 text-center sm:text-left flex-1">
+                <h4 id="avatar-nadpis" className="text-sm font-bold text-slate-900">Profilová fotografie / Avatar</h4>
+                <p className="text-sm text-slate-500 leading-relaxed">
+                  Vyberte si z 25 mužských a 25 ženských avatarů, vygenerujte vlastní podle zadání, nahrajte svoji fotku, nebo použijte foto z Google či Microsoftu. Uloží se až tlačítkem Uložit osobní údaje.
+                </p>
+                <div className="flex flex-wrap justify-center sm:justify-start gap-2">
+                  <button type="button" onClick={() => { setGalleryGender(gender === 'FEMALE' ? 'FEMALE' : 'MALE'); setShowGallery(v => !v); }} aria-expanded={showGallery} className={btn}>
+                    <Camera className="w-4 h-4 text-blue-600" />{showGallery ? 'Skrýt galerii avatarů' : 'Vybrat z galerie (25 + 25)'}
+                  </button>
+                  <button type="button" onClick={handleRandomAvatar} className={btn}>Náhodný podle pohlaví</button>
+                  <label className={btn}>
+                    Nahrát vlastní fotku
+                    <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { void handleAvatarUpload(e.target.files?.[0]); e.target.value = ''; }} />
+                  </label>
+                  {(avatar || user.avatar) && (
+                    <button type="button" onClick={() => setAvatar('')} className={btn}>Odebrat avatar</button>
+                  )}
+                </div>
+                <div className="flex flex-wrap justify-center sm:justify-start gap-2">
+                  <button type="button" onClick={handleLinkGoogle} className={btn}>
+                    {linkedAccounts.some((a: any) => a.provider === 'google') ? 'Použít foto z Google' : 'Propojit Google a použít foto'}
+                  </button>
+                  <button type="button" onClick={handleLinkMicrosoft} className={btn}>
+                    {linkedAccounts.some((a: any) => a.provider === 'microsoft') ? 'Použít foto z Microsoftu' : 'Propojit Microsoft a použít foto'}
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
+
+            <div>
+              <label htmlFor="avatar-zadani" className="block text-xs font-bold text-slate-700 mb-1.5">Generátor avataru podle zadání</label>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input id="avatar-zadani" type="text" value={avatarPrompt} onChange={(e) => setAvatarPrompt(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleGenerateAvatarFromPrompt(); } }}
+                  placeholder="Např. muž s vousy a brýlemi, krátké černé vlasy, modré tričko"
+                  className="flex-1 min-h-11 px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none bg-white" />
+                <button type="button" onClick={handleGenerateAvatarFromPrompt} className="min-h-11 px-5 py-2.5 rounded-xl bg-blue-900 text-white font-bold text-sm hover:bg-blue-800 cursor-pointer">Vygenerovat podle zadání</button>
+              </div>
+              <p className="text-xs text-slate-500 mt-1.5">Rozumí česky: muž/žena, účes a barva vlasů, vousy, brýle, náušnice, barva trička a pozadí, pleť. {avatarPromptMsg}</p>
+            </div>
+
+            {showGallery && (
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-2" role="group" aria-label="Galerie avatarů podle pohlaví">
+                  {([['MALE', 'Mužské avatary (25)'], ['FEMALE', 'Ženské avatary (25)']] as const).map(([value, label]) => (
+                    <button key={value} type="button" aria-pressed={galleryGender === value} onClick={() => setGalleryGender(value)}
+                      className={`min-h-11 px-4 py-2.5 rounded-xl border text-sm font-bold cursor-pointer ${galleryGender === value ? 'bg-blue-900 text-white border-blue-900' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}`}>{label}</button>
+                  ))}
+                </div>
+                <ul className="grid grid-cols-5 gap-2">
+                  {gallery.map(item => (
+                    <li key={item.id}>
+                      <button type="button" aria-label={item.label} aria-pressed={avatar === item.src} onClick={() => setAvatar(item.src)}
+                        className={`w-full min-h-11 aspect-square rounded-2xl overflow-hidden border-2 cursor-pointer ${avatar === item.src ? 'border-blue-700 ring-2 ring-blue-300' : 'border-slate-200 hover:border-blue-400'}`}>
+                        <img src={item.src} alt="" className="w-full h-full object-cover" loading="lazy" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+
+          {/* Pohlaví, matka/otec a děti — řídí rozvržení přehledu */}
+          <section className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4" aria-labelledby="pohlavi-deti-nadpis">
+            <div>
+              <h4 id="pohlavi-deti-nadpis" className="text-sm font-bold text-slate-900">Pohlaví a děti</h4>
+              <p className="text-sm text-slate-500 mt-1">Podle volby přizpůsobíme přehled: rodičům spis a péči, bezdětným poradnu a dokumenty. Aktuálně: <strong className="text-slate-800">{parentProfileLabel(gender, hasChildren)}</strong>.</p>
+            </div>
+            <fieldset>
+              <legend className="text-xs font-bold text-slate-700 mb-2">Jsem</legend>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {([['MALE', 'Muž', 'otec, pokud máte děti'], ['FEMALE', 'Žena', 'matka, pokud máte děti'], ['', 'Neuvádět', 'bez označení']] as [ProfileGender, string, string][]).map(([value, label, hint]) => (
+                  <label key={label} className={`min-h-11 px-4 py-2.5 rounded-xl border cursor-pointer flex items-center gap-2.5 text-sm font-bold ${gender === value ? 'bg-blue-900 text-white border-blue-900' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}`}>
+                    <input type="radio" name="gender" value={value} checked={gender === value} onChange={() => setGender(value)} className="w-4 h-4 shrink-0" />
+                    <span>{label}<span className={`block text-xs font-normal ${gender === value ? 'text-blue-100' : 'text-slate-500'}`}>{hint}</span></span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend className="text-xs font-bold text-slate-700 mb-2">Děti</legend>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {([[true, 'Mám děti', 'rozvržení pro rodiče'], [false, 'Nemám děti', 'bezdětný / bezdětná']] as [boolean, string, string][]).map(([value, label, hint]) => (
+                  <label key={label} className={`min-h-11 px-4 py-2.5 rounded-xl border cursor-pointer flex items-center gap-2.5 text-sm font-bold ${hasChildren === value ? 'bg-blue-900 text-white border-blue-900' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}`}>
+                    <input type="radio" name="hasChildren" checked={hasChildren === value} onChange={() => setHasChildren(value)} className="w-4 h-4 shrink-0" />
+                    <span>{label}<span className={`block text-xs font-normal ${hasChildren === value ? 'text-blue-100' : 'text-slate-500'}`}>{hint}</span></span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            {hasChildren ? (
+              <p className="text-sm text-slate-600">Údaje o dětech spravujete v <a href="/muj-pripad" className="font-bold text-blue-800 underline">Mém případu</a>. Tady nastavujete jen to, jak se vám portál uspořádá.</p>
+            ) : (
+              <p className="text-sm text-slate-600">Bezdětným nebudeme do popředí dávat opatrovnické nástroje. Když se situace změní, volbu tady kdykoli přepnete.</p>
+            )}
+          </section>
 
           {/* Account Details */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">

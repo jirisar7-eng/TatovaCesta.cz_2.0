@@ -1,7 +1,7 @@
 import React from 'react';
 import { User } from '../../../types';
 import { Briefcase, KeyRound, LogOut } from 'lucide-react';
-import { canSeeVaultLink, roleLabel, VAULT_PROFILE_LINK } from './profileModel';
+import { canSeeVaultLink, roleLabel, VAULT_PROFILE_LINK, parentProfileLabel, userGender, userHasChildren } from './profileModel';
 
 interface ProfileHeaderProps {
   user: User;
@@ -24,7 +24,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({ user, onOpenCase, 
       <div className="min-w-0">
         <h1 className="text-xl font-black text-slate-900">Můj profil a správa účtu</h1>
         <p className="text-xs text-slate-500 mt-0.5 break-words">
-          <strong className="text-slate-800">{user.name}</strong> ({user.email}) · {roleLabel(user.role)}
+          <strong className="text-slate-800">{user.name}</strong> ({user.email}) · {roleLabel(user.role)} · {parentProfileLabel(userGender(user), userHasChildren(user))}
         </p>
       </div>
     </div>
@@ -39,7 +39,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({ user, onOpenCase, 
         {onOpenCase && (
           <button type="button" onClick={onOpenCase} className="min-h-11 px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-900 text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer">
             <Briefcase className="w-4 h-4 text-blue-600" />
-            Osobní spis
+            {userHasChildren(user) ? 'Osobní spis' : 'Můj případ'}
           </button>
         )}
         {onLogout && (

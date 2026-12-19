@@ -2,6 +2,8 @@ import { apiFetch } from '../../../utils/apiClient';
 import React, { useState, useEffect } from 'react';
 import { User } from '../../../types';
 import { useAuth } from '../../../context/AuthContext';
+import { normalizeGender, userGender, userHasChildren, type ProfileGender } from './profileModel';
+import { generateAvatar, generateAvatarFromPrompt } from '../../../utils/avatarGenerator';
 
 export type ProfileTab = 'overview' | 'profile' | 'appearance' | 'password' | 'security' | 'passkeys' | 'social' | 'notifications' | 'submissions';
 
@@ -34,6 +36,10 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
   const [postalCode, setPostalCode] = useState(user.profile?.postalCode || '');
   const [bio, setBio] = useState(user.bio || '');
   const [autoFillDocs, setAutoFillDocs] = useState(user.profile?.autoFillDocs ?? true);
+  const [gender, setGender] = useState<ProfileGender>(userGender(user));
+  const [hasChildren, setHasChildren] = useState<boolean>(userHasChildren(user));
+  const [avatarPrompt, setAvatarPrompt] = useState('');
+  const [avatarPromptMsg, setAvatarPromptMsg] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMsg, setProfileMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -107,9 +113,44 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
 
   // Avatar generation
   const handleRandomAvatar = () => {
-    const randomSeed = Math.random().toString(36).substring(7);
-    const newAvatarUrl = `https://api.dicebear.com/7.x/avataaars/svg?seed=${randomSeed}`;
-    setAvatar(newAvatarUrl);
+    // Avatar podle právě zvoleného pohlaví (muž/žena/neuvedeno), vlastní SVG.
+    setAvatar(generateAvatar(gender));
+  };
+
+  // Avatar podle textového zadání (česky), např. „muž s vousy, modré tričko“
+  const handleGenerateAvatarFromPrompt = () => {
+    const prompt = avatarPrompt.trim();
+    if (!prompt) { setAvatarPromptMsg('Nejdřív napište zadání, například: žena, dlouhé hnědé vlasy, brýle, zelené tričko.'); return; }
+    const result = generateAvatarFromPrompt(prompt, gender);
+    setAvatar(result.src);
+    if (result.gender) setGender(result.gender);
+    setAvatarPromptMsg(result.recognized.length
+      ? `Avatar vygenerovaný podle zadání. Rozpoznáno: ${result.recognized.join(', ')}. Zbytek je doplněný náhodně, uloží se tlačítkem Uložit osobní údaje.`
+      : 'Zadání jsem nerozpoznala, avatar je náhodný podle zvoleného pohlaví. Zkuste třeba: muž s vousy a brýlemi, modré tričko.');
+  };
+
+  // Nahrání vlastní fotky: ořízne na čtverec a zmenší na 256 px (JPEG).
+  const handleAvatarUpload = async (file: File | undefined) => {
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setProfileMsg({ type: 'error', text: 'Fotka musí být PNG, JPEG nebo WebP.' }); return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setProfileMsg({ type: 'error', text: 'Fotka je moc velká, maximum je 5 MB.' }); return;
+    }
+    try {
+      const bitmap = await createImageBitmap(file);
+      const side = Math.min(bitmap.width, bitmap.height);
+      const canvas = document.createElement('canvas');
+      canvas.width = 256; canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('canvas');
+      ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 256, 256);
+      setAvatar(canvas.toDataURL('image/jpeg', 0.85));
+      setProfileMsg({ type: 'success', text: 'Vlastní fotka je připravená, uloží se tlačítkem Uložit osobní údaje.' });
+    } catch {
+      setProfileMsg({ type: 'error', text: 'Fotku se nepodařilo načíst, zkuste jiný soubor.' });
+    }
   };
 
   // Save Profile
@@ -144,6 +185,7 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
           firstName: firstName.trim(), lastName: lastName.trim(),
           address: address.trim(), city: city.trim(),
           postalCode: postalCode.replace(/\s+/g, ''), bio: bio.trim(), autoFillDocs,
+          gender: normalizeGender(gender) || null, hasChildrenInitial: hasChildren,
         }),
       });
 
@@ -332,11 +374,12 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
 
   const profileDirty = [name, email, phone, avatar, firstName, lastName, address, city, postalCode, bio].join('|') !==
     [user.name || '', user.email || '', user.phone && user.phone.replace(/\s+/g, '') !== '+420777123456' ? user.phone : '', user.avatar || '', user.profile?.firstName || '', user.profile?.lastName || '', user.profile?.address || '', user.profile?.city || '', user.profile?.postalCode || '', user.bio || ''].join('|')
-    || autoFillDocs !== (user.profile?.autoFillDocs ?? true);
+    || autoFillDocs !== (user.profile?.autoFillDocs ?? true)
+    || gender !== userGender(user) || hasChildren !== userHasChildren(user);
 
   return {
     activeTab, setActiveTab, profileDirty,
-    name, setName, email, setEmail, phone, setPhone, avatar, setAvatar, firstName, setFirstName, lastName, setLastName, address, setAddress, city, setCity, postalCode, setPostalCode, bio, setBio, autoFillDocs, setAutoFillDocs,
+    name, setName, email, setEmail, phone, setPhone, avatar, setAvatar, firstName, setFirstName, lastName, setLastName, address, setAddress, city, setCity, postalCode, setPostalCode, bio, setBio, autoFillDocs, setAutoFillDocs, gender, setGender, hasChildren, setHasChildren,
     savingProfile, profileMsg,
     oldPassword, setOldPassword, newPassword, setNewPassword,
     confirmPassword, setConfirmPassword, changingPassword, passStatus,
@@ -348,7 +391,7 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
     passkeys, linkedAccounts, newPasskeyName, setNewPasskeyName,
     loadingPasskeys, securityStatus,
     emailNotifs, setEmailNotifs, caseUpdates, setCaseUpdates, savingNotifs, notifMsg, handleSaveNotifications,
-    fetchPasskeysAndAccounts, handleRandomAvatar, handleSaveProfile,
+    fetchPasskeysAndAccounts, handleRandomAvatar, handleGenerateAvatarFromPrompt, handleAvatarUpload, avatarPrompt, setAvatarPrompt, avatarPromptMsg, handleSaveProfile,
     handlePasswordSubmit, handleLinkGoogle, handleLinkMicrosoft,
     handleUnlinkAccount, handleRegisterPasskey, handleDeletePasskey,
     getAuthHeaders,

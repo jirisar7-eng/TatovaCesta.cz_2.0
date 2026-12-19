@@ -12,6 +12,52 @@ export const roleLabel = (role: string) => ROLE_LABELS[role] || role;
 export const canSeeVaultLink = (user: Pick<User, 'role'>) => user.role === 'SUPER_ADMIN_OWNER';
 export const VAULT_PROFILE_LINK = '/administrace/trezor';
 
+/** Pohlaví a děti: jeden zdroj pro profil, hlavičku i rozvržení přehledu. */
+export type ProfileGender = 'MALE' | 'FEMALE' | '';
+export const normalizeGender = (value: unknown): ProfileGender =>
+  value === 'MALE' || value === 'FEMALE' ? value : '';
+export const userGender = (user: User): ProfileGender => normalizeGender(user.gender || user.profile?.gender);
+export const userHasChildren = (user: User): boolean =>
+  Boolean(user.hasChildrenInitial ?? user.profile?.hasChildrenInitial ?? false);
+
+/** Matka/otec jen u rodiče; bezdětný je muž/žena, ne rodič. */
+export function parentProfileLabel(gender: ProfileGender, hasChildren: boolean): string {
+  if (hasChildren) return gender === 'FEMALE' ? 'Matka' : gender === 'MALE' ? 'Otec' : 'Rodič';
+  return gender === 'FEMALE' ? 'Žena (bezdětná)' : gender === 'MALE' ? 'Muž (bezdětný)' : 'Bezdětný profil';
+}
+
+export interface ProfileShortcut { label: string; href: string; description: string }
+export interface ProfileLayout { kind: 'parent' | 'childless'; title: string; description: string; shortcuts: ProfileShortcut[] }
+
+/** Rozvržení přehledu: rodičům spis a péče, bezdětným poradna a dokumenty. */
+export function profileLayout(gender: ProfileGender, hasChildren: boolean): ProfileLayout {
+  if (hasChildren) {
+    const who = gender === 'FEMALE' ? 'matku' : gender === 'MALE' ? 'otce' : 'rodiče';
+    return {
+      kind: 'parent',
+      title: `Rozvržení pro ${who}`,
+      description: 'Na prvním místě máte spis, spolurodičovství a výživné. Údaje o dětech spravujete v Mém případu.',
+      shortcuts: [
+        { label: 'Můj případ', href: '/muj-pripad', description: 'Děti, termíny, dokumenty a důkazy' },
+        { label: 'CoParent Hub', href: '/coparent-hub', description: 'Spolurodičovství a komunikace' },
+        { label: 'Kalkulačka výživného', href: '/kalkulacka-vyzivneho', description: 'Orientační výpočet výživného' },
+        { label: 'Komunikace BIFF', href: '/komunikace-biff', description: 'Klidná věcná komunikace s druhým rodičem' },
+      ],
+    };
+  }
+  return {
+    kind: 'childless',
+    title: 'Rozvržení pro bezdětné',
+    description: 'Dětské a opatrovnické nástroje vám nestrkáme do popředí. Začněte poradnou, dokumenty a komunitou; nastavení můžete kdykoli změnit.',
+    shortcuts: [
+      { label: 'Právní poradna', href: '/pravni-poradna', description: 'Dotazy a právní informace' },
+      { label: 'Dokumenty a formuláře', href: '/dokumenty', description: 'Vzory návrhů a podání' },
+      { label: 'Komunita a fórum', href: '/forum', description: 'Podpora a zkušenosti ostatních' },
+      { label: 'Články a novinky', href: '/clanky', description: 'Odborné články a analýzy' },
+    ],
+  };
+}
+
 export interface CompletenessItem { key: string; label: string; done: boolean; tab: string }
 export function profileCompleteness(user: User, form?: { name?: string; phone?: string; city?: string; address?: string }): { percent: number; items: CompletenessItem[] } {
   const p = user.profile;
@@ -21,6 +67,7 @@ export function profileCompleteness(user: User, form?: { name?: string; phone?: 
     { key: 'phone', label: 'Telefon', done: Boolean((form?.phone ?? user.phone ?? p?.phone)?.trim()), tab: 'profile' },
     { key: 'address', label: 'Adresa pro dokumenty', done: Boolean((form?.address ?? p?.address)?.trim() && (form?.city ?? p?.city)?.trim()), tab: 'profile' },
     { key: 'avatar', label: 'Avatar', done: Boolean(user.avatar?.trim()), tab: 'profile' },
+    { key: 'gender', label: 'Pohlaví a děti (matka/otec, bezdětný/á)', done: userGender(user) !== '', tab: 'profile' },
   ];
   const done = items.filter(i => i.done).length;
   return { percent: Math.round((done / items.length) * 100), items };

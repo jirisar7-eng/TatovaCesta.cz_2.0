@@ -131,6 +131,23 @@ export class OAuthService {
       throw new Error('Microsoft ID token is expired.');
     }
 
+    // Profilová fotka z Microsoft Graphu (scope User.Read); bez fotky neblokuje přihlášení.
+    let avatar: string | null = null;
+    if (tokenData.access_token) {
+      try {
+        const photoRes = await apiFetch('https://graph.microsoft.com/v1.0/me/photo/$value', {
+          headers: { Authorization: `Bearer ${tokenData.access_token}` },
+        });
+        if (photoRes.ok) {
+          const buf = Buffer.from(await photoRes.arrayBuffer());
+          if (buf.length > 0 && buf.length <= 512 * 1024) {
+            const type = photoRes.headers.get('content-type') || 'image/jpeg';
+            if (/^image\/(jpeg|png|webp)$/.test(type)) avatar = `data:${type};base64,${buf.toString('base64')}`;
+          }
+        }
+      } catch { /* fotka je nepovinná */ }
+    }
+
     const email = decoded.email || decoded.preferred_username || decoded.upn;
     if (!email) {
       throw new Error('Microsoft account must have an email claim.');
@@ -140,7 +157,7 @@ export class OAuthService {
       providerAccountId: decoded.sub || decoded.oid,
       email: email,
       name: decoded.name || email.split('@')[0],
-      avatar: null,
+      avatar,
     };
   }
 
