@@ -7,6 +7,7 @@ import {
   Plus,
 } from 'lucide-react';
 import type { RegistrState } from './useRegistrSubjektu';
+import { formatZdrojDatum } from '../SubjektZdrojInfo';
 
 export const RegistrDetailWorkers: React.FC<{ registr: RegistrState }> = ({ registr }) => {
   const {
@@ -37,7 +38,7 @@ export const RegistrDetailWorkers: React.FC<{ registr: RegistrState }> = ({ regi
                     }
                     setShowAddPracovnikModal(true);
                   }}
-                  className="inline-flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-3 py-1.5 rounded-xl text-xs transition-all cursor-pointer border border-indigo-200"
+                  className="inline-flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-3 py-1.5 rounded-xl text-sm transition-all cursor-pointer border border-indigo-200"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>+ Navrhnout / Přidat pracovníka</span>
@@ -45,7 +46,7 @@ export const RegistrDetailWorkers: React.FC<{ registr: RegistrState }> = ({ regi
               </div>
 
               {!selectedSubjekt.pracovnici || selectedSubjekt.pracovnici.length === 0 ? (
-                <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-center text-xs text-slate-500 italic">
+                <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-center text-sm text-slate-500 italic">
                   Zatím zde nejsou evidováni žádní konkrétní pracovníci (sociální pracovníci, soudci, kurátoři).
                 </div>
               ) : (
@@ -61,17 +62,22 @@ export const RegistrDetailWorkers: React.FC<{ registr: RegistrState }> = ({ regi
                         <div>
                           <div className="flex items-start justify-between">
                             <div>
-                              <h4 className="font-bold text-slate-900 text-xs sm:text-sm">{prac.jmeno}</h4>
-                              {prac.pozice && <p className="text-[11px] text-indigo-600 font-semibold">{prac.pozice}</p>}
+                              <h4 className="font-bold text-slate-900 text-sm sm:text-sm">{prac.jmeno}</h4>
+                              {prac.pozice && <p className="text-sm text-indigo-600 font-semibold">{prac.pozice}</p>}
+                              {(prac.sourceUrl || prac.sourceCheckedAt) && (
+                                <p className="text-sm text-slate-500">
+                                  Zdroj: úřad{formatZdrojDatum(prac.sourceCheckedAt) ? `, ověřeno ${formatZdrojDatum(prac.sourceCheckedAt)}` : ''}
+                                </p>
+                              )}
                             </div>
                             {prac.kancelar && (
-                              <span className="bg-slate-200 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded-md">
+                              <span className="bg-slate-200 text-slate-700 text-sm font-bold px-2 py-0.5 rounded-md">
                                 {prac.kancelar}
                               </span>
                             )}
                           </div>
 
-                          <div className="space-y-1 pt-1.5 text-xs text-slate-600">
+                          <div className="space-y-1 pt-1.5 text-sm text-slate-600">
                             {prac.telefon && (
                               <div className="flex items-center gap-2">
                                 <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -90,11 +96,11 @@ export const RegistrDetailWorkers: React.FC<{ registr: RegistrState }> = ({ regi
                         <div className="pt-2 flex items-center justify-between border-t border-slate-200 mt-2">
                           <div className="flex items-center gap-1">
                             {pracAvgRating ? (
-                              <span className="inline-flex items-center gap-0.5 bg-amber-50 text-amber-700 font-extrabold text-[11px] px-2 py-0.5 rounded-lg border border-amber-200">
-                                ★ {pracAvgRating} <span className="text-[9px] font-normal text-slate-500">({pracReviews.length}x)</span>
+                              <span className="inline-flex items-center gap-0.5 bg-amber-50 text-amber-700 font-extrabold text-sm px-2 py-0.5 rounded-lg border border-amber-200">
+                                ★ {pracAvgRating} <span className="text-sm font-normal text-slate-500">({pracReviews.length}x)</span>
                               </span>
                             ) : (
-                              <span className="text-[10px] text-slate-400 italic">Zatím nehodnocen</span>
+                              <span className="text-sm text-slate-400 italic">Zatím nehodnocen</span>
                             )}
                           </div>
                           <button
@@ -102,7 +108,7 @@ export const RegistrDetailWorkers: React.FC<{ registr: RegistrState }> = ({ regi
                               setSelectedPracovnikForRating(prac);
                               setShowPracovnikRatingModal(true);
                             }}
-                            className="text-[11px] text-indigo-600 hover:text-indigo-800 font-extrabold flex items-center gap-1 hover:underline cursor-pointer"
+                            className="text-sm text-indigo-600 hover:text-indigo-800 font-extrabold flex items-center gap-1 hover:underline cursor-pointer"
                           >
                             <Star className="w-3.5 h-3.5 shrink-0 text-amber-500 fill-amber-400" />
                             <span>Hodnotit</span>
@@ -111,15 +117,15 @@ export const RegistrDetailWorkers: React.FC<{ registr: RegistrState }> = ({ regi
 
                         {pracReviews.length > 0 && (
                           <div className="pt-2 mt-2 border-t border-slate-200 space-y-1.5">
-                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Zkušenosti rodičů ({pracReviews.length}):</span>
+                            <span className="text-sm font-bold text-slate-500 uppercase tracking-wider block">Zkušenosti rodičů ({pracReviews.length}):</span>
                             <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
                               {pracReviews.map((rev: any) => (
                                 <div key={rev.id} className="bg-white border border-slate-100 rounded-xl p-2 space-y-1.5 shadow-2xs">
-                                  <div className="flex items-center justify-between text-[10px]">
+                                  <div className="flex items-center justify-between text-sm">
                                     <span className="font-extrabold text-amber-600">★ {rev.rating}/5</span>
                                     <span className="text-slate-400">{new Date(rev.createdAt).toLocaleDateString('cs-CZ')}</span>
                                   </div>
-                                  <div className="grid grid-cols-3 gap-1 text-[9px] text-slate-500 bg-slate-50 p-1 rounded-md text-center">
+                                  <div className="grid grid-cols-3 gap-1 text-sm text-slate-500 bg-slate-50 p-1 rounded-md text-center">
                                     <div>
                                       <span className="block font-semibold">Objektivita</span>
                                       <span>{rev.objektivita ?? rev.rating}/5</span>
@@ -134,7 +140,7 @@ export const RegistrDetailWorkers: React.FC<{ registr: RegistrState }> = ({ regi
                                     </div>
                                   </div>
                                   {rev.comment && (
-                                    <p className="text-[10.5px] text-slate-600 italic leading-snug">
+                                    <p className="text-sm text-slate-600 italic leading-snug">
                                       "{rev.comment}"
                                     </p>
                                   )}

@@ -27,13 +27,13 @@ export const RegistrAddPracovnikModal: React.FC<{ registr: RegistrState }> = ({ 
             </button>
 
             <div>
-              <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider">Kontaktní osoba / Pracovník</span>
+              <span className="text-sm font-bold text-indigo-600 uppercase tracking-wider">Kontaktní osoba / Pracovník</span>
               <h2 className="text-xl font-extrabold text-slate-900 mt-1">
                 Přidat pracovníka k: {selectedSubjekt.name}
               </h2>
             </div>
 
-            <form onSubmit={handleAddPracovnik} className="space-y-4 text-xs">
+            <form onSubmit={handleAddPracovnik} className="space-y-4 text-sm">
               <div className="space-y-1">
                 <label className="font-bold text-slate-800 block">Jméno a titul (např. Bc. Pavelková): *</label>
                 <input

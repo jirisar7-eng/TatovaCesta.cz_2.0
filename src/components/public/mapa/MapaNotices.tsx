@@ -23,7 +23,7 @@ export const MapaNotices: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
       {selectedSubjektId && targetedSubject && (
         <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4">
           {targetedSubjectHasCoords ? (
-            <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3 text-xs text-indigo-950">
+            <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3 text-sm text-indigo-950">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
                   <MapPin className="w-4 h-4" />
@@ -42,7 +42,7 @@ export const MapaNotices: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
                 <button
                   type="button"
                   onClick={() => setDetailSubjekt(targetedSubject)}
-                  className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer"
+                  className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition-colors cursor-pointer"
                 >
                   Otevřít detail
                 </button>
@@ -57,7 +57,7 @@ export const MapaNotices: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
               </div>
             </div>
           ) : (
-            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start justify-between gap-3 text-xs text-amber-900">
+            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start justify-between gap-3 text-sm text-amber-900">
               <div className="flex items-start gap-3">
                 <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5">
                   <AlertTriangle className="w-4 h-4" />
@@ -81,7 +81,7 @@ export const MapaNotices: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
                 <button
                   type="button"
                   onClick={() => setDetailSubjekt(targetedSubject)}
-                  className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer"
+                  className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-sm transition-colors cursor-pointer"
                 >
                   Zobrazit kontakty
                 </button>
@@ -101,7 +101,7 @@ export const MapaNotices: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
       {/* SUCCESS MESSAGE */}
       {successMessage && (
         <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4">
-          <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 p-4 rounded-2xl flex items-center justify-between text-xs font-bold">
+          <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 p-4 rounded-2xl flex items-center justify-between text-sm font-bold">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
               <span>{successMessage}</span>

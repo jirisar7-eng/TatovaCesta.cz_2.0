@@ -28,7 +28,7 @@ export const MapaAddPracovnikModal: React.FC<{ mapa: MapaState }> = ({ mapa }) =
             </button>
 
             <div>
-              <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider">
+              <span className="text-sm font-bold text-indigo-600 uppercase tracking-wider">
                 Kontaktní osoba / Pracovník
               </span>
               <h2 className="text-xl font-extrabold text-slate-900 mt-1">
@@ -36,7 +36,7 @@ export const MapaAddPracovnikModal: React.FC<{ mapa: MapaState }> = ({ mapa }) =
               </h2>
             </div>
 
-            <form onSubmit={handleAddPracovnik} className="space-y-4 text-xs">
+            <form onSubmit={handleAddPracovnik} className="space-y-4 text-sm">
               <div className="space-y-1">
                 <label className="font-bold text-slate-800 block">Jméno a titul: *</label>
                 <input

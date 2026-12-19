@@ -35,18 +35,18 @@ export const RegistrPracovnikRatingModal: React.FC<{ registr: RegistrState }> = 
             </button>
 
             <div>
-              <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider">Hodnocení jednání pracovníka</span>
+              <span className="text-sm font-bold text-indigo-600 uppercase tracking-wider">Hodnocení jednání pracovníka</span>
               <h2 className="text-xl font-extrabold text-slate-900 mt-1">
                 Hodnotit: {selectedPracovnikForRating.jmeno}
               </h2>
               {selectedPracovnikForRating.pozice && (
-                <p className="text-xs text-indigo-600 font-semibold">{selectedPracovnikForRating.pozice}</p>
+                <p className="text-sm text-indigo-600 font-semibold">{selectedPracovnikForRating.pozice}</p>
               )}
             </div>
 
-            <form onSubmit={handleAddPracovnikReview} className="space-y-4 text-xs">
+            <form onSubmit={handleAddPracovnikReview} className="space-y-4 text-sm">
               {/* Notice to user */}
-              <div className="bg-amber-50 border border-amber-200 text-amber-800 p-3.5 rounded-2xl flex gap-2 text-[11px] leading-relaxed">
+              <div className="bg-amber-50 border border-amber-200 text-amber-800 p-3.5 rounded-2xl flex gap-2 text-sm leading-relaxed">
                 <span className="font-bold shrink-0">⚠️ Upozornění:</span>
                 <span>Prosíme o dodržování věcnosti, slušnosti a konstruktivního tónu. Popisujte pouze svou přímou osobní zkušenost. Nepravdivá či vulgární hodnocení budou smazána.</span>
               </div>
@@ -163,7 +163,7 @@ export const RegistrPracovnikRatingModal: React.FC<{ registr: RegistrState }> = 
                   </button>
                 ) : (
                   <div className="flex flex-col items-end gap-2">
-                    <span className="text-amber-600 font-semibold text-xs">Pro přidání hodnocení se musíte přihlásit.</span>
+                    <span className="text-amber-600 font-semibold text-sm">Pro přidání hodnocení se musíte přihlásit.</span>
                     <button
                       type="button"
                       onClick={() => {

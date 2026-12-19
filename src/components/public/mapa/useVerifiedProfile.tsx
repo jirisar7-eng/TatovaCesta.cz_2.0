@@ -76,7 +76,7 @@ export const useVerifiedProfile = (detailSubjekt: Subjekt | null) => {
     if (parsed && typeof parsed === 'object' && ('monday' in parsed || 'tuesday' in parsed)) {
       return (
         <div className="space-y-2">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-sm">
             {DAY_CONFIG.map(({ key, label }) => {
               const day = (parsed as any)[key];
               if (!day) return null;
@@ -90,14 +90,14 @@ export const useVerifiedProfile = (detailSubjekt: Subjekt | null) => {
                           <span key={i} className="inline-block ml-1.5 first:ml-0">
                             {iv.from}–{iv.to}
                             {iv.type === 'APPOINTMENT_ONLY' && (
-                              <span className="text-[10px] text-amber-700 ml-1 font-normal">(pouze pro objednané)</span>
+                              <span className="text-sm text-amber-700 ml-1 font-normal">(pouze pro objednané)</span>
                             )}
                             {iv.type === 'FILING_OFFICE' && (
-                              <span className="text-[10px] text-indigo-700 ml-1 font-normal">(podatelna)</span>
+                              <span className="text-sm text-indigo-700 ml-1 font-normal">(podatelna)</span>
                             )}
                           </span>
                         ))}
-                        {day.note && <span className="text-[10px] text-slate-400 block sm:inline sm:ml-1 font-normal">({day.note})</span>}
+                        {day.note && <span className="text-sm text-slate-400 block sm:inline sm:ml-1 font-normal">({day.note})</span>}
                       </span>
                     ) : (
                       <span className="text-slate-400 italic">Zavřeno</span>
@@ -108,7 +108,7 @@ export const useVerifiedProfile = (detailSubjekt: Subjekt | null) => {
             })}
           </div>
           {parsed.irregularScheduleNote && (
-            <p className="text-[11px] text-slate-500 italic pt-1 border-t border-slate-100">
+            <p className="text-sm text-slate-500 italic pt-1 border-t border-slate-100">
               Poznámka: {parsed.irregularScheduleNote}
             </p>
           )}
@@ -119,7 +119,7 @@ export const useVerifiedProfile = (detailSubjekt: Subjekt | null) => {
     const textVal = typeof hoursData === 'string' ? hoursData : rawData;
     if (textVal) {
       return (
-        <pre className="text-xs text-slate-700 whitespace-pre-wrap font-sans bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+        <pre className="text-sm text-slate-700 whitespace-pre-wrap font-sans bg-slate-50 p-2.5 rounded-lg border border-slate-100">
           {textVal}
         </pre>
       );

@@ -66,13 +66,13 @@ export const MapaHeader: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
                       window.dispatchEvent(new Event('popstate'));
                     }
                   }}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-indigo-600 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 text-sm font-bold text-slate-500 hover:text-indigo-600 transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Zpět do registru subjektů</span>
                 </button>
                 <span className="text-slate-300">•</span>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">
+                <span className="inline-flex items-center gap-1 text-sm font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">
                   <MapPin className="w-3 h-3" />
                   <span>Interaktivní mapa ČR</span>
                 </span>
@@ -98,7 +98,7 @@ export const MapaHeader: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
                     window.dispatchEvent(new Event('popstate'));
                   }
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-2xl text-xs transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-2xl text-sm transition-colors cursor-pointer"
               >
                 <MapPin className="w-4 h-4 text-slate-500" />
                 <span>Tabulkový seznam</span>
@@ -241,7 +241,7 @@ export const MapaHeader: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
 
             {/* ADVANCED VERIFIED FILTERS (GAP-02) */}
             <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mr-1 flex items-center gap-1">
+              <span className="text-sm font-bold text-slate-500 uppercase tracking-wider mr-1 flex items-center gap-1">
                 <Filter className="w-3 h-3 text-slate-400" />
                 <span>Ověřené filtry:</span>
               </span>
@@ -296,7 +296,7 @@ export const MapaHeader: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
                   type="button"
                   id="filter-reset-advanced"
                   onClick={resetAdvancedFilters}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors cursor-pointer ml-auto sm:ml-2"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-sm font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors cursor-pointer ml-auto sm:ml-2"
                   title="Resetovat pokročilé filtry"
                 >
                   <RotateCcw className="w-3 h-3" />

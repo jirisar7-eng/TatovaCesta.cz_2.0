@@ -30,13 +30,13 @@ export const RegistrReviewModal: React.FC<{ registr: RegistrState }> = ({ regist
             </button>
 
             <div>
-              <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider">Věcné hodnocení</span>
+              <span className="text-sm font-bold text-indigo-600 uppercase tracking-wider">Věcné hodnocení</span>
               <h2 className="text-xl font-extrabold text-slate-900 mt-1">
                 Hodnocení: {showReviewModal.name}
               </h2>
             </div>
 
-            <form onSubmit={handleAddReview} className="space-y-4 text-xs">
+            <form onSubmit={handleAddReview} className="space-y-4 text-sm">
               {/* Overall rating */}
               <div className="space-y-1">
                 <label className="font-bold text-slate-800 block">Celkové hodnocení (1-5 hvězdiček):</label>
@@ -146,7 +146,7 @@ export const RegistrReviewModal: React.FC<{ registr: RegistrState }> = ({ regist
                   </button>
                 ) : (
                   <div className="flex flex-col items-end gap-2">
-                    <span className="text-amber-600 font-semibold text-xs">Pro přidání hodnocení se musíte přihlásit.</span>
+                    <span className="text-amber-600 font-semibold text-sm">Pro přidání hodnocení se musíte přihlásit.</span>
                     <button
                       type="button"
                       onClick={() => {

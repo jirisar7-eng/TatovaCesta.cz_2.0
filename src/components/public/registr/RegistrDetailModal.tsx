@@ -7,6 +7,7 @@ import { RegistrDetailVerified } from './RegistrDetailVerified';
 import { RegistrDetailWorkers } from './RegistrDetailWorkers';
 import { RegistrDetailReviews } from './RegistrDetailReviews';
 import type { RegistrState } from './useRegistrSubjektu';
+import { SubjektZdrojInfo } from '../SubjektZdrojInfo';
 
 export const RegistrDetailModal: React.FC<{ registr: RegistrState }> = ({ registr }) => {
   const {
@@ -27,6 +28,7 @@ export const RegistrDetailModal: React.FC<{ registr: RegistrState }> = ({ regist
             </button>
 
             <RegistrDetailHeader registr={registr} />
+            <SubjektZdrojInfo subjekt={selectedSubjekt} />
             <RegistrDetailVerified registr={registr} />
             <RegistrDetailWorkers registr={registr} />
             <RegistrDetailReviews registr={registr} />

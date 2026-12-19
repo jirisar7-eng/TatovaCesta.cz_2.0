@@ -34,16 +34,16 @@ export const RegistrAddSubjektModal: React.FC<{ registr: RegistrState }> = ({ re
             </button>
 
             <div>
-              <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider">Registr Opatrovnictví</span>
+              <span className="text-sm font-bold text-indigo-600 uppercase tracking-wider">Registr Opatrovnictví</span>
               <h2 className="text-xl font-extrabold text-slate-900 mt-1">
                 Přidat subjekt / Doporučit odborníka
               </h2>
             </div>
 
-            <form onSubmit={handleCreateSubjekt} className="space-y-4 text-xs">
+            <form onSubmit={handleCreateSubjekt} className="space-y-4 text-sm">
 
               {geocodeWarning && (
-                <div className="bg-amber-50 text-amber-800 p-3 rounded-xl border border-amber-200 text-xs flex flex-col gap-2">
+                <div className="bg-amber-50 text-amber-800 p-3 rounded-xl border border-amber-200 text-sm flex flex-col gap-2">
                   <span>{geocodeWarning}</span>
                   <div className="flex gap-2">
                     <button type="button" onClick={() => setGeocodeWarning(null)} className="px-3 py-1 bg-white rounded border border-amber-300 font-bold hover:bg-amber-100">Pokračovat a odeslat</button>
@@ -51,7 +51,7 @@ export const RegistrAddSubjektModal: React.FC<{ registr: RegistrState }> = ({ re
                 </div>
               )}
               {duplicateWarning && (
-                <div className="bg-red-50 text-red-800 p-3 rounded-xl border border-red-200 text-xs flex flex-col gap-2">
+                <div className="bg-red-50 text-red-800 p-3 rounded-xl border border-red-200 text-sm flex flex-col gap-2">
                   <span>⚠️ Podobný subjekt (<strong>{duplicateWarning.name}</strong>) již v registru existuje.</span>
                   <div className="flex gap-2">
                     <button type="button" onClick={() => { setDuplicateWarning(null); setShowAddSubjektModal(false); window.open('/mapa-subjektu?id=' + duplicateWarning.id, '_blank'); }} className="px-3 py-1 bg-white rounded border border-red-300 font-bold hover:bg-red-100">Zkontrolovat existující</button>

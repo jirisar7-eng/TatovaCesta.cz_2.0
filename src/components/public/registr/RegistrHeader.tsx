@@ -38,7 +38,7 @@ export const RegistrHeader: React.FC<{ registr: RegistrState }> = ({ registr }) 
       <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 sm:p-10 shadow-xl relative overflow-hidden">
         <div className="absolute right-0 top-0 translate-x-12 -translate-y-12 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="relative z-10 max-w-3xl space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 text-xs font-semibold">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 text-sm font-semibold">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
             <span>Ověřené zkušenosti rodičů & Transparentní registr</span>
           </div>
@@ -82,7 +82,7 @@ export const RegistrHeader: React.FC<{ registr: RegistrState }> = ({ registr }) 
       <div className="flex flex-wrap items-center gap-2 pb-2">
         <button
           onClick={() => setActiveType('ALL')}
-          className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
+          className={`px-4 py-2.5 rounded-2xl text-sm sm:text-sm font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
             activeType === 'ALL'
               ? 'bg-slate-900 text-white shadow-md'
               : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
@@ -100,7 +100,7 @@ export const RegistrHeader: React.FC<{ registr: RegistrState }> = ({ registr }) 
             <button
               key={typeKey}
               onClick={() => setActiveType(typeKey)}
-              className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
+              className={`px-4 py-2.5 rounded-2xl text-sm sm:text-sm font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
                 isActive
                   ? 'bg-slate-900 text-white shadow-md'
                   : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'

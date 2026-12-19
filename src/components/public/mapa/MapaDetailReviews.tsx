@@ -18,7 +18,7 @@ export const MapaDetailReviews: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
               </h3>
 
               {!detailSubjekt.reviews || detailSubjekt.reviews.length === 0 ? (
-                <p className="text-xs text-slate-500 italic py-4">
+                <p className="text-sm text-slate-500 italic py-4">
                   Zatím nebyly přidány žádné ověřené zkušenosti. Buďte první, kdo napíše hodnocení!
                 </p>
               ) : (
@@ -28,7 +28,7 @@ export const MapaDetailReviews: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
                       key={rev.id}
                       className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2"
                     >
-                      <div className="flex items-center justify-between text-xs">
+                      <div className="flex items-center justify-between text-sm">
                         <div className="flex items-center gap-2 font-bold text-slate-800">
                           <span className="text-amber-500 font-black">{rev.rating} ★</span>
                           <span>{rev.isAnonymous ? 'Anonymní rodič' : 'Ověřený rodič'}</span>
@@ -38,7 +38,7 @@ export const MapaDetailReviews: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2 py-1.5 border-y border-slate-200/60 text-[11px] text-slate-600">
+                      <div className="grid grid-cols-3 gap-2 py-1.5 border-y border-slate-200/60 text-sm text-slate-600">
                         <div>
                           <span className="text-slate-400 block">Střídavá péče:</span>
                           <span className="font-bold text-slate-800">{rev.supportSharedCare}/5</span>
@@ -54,7 +54,7 @@ export const MapaDetailReviews: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
                       </div>
 
                       {rev.comment && (
-                        <p className="text-xs text-slate-700 leading-relaxed pt-1">{rev.comment}</p>
+                        <p className="text-sm text-slate-700 leading-relaxed pt-1">{rev.comment}</p>
                       )}
                     </div>
                   ))}

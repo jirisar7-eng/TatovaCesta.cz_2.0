@@ -7,6 +7,7 @@ import { MapaDetailVerified } from './MapaDetailVerified';
 import { MapaDetailWorkers } from './MapaDetailWorkers';
 import { MapaDetailReviews } from './MapaDetailReviews';
 import type { MapaState } from './useMapaSubjektu';
+import { SubjektZdrojInfo } from '../SubjektZdrojInfo';
 
 export const MapaDetailModal: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
   const {
@@ -27,6 +28,7 @@ export const MapaDetailModal: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
             </button>
 
             <MapaDetailHeader mapa={mapa} />
+            <SubjektZdrojInfo subjekt={detailSubjekt} />
             <MapaDetailVerified mapa={mapa} />
             <MapaDetailWorkers mapa={mapa} />
             <MapaDetailReviews mapa={mapa} />
