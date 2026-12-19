@@ -57,7 +57,7 @@ export const UserSettingsView: React.FC<UserSettingsViewProps> = ({ user }) => {
   const handleLinkGoogle = async () => {
     setSecurityStatus(null);
     try {
-      const res = await loginWithGoogle();
+      const res = await loginWithGoogle({ link: true, returnUrl: '/portal/profil' });
       if (res.success) {
         setSecurityStatus({ type: 'success', text: 'Google účet byl úspěšně propojen.' });
         await fetchPasskeysAndAccounts();
@@ -72,7 +72,7 @@ export const UserSettingsView: React.FC<UserSettingsViewProps> = ({ user }) => {
   const handleLinkMicrosoft = async () => {
     setSecurityStatus(null);
     try {
-      const res = await loginWithMicrosoft();
+      const res = await loginWithMicrosoft({ link: true, returnUrl: '/portal/profil' });
       if (res.success) {
         setSecurityStatus({ type: 'success', text: 'Microsoft účet byl úspěšně propojen.' });
         await fetchPasskeysAndAccounts();

@@ -39,6 +39,7 @@ import { dbStore } from '../services/dbStore.ts';
 import { StateAdminHubService } from '../services/stateAdmin/StateAdminHubService.ts';
 import { OAuthService } from '../services/oauthService.ts';
 import { oauthRedirectUri } from '../services/oauthRedirect.ts';
+import { oauthEmailField, oauthIdField, parseOAuthLinkCookie, OAuthProvider } from '../services/oauthLinkedAccounts.ts';
 import { PasskeyService } from '../services/passkeyService.ts';
 import { TotpService } from '../services/totpService.ts';
 import { getDns, addDns, deleteDns } from '../controllers/dnsController.ts';
@@ -260,26 +261,57 @@ const respondWithPopupHtml = (res: any, data: any, customTargetUrl?: string) => 
 </html>`);
 };
 
+
+const oauthCookieOptions = { httpOnly: true, secure: true, sameSite: 'none' as const, signed: true, maxAge: 10 * 60 * 1000, path: '/' };
+
+function beginOAuth(req: AuthenticatedRequest, res: any, provider: OAuthProvider, state: string, returnUrl: string): string | null {
+  const linkRequested = req.query.link === '1' || req.query.link === 'true';
+  if (linkRequested && !req.user) return 'Pro propojení účtu se nejdřív přihlaste.';
+  res.cookie(`${provider}_oauth_state`, state, oauthCookieOptions);
+  res.cookie('oauth_return_url', returnUrl, oauthCookieOptions);
+  if (linkRequested && req.user) res.cookie('oauth_link_user', `${provider}:${req.user.id}`, oauthCookieOptions);
+  else res.clearCookie('oauth_link_user', { path: '/' });
+  return null;
+}
+
+async function resolveOAuthLinkingUser(req: AuthenticatedRequest, provider: OAuthProvider, returnUrl: string) {
+  const linkedUserId = parseOAuthLinkCookie(req.signedCookies.oauth_link_user, provider);
+  if (!linkedUserId) {
+    // Zpětná kompatibilita: starý odkaz z profilu bez link=1, ale jen z profilu.
+    return req.user && returnUrl.startsWith('/portal/profil') ? req.user : null;
+  }
+  if (req.user && req.user.id !== linkedUserId) throw new Error('Přihlášený účet se během propojení změnil. Zkuste to prosím znovu.');
+  const user = await AuthService.getUserById(linkedUserId);
+  if (!user) throw new Error('Účet pro propojení nebyl nalezen. Přihlaste se prosím znovu.');
+  return user;
+}
+
+async function linkOAuthAccount(user: any, provider: OAuthProvider, profile: any, cleanEmail: string) {
+  const idField = oauthIdField(provider); const emailField = oauthEmailField(provider);
+  if (isPrismaAvailable()) {
+    const others = await prisma.user.findMany({ where: { OR: [{ [idField]: profile.providerAccountId }, { email: cleanEmail }] } as any });
+    if (others.some((other: any) => other.id !== user.id)) throw new Error(`Tento ${provider === 'google' ? 'Google' : 'Microsoft'} účet již patří jinému uživatelskému profilu.`);
+    // Chyba zápisu nesmí skončit falešným úspěchem.
+    await prisma.user.update({ where: { id: user.id }, data: { [idField]: profile.providerAccountId, [emailField]: cleanEmail } as any });
+  } else {
+    const other = dbStore.users.find((u: any) => u.id !== user.id && (u[idField] === profile.providerAccountId || u.email.toLowerCase() === cleanEmail));
+    if (other) throw new Error(`Tento ${provider === 'google' ? 'Google' : 'Microsoft'} účet již patří jinému uživatelskému profilu.`);
+    const stored = dbStore.users.find((u: any) => u.id === user.id);
+    if (stored) { stored[idField] = profile.providerAccountId; stored[emailField] = cleanEmail; }
+  }
+  const existing = dbStore.accounts.find((a: any) => a.userId === user.id && a.provider === provider);
+  if (existing) { existing.providerAccountId = profile.providerAccountId; existing.email = cleanEmail; }
+  else dbStore.accounts.push({ id: 'acc-' + Date.now(), userId: user.id, provider, providerAccountId: profile.providerAccountId, email: cleanEmail });
+}
+
 router.get('/api/auth/google', async (req: AuthenticatedRequest, res) => {
   try {
     const redirectUri = oauthRedirectUri('google');
     const state = OAuthService.generateState();
     const returnUrl = safeLocalReturnUrl(req.query.returnUrl || req.query.redirect, '/dashboard');
 
-    res.cookie('google_oauth_state', state, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'none',
-      signed: true,
-      maxAge: 10 * 60 * 1000,
-    });
-    res.cookie('oauth_return_url', returnUrl, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'none',
-      signed: true,
-      maxAge: 10 * 60 * 1000,
-    });
+    const beginError = beginOAuth(req, res, 'google', state, returnUrl);
+    if (beginError) return res.status(401).json({ error: beginError });
 
     const url = OAuthService.getGoogleAuthUrl(redirectUri, state);
     return res.redirect(url);
@@ -294,20 +326,8 @@ router.get('/api/auth/google/url', async (req: AuthenticatedRequest, res) => {
     const state = OAuthService.generateState();
     const returnUrl = safeLocalReturnUrl(req.query.returnUrl || req.query.redirect, '/dashboard');
 
-    res.cookie('google_oauth_state', state, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'none',
-      signed: true,
-      maxAge: 10 * 60 * 1000,
-    });
-    res.cookie('oauth_return_url', returnUrl, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'none',
-      signed: true,
-      maxAge: 10 * 60 * 1000,
-    });
+    const beginError = beginOAuth(req, res, 'google', state, returnUrl);
+    if (beginError) return res.status(401).json({ error: beginError });
 
     const url = OAuthService.getGoogleAuthUrl(redirectUri, state);
     res.json({ url });
@@ -322,20 +342,8 @@ router.get('/api/auth/microsoft', async (req: AuthenticatedRequest, res) => {
     const state = OAuthService.generateState();
     const returnUrl = safeLocalReturnUrl(req.query.returnUrl || req.query.redirect, '/dashboard');
 
-    res.cookie('microsoft_oauth_state', state, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'none',
-      signed: true,
-      maxAge: 10 * 60 * 1000,
-    });
-    res.cookie('oauth_return_url', returnUrl, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'none',
-      signed: true,
-      maxAge: 10 * 60 * 1000,
-    });
+    const beginError = beginOAuth(req, res, 'microsoft', state, returnUrl);
+    if (beginError) return res.status(401).json({ error: beginError });
 
     const url = OAuthService.getMicrosoftAuthUrl(redirectUri, state);
     return res.redirect(url);
@@ -350,20 +358,8 @@ router.get('/api/auth/microsoft/url', async (req: AuthenticatedRequest, res) => 
     const state = OAuthService.generateState();
     const returnUrl = safeLocalReturnUrl(req.query.returnUrl || req.query.redirect, '/dashboard');
 
-    res.cookie('microsoft_oauth_state', state, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'none',
-      signed: true,
-      maxAge: 10 * 60 * 1000,
-    });
-    res.cookie('oauth_return_url', returnUrl, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'none',
-      signed: true,
-      maxAge: 10 * 60 * 1000,
-    });
+    const beginError = beginOAuth(req, res, 'microsoft', state, returnUrl);
+    if (beginError) return res.status(401).json({ error: beginError });
 
     const url = OAuthService.getMicrosoftAuthUrl(redirectUri, state);
     res.json({ url });
@@ -394,50 +390,19 @@ router.get(['/api/auth/google/callback', '/api/auth/callback/google'], async (re
       return respondWithPopupHtml(res, { success: false, error: 'Nepodařilo se získat platnou e-mailovou adresu z profilu Google.' }, returnUrl);
     }
 
-    // 1. Check if user is already logged in (Linking mode)
-    if (req.user) {
-      if (req.user.email.toLowerCase() !== cleanEmail) {
-        const otherUser = isPrismaAvailable()
-          ? await prisma.user.findUnique({ where: { email: cleanEmail } })
-          : dbStore.users.find(u => u.email.toLowerCase() === cleanEmail);
-
-        if (otherUser && otherUser.id !== req.user.id) {
-          return respondWithPopupHtml(res, { success: false, error: 'Tento Google účet již patří jinému uživatelskému profilu.' }, returnUrl);
-        }
-      }
-
-      // Track link in PostgreSQL (Prisma)
-      if (isPrismaAvailable()) {
-        try {
-          await prisma.user.update({
-            where: { id: req.user.id },
-            data: { googleId: profile.providerAccountId }
-          });
-        } catch (e) {
-          console.error('Failed to link Google account in DB:', e);
-        }
-      }
-
-      // Track link in dbStore
-      const existingAcc = dbStore.accounts.find(a => a.userId === req.user.id && a.provider === 'google');
-      if (!existingAcc) {
-        dbStore.accounts.push({
-          id: 'acc-' + Date.now(),
-          userId: req.user.id,
-          provider: 'google',
-          providerAccountId: profile.providerAccountId,
-          email: cleanEmail,
-        });
-      }
-
-      dbStore.logAudit('GOOGLE_ACCOUNT_LINKED', 'AUTH', `Uživatel si propojil Google účet: ${cleanEmail}`, req.user);
-      return respondWithPopupHtml(res, { success: true, user: req.user }, '/portal/nastaveni?success=google_linked');
+    // 1. Výslovné propojení s přihlášeným účtem (link cookie ze startu).
+    const linkingUser = await resolveOAuthLinkingUser(req, 'google', returnUrl);
+    res.clearCookie('oauth_link_user', { path: '/' });
+    if (linkingUser) {
+      await linkOAuthAccount(linkingUser, 'google', profile, cleanEmail);
+      dbStore.logAudit('GOOGLE_ACCOUNT_LINKED', 'AUTH', `Uživatel si propojil Google účet: ${cleanEmail}`, linkingUser);
+      return respondWithPopupHtml(res, { success: true, user: linkingUser, linkedProvider: 'google', linkedEmail: cleanEmail }, '/portal/profil?success=google_linked');
     }
 
     // 2. Logging in / Auto-Registration mode
     let user = isPrismaAvailable()
-      ? await prisma.user.findUnique({ where: { email: cleanEmail } })
-      : dbStore.users.find(u => u.email.toLowerCase() === cleanEmail);
+      ? (await prisma.user.findUnique({ where: { googleId: profile.providerAccountId } }) || await prisma.user.findUnique({ where: { email: cleanEmail } }))
+      : dbStore.users.find((u: any) => u.googleId === profile.providerAccountId || u.email.toLowerCase() === cleanEmail);
 
     if (!user) {
       // Safe Auto-Registration
@@ -452,6 +417,8 @@ router.get(['/api/auth/google/callback', '/api/auth/callback/google'], async (re
             role: 'USER',
             status: 'ACTIVE',
             avatar: avatarUrl,
+            googleId: profile.providerAccountId,
+            googleEmail: cleanEmail,
           }
         });
       } else {
@@ -479,6 +446,8 @@ router.get(['/api/auth/google/callback', '/api/auth/callback/google'], async (re
             where: { id: user.id },
             data: {
               lastLoginAt: new Date(),
+              googleId: profile.providerAccountId,
+              googleEmail: cleanEmail,
               ...(!user.avatar && profile.avatar ? { avatar: profile.avatar } : {}),
             }
           });
@@ -490,6 +459,7 @@ router.get(['/api/auth/google/callback', '/api/auth/callback/google'], async (re
 
     // Track linked account in dbStore for profile settings
     const existingAcc = dbStore.accounts.find(a => a.userId === user.id && a.provider === 'google');
+    if (existingAcc) { existingAcc.providerAccountId = profile.providerAccountId; existingAcc.email = cleanEmail; }
     if (!existingAcc) {
       dbStore.accounts.push({
         id: 'acc-' + Date.now(),
@@ -540,50 +510,19 @@ router.get(['/api/auth/microsoft/callback', '/api/auth/callback/microsoft'], asy
       return respondWithPopupHtml(res, { success: false, error: 'Nepodařilo se získat platnou e-mailovou adresu z profilu Microsoft.' }, returnUrl);
     }
 
-    // 1. Check if user is already logged in (Linking mode)
-    if (req.user) {
-      if (req.user.email.toLowerCase() !== cleanEmail) {
-        const otherUser = isPrismaAvailable()
-          ? await prisma.user.findUnique({ where: { email: cleanEmail } })
-          : dbStore.users.find(u => u.email.toLowerCase() === cleanEmail);
-
-        if (otherUser && otherUser.id !== req.user.id) {
-          return respondWithPopupHtml(res, { success: false, error: 'Tento Microsoft účet již patří jinému uživatelskému profilu.' }, returnUrl);
-        }
-      }
-
-      // Track link in PostgreSQL (Prisma)
-      if (isPrismaAvailable()) {
-        try {
-          await prisma.user.update({
-            where: { id: req.user.id },
-            data: { microsoftId: profile.providerAccountId }
-          });
-        } catch (e) {
-          console.error('Failed to link Microsoft account in DB:', e);
-        }
-      }
-
-      // Track link in dbStore
-      const existingAcc = dbStore.accounts.find(a => a.userId === req.user.id && a.provider === 'microsoft');
-      if (!existingAcc) {
-        dbStore.accounts.push({
-          id: 'acc-' + Date.now(),
-          userId: req.user.id,
-          provider: 'microsoft',
-          providerAccountId: profile.providerAccountId,
-          email: cleanEmail,
-        });
-      }
-
-      dbStore.logAudit('MICROSOFT_ACCOUNT_LINKED', 'AUTH', `Uživatel si propojil Microsoft účet: ${cleanEmail}`, req.user);
-      return respondWithPopupHtml(res, { success: true, user: req.user }, '/portal/nastaveni?success=microsoft_linked');
+    // 1. Výslovné propojení s přihlášeným účtem (link cookie ze startu).
+    const linkingUser = await resolveOAuthLinkingUser(req, 'microsoft', returnUrl);
+    res.clearCookie('oauth_link_user', { path: '/' });
+    if (linkingUser) {
+      await linkOAuthAccount(linkingUser, 'microsoft', profile, cleanEmail);
+      dbStore.logAudit('MICROSOFT_ACCOUNT_LINKED', 'AUTH', `Uživatel si propojil Microsoft účet: ${cleanEmail}`, linkingUser);
+      return respondWithPopupHtml(res, { success: true, user: linkingUser, linkedProvider: 'microsoft', linkedEmail: cleanEmail }, '/portal/profil?success=microsoft_linked');
     }
 
     // 2. Logging in / Auto-Registration mode
     let user = isPrismaAvailable()
-      ? await prisma.user.findUnique({ where: { email: cleanEmail } })
-      : dbStore.users.find(u => u.email.toLowerCase() === cleanEmail);
+      ? (await prisma.user.findUnique({ where: { microsoftId: profile.providerAccountId } }) || await prisma.user.findUnique({ where: { email: cleanEmail } }))
+      : dbStore.users.find((u: any) => u.microsoftId === profile.providerAccountId || u.email.toLowerCase() === cleanEmail);
 
     if (!user) {
       // Safe Auto-Registration
@@ -598,6 +537,8 @@ router.get(['/api/auth/microsoft/callback', '/api/auth/callback/microsoft'], asy
             role: 'USER',
             status: 'ACTIVE',
             avatar: avatarUrl,
+            microsoftId: profile.providerAccountId,
+            microsoftEmail: cleanEmail,
           }
         });
       } else {
@@ -625,6 +566,8 @@ router.get(['/api/auth/microsoft/callback', '/api/auth/callback/microsoft'], asy
             where: { id: user.id },
             data: {
               lastLoginAt: new Date(),
+              microsoftId: profile.providerAccountId,
+              microsoftEmail: cleanEmail,
               ...(!user.avatar && profile.avatar ? { avatar: profile.avatar } : {}),
             }
           });
@@ -636,6 +579,7 @@ router.get(['/api/auth/microsoft/callback', '/api/auth/callback/microsoft'], asy
 
     // Track linked account in dbStore for profile settings
     const existingAcc = dbStore.accounts.find(a => a.userId === user.id && a.provider === 'microsoft');
+    if (existingAcc) { existingAcc.providerAccountId = profile.providerAccountId; existingAcc.email = cleanEmail; }
     if (!existingAcc) {
       dbStore.accounts.push({
         id: 'acc-' + Date.now(),

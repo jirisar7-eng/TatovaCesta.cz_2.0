@@ -4,7 +4,7 @@ import {
   Unlink,
 } from 'lucide-react';
 
-export const SocialAccountsTab: React.FC<UseUserProfileReturn> = ({ linkedAccounts, handleLinkGoogle, handleLinkMicrosoft, handleUnlinkAccount }) => {
+export const SocialAccountsTab: React.FC<UseUserProfileReturn> = ({ linkedAccounts, handleLinkGoogle, handleLinkMicrosoft, handleUnlinkAccount, securityStatus }) => {
   return (
     <>
       {/* --- TAB 5: PROPOJENÉ SOCIÁLNÍ ÚČTY --- */}
@@ -18,6 +18,7 @@ export const SocialAccountsTab: React.FC<UseUserProfileReturn> = ({ linkedAccoun
               Propojte svůj profil s Google nebo Microsoft účtem pro jednoduché přihlášení jedním kliknutím.
             </p>
           </div>
+          {securityStatus && <div role="status" className={`p-3 rounded-xl border text-xs font-semibold ${securityStatus.type === 'success' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-red-50 text-red-800 border-red-200'}`}>{securityStatus.text}</div>}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Google Account */}

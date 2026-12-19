@@ -38,6 +38,7 @@ import { subjektService } from '../../services/subjektService.ts';
 import { dbStore } from '../../services/dbStore.ts';
 import { StateAdminHubService } from '../../services/stateAdmin/StateAdminHubService.ts';
 import { OAuthService } from '../../services/oauthService.ts';
+import { linkedAccountsFromSources, oauthEmailField, oauthIdField } from '../../services/oauthLinkedAccounts.ts';
 import { PasskeyService } from '../../services/passkeyService.ts';
 import { TotpService } from '../../services/totpService.ts';
 import { getDns, addDns, deleteDns } from '../../controllers/dnsController.ts';
@@ -50,33 +51,38 @@ const router = express.Router();
 
 router.get('/api/auth/accounts', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
-    const list = dbStore.accounts.filter(a => a.userId === (req.user as any).id);
-    const safeList = list.map((acc: any) => ({
-      provider: acc.provider,
-      email: acc.email,
-    }));
-    res.json({ success: true, accounts: safeList });
+    const userId = (req.user as any).id;
+    let dbUser: any = null;
+    if (isPrismaAvailable()) dbUser = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, googleId: true, googleEmail: true, microsoftId: true, microsoftEmail: true } as any });
+    const accounts = linkedAccountsFromSources(dbUser || req.user, dbStore.accounts.filter(a => a.userId === userId));
+    res.json({ success: true, accounts });
   } catch (err: any) {
     res.status(500).json({ error: err.message || 'Nelze načíst seznam propojených účtů.' });
   }
 });
 
-// Endpoint to unlink a social account
 router.delete('/api/auth/accounts/:provider', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
-    const { provider } = req.params;
-    const idx = dbStore.accounts.findIndex(a => a.userId === (req.user as any).id && a.provider === provider);
-    if (idx !== -1) {
-      dbStore.accounts.splice(idx, 1);
-      dbStore.logAudit('OAUTH_ACCOUNT_UNLINKED', 'AUTH', `Účet ${provider} byl úspěšně odpojen.`, req.user);
-      return res.json({ success: true });
+    const provider = req.params.provider;
+    if (provider !== 'google' && provider !== 'microsoft') return res.status(400).json({ error: 'Nepodporovaný poskytovatel.' });
+    const userId = (req.user as any).id;
+    let removed = false;
+    if (isPrismaAvailable()) {
+      const current: any = await prisma.user.findUnique({ where: { id: userId }, select: { [oauthIdField(provider)]: true } as any });
+      if (current?.[oauthIdField(provider)]) {
+        await prisma.user.update({ where: { id: userId }, data: { [oauthIdField(provider)]: null, [oauthEmailField(provider)]: null } as any });
+        removed = true;
+      }
     }
-    return res.status(404).json({ error: 'Propojený účet nebyl nalezen.' });
+    const idx = dbStore.accounts.findIndex(a => a.userId === userId && a.provider === provider);
+    if (idx !== -1) { dbStore.accounts.splice(idx, 1); removed = true; }
+    if (!removed) return res.status(404).json({ error: 'Propojený účet nebyl nalezen.' });
+    dbStore.logAudit('OAUTH_ACCOUNT_UNLINKED', 'AUTH', `Účet ${provider} byl úspěšně odpojen.`, req.user);
+    return res.json({ success: true });
   } catch (err: any) {
     res.status(500).json({ error: err.message || 'Nelze odpojit propojený účet.' });
   }
 });
-
 
 router.put('/api/users/me/preferences', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   if (!req.user?.id) return res.status(401).json({ error: 'Unauthorized' });

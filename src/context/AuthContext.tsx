@@ -75,8 +75,8 @@ interface AuthContextType {
   updateUserRole: (userId: string, role: UserRole) => Promise<void>;
   hasRole: (requiredRole: UserRole) => boolean;
   refreshMe: () => Promise<void>;
-  loginWithGoogle: () => Promise<AuthResult>;
-  loginWithMicrosoft: () => Promise<AuthResult>;
+  loginWithGoogle: (options?: { link?: boolean; returnUrl?: string }) => Promise<AuthResult>;
+  loginWithMicrosoft: (options?: { link?: boolean; returnUrl?: string }) => Promise<AuthResult>;
   registerPasskey: (name: string) => Promise<{ success: boolean; error?: string }>;
   loginWithPasskey: () => Promise<AuthResult>;
 }
@@ -362,12 +362,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return isMobileUa || (isTouch && isSmallScreen);
   };
 
-  const runOauthPopup = (urlEndpoint: string): Promise<AuthResult> => {
-    // 1. On mobile devices, avoid popups completely and use direct full-page redirection
+  const runOauthPopup = (urlEndpoint: string, options?: { link?: boolean; returnUrl?: string }): Promise<AuthResult> => {
+    const query = new URLSearchParams();
+    if (options?.link) query.set('link', '1');
+    if (options?.returnUrl) query.set('returnUrl', options.returnUrl);
+    const startEndpoint = query.toString() ? `${urlEndpoint}?${query}` : urlEndpoint;
+    const authHeaders = () => {
+      const token = localStorage.getItem('tatovacesta_auth_token');
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    };
+    // Mobil/tablet: nejdřív autentizovaně založit link cookie přes /url,
+    // teprve potom přesměrovat na Google/Microsoft. Jinak callback neví,
+    // ke kterému přihlášenému účtu má identitu připojit.
     if (isMobileDevice()) {
-      const directUrl = urlEndpoint.endsWith('/url') ? urlEndpoint.slice(0, -4) : urlEndpoint;
-      window.location.href = directUrl;
-      return new Promise<AuthResult>(() => {});
+      return (async () => {
+        const res = await apiFetch(startEndpoint, { headers: authHeaders() });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.url) return { success: false, error: data?.error || 'Nepodařilo se inicializovat propojení.' };
+        window.location.href = data.url;
+        return new Promise<AuthResult>(() => {});
+      })();
     }
 
     // 2. On desktop, open popup with message listener and active status polling fallback
@@ -382,7 +396,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
 
       try {
-        const res = await apiFetch(urlEndpoint);
+        const res = await apiFetch(startEndpoint, { headers: authHeaders() });
         if (!res.ok) {
           const data = await res.json().catch(() => null);
           return safeResolve({ success: false, error: data?.error || 'Nepodařilo se inicializovat přihlášení.' });
@@ -391,8 +405,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         
         popup = window.open(url, 'oauth_popup', 'width=600,height=700,status=yes,scrollbars=yes');
         if (!popup) {
-          // If popup is blocked by browser popup blocker, redirect directly in current window
-          window.location.href = urlEndpoint.endsWith('/url') ? urlEndpoint.slice(0, -4) : urlEndpoint;
+          window.location.href = url;
           return;
         }
       } catch (err: any) {
@@ -459,6 +472,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Check if popup closed by user or completed
         if (!popup || popup.closed) {
           cleanup();
+          if (options?.link) return safeResolve({ success: false, error: 'Okno propojení bylo zavřeno před dokončením.' });
           const user = await checkAuthStatus();
           if (user) {
             setCurrentUser(user);
@@ -471,7 +485,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         // Active polling every 2 seconds while popup is open
-        if (elapsedSeconds % 2 === 0) {
+        if (!options?.link && elapsedSeconds % 2 === 0) {
           const user = await checkAuthStatus();
           if (user) {
             cleanup();
@@ -499,13 +513,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
-  const loginWithGoogle = async (): Promise<AuthResult> => {
-    return runOauthPopup('/api/auth/google/url');
-  };
-
-  const loginWithMicrosoft = async (): Promise<AuthResult> => {
-    return runOauthPopup('/api/auth/microsoft/url');
-  };
+  const loginWithGoogle = async (options?: { link?: boolean; returnUrl?: string }): Promise<AuthResult> => runOauthPopup('/api/auth/google/url', options);
+  const loginWithMicrosoft = async (options?: { link?: boolean; returnUrl?: string }): Promise<AuthResult> => runOauthPopup('/api/auth/microsoft/url', options);
 
   const registerPasskey = async (name: string): Promise<{ success: boolean; error?: string }> => {
     try {

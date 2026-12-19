@@ -96,6 +96,13 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
 
   useEffect(() => {
     fetchPasskeysAndAccounts();
+    const params = new URLSearchParams(window.location.search);
+    const success = params.get('success');
+    if (success === 'google_linked' || success === 'microsoft_linked') {
+      setActiveTab('social');
+      setSecurityStatus({ type: 'success', text: `${success === 'google_linked' ? 'Google' : 'Microsoft'} účet byl úspěšně propojen.` });
+      window.history.replaceState({}, '', window.location.pathname);
+    }
   }, [user.id]);
 
   // Avatar generation
@@ -207,11 +214,12 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
   const handleLinkGoogle = async () => {
     setSecurityStatus(null);
     try {
-      const res = await loginWithGoogle();
+      const res = await loginWithGoogle({ link: true, returnUrl: '/portal/profil' });
       if (res.success) {
         setSecurityStatus({ type: 'success', text: 'Google účet byl úspěšně propojen.' });
         await fetchPasskeysAndAccounts();
       } else {
+        await fetchPasskeysAndAccounts();
         setSecurityStatus({ type: 'error', text: res.error || 'Propojení Google účtu selhalo.' });
       }
     } catch (err: any) {
@@ -222,11 +230,12 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
   const handleLinkMicrosoft = async () => {
     setSecurityStatus(null);
     try {
-      const res = await loginWithMicrosoft();
+      const res = await loginWithMicrosoft({ link: true, returnUrl: '/portal/profil' });
       if (res.success) {
         setSecurityStatus({ type: 'success', text: 'Microsoft účet byl úspěšně propojen.' });
         await fetchPasskeysAndAccounts();
       } else {
+        await fetchPasskeysAndAccounts();
         setSecurityStatus({ type: 'error', text: res.error || 'Propojení Microsoft účtu selhalo.' });
       }
     } catch (err: any) {
