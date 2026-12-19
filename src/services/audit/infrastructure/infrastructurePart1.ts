@@ -88,133 +88,18 @@ import { InfrastructureAuditServiceCore } from './infrastructureCore';
 
 export class InfrastructureAuditServicePart1 extends InfrastructureAuditServiceCore {
   /**
-   * 2. DOCKER AUDIT
+   * 2. KONTEJNERY: portál nemá Docker socket ani proxy, stav se proto
+   * z aplikace neověřuje. Správa běží v Cockpitu (terminál / Podman).
    */
   public static async auditDocker(): Promise<InfrastructureAuditResult['docker'] & { findings: AuditFinding[] }> {
-    const findings: AuditFinding[] = [];
-    let containersCount = 0;
-    let runningContainers = 0;
-    const containers: InfrastructureAuditResult['docker']['containers'] = [];
-    let systemStorage: any = null;
-
-    try {
-      const res = await this.callDockerApiReadOnly('/containers/json?all=true');
-      if (res.status !== 200 || !Array.isArray(res.data)) {
-        findings.push({
-          id: `infra-docker-unavailable-${Date.now()}`,
-          auditId: 'infra-audit-6e',
-          code: 'INFRA_CONTAINER_RUNTIME_UNAVAILABLE',
-          title: 'Rozhraní kontejnerového runtime neodpovědělo platným seznamem kontejnerů',
-          description: 'Stav kontejnerů nelze ověřit; audit proto nevydává kladný verdikt.',
-          severity: 'P2',
-          status: 'OPEN',
-          firstDetectedAt: new Date().toISOString(),
-          lastSeenAt: new Date().toISOString(),
-        });
-        return {
-          status: 'UNKNOWN',
-          containersCount: 0,
-          runningContainers: 0,
-          containers: [],
-          details: 'Rozhraní kontejnerového runtime je nedostupné nebo vrátilo neplatnou odpověď. Stav kontejnerů není ověřený.',
-          findings,
-        };
-      }
-      if (res.status === 200 && Array.isArray(res.data)) {
-        containersCount = res.data.length;
-        for (const c of res.data) {
-          const names = Array.isArray(c.Names) ? c.Names.join(', ') : (c.Names || c.Id || 'unknown');
-          const isRunning = c.State === 'running';
-          if (isRunning) runningContainers++;
-
-          const restartCount = c.RestartCount || 0;
-          containers.push({
-            id: String(c.Id || '').slice(0, 12),
-            name: sanitizeText(names.replace(/^\//, '')),
-            image: sanitizeText(c.Image || 'unknown'),
-            status: sanitizeText(c.Status || 'unknown'),
-            state: sanitizeText(c.State || 'unknown'),
-            restartCount,
-          });
-
-          if (!isRunning) {
-            findings.push({
-              id: `infra-docker-stopped-${c.Id?.slice(0, 8)}-${Date.now()}`,
-              auditId: 'infra-audit-6e',
-              code: 'INFRA_DOCKER_CONTAINER_STOPPED',
-              title: `Kontejner ${sanitizeText(names)} není v běhu`,
-              description: sanitizeText(`Kontejner ${names} je ve stavu '${c.State}' (${c.Status}).`),
-              severity: 'P2',
-              status: 'OPEN',
-              firstDetectedAt: new Date().toISOString(),
-              lastSeenAt: new Date().toISOString(),
-            });
-          }
-
-          if (restartCount > 5) {
-            findings.push({
-              id: `infra-docker-restarts-${c.Id?.slice(0, 8)}-${Date.now()}`,
-              auditId: 'infra-audit-6e',
-              code: 'INFRA_DOCKER_HIGH_RESTARTS',
-              title: `Vysoký počet restartů u kontejneru ${sanitizeText(names)}`,
-              description: sanitizeText(`Kontejner ${names} zaznamenal ${restartCount} restartů.`),
-              severity: 'P2',
-              status: 'OPEN',
-              firstDetectedAt: new Date().toISOString(),
-              lastSeenAt: new Date().toISOString(),
-            });
-          }
-        }
-      }
-
-      // Read system df
-      try {
-        const dfRes = await this.callDockerApiReadOnly('/system/df');
-        if (dfRes.status === 200) {
-          systemStorage = dfRes.data;
-        }
-      } catch {
-        // Safe fallback
-      }
-
-      const overallStatus = findings.some(f => f.severity === 'P1' || f.severity === 'P0')
-        ? 'FAIL'
-        : findings.length > 0
-        ? 'PASS_WITH_WARNINGS'
-        : 'PASS';
-
-      return {
-        status: overallStatus,
-        containersCount,
-        runningContainers,
-        containers,
-        systemStorage,
-        details: `Nalezeno ${containersCount} kontejnerů (${runningContainers} v běhu).`,
-        findings,
-      };
-    } catch (err: any) {
-      // Socket/API runtime nedostupné (např. ENOENT): pravdivě UNKNOWN,
-      // žádný vymyšlený kontejner a žádná interní cesta v detailu.
-      findings.push({
-        id: `infra-docker-unavailable-${Date.now()}`,
-        auditId: 'infra-audit-6e',
-        code: 'INFRA_CONTAINER_RUNTIME_UNAVAILABLE',
-        title: 'Rozhraní kontejnerového runtime je nedostupné',
-        description: 'Stav kontejnerů nelze ověřit; audit proto nevydává kladný verdikt.',
-        severity: 'P2',
-        status: 'OPEN',
-        firstDetectedAt: new Date().toISOString(),
-        lastSeenAt: new Date().toISOString(),
-      });
-      return {
-        status: 'UNKNOWN',
-        containersCount: 0,
-        runningContainers: 0,
-        containers: [],
-        details: 'Rozhraní kontejnerového runtime je nedostupné. Stav kontejnerů není ověřený.',
-        findings,
-      };
-    }
+    return {
+      status: 'UNKNOWN',
+      containersCount: 0,
+      runningContainers: 0,
+      containers: [],
+      details: 'Stav kontejnerů se z portálu neověřuje; správa serveru běží v Cockpitu (cockpit.tatovacesta.cz).',
+      findings: [],
+    };
   }
 
   /**

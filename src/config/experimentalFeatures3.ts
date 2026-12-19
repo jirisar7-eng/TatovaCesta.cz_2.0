@@ -302,8 +302,8 @@ export const EXPERIMENTAL_FEATURES_3: ExperimentalFeature[] = [
   },
   {
     id: 'system-health',
-    name: 'System Health & VPS Monitoring',
-    description: 'Sledování vytížení serveru, paměti, stavu Docker kontejnerů a databázové odezvy.',
+    name: 'System Health & Cockpit',
+    description: 'Rozcestník do Cockpitu pro server, terminál, kontejnery, logy a služby; portál server přímo neovládá.',
     category: 'platforma',
     status: 'BETA',
     route: '/administrace?tab=vps',
@@ -314,16 +314,16 @@ export const EXPERIMENTAL_FEATURES_3: ExperimentalFeature[] = [
     experimental: false,
     implementationNote: {
       works: [
-        'Přehled stavu kontejnerů a logů přes omezenou proxy v administraci',
+        'Odkazy do Cockpitu na přehled serveru, terminál, Podman, logy a služby',
         'Monitoring dostupnosti API endpointů a databázového spojení',
         'Bezpečnostní omezení: zákaz obecného shell exec endpointu',
       ],
       inProgressOrMissing: [
         'Automatická detekce memory leaků a proaktivní upozornění správce',
       ],
-      technicalDetails: 'Dostupné v administrativním panelu pod záložkou VPS.',
+      technicalDetails: 'Dostupné v administraci pod záložkou Server & Cockpit; stav serveru se z portálu neověřuje.',
     },
-    tags: ['Platforma', 'VPS', 'Monitoring'],
+    tags: ['Platforma', 'Cockpit', 'Server'],
   },
   {
     id: 'notifications',

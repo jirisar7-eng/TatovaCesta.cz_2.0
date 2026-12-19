@@ -124,7 +124,7 @@ export const InfrastructureOverview: React.FC = () => {
               </span>
             </div>
             <p className="text-xs text-indigo-200 mt-0.5">
-              Auditor infrastruktury běží v 100% read-only režimu. Zákaz mutací Docker socketu, databáze i sítě.
+              Auditor infrastruktury běží v read-only režimu a server přímo neovládá; správa běží v Cockpitu.
             </p>
           </div>
         </div>
@@ -181,7 +181,7 @@ export const InfrastructureOverview: React.FC = () => {
           </div>
         </div>
 
-        {/* Card 2: Docker */}
+        {/* Card 2: Kontejnery přes Cockpit */}
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -189,7 +189,7 @@ export const InfrastructureOverview: React.FC = () => {
                 <Box className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-xs font-black uppercase text-slate-900 tracking-wider">2. Docker Diagnostic</h4>
+                <h4 className="text-xs font-black uppercase text-slate-900 tracking-wider">2. Kontejnery / Cockpit</h4>
                 <p className="text-[11px] text-slate-500">Kontejnery & Stav</p>
               </div>
             </div>
@@ -198,11 +198,11 @@ export const InfrastructureOverview: React.FC = () => {
           <div className="text-xs space-y-2 border-t border-slate-100 pt-3 text-slate-700">
             <div className="flex justify-between">
               <span className="text-slate-500">Kontejnery celkem:</span>
-              <span className="font-bold">{data.docker.containersCount}</span>
+              <span className="font-bold">{data.docker.status === 'UNKNOWN' ? 'neověřeno' : data.docker.containersCount}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-slate-500">V běhu:</span>
-              <span className="font-bold text-emerald-600">{data.docker.runningContainers}</span>
+              <span className="font-bold text-emerald-600">{data.docker.status === 'UNKNOWN' ? 'neověřeno' : data.docker.runningContainers}</span>
             </div>
             <p className="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg font-mono leading-tight">
               {data.docker.details}
@@ -334,8 +334,8 @@ export const InfrastructureOverview: React.FC = () => {
                 <Terminal className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-xs font-black uppercase text-slate-900 tracking-wider">7. Dozzle & Logy</h4>
-                <p className="text-[11px] text-slate-500">Sanitizace & 0-PII</p>
+                <h4 className="text-xs font-black uppercase text-slate-900 tracking-wider">7. Logy / Cockpit</h4>
+                <p className="text-[11px] text-slate-500">Systémové logy v Cockpitu</p>
               </div>
             </div>
             {renderStatusBadge(data.logs.status)}
@@ -343,15 +343,15 @@ export const InfrastructureOverview: React.FC = () => {
           <div className="text-xs space-y-2 border-t border-slate-100 pt-3 text-slate-700">
             <div className="flex justify-between">
               <span className="text-slate-500">Analyzované záznamy:</span>
-              <span className="font-bold">{data.logs.analyzedEntries}</span>
+              <span className="font-bold">{data.logs.status === 'UNKNOWN' ? 'neověřeno' : data.logs.analyzedEntries}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Sanitizace secretů (0-PII):</span>
-              <span className="font-bold text-emerald-600">VERIFIKOVÁNO</span>
+              <span className="text-slate-500">Analýza z portálu:</span>
+              <span className="font-bold text-slate-900">{data.logs.status === 'UNKNOWN' ? 'NEBĚŽÍ' : 'VERIFIKOVÁNO'}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-slate-500">Počet chyb v logu:</span>
-              <span className="font-bold">{data.logs.errorCount}</span>
+              <span className="font-bold">{data.logs.status === 'UNKNOWN' ? 'neověřeno' : data.logs.errorCount}</span>
             </div>
             {data.logs.sampleErrorSnippet && (
               <p className="text-[10px] text-rose-700 bg-rose-50 p-2 rounded border border-rose-100 font-mono truncate">

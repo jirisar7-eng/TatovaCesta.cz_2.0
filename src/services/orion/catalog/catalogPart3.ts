@@ -108,8 +108,8 @@ export const ORION_CATALOG_PART3: Partial<Record<ControlPlaneCapability, OrionCa
   },
   'vps.write': {
     capabilityId: 'vps.write',
-    name: 'Správa VPS a operací',
-    description: 'Restart služeb, zásahy na serveru a údržbové operace',
+    name: 'Správa serveru přes Cockpit',
+    description: 'Zásahy na serveru jen ručně v Cockpitu po schválení; portál je sám neprovádí',
     requiredPermission: 'vps.write',
     riskLevel: 'CRITICAL',
     requiresHumanApproval: true,

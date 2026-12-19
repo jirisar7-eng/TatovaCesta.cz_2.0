@@ -348,7 +348,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
     id: 'sec-system',
     title: 'Systém & DevSecOps',
     emoji: '⚙️',
-    description: 'Globální nastavení, moduly, e-mail, DNS, VPS a GitHub Publisher',
+    description: 'Globální nastavení, moduly, e-mail, DNS, Cockpit a GitHub Publisher',
     icon: Settings,
     items: [
       {
@@ -384,12 +384,12 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
       },
       {
         id: 'vps',
-        title: 'VPS & Systém',
-        subtitle: 'Monitoring serveru, PM2, Caddy procesy a hardware',
+        title: 'Server & Cockpit',
+        subtitle: 'Odkazy do Cockpitu: terminál, kontejnery, logy a služby',
         icon: Terminal,
         badge: { text: 'SUPER_ADMIN', variant: 'rose' },
         requiredRole: 'SUPER_ADMIN',
-        keywords: ['vps', 'server', 'pm2', 'caddy', 'docker', 'cpu', 'ram', 'hardware', 'restart'],
+        keywords: ['vps', 'server', 'cockpit', 'terminál', 'kontejnery', 'podman', 'logy', 'služby'],
       },
       {
         id: 'github',

@@ -23,8 +23,7 @@ services:
       MAILCOW_INTERNAL_TLS_VERIFY: ${MAILCOW_INTERNAL_TLS_VERIFY:-}
       MAILCOW_INTERNAL_TLS_NAME: ${MAILCOW_INTERNAL_TLS_NAME:-}
       MAILCOW_INTERNAL_CA: ${MAILCOW_INTERNAL_CA:-}
-      # Natvrdo omezená proxy: staré DOCKER_HOST z .env nesmí vrátit přímý socket.
-      DOCKER_HOST: http://docker-proxy:2375
+      # Správa serveru běží v Cockpitu; aplikace nemá Docker socket ani proxy k němu.
       MAILCOW_API_KEY: ${MAILCOW_API_KEY:-}
       # GitHub Publisher: cíl je veřejná informace, token patří jen do
       # serverového .env (fine-grained, jen tento repozitář, Contents RW).
@@ -39,21 +38,6 @@ services:
       - mailcow_network
     depends_on:
       - postgres
-  # Omezená proxy k Docker socketu: jen seznam/logy kontejnerů a restart.
-  # Socket se do aplikace nikdy nepřipojuje přímo a proxy nemá veřejný port.
-  docker-proxy:
-    image: tecnativa/docker-socket-proxy:latest
-    container_name: tatovacesta_docker_proxy
-    restart: always
-    environment:
-      CONTAINERS: 1
-      ALLOW_RESTARTS: 1
-      POST: 0
-      LOG_LEVEL: warning
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    networks:
-      - default
   postgres:
     image: postgres:16-alpine
     container_name: postgres_prod3

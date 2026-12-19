@@ -67,7 +67,6 @@ import customModuleRoutes from './src/routes/customModuleRoutes';
 import subjektRoutes from './src/routes/subjektRoutes';
 import caseRoutes from './src/routes/caseRoutes';
 import coparentRoutes from './src/routes/coparentRoutes';
-import adminVpsRoutes from './src/routes/adminVpsRoutes';
 import adminRoutes from './src/routes/adminRoutes';
 import qaRoutes from './src/routes/qaRoutes';
 import agentRoutes from './src/routes/agentRoutes';
@@ -231,7 +230,6 @@ app.use('/api/admin/ai', adminAiRoutes);
 
 // --- INCIDENTS & HANDOVER LOGS ENDPOINTS ---
 app.use(incidentRoutes);
-app.use('/api/admin/vps', adminVpsRoutes);
 app.use(['/api/admin/audits', '/api/admin/audit-center'], auditCenterRoutes);
 app.use('/api/admin/orion', orionRoutes);
 app.use('/api/orion', orionGlobalRoutes);

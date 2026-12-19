@@ -68,28 +68,29 @@ describe('Mailcow: žádná natvrdo interní adresa, pravdivý nedostupný stav'
   });
 });
 
-describe('VPS: žádné tvrzení Podman, žádná interní adresa v UI/API', () => {
-  test('routes ani UI neobsahují výchozí interní adresu ani podmanApiUrl', () => {
-    for (const path of ['src/routes/adminVpsRoutes.ts', 'src/components/admin/VpsManagement.tsx']) {
-      const src = read(path);
-      assert.ok(!src.includes('10.211.2.130'), path);
-      assert.ok(!src.includes('podmanApiUrl'), path);
-      assert.ok(!src.includes('Podman API'), path);
-    }
+describe('Server: správa přes Cockpit, žádný runtime v portálu', () => {
+  test('UI je rozcestník do Cockpitu bez interní adresy a bez runtime API', () => {
+    const ui = read('src/components/admin/CockpitManagement.tsx');
+    assert.ok(!ui.includes('10.211.2.130'));
+    assert.ok(!ui.includes('/api/admin/vps'));
+    assert.ok(ui.includes('Server přes Cockpit'));
+    assert.ok(ui.includes('Stav Cockpitu ani kontejnerů se z této stránky neověřuje'));
   });
 
-  test('bez konfigurace runtime API routes vrací NOT_CONFIGURED stav, ne falešné OK', () => {
-    const src = read('src/routes/adminVpsRoutes.ts');
-    assert.ok(src.includes('NOT_CONFIGURED_MESSAGE'));
-    assert.ok(src.includes('getContainerApiUrl(): string | null'));
-    // restart musí ověřit odpověď runtime
-    assert.ok(src.includes('restartStatus >= 200 && restartStatus < 300'));
+  test('compose nemá docker-proxy ani socket a server nemá VPS routy', () => {
+    const compose = read('docker-compose.prod.yml');
+    assert.ok(!compose.includes('docker-proxy'));
+    assert.ok(!compose.includes('docker.sock'));
+    assert.ok(!read('server.ts').includes('adminVpsRoutes'));
   });
 
-  test('infrastrukturní audit: nedostupný socket není PASS s vymyšleným kontejnerem', () => {
-    const src = read('src/services/audit/infrastructure/infrastructurePart1.ts');
-    assert.ok(!src.includes('Isolated Container'));
-    assert.ok(src.includes("status: 'UNKNOWN'"));
+  test('infrastrukturní audit: kontejnery a logy jsou UNKNOWN, ne falešný PASS', () => {
+    const part1 = read('src/services/audit/infrastructure/infrastructurePart1.ts');
+    assert.ok(!part1.includes('Isolated Container'));
+    assert.ok(part1.includes("status: 'UNKNOWN'"));
+    assert.ok(part1.includes('Stav kontejnerů se z portálu neověřuje'));
+    const part3 = read('src/services/audit/infrastructure/infrastructurePart3.ts');
+    assert.ok(part3.includes('Logy se z portálu neanalyzují'));
     const mailcow = read('src/services/audit/infrastructure/infrastructurePart2.ts');
     assert.ok(mailcow.includes("healthResult.healthy ? 'PASS' : 'FAIL'"));
   });

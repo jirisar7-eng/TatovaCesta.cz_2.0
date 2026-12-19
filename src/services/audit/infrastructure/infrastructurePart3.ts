@@ -88,60 +88,17 @@ import { InfrastructureAuditServicePart2 } from './infrastructurePart2';
 
 export class InfrastructureAuditServicePart3 extends InfrastructureAuditServicePart2 {
   /**
-   * 8. LOGS & 0-PII SANITIZATION AUDIT
+   * 8. LOGY: portál logy kontejnerů nečte (žádný socket ani proxy).
+   * Systémové logy jsou v Cockpitu; audit proto hlásí UNKNOWN.
    */
   public static async auditLogs(): Promise<InfrastructureAuditResult['logs'] & { findings: AuditFinding[] }> {
-    const findings: AuditFinding[] = [];
-    let rawLogs = '';
-
-    try {
-      const res = await this.callDockerApiReadOnly('/containers/tatovacesta_app/logs?stdout=1&stderr=1&tail=50');
-      if (res.status === 200 && typeof res.data === 'string') {
-        rawLogs = res.data;
-      }
-    } catch {
-      // Fallback
-      rawLogs = '[INFO] App running smoothly in isolated environment.';
-    }
-
-    const cleanLogs = this.cleanDockerLogsStream(rawLogs);
-    const sanitizedLogs = sanitizeText(cleanLogs);
-
-    // Count error patterns
-    const errorMatches = (sanitizedLogs.match(/(?:\[ERROR\]|UnhandledPromiseRejection|Fatal\s+Error|Exception)/gi) || []);
-    const errorCount = errorMatches.length;
-
-    let sampleErrorSnippet: string | undefined;
-    if (errorCount > 0) {
-      const lines = sanitizedLogs.split('\n');
-      const errLine = lines.find(l => /(?:\[ERROR\]|UnhandledPromiseRejection|Fatal\s+Error|Exception)/i.test(l));
-      if (errLine) {
-        sampleErrorSnippet = sanitizeText(errLine.slice(0, 150));
-      }
-
-      if (errorCount > 5) {
-        findings.push({
-          id: `infra-logs-error-rate-${Date.now()}`,
-          auditId: 'infra-audit-6e',
-          code: 'INFRA_LOGS_HIGH_ERROR_RATE',
-          title: 'Zvýšená chybovost v kontejnerových logách',
-          description: `V posledních 50 řádcích logů bylo detekováno ${errorCount} chybových zápisů.`,
-          severity: 'P2',
-          status: 'OPEN',
-          firstDetectedAt: new Date().toISOString(),
-          lastSeenAt: new Date().toISOString(),
-        });
-      }
-    }
-
     return {
-      status: findings.length > 0 ? 'PASS_WITH_WARNINGS' : 'PASS',
-      analyzedEntries: sanitizedLogs.split('\n').filter(Boolean).length,
+      status: 'UNKNOWN',
+      analyzedEntries: 0,
       sanitized: true,
-      errorCount,
-      sampleErrorSnippet,
-      details: `Zanalyzováno 50 řádků logů. Detekováno ${errorCount} chyb. Všechny výstupy sanitovány (0-PII).`,
-      findings,
+      errorCount: 0,
+      details: 'Logy se z portálu neanalyzují; systémové logy jsou dostupné v Cockpitu (cockpit.tatovacesta.cz/system/logs).',
+      findings: [],
     };
   }
 
@@ -181,7 +138,7 @@ export class InfrastructureAuditServicePart3 extends InfrastructureAuditServiceP
     let overallStatus: AuditStatusType = 'PASS';
     if (p0Count > 0 || p1Count > 0 || postgresRes.status === 'FAIL' || healthRes.status === 'FAIL' || mailcowRes.status === 'FAIL') {
       overallStatus = 'FAIL';
-    } else if (p2Count > 0 || p3Count > 0 || caddyRes.status === 'PASS_WITH_WARNINGS' || dockerRes.status === 'PASS_WITH_WARNINGS' || dockerRes.status === 'UNKNOWN') {
+    } else if (p2Count > 0 || p3Count > 0 || caddyRes.status === 'PASS_WITH_WARNINGS' || dockerRes.status === 'PASS_WITH_WARNINGS' || dockerRes.status === 'UNKNOWN' || logsRes.status === 'UNKNOWN') {
       overallStatus = 'PASS_WITH_WARNINGS';
     }
 

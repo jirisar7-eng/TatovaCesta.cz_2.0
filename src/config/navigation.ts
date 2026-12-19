@@ -132,7 +132,7 @@ export const NAVIGATION_ITEMS: NavItem[] = [
   { id: 'sub-10-1', labelKey: 'Přehled & CMS', url: '/administrace', order: 131, target: '_self', isExternal: false, parentId: 'cat-10', visibility: 'admin' },
   { id: 'sub-10-2', labelKey: 'Správa uživatelů & RBAC', url: '/admin/users', order: 132, target: '_self', isExternal: false, parentId: 'cat-10', visibility: 'admin' },
   { id: 'sub-10-3', labelKey: 'AI Context & Administrace', url: '/ai-admin', order: 133, target: '_self', isExternal: false, parentId: 'cat-10', visibility: 'admin' },
-  { id: 'sub-10-4', labelKey: 'VPS & Server Management', url: '/admin/vps', order: 134, target: '_self', isExternal: false, parentId: 'cat-10', visibility: 'admin', requiredRoles: SUPER_ADMIN_ROLES },
+  { id: 'sub-10-4', labelKey: 'Server & Cockpit', url: '/admin/vps', order: 134, target: '_self', isExternal: false, parentId: 'cat-10', visibility: 'admin', requiredRoles: SUPER_ADMIN_ROLES },
 ];
 
 /**
@@ -142,7 +142,7 @@ export function isNavItemVisible(item: NavItem, auth: NavAuthContext): boolean {
   const role = auth.role || null;
   const isAuth = auth.isAuthenticated;
 
-  // 1. VPS route requires super admin / system admin / admin
+  // 1. Server/Cockpit route requires super admin / system admin / admin
   if (item.url === '/admin/vps') {
     return isAuth && !!role && SUPER_ADMIN_ROLES.includes(role);
   }

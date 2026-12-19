@@ -37,7 +37,7 @@ import { TemplateManager } from './TemplateManager';
 import { CustomModuleManager } from './CustomModuleManager';
 import { SubjektManager } from './SubjektManager';
 import { ContactModerationManager } from './ContactModerationManager';
-import { VpsManagement } from './VpsManagement';
+import { CockpitManagement } from './CockpitManagement';
 import { TestRunnerCard } from './TestRunnerCard';
 import { QADashboard } from './qa/QADashboard';
 import { AiContextManager } from './AiContextManager';
@@ -255,7 +255,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onN
 
                 <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-slate-500 uppercase">VPS Prostředí</span>
+                    <span className="text-xs font-bold text-slate-500 uppercase">Server / Cockpit</span>
                     <Server className="w-5 h-5 text-emerald-600" />
                   </div>
                   <span className="text-sm sm:text-base font-bold text-slate-900 block font-mono truncate">
@@ -263,7 +263,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onN
                   </span>
                   <span className="text-[11px] text-emerald-600 block mt-1.5 font-semibold flex items-center gap-1">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    PostgreSQL 16 & Caddy OK
+                    Správa přes Cockpit
                   </span>
                 </div>
               </div>
@@ -437,7 +437,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onN
           {activeTab === 'modules' && <ModuleManager onNavigate={onNavigate} />}
           {activeTab === 'mailcow' && <MailcowManager initialName={mailcowInitName} />}
           {activeTab === 'dns' && <DnsManagementPage />}
-          {activeTab === 'vps' && <VpsManagement />}
+          {activeTab === 'vps' && <CockpitManagement />}
           {activeTab === 'github' && <GitHubPublisher />}
 
           {/* 🏛️ Team Center Slot */}
