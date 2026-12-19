@@ -214,7 +214,7 @@ describe('AI P0/P1 hardening', () => {
     const model = readFileSync(
       new URL('../src/components/sofie/sofieChatModel.ts', import.meta.url), 'utf8'
     );
-    assert.ok(model.includes("m.source === 'AI'"), 'globální Sofie musí zobrazovat zdroj odpovědi');
+    assert.ok(model.includes("m.source === 'AI_PORTAL'") && model.includes('není to Sofie'), 'globální Sofie musí zobrazovat zdroj odpovědi');
 
     const orionRoutes = readFileSync(
       new URL('../src/routes/orionGlobalRoutes.ts', import.meta.url), 'utf8'

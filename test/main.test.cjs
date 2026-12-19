@@ -22,10 +22,10 @@ test('Static Analysis - Nutrition (Alimony) Calculator', (t) => {
 
 test('Static Analysis - PWA & API Cache Protection', (t) => {
   const sw = fs.readFileSync('public/sw.js', 'utf8');
-  assert.ok(sw.includes('if (event.request.method !== \'GET\')'), 'SW must ignore non-GET');
+  assert.ok(/if \((event\.)?request\.method !== 'GET'\)/.test(sw), 'SW must ignore non-GET');
   assert.ok(sw.includes('/api'), 'SW must ignore /api');
-  assert.ok(sw.includes('/auth/'), 'SW must ignore /auth/');
-  assert.ok(sw.includes('/mfa'), 'SW must ignore /mfa');
+  assert.ok(sw.includes("'/auth'"), 'SW must treat /auth as sensitive');
+  assert.ok(sw.includes("'/mfa'"), 'SW must treat /mfa as sensitive');
 });
 
 test('Static Analysis - Authentication & RBAC', (t) => {

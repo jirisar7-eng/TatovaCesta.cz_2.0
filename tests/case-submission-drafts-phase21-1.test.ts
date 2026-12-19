@@ -60,6 +60,10 @@ describe('Phase 21.1 – Case Submission Drafts & Versioning', () => {
     dbStore.users = dbStore.users.filter(u => u.id !== 'user-1' && u.id !== 'user-2' && u.id !== 'user-admin');
     dbStore.users.push(user1, user2, adminUser);
 
+    // Demo spis byl z produkce odstraněn; test si vlastní spis zakládá sám.
+    dbStore.cases = dbStore.cases.filter(c => c.id !== testCaseId);
+    dbStore.cases.push({ id: testCaseId, ownerId: user1.id, title: 'Testovací spis', status: 'ACTIVE', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() } as any);
+
     tokenUser1 = AuthService.generateToken(user1);
     tokenUser2 = AuthService.generateToken(user2);
   });

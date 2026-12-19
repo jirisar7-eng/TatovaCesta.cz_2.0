@@ -78,11 +78,14 @@ test('PHASE 04E — TEAM CENTER COMPREHENSIVE SECURITY REGRESSION & PRODUCTION R
     // musí být podmíněné isAuthorizedTeam (žádný odkaz pro běžné uživatele).
     const standardControls = readFileSync(join(process.cwd(), 'src/components/header/StandardControls.tsx'), 'utf8');
     const compactControls = readFileSync(join(process.cwd(), 'src/components/header/CompactControls.tsx'), 'utf8');
+    const userDropdown = readFileSync(join(process.cwd(), 'src/components/header/UserDropdown.tsx'), 'utf8');
 
     assert.match(headerContent, /isAuthorizedTeam/, 'Header must check isAuthorizedTeam');
     assert.match(headerContent, /isAuthorizedTeam=\{isAuthorizedTeam\}/, 'Header must pass isAuthorizedTeam to controls');
     assert.match(standardControls, /isAuthorizedTeam &&[\s\S]*?\/team/, 'StandardControls must link to /team only for authorized team');
-    assert.match(compactControls, /isAuthorizedTeam &&[\s\S]*?\/team/, 'CompactControls must link to /team only for authorized team');
+    // Mobil: odkaz /team je v profilovém menu (UserDropdown), CompactControls ho jen předává.
+    assert.match(compactControls, /isAuthorizedTeam=\{isAuthorizedTeam\}/, 'CompactControls must pass isAuthorizedTeam to UserDropdown');
+    assert.match(userDropdown, /showLayerLinks && isAuthorizedTeam &&[\s\S]*?\/team/, 'UserDropdown must link to /team only for authorized team');
     assert.match(appContent, /currentView === 'team'/, 'App.tsx must support team view');
     assert.match(teamSlotContent, /TeamCenterDashboard/, 'TeamCenterSlot must embed TeamCenterDashboard');
   });

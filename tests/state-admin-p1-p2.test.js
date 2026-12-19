@@ -24,7 +24,7 @@ import { StateAdminApiClient } from '../src/services/stateAdmin/StateAdminApiCli
 import { StateAdminHubService } from '../src/services/stateAdmin/StateAdminHubService.js';
 
 // POINT 1 & 9: Official Upstream Values & Provenance (P1 MSp & P2 ČSÚ)
-test('Point 1 & 9: P1 MSp indicators contain exact official values and verifiable provenance', async () => {
+test('Point 1 & 9: P1 MSp indicators contain exact official values and verifiable provenance', { skip: process.env.LIVE_TESTS === '1' ? false : 'živý upstream MSp/ČSÚ – spusť s LIVE_TESTS=1' }, async () => {
   const result = await JusticeOpenDataConnector.getJudicialStatistics('ALL');
   assert.strictEqual(result.success, true, 'P1 fetch must succeed');
   assert.strictEqual(result.source, 'P1_JUSTICE');
@@ -72,7 +72,7 @@ test('Point 1 & 9: P1 MSp indicators contain exact official values and verifiabl
   }
 });
 
-test('Point 1 & 9: P2 ČSÚ indicators contain exact official demographic values and provenance', async () => {
+test('Point 1 & 9: P2 ČSÚ indicators contain exact official demographic values and provenance', { skip: process.env.LIVE_TESTS === '1' ? false : 'živý upstream MSp/ČSÚ – spusť s LIVE_TESTS=1' }, async () => {
   const result = await CsuNkodConnector.getDemographicStatistics();
   assert.strictEqual(result.success, true, 'P2 fetch must succeed');
   assert.strictEqual(result.source, 'P2_CSU_NKOD');

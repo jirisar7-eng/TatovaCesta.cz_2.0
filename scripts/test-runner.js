@@ -15,7 +15,8 @@ if (true) {
 
 const tests = [
   { cmd: 'node', args: ['--test', 'test/main.test.cjs'], name: 'Static & Security Integrity (PWA, Disclaimers, Auth, RBAC)' },
-  { cmd: 'node', args: ['run_security_tests.cjs'], name: 'Security & Audit Integrations' },
+  // Živý test proti běžícímu serveru na :3000 – jen s LIVE_TESTS=1, jinak by CI padalo bez serveru.
+  ...(process.env.LIVE_TESTS === '1' ? [{ cmd: 'node', args: ['run_security_tests.cjs'], name: 'Security & Audit Integrations (live)' }] : []),
   { cmd: 'npx', args: ['tsx', '--test', 'tests/state-admin-p1-p2.test.js'], name: 'State Administration API Hub (P1 & P2 Connectors)' },
   { cmd: 'node', args: ['scripts/test-mapa-subjektu.cjs'], name: 'Mapa Subjektů & Registr Integration' },
   { cmd: 'npx', args: ['tsx', '--test', 'tests/judgment-case-sync.test.ts'], name: 'Judgment AI Extractor -> Case Persistence Integration' },
