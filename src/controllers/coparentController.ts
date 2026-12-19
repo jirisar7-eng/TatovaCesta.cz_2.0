@@ -159,7 +159,13 @@ export class CoParentController {
         spaceId = space.id;
       }
       const invite: any = await CoParentService.createInvite(spaceId, req.user!.id, email, role || 'PARENT');
-      res.status(201).json({ success: true, code: invite.code, invite });
+      // emailSent pravdivě říká, jestli e-mail s kódem odešel (bez SMTP
+      // false) — UI podle toho volí text, kód ukazuje vždy jako zálohu.
+      res.status(201).json({
+        success: true, code: invite.code, invite,
+        emailSent: invite.emailSent === true,
+        ...(invite.emailSkipped ? { emailSkipped: invite.emailSkipped } : {}),
+      });
     } catch (err: any) {
       handleError(res, err, 'Chyba při vytváření pozvánky.');
     }

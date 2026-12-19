@@ -44,7 +44,11 @@ export const COPARENT_HANDOVER_STATUSES = ['SCHEDULED', 'COMPLETED', 'DELAYED', 
 export const COPARENT_MOODS = ['HAPPY', 'CALM', 'TIRED', 'SAD', 'ANGRY'] as const;
 
 export class CoParentSharingService {
-  /** Čekající pozvánky prostoru (bez kódu — ten zná jen zvoucí z vytvoření). */
+  /**
+   * Čekající pozvánky prostoru včetně kódu — jen pro ověřeného člena
+   * (assertMember). Kód musí být v UI vidět, jinak ho zvoucí nemůže
+   * předat, když e-mail nedorazí (Jiří 19. 12. 2026).
+   */
   public static async listPendingInvites(spaceId: string, userId: string) {
     const p = requireDb();
     await CoParentService.assertMember(spaceId, userId);
@@ -56,7 +60,8 @@ export class CoParentSharingService {
     return stripSensitive((invites || [])
       .filter((inv: any) => new Date(inv.expiresAt) > now)
       .map((inv: any) => ({
-        id: inv.id, email: inv.email, role: inv.role, invitedBy: inv.invitedBy,
+        id: inv.id, email: inv.email, role: inv.role, code: inv.code,
+        invitedBy: inv.invitedBy,
         expiresAt: inv.expiresAt, createdAt: inv.createdAt,
       })));
   }

@@ -8,6 +8,7 @@ import {
 } from './pushEvents';
 import { buildAgreementContent, custodyLabel, scheduleLabel } from './coparent/agreementText';
 import { generateCareEvents } from './care/careEventsFromJudgment';
+import { buildCoParentInviteEmail, sendPortalEmail } from './emailService';
 
 // CoParent P0/P1 (18. 12. 2026):
 // - každá operace nad prostorem ověřuje členství volajícího (owner nebo member),
@@ -16,6 +17,15 @@ import { generateCareEvents } from './care/careEventsFromJudgment';
 // - export má stabilní tvar a SHA-256 kontrolní součet obsahu (ne „úřední otisk“).
 
 export const COPARENT_ROLES = ['PARENT', 'FATHER', 'MOTHER', 'MEDIATOR', 'LAWYER'] as const;
+
+/** České názvy rolí pozvaného (UI výběr i e-mail pozvánky). */
+export const COPARENT_ROLE_LABELS: Record<(typeof COPARENT_ROLES)[number], string> = {
+  PARENT: 'Rodič',
+  FATHER: 'Otec',
+  MOTHER: 'Matka',
+  MEDIATOR: 'Mediátor',
+  LAWYER: 'Advokát / právní zástupce',
+};
 export const COPARENT_CONFLICT_MODES = ['COOPERATION', 'DISAGREEMENT', 'HIGH_CONFLICT'] as const;
 export const COPARENT_REQUEST_TYPES = ['SCHEDULE_CHANGE', 'EXPENSE_APPROVAL', 'AGREEMENT_MODIFICATION', 'OTHER'] as const;
 export const COPARENT_DECISIONS = ['APPROVED', 'REJECTED'] as const;
@@ -283,7 +293,9 @@ export class CoParentService {
           orderBy: { createdAt: 'desc' },
         })).filter((inv: any) => new Date(inv.expiresAt) > new Date())
           .map((inv: any) => ({
-            id: inv.id, email: inv.email, role: inv.role,
+            // Kód vidí jen ověřený člen prostoru (assertMember výše) —
+            // Jiří ho v UI nikde neviděl, takže pozvánku nemohl předat.
+            id: inv.id, email: inv.email, role: inv.role, code: inv.code,
             invitedBy: inv.invitedBy, expiresAt: inv.expiresAt, createdAt: inv.createdAt,
           }))
       : [];
@@ -558,8 +570,16 @@ export class CoParentService {
    * Pozvánka: roli určuje zvoucí (allowlist), e-mail pozvaného se při přijetí
    * ověřuje proti účtu. Limit 5 pozvánek / hodinu na zvoucího (vedle IP limitu
    * na routě). Kód se do audit logu nezapisuje.
+   *
+   * Po vytvoření se pozvanému odešle e-mail s kódem (Jiří 19. 12. 2026:
+   * „Měl by se poslat email“). Bez nastaveného SMTP se pravdivě vrací
+   * emailSent=false a kód zůstává viditelný zvoucímu v UI jako záloha —
+   * selhání e-mailu vytvořenou pozvánku nikdy neruší.
    */
-  public static async createInvite(spaceId: string, userId: string, email: string, role: string = 'PARENT') {
+  public static async createInvite(
+    spaceId: string, userId: string, email: string, role: string = 'PARENT',
+    deps: { sendEmail?: typeof sendPortalEmail } = {},
+  ) {
     const p = requireDb();
     const normalizedEmail = String(email || '').trim().toLowerCase();
     if (!EMAIL_RE.test(normalizedEmail)) {
@@ -617,9 +637,44 @@ export class CoParentService {
         expiresAt,
       },
     });
+    // E-mail s kódem pozvanému. Jakékoli selhání (chybějící SMTP, chyba
+    // odeslání) jen pravdivě ohlásíme v emailSent/emailSkipped — pozvánka
+    // platí dál a kód je vidět v UI čekajících pozvánek.
+    let emailSent = false;
+    let emailSkipped: string | undefined;
+    try {
+      let inviterName: string | null = null;
+      const userDelegate = getDelegate(p, 'user');
+      if (userDelegate?.findUnique) {
+        const inviter = await userDelegate.findUnique({
+          where: { id: userId }, select: { name: true },
+        }).catch(() => null);
+        inviterName = inviter?.name || null;
+      }
+      const mail = buildCoParentInviteEmail({
+        code,
+        roleLabel: COPARENT_ROLE_LABELS[role as (typeof COPARENT_ROLES)[number]] || role,
+        expiresAt,
+        inviterName,
+      });
+      const result = await (deps.sendEmail ?? sendPortalEmail)(
+        normalizedEmail, mail.subject, mail.html, mail.text,
+      );
+      emailSent = result.sent === true;
+      if (!emailSent) emailSkipped = result.skipped || 'send-failed';
+    } catch {
+      emailSent = false;
+      emailSkipped = 'send-failed';
+    }
+
     await audit(p, spaceId, userId, 'INVITE_CREATED', 'CoParentInvite', invite.id,
-      `Vytvořena pozvánka pro ${normalizedEmail} s rolí ${role}.`);
-    return stripSensitive(invite);
+      `Vytvořena pozvánka pro ${normalizedEmail} s rolí ${role}. `
+      + (emailSent ? 'E-mail s kódem odeslán.' : 'E-mail s kódem se neodeslal (kód předá zvoucí).'));
+    return stripSensitive({
+      ...invite,
+      emailSent,
+      ...(emailSkipped ? { emailSkipped } : {}),
+    });
   }
 
   /**
@@ -725,7 +780,9 @@ export class CoParentService {
           orderBy: { createdAt: 'desc' },
         })).filter((inv: any) => new Date(inv.expiresAt) > new Date())
           .map((inv: any) => ({
-            id: inv.id, email: inv.email, role: inv.role,
+            // Kód vidí jen ověřený člen prostoru (assertMember výše) —
+            // Jiří ho v UI nikde neviděl, takže pozvánku nemohl předat.
+            id: inv.id, email: inv.email, role: inv.role, code: inv.code,
             invitedBy: inv.invitedBy, expiresAt: inv.expiresAt, createdAt: inv.createdAt,
           }))
       : [];

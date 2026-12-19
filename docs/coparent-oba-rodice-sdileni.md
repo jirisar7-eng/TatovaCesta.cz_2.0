@@ -6,9 +6,14 @@ Stav k 19. 12. 2026 (lokálně, runtime na produkci NOT_VERIFIED).
 
 1. V přehledu CoParent Hubu je karta „Rodiče v tomto prostoru“ s tlačítkem
    **Pozvat druhého rodiče** (dřív bylo pozvání schované jen v Nastavení).
-2. Pozvánka se vytváří na e-mail druhého rodiče s rolí (rodič/otec/matka/
-   mediátor/advokát). Kód platí 48 hodin a zvoucí ho předává sám —
-   e-mail se automaticky neodesílá.
+2. Pozvánka se vytváří na e-mail pozvaného s rolí (rodič/otec/matka/
+   mediátor/advokát — fungují všechny). Kód platí 48 hodin a pozvanému
+   se posílá e-mailem s kódem, rolí a odkazem na portál. Bez nastaveného
+   SMTP na serveru se e-mail neodešle a UI to pravdivě ohlásí
+   (`emailSent: false`); kód je v tom případě vidět zvoucímu hned po
+   vytvoření i u čekajících pozvánek v přehledu a Nastavení (monospace,
+   kopírovatelný) — vidí ho jen ověření členové prostoru. Selhání
+   e-mailu pozvánku neruší a kód se nikdy nezapisuje do audit logu.
 3. Přijmout pozvánku může účet, jehož hlavní **nebo propojený
    Google/Microsoft e-mail** odpovídá e-mailu pozvánky.
 4. Po přijetí se druhý rodič přepne přímo do sdíleného prostoru.
@@ -39,7 +44,8 @@ vy)“.
 ## API
 
 - `GET /api/coparent/spaces` — prostory uživatele (sdílené první)
-- `GET /api/coparent/invite/pending?spaceId=` — čekající pozvánky bez kódu
+- `GET /api/coparent/invite/pending?spaceId=` — čekající pozvánky včetně kódu (jen člen prostoru)
+- `POST /api/coparent/invite/create` — vytvoření pozvánky + e-mail s kódem; odpověď nese `code` a pravdivé `emailSent`
 - `POST /api/coparent/invite/revoke` — zneplatnění pozvánky
 - `POST /api/coparent/members/remove` — odebrání člena / opuštění prostoru
 - `POST /api/coparent/children|events|handovers|items|daily-updates|documents`

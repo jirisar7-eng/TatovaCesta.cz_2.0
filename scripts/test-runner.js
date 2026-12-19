@@ -75,6 +75,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/judgment-vyrok-pdf.test.ts'], name: 'Import rozsudku: výrok je autorita, ne odůvodnění (PDF)' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/majitel-pristup-admin.test.ts'], name: 'Přístup majitele SUPER_ADMIN_OWNER do administrace (GitHub Publisher)' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/admin-prehled-vylepseny.test.ts'], name: 'Přehled administrace: živý stav, role, pravdivé texty' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/coparent-pozvanky-email.test.ts'], name: 'CoParent pozvánky e-mailem, viditelný kód, všechny role' }
 ];
 
 let failed = false;

@@ -193,7 +193,7 @@ test('pozvánka: propojený Google e-mail, ne sám sebe, ne stávajícího člen
   assert.ok(fake.shared.members.some((m: any) => m.userId === 'babicka-1'));
 });
 
-test('čekající pozvánky bez kódu, zneplatnění a odebrání člena', async () => {
+test('čekající pozvánky s kódem jen pro člena, zneplatnění a odebrání člena', async () => {
   const fake = makeFakeDb();
   setPrismaClientForTest(fake.db);
 
@@ -201,7 +201,7 @@ test('čekající pozvánky bez kódu, zneplatnění a odebrání člena', async
   const pending: any[] = await CoParentSharingService.listPendingInvites('space-shared', mother.id) as any[];
   assert.equal(pending.length, 1);
   assert.equal(pending[0].email, 'novy@example.cz');
-  assert.ok(!('code' in pending[0]), 'seznam pozvánek nesmí nést kód');
+  assert.equal(pending[0].code, invite.code, 'člen prostoru kód čekající pozvánky vidí');
   await assert.rejects(
     () => CoParentSharingService.listPendingInvites('space-shared', stranger.id),
     /Nejste členem/,

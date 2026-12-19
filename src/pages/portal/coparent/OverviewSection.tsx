@@ -44,10 +44,20 @@ export const OverviewSection: React.FC<{ cp: CoParentState }> = ({ cp }) => {
                     : 'Zatím jste v prostoru sami. Pozvěte druhého rodiče — po přijetí pozvánky budete sdílet kalendář, předání, výdaje, zprávy, dohody i dokumenty.'}
                 </p>
                 {(dashboard?.pendingInvites?.length || 0) > 0 && (
-                  <p className="text-sm text-amber-800 mt-2">
-                    Čeká na přijetí: {dashboard.pendingInvites.map((i: any) => i.email).join(', ')}.
-                    Kód předejte druhému rodiči sami; přijmout ho může jen účet s tímto e-mailem.
-                  </p>
+                  <div className="text-sm text-amber-800 mt-2 space-y-1">
+                    {dashboard.pendingInvites.map((i: any) => (
+                      <p key={i.id}>
+                        Čeká na přijetí: <span className="font-bold">{i.email}</span>
+                        {i.code && (
+                          <>
+                            {' '}· kód pozvánky:{' '}
+                            <code className="font-mono font-bold tracking-wider text-blue-900 bg-blue-50 border border-blue-200 rounded-lg px-2 py-0.5 select-all">{i.code}</code>
+                          </>
+                        )}
+                      </p>
+                    ))}
+                    <p>Pozvánku posíláme e-mailem; kód je tu i v Nastavení jako záloha. Přijmout ji může jen účet s pozvaným e-mailem.</p>
+                  </div>
                 )}
               </div>
               <div className="flex flex-col gap-2 shrink-0">

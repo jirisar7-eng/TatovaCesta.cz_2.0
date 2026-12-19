@@ -297,7 +297,8 @@ test('UI: žádná vymyšlená data, schvalování v UI, BIFF pravdivě', () => 
 
   const inviteModal = read('src/components/coparent/InviteModal.tsx');
   assert.ok(!inviteModal.includes('CP-849201'), 'žádný falešný kód pozvánky');
-  assert.match(inviteModal, /e-mail se automaticky neodesílá/);
+  assert.ok(!inviteModal.includes('e-mail se automaticky neodesílá'), 'pozvánka se posílá e-mailem');
+  assert.match(inviteModal, /emailSent/, 'modal pravdivě hlásí odeslání e-mailu');
   assert.match(inviteModal, /role/);
 
   const landing = read('src/components/public/CoParentPublicLandingView.tsx');

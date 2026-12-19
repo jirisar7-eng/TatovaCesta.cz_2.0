@@ -77,6 +77,52 @@ export function buildNotificationEmail(payload: PushPayload): { subject: string;
   return { subject, html, text };
 }
 
+/**
+ * E-mail s pozvánkou do CoParent prostoru: kód, role česky, platnost 48 h
+ * a odkaz na portál. Přijmout ji může jen účet s pozvaným e-mailem (hlavním
+ * nebo propojeným Google/Microsoft). Vše interpolované se escapuje.
+ */
+export function buildCoParentInviteEmail(input: {
+  code: string;
+  roleLabel: string;
+  expiresAt: Date;
+  inviterName?: string | null;
+}): { subject: string; html: string; text: string } {
+  const link = safePortalUrl('/coparent-hub');
+  const expiresLabel = new Date(input.expiresAt).toLocaleString('cs-CZ', { timeZone: 'Europe/Prague' });
+  const inviter = String(input.inviterName || '').trim();
+  const intro = inviter
+    ? `${inviter} vás pozval(a) do společného prostoru CoParent na portálu Táta má právo.`
+    : 'Byli jste pozváni do společného prostoru CoParent na portálu Táta má právo.';
+  const subject = 'Pozvánka do CoParent prostoru — Táta má právo';
+  const text = [
+    'Dobrý den,',
+    '',
+    intro,
+    `Vaše role v prostoru: ${input.roleLabel}.`,
+    '',
+    `Kód pozvánky: ${input.code}`,
+    `Kód platí 48 hodin, do ${expiresLabel}.`,
+    '',
+    `Pozvánku přijmete na portálu: ${link}`,
+    'Přihlásit se musíte účtem, jehož e-mail odpovídá adrese, na kterou byla pozvánka vytvořena (platí i propojený Google/Microsoft e-mail v profilu). V CoParent Hubu pak v Nastavení zadáte kód pozvánky.',
+    '',
+    'Pokud jste pozvánku nečekali, e-mail ignorujte — bez vašeho přijetí se nic nesdílí.',
+    'Informace na portálu nejsou právní poradenství.',
+  ].join('\n');
+  const html = `<div style="font-family:Arial,sans-serif;color:#0f172a;max-width:560px">`
+    + `<h1 style="font-size:20px">Pozvánka do CoParent prostoru</h1>`
+    + `<p>Dobrý den,</p>`
+    + `<p>${escapeHtml(intro)}</p>`
+    + `<p>Vaše role v prostoru: <strong>${escapeHtml(input.roleLabel)}</strong>.</p>`
+    + `<p style="font-size:28px;font-weight:bold;letter-spacing:2px;font-family:monospace;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:12px;padding:14px 20px;text-align:center">${escapeHtml(input.code)}</p>`
+    + `<p>Kód platí <strong>48 hodin</strong>, do ${escapeHtml(expiresLabel)}.</p>`
+    + `<p><a href="${escapeHtml(link)}" style="display:inline-block;background:#1e3a8a;color:#fff;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:bold">Otevřít CoParent Hub</a></p>`
+    + `<p>Přihlásit se musíte účtem, jehož e-mail odpovídá adrese, na kterou byla pozvánka vytvořena (platí i propojený Google/Microsoft e-mail v profilu). V CoParent Hubu pak v Nastavení zadáte kód pozvánky.</p>`
+    + `<p style="color:#64748b;font-size:14px">Pokud jste pozvánku nečekali, e-mail ignorujte — bez vašeho přijetí se nic nesdílí. Informace na portálu nejsou právní poradenství.</p></div>`;
+  return { subject, html, text };
+}
+
 const sendEmail = async (to: string, subject: string, html: string, text: string) =>
   (await sendPortalEmail(to, subject, html, text)).sent;
 

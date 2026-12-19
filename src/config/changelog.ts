@@ -59,6 +59,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'Škola, školka a informovanost rodiče; lékařská péče, OČR a dokumentace',
           'Výzkumy citové vazby a přespávání',
           'CoParent Hub — společný nástroj rodičů: zprávy, žádosti, výdaje, dohody a pozvánky',
+          'CoParent pozvánky chodí pozvanému e-mailem s kódem, rolí (rodič/otec/matka/mediátor/advokát) a platností 48 hodin; kód je vidět i u čekajících pozvánek v přehledu a Nastavení jako záloha a portál pravdivě hlásí, když se e-mail neodeslal',
           'Kalkulačka výživného',
           'Finanční a majetkové vypořádání (SJM)',
           'Deeskalační komunikace podle metody B.I.F.F.',

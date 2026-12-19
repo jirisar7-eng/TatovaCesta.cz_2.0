@@ -22,6 +22,8 @@ export const InviteModal: React.FC<InviteModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [inviteCode, setInviteCode] = useState<string | null>(null);
+  const [emailSent, setEmailSent] = useState<boolean | null>(null);
+  const [emailSkipped, setEmailSkipped] = useState<string | null>(null);
   const [step, setStep] = useState<'FORM' | 'SUCCESS'>('FORM');
   const [copied, setCopied] = useState(false);
 
@@ -32,6 +34,8 @@ export const InviteModal: React.FC<InviteModalProps> = ({
       setLoading(false);
       setError(null);
       setInviteCode(null);
+      setEmailSent(null);
+      setEmailSkipped(null);
       setStep('FORM');
       setCopied(false);
     }
@@ -73,6 +77,9 @@ export const InviteModal: React.FC<InviteModalProps> = ({
         throw new Error('Server nevrátil kód pozvánky. Pozvánka nebyla vytvořena, zkuste to prosím znovu.');
       }
       setInviteCode(generatedCode);
+      // Pravdivý stav odeslání e-mailu ze serveru (bez SMTP false).
+      setEmailSent(data.emailSent === true || data.invite?.emailSent === true);
+      setEmailSkipped(data.emailSkipped || data.invite?.emailSkipped || null);
       setStep('SUCCESS');
 
       if (onSuccess) {
@@ -114,7 +121,7 @@ export const InviteModal: React.FC<InviteModalProps> = ({
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
             <Users className="w-5 h-5 text-blue-900" />
-            Pozvat spolurodiče do prostoru
+            Pozvat do spolurodičovského prostoru
           </h3>
           <button
             type="button"
@@ -127,7 +134,7 @@ export const InviteModal: React.FC<InviteModalProps> = ({
 
         {/* Description */}
         <p className="text-xs text-slate-600">
-          Vygenerujte kód pozvánky pro druhého rodiče a předejte mu ho sami — e-mail se automaticky neodesílá. E-mail slouží k ověření, že pozvánku přijímá pozvaná osoba. Platnost kódu je 48 hodin.
+          Pozvánku s kódem pošleme pozvanému e-mailem. Kód uvidíte i tady a v Nastavení u čekajících pozvánek, takže ho můžete předat i sami. Přijmout ji může jen účet se zadaným e-mailem (platí i propojený Google/Microsoft). Platnost kódu je 48 hodin.
         </p>
 
         {/* STEP 1: FORM */}
@@ -135,7 +142,7 @@ export const InviteModal: React.FC<InviteModalProps> = ({
           <form onSubmit={handleCreateInvite} className="space-y-4">
             <div>
               <label className="block text-2xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                E-mail druhého rodiče
+                E-mail pozvaného
               </label>
               <input
                 type="email"
@@ -183,10 +190,10 @@ export const InviteModal: React.FC<InviteModalProps> = ({
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Generuji kód...
+                  Vytvářím pozvánku...
                 </>
               ) : (
-                'Vygenerovat kód a pozvánku'
+                'Vytvořit pozvánku a odeslat e-mail'
               )}
             </button>
           </form>
@@ -194,7 +201,7 @@ export const InviteModal: React.FC<InviteModalProps> = ({
           /* STEP 2: SUCCESS VIEW */
           <div className="p-6 bg-slate-50 border border-slate-200 rounded-2xl text-center space-y-4">
             <div className="text-2xs font-bold uppercase tracking-wider text-slate-500">
-              Vygenerovaný párovací kód
+              Kód pozvánky
             </div>
 
             {/* Highlighted code frame */}
@@ -204,7 +211,10 @@ export const InviteModal: React.FC<InviteModalProps> = ({
 
             {/* Info text */}
             <p className="text-xs text-slate-600 font-medium">
-              Tento kód předejte druhému rodiči sami (e-mail se neodeslal). Přijmout ho může jen účet se zadaným e-mailem. Platnost je 48 hodin.
+              {emailSent
+                ? `Pozvánku s tímto kódem jsme odeslali e-mailem na ${email.trim()}. Kód tu máte i jako zálohu a najdete ho v Nastavení u čekajících pozvánek.`
+                : `E-mail se nepodařilo odeslat${emailSkipped === 'smtp-not-configured' ? ' (odesílání e-mailů není na serveru nastavené)' : ''}. Kód proto předejte pozvanému sami — najdete ho i v Nastavení u čekajících pozvánek.`}
+              {' '}Přijmout ji může jen účet se zadaným e-mailem (platí i propojený Google/Microsoft). Platnost je 48 hodin.
             </p>
 
             {/* Copy button */}
