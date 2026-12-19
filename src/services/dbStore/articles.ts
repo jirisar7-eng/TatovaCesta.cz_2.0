@@ -222,4 +222,79 @@ export const defaultArticles: Article[] = [
     createdAt: '2026-12-19T11:57:00.000Z',
     updatedAt: '2026-12-19T11:57:00.000Z',
   },
+  {
+    // NÁVRH (19. 12. 2026): nepublikováno, čeká na schválení Jiřího.
+    // Jen ověřitelná tvrzení: ALGOTECH a.s. je v patičce portálu uvedený
+    // mezi sponzory a technologickými partnery. Žádné tvrzení o podobě
+    // nebo podmínkách podpory, které nemáme doložené.
+    id: 'art-sponzor-algotech-navrh-2026-12-19',
+    slug: 'dekujeme-spolecnosti-algotech',
+    title: 'Děkujeme společnosti ALGOTECH a.s.',
+    summary: 'ALGOTECH a.s. patří mezi sponzory a technologické partnery projektu Táta má právo. Děkujeme za podporu technického zázemí portálu.',
+    content: [
+      'Projekt Táta má právo vzniká jako práce jednoho člověka a dobrovolníků, ale běžet musí na skutečné technice. Portál, databáze i administrace potřebují server, který je dostupný každý den.',
+      '',
+      'Společnost ALGOTECH a.s. patří mezi sponzory a technologické partnery, kterým děkujeme v patičce portálu. Podpory technického zázemí si vážíme, protože bez ní by portál nemohl pomáhat otcům v náročných rodinných situacích.',
+      '',
+      'Děkujeme.',
+      '',
+      'Redakce Táta má právo',
+    ].join('\n'),
+    published: false,
+    category: 'Komunita a partneři',
+    authorName: 'Redakce Táta má právo',
+    createdAt: '2026-12-19T10:59:00.000Z',
+    updatedAt: '2026-12-19T10:59:00.000Z',
+  },
+  {
+    // NÁVRH (19. 12. 2026): nepublikováno, čeká na schválení Jiřího.
+    // Jen ověřitelná tvrzení: u WEDOS projekt využívá webhosting NoLimit
+    // a prostor pro soubory ke stažení; WEDOS je v patičce uvedený mezi
+    // sponzory a technologickými partnery. Žádné tvrzení o ceně nebo
+    // podmínkách, které nemáme doložené.
+    id: 'art-sponzor-wedos-navrh-2026-12-19',
+    slug: 'dekujeme-spolecnosti-wedos',
+    title: 'Děkujeme společnosti WEDOS Internet, a.s.',
+    summary: 'U WEDOS využíváme webhosting NoLimit a prostor pro soubory projektu ke stažení. Děkujeme za technologickou podporu portálu.',
+    content: [
+      'Portál Táta má právo potřebuje kromě serveru i místo pro soubory, které si návštěvníci a dobrovolníci stahují, například instalační balíčky aplikací projektu.',
+      '',
+      'U společnosti WEDOS Internet, a.s. využíváme webhosting NoLimit a prostor pro soubory projektu ke stažení. WEDOS patří mezi sponzory a technologické partnery, kterým děkujeme v patičce portálu.',
+      '',
+      'Děkujeme za technologickou podporu, díky které můžeme soubory projektu držet na jednom dostupném místě.',
+      '',
+      'Redakce Táta má právo',
+    ].join('\n'),
+    published: false,
+    category: 'Komunita a partneři',
+    authorName: 'Redakce Táta má právo',
+    createdAt: '2026-12-19T10:59:00.000Z',
+    updatedAt: '2026-12-19T10:59:00.000Z',
+  },
+  {
+    // NÁVRH (19. 12. 2026): nepublikováno, čeká na schválení Jiřího.
+    // Jen ověřitelná tvrzení: doménu tatovacesta.cz obsluhují jmenné
+    // servery FORPSI (ověřeno 19. 12. 2026 při opravě správy DNS);
+    // FORPSI je v patičce uvedený mezi sponzory a technologickými
+    // partnery. Žádné tvrzení o registraci domény nebo podmínkách,
+    // které nemáme doložené.
+    id: 'art-sponzor-forpsi-navrh-2026-12-19',
+    slug: 'dekujeme-spolecnosti-forpsi',
+    title: 'Děkujeme společnosti FORPSI',
+    summary: 'Doménu tatovacesta.cz obsluhují jmenné servery FORPSI. Děkujeme za podporu doménového zázemí portálu.',
+    content: [
+      'Aby lidé portál Táta má právo našli na adrese tatovacesta.cz, musí doménu obsluhovat jmenné servery, které prohlížeč nasměrují na správné místo.',
+      '',
+      'Doménu tatovacesta.cz obsluhují jmenné servery FORPSI. Ověřili jsme to 19. prosince 2026, když jsme opravovali správu DNS v administraci portálu: administrace dnes pravdivě ukazuje, že DNS obsluhuje FORPSI, a nabízí veřejný náhled záznamů jen ke čtení.',
+      '',
+      'FORPSI patří mezi sponzory a technologické partnery, kterým děkujeme v patičce portálu. Děkujeme za podporu doménového zázemí projektu.',
+      '',
+      'Redakce Táta má právo',
+    ].join('\n'),
+    published: false,
+    category: 'Komunita a partneři',
+    authorName: 'Redakce Táta má právo',
+    createdAt: '2026-12-19T10:59:00.000Z',
+    updatedAt: '2026-12-19T10:59:00.000Z',
+  },
 ];
