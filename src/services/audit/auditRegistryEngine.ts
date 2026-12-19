@@ -19,6 +19,7 @@ const DEFAULT_AUDIT_DIR = 'docs/audit';
 
 import { parseAuditContentImpl, extractFindingsImpl } from './auditRegistryParse';
 import { dedupeFindings } from './auditDedup';
+import { roleAtLeast } from '../../config/rbac';
 
 export class AuditRegistryEngine {
   static warnings: ParserWarning[] = [];
@@ -391,7 +392,7 @@ export class AuditRegistryEngine {
     verificationEvidence?: string;
   }): Promise<{ success: boolean; finding?: AuditFinding; error?: string }> {
     // 1. RBAC authorization check
-    if (!['ADMIN', 'SUPER_ADMIN'].includes(params.actor.role)) {
+    if (!roleAtLeast(params.actor.role, 'ADMIN')) {
       throw new Error(`Unauthorized: Role '${params.actor.role}' lacks permission to update audit findings.`);
     }
 
@@ -478,7 +479,7 @@ export class AuditRegistryEngine {
     actionId: string,
     actor: { id: string; role: string }
   ): Promise<{ success: boolean; error?: string }> {
-    if (!['ADMIN', 'SUPER_ADMIN'].includes(actor.role)) {
+    if (!roleAtLeast(actor.role, 'ADMIN')) {
       throw new Error(`Unauthorized: Role '${actor.role}' cannot link actions to findings.`);
     }
 

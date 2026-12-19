@@ -16,6 +16,7 @@ import { ControlPlaneStateMachine, StateTransitionRequest } from './controlPlane
 import { ControlPlaneAuthorization } from './controlPlaneAuthorization';
 import { ControlPlaneOperationCatalog } from './controlPlaneOperationCatalog';
 import { GithubPublisherService } from './githubPublisherService';
+import { roleAtLeast } from '../config/rbac';
 
 const ACTIONS_FILE_PATH = path.join(process.cwd(), 'control-plane-actions.json');
 const SNAPSHOTS_DIR = path.join(process.cwd(), 'control-plane-snapshots');
@@ -147,7 +148,7 @@ export class ControlPlaneService {
 
     // LEGACY / DYNAMIC INTENT MODE
     const analysis = this.analyzeIntent(intent, payload);
-    const hasPermission = analysis.requiredPermissions.some(p => ControlPlaneAuthorization.getUserCapabilities(user).includes(p as any) || user.role === 'SUPER_ADMIN');
+    const hasPermission = analysis.requiredPermissions.some(p => ControlPlaneAuthorization.getUserCapabilities(user).includes(p as any) || roleAtLeast(user.role, 'SUPER_ADMIN'));
     
     if (!hasPermission) {
       await AuditService.recordLog(

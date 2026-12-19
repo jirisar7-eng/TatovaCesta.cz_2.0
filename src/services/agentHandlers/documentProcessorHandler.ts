@@ -5,6 +5,7 @@ import { ClientCaseService } from '../clientCaseService';
 import { getPrismaClient, isPrismaAvailable } from '../../db/prisma';
 import { dbStore } from '../dbStore';
 import { User, CaseDocument } from '../../types';
+import { roleAtLeast } from '../../config/rbac';
 
 export interface ValidatedDocumentInput {
   documentId?: string;
@@ -145,7 +146,7 @@ export class DocumentProcessorHandler implements AgentCapabilityHandler {
       throw new Error(`FAIL CLOSED: Document '${documentId}' not found.`);
     }
 
-    const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
+    const isAdmin = roleAtLeast(user.role, 'ADMIN');
 
     if (caseDoc) {
       const caseOwnerId = caseDoc.case?.ownerId || (caseDoc.case as any)?.userId;

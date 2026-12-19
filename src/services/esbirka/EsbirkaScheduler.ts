@@ -5,6 +5,7 @@ import { EsbirkaLockGuard } from './EsbirkaLockGuard';
 import { EsbirkaLegalRepository } from './EsbirkaLegalRepository';
 import { SyncResult, QuotaStatus, LockInfo } from './syncTypes';
 import { EsbirkaApiError } from './errors';
+import { roleAtLeast } from '../../config/rbac';
 
 export interface SchedulerStatus {
   isInitialized: boolean;
@@ -201,13 +202,14 @@ export class EsbirkaScheduler {
    * Triggers an authorized manual synchronization by an administrator.
    * 
    * Strict guards:
-   * - Requires role ADMIN, SYSTEM_ADMIN, SUPER_ADMIN.
+   * - Requires role ADMIN or higher in the role hierarchy (incl. owner).
    * - Cannot exceed MAX_DAILY_CALLS (5/day) - fails closed immediately.
    * - Always passes through EsbirkaLockGuard and EsbirkaQuotaGuard.
    */
   public static async triggerManualSync(options: ManualSyncOptions): Promise<SyncResult> {
-    const allowedRoles = ['ADMIN', 'SUPER_ADMIN', 'SYSTEM_ADMIN'];
-    if (options.userRole && !allowedRoles.includes(options.userRole)) {
+    // Hierarchie rolí: majitel (SUPER_ADMIN_OWNER) je nad SUPER_ADMIN,
+    // přesný seznam ho dřív odmítal. Chybějící/nižší role = fail-closed.
+    if (!roleAtLeast(options.userRole, 'ADMIN')) {
       throw new EsbirkaApiError({
         message: `Unauthorized manual sync attempt: user role '${options.userRole}' is insufficient. Required: ADMIN.`,
         code: 'AUTHORIZATION_ERROR',

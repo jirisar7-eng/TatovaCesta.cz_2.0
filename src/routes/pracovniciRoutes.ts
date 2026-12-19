@@ -38,6 +38,7 @@ import { subjektService } from '../services/subjektService.ts';
 import { dbStore } from '../services/dbStore.ts';
 import { StateAdminHubService } from '../services/stateAdmin/StateAdminHubService.ts';
 import { OAuthService } from '../services/oauthService.ts';
+import { roleAtLeast } from '../config/rbac';
 import { PasskeyService } from '../services/passkeyService.ts';
 import { TotpService } from '../services/totpService.ts';
 import { getDns, addDns, deleteDns } from '../controllers/dnsController.ts';
@@ -73,13 +74,9 @@ router.post('/api/pracovnici', requireAuth as any, async (req: AuthenticatedRequ
       return res.status(400).json({ error: 'Chybí subjektId nebo jméno' });
     }
 
-    // Role check: only MODERATOR, ADMIN or SUPER_ADMIN can create approved workers directly.
-    // Regular authenticated users must suggest with status PENDING.
-    const hasModeratorRole = req.user && (
-      req.user.role === 'MODERATOR' ||
-      req.user.role === 'ADMIN' ||
-      req.user.role === 'SUPER_ADMIN'
-    );
+    // Role check: MODERATOR a výš (hierarchie vč. majitele) může vytvořit
+    // schváleného pracovníka rovnou; ostatní navrhují se stavem PENDING.
+    const hasModeratorRole = !!req.user && roleAtLeast(req.user.role, 'MODERATOR');
     const finalStatus = hasModeratorRole ? (status || 'APPROVED') : 'PENDING';
     const finalCreatedById = req.user?.id || createdById;
 

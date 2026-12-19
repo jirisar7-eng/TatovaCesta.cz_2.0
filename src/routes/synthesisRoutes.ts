@@ -3,16 +3,17 @@ import { requireAuth, requireRole, AuthenticatedRequest } from '../middleware/au
 import { SynthesisService } from '../services/synthesisService';
 import { GithubSyncService } from '../services/synthesis/githubSyncService';
 import { ControlPlaneAuthorization } from '../services/controlPlaneAuthorization';
+import { roleAtLeast } from '../config/rbac';
 
 const router = Router();
 
 /**
  * Bezpečný middleware model pro čtecí operace Synthesis
- * Propouští pouze PREVIEW_ACTOR, ADMIN a SUPER_ADMIN. Běžný uživatel bez oprávnění je zamítnut (403).
+ * Propouští PREVIEW_ACTOR a role od ADMIN výš (vč. majitele). Běžný uživatel bez oprávnění je zamítnut (403).
  */
 const requirePreviewAccess = (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   const role = req.user?.role as string | undefined;
-  if (role === 'PREVIEW_ACTOR' || role === 'ADMIN' || role === 'SUPER_ADMIN') {
+  if (role === 'PREVIEW_ACTOR' || roleAtLeast(role, 'ADMIN')) {
     return next();
   }
   return res.status(403).json({ error: 'Přístup odepřen. Chybí oprávnění.' });

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '../lib/prisma';
 import { requireAuth, requireRole } from '../middleware/authMiddleware';
+import { roleAtLeast } from '../config/rbac';
 
 const router = Router();
 
@@ -70,12 +71,12 @@ router.get('/:id', requireAuth, async (req: any, res) => {
     if (!ticket) return res.status(404).json({ error: 'Ticket not found' });
     
     // RBAC check
-    if (ticket.userId !== req.user.id && req.user.role !== 'ADMIN' && req.user.role !== 'SUPER_ADMIN') {
+    if (ticket.userId !== req.user.id && !roleAtLeast(req.user.role, 'ADMIN')) {
       return res.status(403).json({ error: 'Access denied' });
     }
 
     // Filter internal messages if user is not admin
-    if (req.user.role !== 'ADMIN' && req.user.role !== 'SUPER_ADMIN') {
+    if (!roleAtLeast(req.user.role, 'ADMIN')) {
       ticket.messages = ticket.messages.filter(m => !m.isInternal);
     }
 
@@ -95,7 +96,7 @@ router.post('/:id/messages', requireAuth, async (req: any, res) => {
     const ticket = await prisma.supportTicket.findUnique({ where: { id: req.params.id } });
     if (!ticket) return res.status(404).json({ error: 'Ticket not found' });
 
-    const isAdmin = req.user.role === 'ADMIN' || req.user.role === 'SUPER_ADMIN';
+    const isAdmin = roleAtLeast(req.user.role, 'ADMIN');
 
     if (ticket.userId !== req.user.id && !isAdmin) {
       return res.status(403).json({ error: 'Access denied' });

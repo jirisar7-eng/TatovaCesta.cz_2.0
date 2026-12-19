@@ -38,6 +38,7 @@ import { subjektService } from '../services/subjektService.ts';
 import { dbStore } from '../services/dbStore.ts';
 import { StateAdminHubService } from '../services/stateAdmin/StateAdminHubService.ts';
 import { OAuthService } from '../services/oauthService.ts';
+import { roleAtLeast } from '../config/rbac';
 import { PasskeyService } from '../services/passkeyService.ts';
 import { TotpService } from '../services/totpService.ts';
 import { getDns, addDns, deleteDns } from '../controllers/dnsController.ts';
@@ -51,7 +52,7 @@ const router = express.Router();
 router.get('/api/user/profile/:userId', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { userId } = req.params;
-    if (req.user?.role !== 'ADMIN' && req.user?.role !== 'SUPER_ADMIN' && req.user?.id !== userId) {
+    if (!roleAtLeast(req.user?.role, 'ADMIN') && req.user?.id !== userId) {
       return res.status(403).json({ error: 'Nemáte oprávnění k tomuto profilu.' });
     }
     const profile = await UserDataService.getUserProfile(userId);
@@ -65,7 +66,7 @@ router.get('/api/user/profile/:userId', requireAuth as any, async (req: Authenti
 router.put('/api/user/profile/:userId', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { userId } = req.params;
-    if (req.user?.role !== 'ADMIN' && req.user?.role !== 'SUPER_ADMIN' && req.user?.id !== userId) {
+    if (!roleAtLeast(req.user?.role, 'ADMIN') && req.user?.id !== userId) {
       return res.status(403).json({ error: 'Nemáte oprávnění k tomuto profilu.' });
     }
     const updated = await UserDataService.updateUserProfile(userId, req.body, req.user);
@@ -80,7 +81,7 @@ router.post('/api/user/password', requireAuth as any, async (req: AuthenticatedR
   try {
     const { userId, oldPassword, newPassword } = req.body;
     const targetId = userId || req.user?.id;
-    if (req.user?.role !== 'ADMIN' && req.user?.role !== 'SUPER_ADMIN' && req.user?.id !== targetId) {
+    if (!roleAtLeast(req.user?.role, 'ADMIN') && req.user?.id !== targetId) {
       return res.status(403).json({ error: 'Nemáte oprávnění k této operaci.' });
     }
     const result = await UserDataService.changePassword(targetId, oldPassword, newPassword, req.user);
@@ -94,7 +95,7 @@ router.post('/api/user/password', requireAuth as any, async (req: AuthenticatedR
 router.get('/api/portal/cases/:userId', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { userId } = req.params;
-    if (req.user?.role !== 'ADMIN' && req.user?.role !== 'SUPER_ADMIN' && req.user?.id !== userId) {
+    if (!roleAtLeast(req.user?.role, 'ADMIN') && req.user?.id !== userId) {
       return res.status(403).json({ error: 'Nemáte oprávnění k těmto případům.' });
     }
     const cases = await UserDataService.getCases(userId, req.user as any);
@@ -107,7 +108,7 @@ router.get('/api/portal/cases/:userId', requireAuth as any, async (req: Authenti
 router.post('/api/portal/cases', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     const userId = req.body.userId || req.user?.id;
-    if (req.user?.role !== 'ADMIN' && req.user?.role !== 'SUPER_ADMIN' && req.user?.id !== userId) {
+    if (!roleAtLeast(req.user?.role, 'ADMIN') && req.user?.id !== userId) {
       return res.status(403).json({ error: 'Nemáte oprávnění vytvořit případ pro jiného uživatele.' });
     }
     const created = await UserDataService.createCase(req.user as any, { ...req.body, userId });
@@ -121,7 +122,7 @@ router.post('/api/portal/cases', requireAuth as any, async (req: AuthenticatedRe
 router.get('/api/portal/children/:userId', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { userId } = req.params;
-    if (req.user?.role !== 'ADMIN' && req.user?.role !== 'SUPER_ADMIN' && req.user?.id !== userId) {
+    if (!roleAtLeast(req.user?.role, 'ADMIN') && req.user?.id !== userId) {
       return res.status(403).json({ error: 'Nemáte oprávnění k těmto dětem.' });
     }
     const children = await UserDataService.getChildren(userId, req.user as any);
@@ -134,7 +135,7 @@ router.get('/api/portal/children/:userId', requireAuth as any, async (req: Authe
 router.post('/api/portal/children', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     const userId = req.body.userId || req.user?.id;
-    if (req.user?.role !== 'ADMIN' && req.user?.role !== 'SUPER_ADMIN' && req.user?.id !== userId) {
+    if (!roleAtLeast(req.user?.role, 'ADMIN') && req.user?.id !== userId) {
       return res.status(403).json({ error: 'Nemáte oprávnění vytvořit dítě pro jiného uživatele.' });
     }
     const created = await UserDataService.createChild(req.user as any, { ...req.body, userId });
@@ -151,7 +152,7 @@ router.put('/api/portal/children/:id', requireAuth as any, async (req: Authentic
     if (prismaClient) {
       const child = await (prismaClient as any).userChild.findUnique({ where: { id } });
       if (!child) return res.status(404).json({ error: 'Dítě nenalezeno.' });
-      if (req.user?.role !== 'ADMIN' && req.user?.role !== 'SUPER_ADMIN' && child.userId !== req.user?.id) {
+      if (!roleAtLeast(req.user?.role, 'ADMIN') && child.userId !== req.user?.id) {
         return res.status(403).json({ error: 'Přístup odepřen. Tento záznam vám nepatří.' });
       }
     }
@@ -169,7 +170,7 @@ router.delete('/api/portal/children/:id', requireAuth as any, async (req: Authen
     if (prismaClient) {
       const child = await (prismaClient as any).userChild.findUnique({ where: { id } });
       if (!child) return res.status(404).json({ error: 'Dítě nenalezeno.' });
-      if (req.user?.role !== 'ADMIN' && req.user?.role !== 'SUPER_ADMIN' && child.userId !== req.user?.id) {
+      if (!roleAtLeast(req.user?.role, 'ADMIN') && child.userId !== req.user?.id) {
         return res.status(403).json({ error: 'Přístup odepřen. Tento záznam vám nepatří.' });
       }
     }
@@ -195,7 +196,7 @@ router.post('/api/portal/documents/autofill-preview', requireAuth as any, async 
 router.get('/api/portal/notes/:userId', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { userId } = req.params;
-    if (req.user?.role !== 'ADMIN' && req.user?.role !== 'SUPER_ADMIN' && req.user?.id !== userId) {
+    if (!roleAtLeast(req.user?.role, 'ADMIN') && req.user?.id !== userId) {
       return res.status(403).json({ error: 'Nemáte oprávnění k těmto poznámkám.' });
     }
     const notes = await UserDataService.getNotes(userId, req.user as any);
@@ -208,7 +209,7 @@ router.get('/api/portal/notes/:userId', requireAuth as any, async (req: Authenti
 router.post('/api/portal/notes', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     const userId = req.body.userId || req.user?.id;
-    if (req.user?.role !== 'ADMIN' && req.user?.role !== 'SUPER_ADMIN' && req.user?.id !== userId) {
+    if (!roleAtLeast(req.user?.role, 'ADMIN') && req.user?.id !== userId) {
       return res.status(403).json({ error: 'Nemáte oprávnění vytvořit poznámku pro jiného uživatele.' });
     }
     const created = await UserDataService.createNote(req.user as any, { ...req.body, userId });
@@ -225,7 +226,7 @@ router.delete('/api/portal/notes/:id', requireAuth as any, async (req: Authentic
     if (prismaClient) {
       const note = await (prismaClient as any).userNote.findUnique({ where: { id } });
       if (!note) return res.status(404).json({ error: 'Poznámka nenalezena.' });
-      if (req.user?.role !== 'ADMIN' && req.user?.role !== 'SUPER_ADMIN' && note.userId !== req.user?.id) {
+      if (!roleAtLeast(req.user?.role, 'ADMIN') && note.userId !== req.user?.id) {
         return res.status(403).json({ error: 'Přístup odepřen. Tento záznam vám nepatří.' });
       }
     }
@@ -240,7 +241,7 @@ router.delete('/api/portal/notes/:id', requireAuth as any, async (req: Authentic
 router.get('/api/portal/documents/:userId', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { userId } = req.params;
-    if (req.user?.role !== 'ADMIN' && req.user?.role !== 'SUPER_ADMIN' && req.user?.id !== userId) {
+    if (!roleAtLeast(req.user?.role, 'ADMIN') && req.user?.id !== userId) {
       return res.status(403).json({ error: 'Nemáte oprávnění k těmto dokumentům.' });
     }
     const docs = await UserDataService.getDocuments(userId, req.user as any);
@@ -253,7 +254,7 @@ router.get('/api/portal/documents/:userId', requireAuth as any, async (req: Auth
 router.post('/api/portal/documents', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     const userId = req.body.userId || req.user?.id;
-    if (req.user?.role !== 'ADMIN' && req.user?.role !== 'SUPER_ADMIN' && req.user?.id !== userId) {
+    if (!roleAtLeast(req.user?.role, 'ADMIN') && req.user?.id !== userId) {
       return res.status(403).json({ error: 'Nemáte oprávnění vytvořit dokument pro jiného uživatele.' });
     }
     const created = await UserDataService.createDocument(req.user as any, { ...req.body, userId });
@@ -267,7 +268,7 @@ router.post('/api/portal/documents', requireAuth as any, async (req: Authenticat
 router.get('/api/portal/events/:userId', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { userId } = req.params;
-    if (req.user?.role !== 'ADMIN' && req.user?.role !== 'SUPER_ADMIN' && req.user?.id !== userId) {
+    if (!roleAtLeast(req.user?.role, 'ADMIN') && req.user?.id !== userId) {
       return res.status(403).json({ error: 'Nemáte oprávnění k těmto událostem.' });
     }
     const events = await UserDataService.getEvents(userId, req.user as any);
@@ -280,7 +281,7 @@ router.get('/api/portal/events/:userId', requireAuth as any, async (req: Authent
 router.post('/api/portal/events', requireAuth as any, async (req: AuthenticatedRequest, res) => {
   try {
     const userId = req.body.userId || req.user?.id;
-    if (req.user?.role !== 'ADMIN' && req.user?.role !== 'SUPER_ADMIN' && req.user?.id !== userId) {
+    if (!roleAtLeast(req.user?.role, 'ADMIN') && req.user?.id !== userId) {
       return res.status(403).json({ error: 'Nemáte oprávnění vytvořit událost pro jiného uživatele.' });
     }
     const created = await UserDataService.createEvent(req.user as any, { ...req.body, userId });

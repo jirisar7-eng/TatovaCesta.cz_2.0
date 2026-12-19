@@ -7,6 +7,7 @@ import { User, UserCase, UserChild, UserCalendarEvent, UserNote, UserDocument, U
 
 import { normalizeNotificationPrefs } from './notificationCategories';
 import { getChildrenImpl, createChildImpl, updateChildImpl, deleteChildImpl } from './userDataChildren';
+import { roleAtLeast } from '../config/rbac';
 
 export class UserDataService {
   // Check ownership helper: returns true if user owns resource or is admin
@@ -354,9 +355,12 @@ export class UserDataService {
       ? await (prisma as any).user.findUnique({ where: { id: targetUserId } }).catch(() => null)
       : dbStore.users.find((u) => u.id === targetUserId);
     if (!target) throw new Error('Uživatel nenalezen.');
+    if (target.role === 'SUPER_ADMIN_OWNER' && status !== 'ACTIVE') {
+      throw new Error('Účet majitele nelze zablokovat přes API.');
+    }
     if (target.role === 'SUPER_ADMIN' && status !== 'ACTIVE') {
-      if (adminUser.role !== 'SUPER_ADMIN') {
-        throw new Error('Účet SUPER_ADMIN může zablokovat jen SUPER_ADMIN.');
+      if (!roleAtLeast(adminUser.role, 'SUPER_ADMIN')) {
+        throw new Error('Účet SUPER_ADMIN může zablokovat jen SUPER_ADMIN nebo majitel.');
       }
       const activeSupers = prisma
         ? await (prisma as any).user.count({ where: { role: 'SUPER_ADMIN', status: 'ACTIVE' } }).catch(() => 2)

@@ -38,6 +38,7 @@ import { subjektService } from '../services/subjektService.ts';
 import { dbStore } from '../services/dbStore.ts';
 import { StateAdminHubService } from '../services/stateAdmin/StateAdminHubService.ts';
 import { OAuthService } from '../services/oauthService.ts';
+import { roleAtLeast } from '../config/rbac';
 import { PasskeyService } from '../services/passkeyService.ts';
 import { TotpService } from '../services/totpService.ts';
 import { getDns, addDns, deleteDns } from '../controllers/dnsController.ts';
@@ -307,7 +308,7 @@ router.get('/api/compliance/volunteer-codex/status/:userId', requireAuth as any,
     }
 
     const isSelf = userId === currentUserId;
-    const isAdmin = req.user?.role === 'ADMIN' || req.user?.role === 'SUPER_ADMIN';
+    const isAdmin = roleAtLeast(req.user?.role, 'ADMIN');
 
     if (!isSelf && !isAdmin) {
       return res.status(403).json({ error: 'Přístup odepřen. Nemáte oprávnění k zobrazení stavu kodexu jiného uživatele.' });
@@ -537,7 +538,7 @@ router.get('/api/compliance/consent/:userId', requireAuth as any, async (req: Au
   }
 
   const isSelf = targetUserId === currentUserId;
-  const isAdmin = req.user?.role === 'ADMIN' || req.user?.role === 'SUPER_ADMIN';
+  const isAdmin = roleAtLeast(req.user?.role, 'ADMIN');
 
   if (!isSelf && !isAdmin) {
     return res.status(403).json({ error: 'Přístup odepřen. Nemáte oprávnění k zobrazení souhlasů jiného uživatele.' });

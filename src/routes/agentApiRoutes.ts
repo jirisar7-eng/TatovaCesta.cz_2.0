@@ -12,6 +12,7 @@ import { qaAuditEngine } from '../services/qa/qaAuditEngine';
 import { qaRegistryService } from '../services/qa/qaRegistryService';
 import { getPrismaClient } from '../db/prisma';
 import { isValidRole, isValidTicketStatus, isValidTicketPriority, isValidSlug, isValidSettingKey, redactSetting, volunteerCanAccessTicket, validStringField, validBooleanField, clampDaysValid, clampLimit, sanitizeAuditDocument, sanitizeAuditLog } from '../services/agentApiValidation';
+import { roleAtLeast } from '../config/rbac';
 
 // Agentní API pro Muse dle RBAC, vytažené ze server.ts (vlna H/4).
 // Montuje se na /api, chování beze změny.
@@ -375,7 +376,7 @@ router.put('/agent/users/:id/role', requireAgent('users:write'), async (req: any
   try {
     const target = await prisma.user.findUnique({ where: { id: req.params.id }, select: { id: true, role: true } });
     if (!target) return res.status(404).json({ error: 'Uživatel nenalezen.' });
-    if (target.role === 'SUPER_ADMIN') return res.status(403).json({ error: 'Účet SUPER_ADMIN přes agentní API měnit nelze.' });
+    if (roleAtLeast(target.role, 'SUPER_ADMIN')) return res.status(403).json({ error: 'Účet SUPER_ADMIN ani majitele přes agentní API měnit nelze.' });
     const updated = await prisma.user.update({ where: { id: req.params.id }, data: { role }, select: { id: true, email: true, role: true } });
     await auditAgentAction(req.agentAuth, 'USER_ROLE_WRITE', `PUT user ${req.params.id} role ${role}`);
     res.json(updated);

@@ -425,7 +425,7 @@ export const qaAuditEngine = {
 
     // Step 8: INVARIANTS AUDIT
     try {
-      const adminCount = await prisma.user.count({ where: { role: { in: ['ADMIN', 'SUPER_ADMIN'] } } });
+      const adminCount = await prisma.user.count({ where: { role: { in: ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'] } } });
       if (adminCount > 0) {
         logPass('INVARIANTS', `Invariants Audit: Existuje ${adminCount} admin účtů (jen tato kontrola, ne celá RBAC integrita).`);
       } else {

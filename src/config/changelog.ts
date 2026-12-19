@@ -61,6 +61,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
           'CoParent Hub — společný nástroj rodičů: zprávy, žádosti, výdaje, dohody a pozvánky',
           'CoParent pozvánky chodí pozvanému e-mailem s kódem, rolí (rodič/otec/matka/mediátor/advokát) a platností 48 hodin; kód je vidět i u čekajících pozvánek v přehledu a Nastavení jako záloha a portál pravdivě hlásí, když se e-mail neodeslal',
           'CoParent role s omezenými právy: mediátor a advokát mají jen čtení a komunikaci, správu členů, pozvánek, dětí a dohod i rozhodování mají jen rodiče; čekající pozvánku lze poslat znovu s novým kódem (starý přestane platit)',
+          'Majitel portálu už není odmítaný u akcí pro administrátory (například ruční synchronizace e-Sbírky) — role v administraci fungují jako hierarchie, vyšší zahrnuje nižší',
           'Kalkulačka výživného',
           'Finanční a majetkové vypořádání (SJM)',
           'Deeskalační komunikace podle metody B.I.F.F.',

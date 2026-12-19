@@ -4,6 +4,7 @@ import rateLimit from 'express-rate-limit';
 import { subjektService, toPublicSubjektDto } from '../services/subjektService';
 import { SubjectVerifiedInfoService } from '../services/subjectVerifiedInfoService';
 import { requireAuth, requireRole } from '../middleware/authMiddleware';
+import { roleAtLeast } from '../config/rbac';
 
 const router = Router();
 
@@ -55,7 +56,7 @@ router.get('/', async (req, res) => {
     const filterRegion = (region || kraj) as string;
 
     const user = (req as any).user;
-    const isModeratorOrAdmin = user && (user.role === 'MODERATOR' || user.role === 'ADMIN' || user.role === 'SUPER_ADMIN');
+    const isModeratorOrAdmin = !!user && roleAtLeast(user.role, 'MODERATOR');
 
     // P1: Only authenticated moderators/admins can query statuses other than VERIFIED
     const requestedStatus = (isModeratorOrAdmin && typeof status === 'string') ? status : 'VERIFIED';
@@ -384,7 +385,7 @@ router.get('/:id/verified-profile', async (req, res) => {
     }
 
     const user = (req as any).user;
-    const isModeratorOrAdmin = user && (user.role === 'MODERATOR' || user.role === 'ADMIN' || user.role === 'SUPER_ADMIN');
+    const isModeratorOrAdmin = !!user && roleAtLeast(user.role, 'MODERATOR');
 
     const profile = await SubjectVerifiedInfoService.getVerifiedProfile(id);
     if (!profile) {
@@ -497,7 +498,7 @@ router.get('/:id', async (req, res) => {
     }
 
     const user = (req as any).user;
-    const isModeratorOrAdmin = user && (user.role === 'MODERATOR' || user.role === 'ADMIN' || user.role === 'SUPER_ADMIN');
+    const isModeratorOrAdmin = !!user && roleAtLeast(user.role, 'MODERATOR');
     const isOwner = user && (item as any).createdById && (item as any).createdById === user.id;
 
     // Unverified/rejected subjects are not visible to the public

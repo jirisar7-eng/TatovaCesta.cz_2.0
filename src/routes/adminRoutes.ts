@@ -1,6 +1,7 @@
 import { Router, Response } from 'express';
 import { requireAuth, requireRole, AuthenticatedRequest } from '../middleware/authMiddleware';
 import { testRunnerService } from '../services/testRunnerService';
+import { roleAtLeast } from '../config/rbac';
 
 const router = Router();
 
@@ -43,7 +44,7 @@ router.get('/test-status', requireAuth as any, requireRole('ADMIN') as any, asyn
 
 // GET /api/admin/experimental/approved-users - Get list of approved users (SUPER_ADMIN or PREVIEW_ACTOR)
 router.get('/experimental/approved-users', requireAuth as any, async (req: AuthenticatedRequest, res: Response) => {
-  if (req.user?.role !== 'SUPER_ADMIN' && req.user?.role !== ('PREVIEW_ACTOR' as any)) {
+  if (!roleAtLeast(req.user?.role, 'SUPER_ADMIN') && req.user?.role !== ('PREVIEW_ACTOR' as any)) {
     return res.status(403).json({ error: 'Přístup odepřen. Vyžadována role SUPER_ADMIN.' });
   }
   try {

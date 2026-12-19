@@ -101,7 +101,7 @@ router.post('/api/esbirka/sync', requireAuth, requireRole('ADMIN'), async (req: 
   try {
     const { cislo, rok, actCode } = req.body;
     const userId = req.user?.id || 'admin';
-    const userRole = req.user?.role || 'ADMIN';
+    const userRole = req.user?.role;
 
     const result = await EsbirkaScheduler.triggerManualSync({
       actCode,

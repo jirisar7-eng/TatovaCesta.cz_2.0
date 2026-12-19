@@ -38,6 +38,7 @@ import { subjektService } from '../services/subjektService.ts';
 import { dbStore } from '../services/dbStore.ts';
 import { StateAdminHubService } from '../services/stateAdmin/StateAdminHubService.ts';
 import { OAuthService } from '../services/oauthService.ts';
+import { roleAtLeast } from '../config/rbac';
 import { PasskeyService } from '../services/passkeyService.ts';
 import { TotpService } from '../services/totpService.ts';
 import { getDns, addDns, deleteDns } from '../controllers/dnsController.ts';
@@ -109,8 +110,9 @@ router.post('/api/users/quick-create', requireAuth as any, requireRole('ADMIN') 
     if (!isValidRole(assignedRole)) {
       return res.status(400).json({ error: 'Neplatná role.' });
     }
-    // Stejné pravidlo jako u změny role: SUPER_ADMIN uděluje jen SUPER_ADMIN.
-    if (assignedRole === 'SUPER_ADMIN' && req.user?.role !== 'SUPER_ADMIN') {
+    // Stejné pravidlo jako u změny role: SUPER_ADMIN uděluje jen
+    // SUPER_ADMIN nebo majitel nad ním.
+    if (assignedRole === 'SUPER_ADMIN' && !roleAtLeast(req.user?.role, 'SUPER_ADMIN')) {
       return res.status(403).json({ error: 'Pouze SUPER_ADMIN může vytvořit účet SUPER_ADMIN.' });
     }
     const generatedPassword = crypto.randomBytes(5).toString('hex'); // 10 znaků

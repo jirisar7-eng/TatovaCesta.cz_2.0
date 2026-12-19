@@ -4,6 +4,7 @@ import { ClientCaseService } from './clientCaseService';
 import { AuditService } from './auditService';
 import { User, CaseSubmissionDraft, CaseSubmissionDraftVersion, SubmissionDraftStatus } from '../types';
 import { OfflineSyncItem, SyncProcessResult } from './offline/OfflineSyncService';
+import { roleAtLeast } from '../config/rbac';
 
 export interface CreateDraftInput {
   title: string;
@@ -27,7 +28,7 @@ export interface UpdateDraftInput {
 
 export class SubmissionDraftService {
   private static isAdmin(user: User): boolean {
-    return user.role === 'ADMIN' || user.role === 'SUPER_ADMIN' || (user.role as any) === 'SYSTEM_ADMIN';
+    return roleAtLeast(user.role, 'ADMIN');
   }
 
   private static validateStatus(status?: string): void {

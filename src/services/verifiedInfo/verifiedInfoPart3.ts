@@ -14,6 +14,7 @@ import {
 import { User } from '../../types';
 
 import { SubjectVerifiedInfoServicePart2 } from './verifiedInfoPart2';
+import { roleAtLeast } from '../../config/rbac';
 
 export class SubjectVerifiedInfoServicePart3 extends SubjectVerifiedInfoServicePart2 {
   /**
@@ -30,7 +31,7 @@ export class SubjectVerifiedInfoServicePart3 extends SubjectVerifiedInfoServiceP
     }
 
     const role = (adminUser.role || '').toUpperCase();
-    if (role !== 'ADMIN' && role !== 'SUPER_ADMIN') {
+    if (!roleAtLeast(role, 'ADMIN')) {
       throw new Error('Nemáte oprávnění k přímé úpravě ověřeného profilu');
     }
 

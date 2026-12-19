@@ -38,6 +38,7 @@ import { EsbirkaLegalRepository } from '../services/esbirka/EsbirkaLegalReposito
 import { subjektService } from '../services/subjektService.ts';
 import { dbStore } from '../services/dbStore.ts';
 import { StateAdminHubService } from '../services/stateAdmin/StateAdminHubService.ts';
+import { roleAtLeast } from '../config/rbac';
 import { OAuthService } from '../services/oauthService.ts';
 import { PasskeyService } from '../services/passkeyService.ts';
 import { TotpService } from '../services/totpService.ts';
@@ -543,7 +544,7 @@ router.post('/api/admin/control-plane/action/:id/rollback', requireAuth as any, 
 router.get('/api/admin/control-plane/actions', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
   try {
     // Basic RBAC for viewing all actions
-    if ((req.user as any).role !== 'ADMIN' && (req.user as any).role !== 'SUPER_ADMIN') {
+    if (!roleAtLeast((req.user as any).role, 'ADMIN')) {
        return res.status(403).json({ success: false, error: 'Nedostatečná oprávnění' });
     }
     const actions = await ControlPlaneService.getAllActions();
@@ -560,7 +561,7 @@ router.get('/api/admin/control-plane/action/:id', requireAuth as any, requireRol
     if (!action) return res.status(404).json({ success: false, error: 'Akce nebyla nalezena' });
 
     // RBAC for viewing specific action
-    if ((req.user as any).role !== 'ADMIN' && (req.user as any).role !== 'SUPER_ADMIN' && action.actorId !== (req.user as any).id) {
+    if (!roleAtLeast((req.user as any).role, 'ADMIN') && action.actorId !== (req.user as any).id) {
        return res.status(403).json({ success: false, error: 'Nedostatečná oprávnění' });
     }
 

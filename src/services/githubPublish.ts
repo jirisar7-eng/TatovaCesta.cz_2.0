@@ -4,6 +4,7 @@ import path from 'path';
 import { User } from '../types';
 import { AuditService } from './auditService';
 import { gitAuthEnv, redactGithubSecret } from './githubPublisherConfig';
+import { roleAtLeast } from '../config/rbac';
 
 const execFileAsync = promisify(execFile);
 
@@ -93,7 +94,7 @@ export async function publishToGithubImpl(
   const workDir = GithubPublisherService.resolveWorkDir();
 
   // 1. RBAC Security check
-  if (!user || (user.role !== 'SUPER_ADMIN' && user.role !== 'ADMIN')) {
+  if (!user || !roleAtLeast(user.role, 'ADMIN')) {
     await AuditService.recordLog(
       'GITHUB_PUSH_DENIED',
       'SYSTEM',
@@ -269,7 +270,7 @@ export async function forcePushToGithubImpl(
   const workDir = GithubPublisherService.resolveWorkDir();
 
   // 1. RBAC & Permission check
-  if (!user || (user.role !== 'SUPER_ADMIN' && user.role !== 'ADMIN')) {
+  if (!user || !roleAtLeast(user.role, 'ADMIN')) {
     await AuditService.recordLog(
       'GITHUB_FORCE_PUSH_DENIED',
       'SYSTEM',

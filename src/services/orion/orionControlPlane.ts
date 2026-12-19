@@ -12,6 +12,7 @@ import { OrionService } from '../audit/orionService';
 import { AiService } from '../AiService';
 import { sanitizeText } from '../qa/ai/sanitizer';
 import { OrionPermissionResolver } from './orionPermissionResolver';
+import { roleAtLeast } from '../../config/rbac';
 import {
   OrionContext,
   OrionIntent,
@@ -211,7 +212,7 @@ export class OrionControlPlane {
     let scope: 'PUBLIC' | 'AUTHENTICATED' | 'ELEVATED' = 'PUBLIC';
     if (user) {
       scope =
-        user.role === 'SUPER_ADMIN' || user.role === 'ADMIN'
+        roleAtLeast(user.role, 'ADMIN')
           ? 'ELEVATED'
           : 'AUTHENTICATED';
     }
@@ -467,8 +468,7 @@ export class OrionControlPlane {
         userCaps.includes('deploy.production') ||
         userCaps.includes('database.migrate') ||
         userCaps.includes('settings.write') ||
-        user.role === 'ADMIN' ||
-        user.role === 'SUPER_ADMIN';
+        roleAtLeast(user.role, 'ADMIN');
 
       if (!hasOperationalCapability) {
         return {

@@ -6,6 +6,7 @@ import { AgentCapabilityCatalog } from './agentCapabilityCatalog';
 import { AgentAuthorizationRequest, AgentAuthorizationResult } from '../types/agentRegistry';
 import { OrionTraceStore } from './audit/orionTraceStore';
 import { aiPolicyEngine } from './ai/aiPolicyEngine';
+import { roleAtLeast } from '../config/rbac';
 
 export const AGENT_ORION_IDENTITY = 'agent-orion-qa-v1';
 export const AGENT_ORION_ROLE = 'AI_SECURITY_ANALYST';
@@ -83,7 +84,7 @@ export class ControlPlaneAuthorization {
       caps.add('moderation.write');
     }
     
-    if (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') {
+    if (roleAtLeast(user.role, 'ADMIN')) {
       caps.add('content.create');
       caps.add('content.write');
       caps.add('content.publish');
@@ -128,7 +129,7 @@ export class ControlPlaneAuthorization {
       caps.add('admin.assist');
     }
 
-    if (user.role === 'SUPER_ADMIN') {
+    if (roleAtLeast(user.role, 'SUPER_ADMIN')) {
       caps.add('database.migrate');
       caps.add('vps.write');
       caps.add('deploy.production');

@@ -38,6 +38,7 @@ import { subjektService } from '../services/subjektService.ts';
 import { dbStore } from '../services/dbStore.ts';
 import { StateAdminHubService } from '../services/stateAdmin/StateAdminHubService.ts';
 import { OAuthService } from '../services/oauthService.ts';
+import { roleAtLeast } from '../config/rbac';
 import { PasskeyService } from '../services/passkeyService.ts';
 import { TotpService } from '../services/totpService.ts';
 import { getDns, addDns, deleteDns } from '../controllers/dnsController.ts';
@@ -343,7 +344,7 @@ router.get('/api/gdpr/export-data', requireAuth as any, async (req: Authenticate
     }
 
     const isSelf = targetUserId === currentUserId || !targetUserId;
-    const isAdmin = req.user?.role === 'ADMIN' || req.user?.role === 'SUPER_ADMIN';
+    const isAdmin = roleAtLeast(req.user?.role, 'ADMIN');
 
     if (!isSelf && !isAdmin) {
       return res.status(403).json({ error: 'Přístup odepřen. Nemáte oprávnění stahovat data jiného uživatele.' });
@@ -416,7 +417,7 @@ const SENSITIVE_SETTING_KEY = /secret|token|password|passwd|api[_-]?key|private[
 
 router.get('/api/settings', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
   const settings = await SettingsService.getSettings();
-  const isSuper = (req.user as any)?.role === 'SUPER_ADMIN';
+  const isSuper = roleAtLeast((req.user as any)?.role, 'SUPER_ADMIN');
   res.json(isSuper ? settings : settings.map((s: any) =>
     SENSITIVE_SETTING_KEY.test(String(s.key)) ? { ...s, value: '[skryto]' } : s));
 });
@@ -424,7 +425,7 @@ router.get('/api/settings', requireAuth as any, requireRole('ADMIN') as any, asy
 router.put('/api/settings/:key', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { key } = req.params;
-    if ((key.startsWith('experimental.') || SENSITIVE_SETTING_KEY.test(key)) && (req.user as any)?.role !== 'SUPER_ADMIN') {
+    if ((key.startsWith('experimental.') || SENSITIVE_SETTING_KEY.test(key)) && !roleAtLeast((req.user as any)?.role, 'SUPER_ADMIN')) {
       return res.status(403).json({ error: 'Toto nastavení smí měnit jen SUPER_ADMIN.' });
     }
     const { value } = req.body;

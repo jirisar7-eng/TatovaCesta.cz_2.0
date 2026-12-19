@@ -9,6 +9,7 @@ import crypto from 'crypto';
 import dotenv from 'dotenv';
 import { isOwnerIdentityEmail, ownerAccountEmail } from './secretVaultCrypto.ts';
 import { generateAvatar } from '../utils/avatarGenerator.ts';
+import { roleAtLeast } from '../config/rbac';
 
 // .env se musí načíst před kontrolou secretu, jinak by nastavení jen
 // v .env souboru (bez env v shellu/Dockeru) server zabilo při importu.
@@ -461,7 +462,7 @@ export class AuthService {
           throw new Error('Přístup odepřen: Roli majitele nelze změnit přes API.');
         }
         // ADMIN cannot modify a SUPER_ADMIN
-        if (target.role === 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
+        if (target.role === 'SUPER_ADMIN' && !roleAtLeast(adminUser.role, 'SUPER_ADMIN')) {
           throw new Error('Přístup odepřen: Administrátor nemůže upravovat účet SUPER_ADMIN.');
         }
 
@@ -623,7 +624,7 @@ export class AuthService {
   }
 
   static async deleteUser(userId: string, adminUser?: User | null): Promise<boolean> {
-    if (!adminUser || (adminUser.role !== 'ADMIN' && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER')) {
+    if (!adminUser || !roleAtLeast(adminUser.role, 'ADMIN')) {
       throw new Error('Přístup odepřen.');
     }
 
@@ -639,7 +640,7 @@ export class AuthService {
         if (target.role === 'SUPER_ADMIN_OWNER') {
           throw new Error('Přístup odepřen: Účet majitele nelze smazat přes API.');
         }
-        if (target.role === 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN_OWNER') {
+        if (target.role === 'SUPER_ADMIN' && !roleAtLeast(adminUser.role, 'SUPER_ADMIN')) {
           throw new Error('Přístup odepřen: Administrátor nemůže smazat účet SUPER_ADMIN.');
         }
 
@@ -675,7 +676,10 @@ export class AuthService {
     const idx = dbStore.users.findIndex((u) => u.id === userId);
     if (idx === -1) throw new Error('Uživatel nenalezen');
 
-    if (dbStore.users[idx].role === 'SUPER_ADMIN' && adminUser.role !== 'SUPER_ADMIN') {
+    if (dbStore.users[idx].role === 'SUPER_ADMIN_OWNER') {
+      throw new Error('Přístup odepřen: Účet majitele nelze smazat přes API.');
+    }
+    if (dbStore.users[idx].role === 'SUPER_ADMIN' && !roleAtLeast(adminUser.role, 'SUPER_ADMIN')) {
       throw new Error('Přístup odepřen: Administrátor nemůže smazat účet SUPER_ADMIN.');
     }
 
@@ -737,22 +741,8 @@ export class AuthService {
   }
 
   static hasPermission(userRole: UserRole, requiredRole: UserRole): boolean {
-    const roleHierarchy: Record<UserRole, number> = {
-      USER: 1,
-      REGISTERED_USER: 1,
-      VERIFIED_USER: 2,
-      VOLUNTEER: 3,
-      VERIFIED_CONTRIBUTOR: 3,
-      MODERATOR: 4,
-      LEGAL_EDITOR: 4,
-      CONTENT_MANAGER: 4,
-      SYSTEM_ADMIN: 5,
-      ADMIN: 5,
-      SUPER_ADMIN: 6,
-      SUPER_ADMIN_OWNER: 7,
-    };
-
-    if (!(requiredRole in roleHierarchy)) return false; // neznámá role = fail-closed
-    return (roleHierarchy[userRole] || 0) >= roleHierarchy[requiredRole];
+    // Centrální hierarchie z config/rbac (majitel nad SUPER_ADMIN,
+    // neznámá role/požadavek fail-closed).
+    return roleAtLeast(userRole, requiredRole);
   }
 }

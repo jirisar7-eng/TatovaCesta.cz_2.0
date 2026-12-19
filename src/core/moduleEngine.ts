@@ -1,5 +1,6 @@
 import { ModuleContract, ModulePermissionDef, ModuleRouteDef, User } from '../types';
 import { ModuleService } from '../services/moduleService';
+import { roleAtLeast } from '../config/rbac';
 
 export class ModuleEngine {
   private static instance: ModuleEngine;
@@ -94,7 +95,7 @@ export class ModuleEngine {
         return { success: false, error: `Akce '${actionName}' vyžaduje přihlášeného uživatele.` };
       }
       // Check admin/super_admin or role permission
-      const hasPermission = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
+      const hasPermission = roleAtLeast(user.role, 'ADMIN');
       if (!hasPermission) {
         return { success: false, error: `Uživatel nemá oprávnění '${route.permissionRequired}'.` };
       }

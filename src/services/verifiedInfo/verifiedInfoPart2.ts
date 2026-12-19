@@ -14,6 +14,7 @@ import {
 import { User } from '../../types';
 
 import { SubjectVerifiedInfoServicePart1 } from './verifiedInfoPart1';
+import { roleAtLeast } from '../../config/rbac';
 
 export class SubjectVerifiedInfoServicePart2 extends SubjectVerifiedInfoServicePart1 {
   /**
@@ -33,7 +34,7 @@ export class SubjectVerifiedInfoServicePart2 extends SubjectVerifiedInfoServiceP
     }
 
     const role = (reviewer.role || '').toUpperCase();
-    if (role !== 'ADMIN' && role !== 'SUPER_ADMIN' && role !== 'MODERATOR') {
+    if (!roleAtLeast(role, 'MODERATOR')) {
       const err: any = new Error('Nemáte oprávnění moderovat ověřené informace subjektů');
       err.statusCode = 403;
       throw err;
