@@ -17,7 +17,7 @@ import {
   MementoCase, AnalyticsEvent, AnalyticsSetting, SubjectVerifiedProfileDto,
   SubjectInformationSourceDto,
 } from '../types';
-import { defaultOspodSubjekty, defaultNonOspodSubjekty, defaultRegistrRozsireniSubjekty, defaultRegistrOdbornici } from './dbStore/subjekty';
+import { defaultOspodSubjekty, defaultNonOspodSubjekty, defaultRegistrRozsireniSubjekty, defaultRegistrOdbornici, defaultRegistrPruchodSubjekty } from './dbStore/subjekty';
 import { defaultTextItems } from './dbStore/texts';
 import { defaultThemeSettings, defaultModules } from './dbStore/themesModules';
 import { defaultUsers, defaultCategories, defaultPageSections } from './dbStore/usersSections';
@@ -269,7 +269,7 @@ class MemoryStore {
     }
   ];
 
-  subjekty: Subjekt[] = [...defaultOspodSubjekty, ...defaultNonOspodSubjekty, ...defaultRegistrRozsireniSubjekty, ...defaultRegistrOdbornici];
+  subjekty: Subjekt[] = [...defaultOspodSubjekty, ...defaultNonOspodSubjekty, ...defaultRegistrRozsireniSubjekty, ...defaultRegistrOdbornici, ...defaultRegistrPruchodSubjekty];
 
   reviews: Review[] = [
     {

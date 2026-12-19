@@ -195,7 +195,7 @@ export class SubjektServiceCore {
       whereClause.avgRating = { gte: Number(params.minRating) };
     }
     // Hledání se filtruje až v JS bez diakritiky (viz matchesSearch);
-    // registr má stovky záznamů, ne statisíce.
+    // registr má po průchodu 19. 12. 2026 tisíce záznamů, ne statisíce.
 
     try {
       const subjekty = await prisma.subjekt.findMany({

@@ -53,8 +53,10 @@ export const MapaMainContent: React.FC<{ mapa: MapaState }> = ({ mapa }) => {
           <div className="lg:col-span-8 h-full flex flex-col space-y-2">
             <div className="flex items-center justify-between text-sm text-slate-500 font-medium px-1">
               <span>
-                Zobrazeno <strong>{mapSubjekty.length}</strong> z celkem{' '}
-                <strong>{filteredSubjekty.length}</strong> subjektů se souřadnicemi
+                Na mapě <strong>{mapSubjekty.length}</strong> z celkem{' '}
+                <strong>{filteredSubjekty.length}</strong> subjektů
+                {filteredSubjekty.length > mapSubjekty.length &&
+                  ` (${filteredSubjekty.length - mapSubjekty.length} bez souřadnic je jen v seznamu)`}
               </span>
               <div className="flex items-center gap-3">
                 <span className="hidden sm:inline-flex items-center gap-1.5 text-slate-400 text-sm">
