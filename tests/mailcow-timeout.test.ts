@@ -57,6 +57,7 @@ describe('Mailcow timeout: interní cíl, fallback a celkový limit', () => {
   test('produkce bez interní adresy zkouší nejdřív službu na interní síti', () => {
     process.env.NODE_ENV = 'production';
     assert.equal(getMailcowConfig().discoveryHost, 'nginx-mailcow');
+    assert.equal(getMailcowConfig().discoveryPort, 8443, 'interní nginx Mailcow poslouchá na 8443, ne 443');
     assert.deepEqual(describeMailcowTargets(), ['internal', 'public']);
     process.env.MAILCOW_INTERNAL_DISCOVERY = 'false';
     assert.deepEqual(describeMailcowTargets(), ['public']);
@@ -105,5 +106,32 @@ describe('Mailcow timeout: interní cíl, fallback a celkový limit', () => {
       (err: any) => err instanceof MailcowRequestError && err.category === 'timeout',
     );
     assert.equal(publicHits, 0);
+  });
+});
+
+describe('Mailcow interní port 8443', () => {
+  const originalEnv = { ...process.env };
+  beforeEach(() => {
+    for (const key of Object.keys(process.env)) if (key.startsWith('MAILCOW_')) delete process.env[key];
+    delete process.env.NODE_ENV;
+    process.env.MAILCOW_API_KEY = 'test-key';
+  });
+  afterEach(() => { process.env = { ...originalEnv }; });
+
+  test('interní URL bez portu míří na 8443, explicitní port platí', () => {
+    process.env.MAILCOW_INTERNAL_URL = 'https://nginx-mailcow';
+    assert.equal(getMailcowConfig().internalPort, 8443);
+    process.env.MAILCOW_INTERNAL_URL = 'https://nginx-mailcow:9443';
+    assert.equal(getMailcowConfig().internalPort, 9443);
+  });
+
+  test('interní IP míří na 8443 a MAILCOW_INTERNAL_PORT přebíjí výchozí', () => {
+    process.env.MAILCOW_INTERNAL_IP = '172.22.1.10';
+    assert.equal(getMailcowConfig().internalPort, 8443);
+    process.env.MAILCOW_INTERNAL_PORT = '9443';
+    assert.equal(getMailcowConfig().internalPort, 9443);
+    delete process.env.MAILCOW_INTERNAL_IP;
+    process.env.NODE_ENV = 'production';
+    assert.equal(getMailcowConfig().discoveryPort, 9443);
   });
 });

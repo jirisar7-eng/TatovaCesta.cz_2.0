@@ -15,6 +15,7 @@ export interface MailcowConfig {
   internalPort?: number;
   internalProtocol?: 'http:' | 'https:';
   discoveryHost?: string;
+  discoveryPort?: number;
 }
 
 export interface MailcowMailbox {
@@ -122,6 +123,10 @@ export const getMailcowConfig = (): MailcowConfig => {
   // četla jen IP a hostname/port/protokol se zahodily, takže požadavek vždy
   // mířil na veřejný hostname — z kontejneru na interní Mailcow síti pak
   // visel na veřejné cestě (hairpin/firewall) až do timeoutu.
+  const internalDefaultPort = (() => {
+    const parsed = parseInt(process.env.MAILCOW_INTERNAL_PORT || '', 10);
+    return Number.isFinite(parsed) && parsed > 0 && parsed < 65536 ? parsed : 8443;
+  })();
   let internalHost: string | undefined;
   let internalPort: number | undefined;
   let internalProtocol: 'http:' | 'https:' | undefined;
@@ -131,7 +136,9 @@ export const getMailcowConfig = (): MailcowConfig => {
       const parsedInternal = new URL(cleanInternalUrl);
       internalHost = parsedInternal.hostname;
       internalProtocol = parsedInternal.protocol === 'http:' ? 'http:' : 'https:';
-      internalPort = parseInt(parsedInternal.port || (internalProtocol === 'http:' ? '80' : '443'), 10);
+      // Interní nginx Mailcow poslouchá na HTTPS 8443 (ověřeno v produkci:
+      // 8443 vrací 200, 443 spojení odmítá). Explicitní port v URL platí.
+      internalPort = parseInt(parsedInternal.port || (internalProtocol === 'http:' ? '80' : String(internalDefaultPort)), 10);
       if (/^(\d{1,3}\.){3}\d{1,3}$/.test(parsedInternal.hostname)) {
         effectiveTargetIp = parsedInternal.hostname;
       }
@@ -141,7 +148,7 @@ export const getMailcowConfig = (): MailcowConfig => {
   } else if (internalIp) {
     internalHost = effectiveHost;
     internalProtocol = 'https:';
-    internalPort = effectivePort;
+    internalPort = internalDefaultPort;
   }
 
   // Aplikace běží na sdílené Docker síti s Mailcow (viz compose), kde je
@@ -167,6 +174,7 @@ export const getMailcowConfig = (): MailcowConfig => {
     internalPort,
     internalProtocol,
     discoveryHost,
+    discoveryPort: discoveryHost ? internalDefaultPort : undefined,
   };
 };
 
@@ -219,11 +227,11 @@ const buildMailcowTargets = (config: MailcowConfig): MailcowTarget[] => {
       kind: 'internal',
       protocol: config.internalProtocol || 'https:',
       hostname: config.internalHost,
-      port: config.internalPort || 443,
+      port: config.internalPort || 8443,
       lookupIp: config.effectiveTargetIp,
     });
   } else if (config.discoveryHost) {
-    targets.push({ kind: 'internal', protocol: 'https:', hostname: config.discoveryHost, port: 443 });
+    targets.push({ kind: 'internal', protocol: 'https:', hostname: config.discoveryHost, port: config.discoveryPort || 8443 });
   }
   const publicProtocol = config.publicUrl.startsWith('http://') ? 'http:' : 'https:';
   const publicTarget: MailcowTarget = {
