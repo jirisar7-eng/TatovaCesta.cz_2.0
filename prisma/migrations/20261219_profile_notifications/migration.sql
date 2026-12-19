@@ -1,0 +1,2 @@
+ALTER TABLE "UserPreference" ADD COLUMN IF NOT EXISTS "emailNotifications" BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE "UserPreference" ADD COLUMN IF NOT EXISTS "caseReminders" BOOLEAN NOT NULL DEFAULT true;

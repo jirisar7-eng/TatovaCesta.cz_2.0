@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { User } from '../../../types';
 import { useAuth } from '../../../context/AuthContext';
 
-export type ProfileTab = 'profile' | 'appearance' | 'password' | 'security' | 'passkeys' | 'social' | 'notifications' | 'submissions';
+export type ProfileTab = 'overview' | 'profile' | 'appearance' | 'password' | 'security' | 'passkeys' | 'social' | 'notifications' | 'submissions';
 
 const getAuthHeaders = (extraHeaders: Record<string, string> = {}) => {
   const token =
@@ -20,13 +20,20 @@ const getAuthHeaders = (extraHeaders: Record<string, string> = {}) => {
 export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User) => void) => {
   const { loginWithGoogle, loginWithMicrosoft, registerPasskey } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<ProfileTab>('profile');
+  const [activeTab, setActiveTab] = useState<ProfileTab>('overview');
 
   // --- Profile Form State ---
   const [name, setName] = useState(user.name || '');
   const [email, setEmail] = useState(user.email || '');
   const [phone, setPhone] = useState(user.phone && user.phone.replace(/\s+/g, '') !== '+420777123456' ? user.phone : '');
   const [avatar, setAvatar] = useState(user.avatar || '');
+  const [firstName, setFirstName] = useState(user.profile?.firstName || '');
+  const [lastName, setLastName] = useState(user.profile?.lastName || '');
+  const [address, setAddress] = useState(user.profile?.address || '');
+  const [city, setCity] = useState(user.profile?.city || '');
+  const [postalCode, setPostalCode] = useState(user.profile?.postalCode || '');
+  const [bio, setBio] = useState(user.bio || '');
+  const [autoFillDocs, setAutoFillDocs] = useState(user.profile?.autoFillDocs ?? true);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMsg, setProfileMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -57,8 +64,10 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
   const [securityStatus, setSecurityStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // --- Notification Toggles ---
-  const [emailNotifs, setEmailNotifs] = useState(true);
-  const [caseUpdates, setCaseUpdates] = useState(true);
+  const [emailNotifs, setEmailNotifs] = useState((user.preferences as any)?.emailNotifications ?? true);
+  const [caseUpdates, setCaseUpdates] = useState((user.preferences as any)?.caseReminders ?? true);
+  const [savingNotifs, setSavingNotifs] = useState(false);
+  const [notifMsg, setNotifMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
     setIs2faEnabled(user.totpEnabled ?? false);
@@ -102,6 +111,11 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
     setSavingProfile(true);
     setProfileMsg(null);
 
+    if (postalCode && !/^[0-9]{5}$/.test(postalCode.replace(/\s+/g, ''))) {
+      setProfileMsg({ type: 'error', text: 'PSČ musí obsahovat 5 číslic, nebo pole nechte prázdné.' });
+      setSavingProfile(false);
+      return;
+    }
     if (phone) {
       const cleanPhone = phone.replace(/\s+/g, '');
       if (!/^(\+?[0-9]{9,15})$/.test(cleanPhone)) {
@@ -120,12 +134,15 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
           email: email.trim() || user.email,
           phone: phone.trim(),
           avatar,
+          firstName: firstName.trim(), lastName: lastName.trim(),
+          address: address.trim(), city: city.trim(),
+          postalCode: postalCode.replace(/\s+/g, ''), bio: bio.trim(), autoFillDocs,
         }),
       });
 
       if (res.ok) {
         const result = await res.json();
-        onProfileUpdated(result.user || result);
+        onProfileUpdated({ ...(result.user || result), profile: result.profile });
         setProfileMsg({ type: 'success', text: 'Osobní a kontaktní údaje byly úspěšně uloženy.' });
       } else {
         const err = await res.json();
@@ -143,13 +160,17 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
     e.preventDefault();
     setPassStatus(null);
 
+    if (newPassword && oldPassword && newPassword === oldPassword) {
+      setPassStatus({ type: 'error', text: 'Nové heslo se musí lišit od původního.' });
+      return;
+    }
     if (newPassword !== confirmPassword) {
       setPassStatus({ type: 'error', text: 'Nové heslo a potvrzení hesla se neshodují.' });
       return;
     }
 
-    if (newPassword.length < 6) {
-      setPassStatus({ type: 'error', text: 'Nové heslo musí mít alespoň 6 znaků.' });
+    if (newPassword.length < 8) {
+      setPassStatus({ type: 'error', text: 'Nové heslo musí mít alespoň 8 znaků.' });
       return;
     }
 
@@ -286,9 +307,27 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
     }
   };
 
+  const handleSaveNotifications = async () => {
+    setSavingNotifs(true); setNotifMsg(null);
+    try {
+      const res = await apiFetch('/api/users/me/preferences', {
+        method: 'PUT',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ emailNotifications: emailNotifs, caseReminders: caseUpdates }),
+      });
+      if (res.ok) setNotifMsg({ type: 'success', text: 'Nastavení notifikací bylo uloženo.' });
+      else { const err = await res.json().catch(() => ({})); setNotifMsg({ type: 'error', text: err.error || 'Uložení notifikací selhalo.' }); }
+    } catch (e: any) { setNotifMsg({ type: 'error', text: e.message || 'Chyba sítě při ukládání notifikací.' }); }
+    finally { setSavingNotifs(false); }
+  };
+
+  const profileDirty = [name, email, phone, avatar, firstName, lastName, address, city, postalCode, bio].join('|') !==
+    [user.name || '', user.email || '', user.phone && user.phone.replace(/\s+/g, '') !== '+420777123456' ? user.phone : '', user.avatar || '', user.profile?.firstName || '', user.profile?.lastName || '', user.profile?.address || '', user.profile?.city || '', user.profile?.postalCode || '', user.bio || ''].join('|')
+    || autoFillDocs !== (user.profile?.autoFillDocs ?? true);
+
   return {
-    activeTab, setActiveTab,
-    name, setName, email, setEmail, phone, setPhone, avatar, setAvatar,
+    activeTab, setActiveTab, profileDirty,
+    name, setName, email, setEmail, phone, setPhone, avatar, setAvatar, firstName, setFirstName, lastName, setLastName, address, setAddress, city, setCity, postalCode, setPostalCode, bio, setBio, autoFillDocs, setAutoFillDocs,
     savingProfile, profileMsg,
     oldPassword, setOldPassword, newPassword, setNewPassword,
     confirmPassword, setConfirmPassword, changingPassword, passStatus,
@@ -299,7 +338,7 @@ export const useUserProfile = (user: User, onProfileUpdated: (updatedUser: User)
     copiedKey, setCopiedKey, isGenerating, setIsGenerating,
     passkeys, linkedAccounts, newPasskeyName, setNewPasskeyName,
     loadingPasskeys, securityStatus,
-    emailNotifs, setEmailNotifs, caseUpdates, setCaseUpdates,
+    emailNotifs, setEmailNotifs, caseUpdates, setCaseUpdates, savingNotifs, notifMsg, handleSaveNotifications,
     fetchPasskeysAndAccounts, handleRandomAvatar, handleSaveProfile,
     handlePasswordSubmit, handleLinkGoogle, handleLinkMicrosoft,
     handleUnlinkAccount, handleRegisterPasskey, handleDeletePasskey,

@@ -5,6 +5,7 @@ import { UserAppearanceTab } from './UserAppearanceTab';
 import { useUserProfile } from './profile/useUserProfile';
 import { ProfileHeader } from './profile/ProfileHeader';
 import { ProfileTabsNav } from './profile/ProfileTabsNav';
+import { ProfileOverviewTab } from './profile/ProfileOverviewTab';
 import { ProfileDetailsTab } from './profile/ProfileDetailsTab';
 import { PasswordTab } from './profile/PasswordTab';
 import { TwoFactorTab } from './profile/TwoFactorTab';
@@ -30,6 +31,9 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ user, onProfil
 
       <ProfileTabsNav activeTab={activeTab} setActiveTab={setActiveTab} />
 
+      {activeTab === 'overview' && (
+        <ProfileOverviewTab user={user} {...profile} />
+      )}
       {activeTab === 'profile' && (
         <ProfileDetailsTab user={user} {...profile} />
       )}

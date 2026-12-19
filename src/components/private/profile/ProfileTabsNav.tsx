@@ -8,6 +8,7 @@ import {
   Fingerprint,
   Unlink,
   Bell,
+  LayoutDashboard,
 } from 'lucide-react';
 
 export const ProfileTabsNav: React.FC<{ activeTab: ProfileTab; setActiveTab: (tab: ProfileTab) => void }> = ({ activeTab, setActiveTab }) => {
@@ -16,8 +17,15 @@ export const ProfileTabsNav: React.FC<{ activeTab: ProfileTab; setActiveTab: (ta
       {/* Navigation Tabs */}
       <div className="flex items-center gap-2 border-b border-slate-200 pb-3 overflow-x-auto scrollbar-thin">
         <button
+          onClick={() => setActiveTab('overview')}
+          aria-current={activeTab === 'overview' ? 'page' : undefined}
+          className={`min-h-11 px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${activeTab === 'overview' ? 'bg-blue-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}`}
+        >
+          <LayoutDashboard className="w-4 h-4" /> Přehled účtu
+        </button>
+        <button
           onClick={() => setActiveTab('profile')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
+          className={`min-h-11 px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
             activeTab === 'profile' ? 'bg-blue-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
@@ -26,19 +34,19 @@ export const ProfileTabsNav: React.FC<{ activeTab: ProfileTab; setActiveTab: (ta
         </button>
         <button
           onClick={() => setActiveTab('appearance')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-semibold transition-all ${
+          className={`min-h-11 flex items-center gap-2 px-4 py-2.5 rounded-lg font-semibold transition-all ${
             activeTab === 'appearance' ? 'bg-blue-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
           <Monitor className="w-4 h-4" />
-          <span className="hidden sm:inline">Vzhled</span>
+          Vzhled
         </button>
   
 
 
         <button
           onClick={() => setActiveTab('password')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
+          className={`min-h-11 px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
             activeTab === 'password' ? 'bg-blue-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
@@ -48,7 +56,7 @@ export const ProfileTabsNav: React.FC<{ activeTab: ProfileTab; setActiveTab: (ta
 
         <button
           onClick={() => setActiveTab('security')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
+          className={`min-h-11 px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
             activeTab === 'security' ? 'bg-blue-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
@@ -58,7 +66,7 @@ export const ProfileTabsNav: React.FC<{ activeTab: ProfileTab; setActiveTab: (ta
 
         <button
           onClick={() => setActiveTab('passkeys')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
+          className={`min-h-11 px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
             activeTab === 'passkeys' ? 'bg-blue-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
@@ -68,7 +76,7 @@ export const ProfileTabsNav: React.FC<{ activeTab: ProfileTab; setActiveTab: (ta
 
         <button
           onClick={() => setActiveTab('social')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
+          className={`min-h-11 px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
             activeTab === 'social' ? 'bg-blue-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
@@ -78,7 +86,7 @@ export const ProfileTabsNav: React.FC<{ activeTab: ProfileTab; setActiveTab: (ta
 
         <button
           onClick={() => setActiveTab('notifications')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
+          className={`min-h-11 px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
             activeTab === 'notifications' ? 'bg-blue-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
           }`}
         >

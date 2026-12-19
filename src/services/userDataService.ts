@@ -1,6 +1,8 @@
 import { prisma } from '../db/prisma';
 import { dbStore } from './dbStore';
 import { hashPassword } from './seedService';
+import { verify as argonVerify } from '@node-rs/argon2';
+import bcrypt from 'bcryptjs';
 import { User, UserCase, UserChild, UserCalendarEvent, UserNote, UserDocument, UserRole, UserProfile } from '../types';
 
 import { getChildrenImpl, createChildImpl, updateChildImpl, deleteChildImpl } from './userDataChildren';
@@ -10,7 +12,7 @@ export class UserDataService {
   static isOwnerOrAdmin(targetUserId: string, requestingUser?: User | null): boolean {
     if (!requestingUser) return false;
     if (requestingUser.id === targetUserId) return true;
-    const adminRoles: UserRole[] = ['ADMIN', 'SUPER_ADMIN'];
+    const adminRoles: UserRole[] = ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'];
     return adminRoles.includes(requestingUser.role);
   }
 
@@ -76,30 +78,15 @@ export class UserDataService {
     }
     if (!prisma) throw new Error("Database not available");
     
+    const allowed = ['themeMode','colorPreset','fontFamily','fontSize','density','borderRadius','highContrast','emailNotifications','caseReminders'] as const;
+    const update: Record<string, unknown> = {};
+    for (const k of allowed) if (data[k] !== undefined) update[k] = data[k];
+    if (data.customColors !== undefined) update.customColors = data.customColors ? JSON.stringify(data.customColors) : null;
     try {
       const prefs = await (prisma as any).userPreference.upsert({
         where: { userId: targetUserId },
-        update: {
-          themeMode: data.themeMode,
-          colorPreset: data.colorPreset,
-          customColors: data.customColors ? JSON.stringify(data.customColors) : null,
-          fontFamily: data.fontFamily,
-          fontSize: data.fontSize,
-          density: data.density,
-          borderRadius: data.borderRadius,
-          highContrast: data.highContrast,
-        },
-        create: {
-          userId: targetUserId,
-          themeMode: data.themeMode || "system",
-          colorPreset: data.colorPreset || "default",
-          customColors: data.customColors ? JSON.stringify(data.customColors) : null,
-          fontFamily: data.fontFamily || "default",
-          fontSize: data.fontSize || 100,
-          density: data.density || "standard",
-          borderRadius: data.borderRadius || "standard",
-          highContrast: data.highContrast || false,
-        }
+        update,
+        create: { userId: targetUserId, ...update },
       });
       return prefs;
     } catch (e) {
@@ -155,7 +142,7 @@ export class UserDataService {
             ...(displayName ? { name: displayName } : {}),
             ...(data.phone !== undefined ? { phone: data.phone } : {}),
             ...(data.bio !== undefined ? { bio: data.bio } : {}),
-            ...(data.avatar ? { avatar: data.avatar } : {}),
+            ...(data.avatar !== undefined ? { avatar: data.avatar || null } : {}),
             ...(data.email ? { email: data.email.toLowerCase() } : {}),
           },
         });
@@ -237,7 +224,7 @@ export class UserDataService {
     if (data.name) user.name = data.name;
     if (data.phone !== undefined) user.phone = data.phone;
     if (data.bio !== undefined) user.bio = data.bio;
-    if (data.avatar) user.avatar = data.avatar;
+    if (data.avatar !== undefined) user.avatar = data.avatar;
     if (data.email) user.email = data.email.toLowerCase();
     user.updatedAt = new Date().toISOString();
 
@@ -255,39 +242,36 @@ export class UserDataService {
     if (!this.isOwnerOrAdmin(targetUserId, requestingUser)) {
       throw new Error('Přístup odepřen: Nemáte oprávnění měnit heslo jiného uživatele.');
     }
+    if (!newPass || newPass.length < 8) throw new Error('Nové heslo musí mít alespoň 8 znaků.');
+    if (oldPass && newPass === oldPass) throw new Error('Nové heslo se musí lišit od původního.');
+    const isSelf = requestingUser?.id === targetUserId;
 
-    const newHash = hashPassword(newPass);
+    const verifyOld = async (hash: string | null | undefined) => {
+      if (!hash) return; // účet jen přes OAuth/passkey: první heslo lze nastavit
+      if (!oldPass) throw new Error('Zadejte původní heslo.');
+      let ok = false;
+      try { ok = hash.startsWith('$argon2') ? await argonVerify(hash, oldPass) : await bcrypt.compare(oldPass, hash); } catch { ok = false; }
+      if (!ok) throw new Error('Původní heslo nesouhlasí.');
+    };
 
     if (prisma) {
-      try {
-        await (prisma as any).user.update({
-          where: { id: targetUserId },
-          data: { passwordHash: newHash },
-        });
-
-        await (prisma as any).auditLog.create({
-          data: {
-            userId: requestingUser?.id || targetUserId,
-            userEmail: requestingUser?.email || 'user',
-            action: 'PASSWORD_CHANGE',
-            module: 'USER_ACCOUNT',
-            details: `Změna hesla pro uživatele ID ${targetUserId}.`,
-          },
-        });
-
-        return { success: true, message: 'Heslo bylo úspěšně změněno.' };
-      } catch (err) {
-        console.warn('Prisma changePassword error, falling back:', err);
-      }
+      const existing = await (prisma as any).user.findUnique({ where: { id: targetUserId }, select: { passwordHash: true, email: true } });
+      if (!existing) throw new Error('Uživatel nenalezen.');
+      if (isSelf) await verifyOld(existing.passwordHash);
+      const newHash = await hashPassword(newPass);
+      await (prisma as any).user.update({ where: { id: targetUserId }, data: { passwordHash: newHash } });
+      await (prisma as any).auditLog.create({
+        data: { userId: requestingUser?.id || targetUserId, userEmail: requestingUser?.email || existing.email, action: 'PASSWORD_CHANGE', module: 'USER_ACCOUNT', details: 'Změna hesla uživatele.' },
+      }).catch(() => {});
+      return { success: true, message: 'Heslo bylo úspěšně změněno.' };
     }
 
     const user = dbStore.users.find((u) => u.id === targetUserId);
     if (!user) throw new Error('Uživatel nenalezen.');
-
-    (user as any).passwordHash = newHash;
+    if (isSelf) await verifyOld((user as any).passwordHash);
+    (user as any).passwordHash = await hashPassword(newPass);
     user.updatedAt = new Date().toISOString();
     dbStore.logAudit('PASSWORD_CHANGE', 'USER_ACCOUNT', `Změna hesla pro uživatele ${user.email}.`, requestingUser);
-
     return { success: true, message: 'Heslo bylo úspěšně změněno.' };
   }
 
@@ -296,7 +280,7 @@ export class UserDataService {
     status: 'ACTIVE' | 'SUSPENDED',
     adminUser: User
   ): Promise<User> {
-    const adminRoles: UserRole[] = ['ADMIN', 'SUPER_ADMIN'];
+    const adminRoles: UserRole[] = ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER'];
     if (!adminRoles.includes(adminUser.role)) {
       throw new Error('Přístup odepřen: Pouze administrátor může měnit stav účtu.');
     }

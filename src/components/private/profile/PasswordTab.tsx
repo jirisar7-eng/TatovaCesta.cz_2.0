@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { passwordStrength } from './profileModel';
 import { UseUserProfileReturn } from './useUserProfile';
 import {
   CheckCircle2,
@@ -9,6 +10,8 @@ import {
 } from 'lucide-react';
 
 export const PasswordTab: React.FC<UseUserProfileReturn> = ({ oldPassword, setOldPassword, newPassword, setNewPassword, confirmPassword, setConfirmPassword, changingPassword, passStatus, handlePasswordSubmit }) => {
+  const [show, setShow] = useState(false);
+  const strength = passwordStrength(newPassword);
   return (
     <>
         <div className="space-y-6 max-w-lg">
@@ -46,12 +49,12 @@ export const PasswordTab: React.FC<UseUserProfileReturn> = ({ oldPassword, setOl
                 Původní heslo
               </label>
               <input
-                type="password"
+                type={show ? 'text' : 'password'}
                 value={oldPassword}
                 onChange={(e) => setOldPassword(e.target.value)}
                 required
-                placeholder="••••••••"
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50/50"
+                placeholder="••••••••" autoComplete="current-password"
+                className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50/50"
               />
             </div>
 
@@ -61,12 +64,12 @@ export const PasswordTab: React.FC<UseUserProfileReturn> = ({ oldPassword, setOl
                 Nové heslo
               </label>
               <input
-                type="password"
+                type={show ? 'text' : 'password'}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 required
-                placeholder="Minimálně 6 znaků"
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50/50"
+                placeholder="Minimálně 8 znaků" autoComplete="new-password"
+                className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50/50"
               />
             </div>
 
@@ -76,15 +79,25 @@ export const PasswordTab: React.FC<UseUserProfileReturn> = ({ oldPassword, setOl
                 Potvrzení nového hesla
               </label>
               <input
-                type="password"
+                type={show ? 'text' : 'password'}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
-                placeholder="Opakujte nové heslo"
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50/50"
+                placeholder="Opakujte nové heslo" autoComplete="new-password"
+                className="w-full min-h-11 px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none bg-slate-50/50"
               />
             </div>
 
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer min-h-11">
+              <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} className="w-4 h-4" /> Zobrazit hesla
+            </label>
+            {newPassword && (
+              <div aria-live="polite">
+                <div className="flex gap-1">{[1,2,3,4,5].map(i => <div key={i} className={`h-2 flex-1 rounded-full ${i <= strength.score ? (strength.score <= 2 ? 'bg-red-500' : strength.score === 3 ? 'bg-amber-500' : 'bg-emerald-600') : 'bg-slate-200'}`} />)}</div>
+                <p className="text-[11px] text-slate-500 mt-1">Síla hesla: <strong>{strength.label}</strong> · {strength.checks.filter(c => !c.done).map(c => c.label.toLowerCase()).join(', ') || 'splňuje vše'}</p>
+              </div>
+            )}
+            {confirmPassword && newPassword !== confirmPassword && <p className="text-[11px] text-red-700 font-semibold">Hesla se zatím neshodují.</p>}
             <button
               type="submit"
               disabled={changingPassword}

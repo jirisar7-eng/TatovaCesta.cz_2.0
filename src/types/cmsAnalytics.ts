@@ -99,6 +99,8 @@ export interface UserPreference {
   density: string;
   borderRadius: string;
   highContrast: boolean;
+  emailNotifications?: boolean;
+  caseReminders?: boolean;
   updatedAt: string;
   createdAt: string;
 }

@@ -1,6 +1,7 @@
 import React from 'react';
 import { User } from '../../../types';
 import { Briefcase, LogOut } from 'lucide-react';
+import { roleLabel } from './profileModel';
 
 interface ProfileHeaderProps {
   user: User;
@@ -21,7 +22,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({ user, onOpenCase, 
       <div className="min-w-0">
         <h1 className="text-xl font-black text-slate-900">Můj profil a správa účtu</h1>
         <p className="text-xs text-slate-500 mt-0.5 break-words">
-          <strong className="text-slate-800">{user.name}</strong> ({user.email}) · {user.role}
+          <strong className="text-slate-800">{user.name}</strong> ({user.email}) · {roleLabel(user.role)}
         </p>
       </div>
     </div>

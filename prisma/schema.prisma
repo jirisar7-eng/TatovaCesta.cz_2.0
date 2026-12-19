@@ -2437,6 +2437,8 @@ model UserPreference {
   density      String   @default("standard")
   borderRadius String   @default("standard")
   highContrast Boolean  @default(false)
+  emailNotifications Boolean @default(true)
+  caseReminders Boolean @default(true)
   updatedAt    DateTime @updatedAt
   createdAt    DateTime @default(now())
 
