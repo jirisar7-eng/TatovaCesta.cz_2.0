@@ -5,6 +5,21 @@ export interface ScanResult {
   details?: string;
 }
 
+// Audit 01, 7. kolo: CLEAN jen z presne uspesne odpovedi ClamAV
+// "stream: OK" (s pripadnym NUL terminatorem zINSTREAM). Drive stacilo
+// includes('OK'), takze i odpoved typu "stream: OK FOUND" nebo chybova
+// hlaska obsahujici OK by prosla jako cista. Cokoli jineho je fail-closed.
+export function parseClamAvResponse(response: string): ScanResult {
+  const normalized = String(response ?? '').replace(/\0+$/, '').trim();
+  if (normalized === 'stream: OK') {
+    return { status: 'CLEAN', details: normalized };
+  }
+  if (/^stream: .+ FOUND$/.test(normalized)) {
+    throw new Error(`[ClamAV Infected] V souboru byl detekován virus/škodlivý kód: ${normalized}`);
+  }
+  throw new Error(`[ClamAV Scan Error] Neplatná odpověď z antivirové kontroly: ${normalized || 'Prázdná odpověď'}`);
+}
+
 export class ClamAvService {
   private static getHost(): string {
     return process.env.CLAMAV_HOST || process.env.CLAM_HOST || 'clamav_scanner';
@@ -55,13 +70,10 @@ export class ClamAvService {
 
       socket.on('end', () => {
         socket.destroy();
-        const trimmed = response.trim();
-        if (trimmed.includes('OK')) {
-          resolve({ status: 'CLEAN', details: trimmed });
-        } else if (trimmed.includes('FOUND')) {
-          reject(new Error(`[ClamAV Infected] V souboru byl detekován virus/škodlivý kód: ${trimmed}`));
-        } else {
-          reject(new Error(`[ClamAV Scan Error] Neplatná odpověď z antivirové kontroly: ${trimmed || 'Prázdná odpověď'}`));
+        try {
+          resolve(parseClamAvResponse(response));
+        } catch (err) {
+          reject(err);
         }
       });
 

@@ -295,8 +295,10 @@ router.post('/:caseId/parse-judgment', upload.single('document') as any, async (
 
     let fileMetadata = undefined;
     if (file) {
+      let uploadedObject: { bucket: string; objectKey: string } | undefined;
       try {
         const uploadResult = await MinioStorageService.uploadPdf(file.buffer, file.originalname);
+        uploadedObject = { bucket: uploadResult.bucket, objectKey: uploadResult.objectKey };
         fileMetadata = {
           fileName: file.originalname,
           fileUrl: uploadResult.pdfUrl,
@@ -313,9 +315,15 @@ router.post('/:caseId/parse-judgment', upload.single('document') as any, async (
         // Bez ni apply-judgment CLEAN nikdy neuzna.
         fileMetadata.scanAttestation = issueJudgmentScanAttestation(caseId, req.user!.id, fileMetadata);
         if (!fileMetadata.scanAttestation) {
+          // Audit 01, 7. kolo: bez HMAC atestace nesmi nahrany soubor
+          // zustat v MinIO jako osiřely objekt bez zaznamu v DB.
+          await MinioStorageService.deleteObject(uploadedObject.bucket, uploadedObject.objectKey);
           return res.status(503).json({ error: 'Server nemůže vydat atestaci antivirové kontroly, rozsudek nebyl uložen.', scanStatus: 'REJECTED' });
         }
       } catch (uploadErr) {
+        if (uploadedObject) {
+          await MinioStorageService.deleteObject(uploadedObject.bucket, uploadedObject.objectKey);
+        }
         return res.status(503).json({ error: 'Úložiště není dostupné, rozsudek nebyl uložen.' });
       }
     }
