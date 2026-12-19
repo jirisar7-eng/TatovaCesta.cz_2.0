@@ -256,7 +256,7 @@ export const SofieChatWindow: React.FC<Props> = ({ currentPath = '/' }) => {
 
   if (!isOpen) {
     return (
-      <div className="fixed bottom-4 right-4 z-50 sm:bottom-6 sm:right-6">
+      <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-50 sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))] sm:right-6">
         <button ref={launcherRef} type="button" onClick={() => setIsOpen(true)}
           aria-label={waiting > 0 ? `Otevřít chat se Sofií, ${waiting} dotaz čeká na odpověď` : 'Otevřít chat se Sofií'}
           aria-haspopup="dialog"

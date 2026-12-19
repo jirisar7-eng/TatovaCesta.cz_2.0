@@ -65,6 +65,16 @@ assert.ok(footer.includes("handleCompliance('gdpr'"));
 assert.ok(footer.includes("handleCompliance('terms'"));
 assert.ok(footer.includes("handleCompliance('cookies')"));
 
+// Plovoucí tlačítko „Zeptat se Sofie“ nepřekrývá tlačítka patičky:
+// patička drží pod obsahem volnou zónu (vč. safe-area) a tlačítko
+// chatu sedí v ní, ne na tlačítku Rozbalit patičku.
+assert.ok(footer.includes('pb-[calc(6rem+env(safe-area-inset-bottom))]'));
+assert.ok(footer.includes('sm:pb-[calc(7rem+env(safe-area-inset-bottom))]'));
+const chat = read('src/components/sofie/SofieChatWindow.tsx');
+assert.ok(chat.includes('bottom-[calc(1rem+env(safe-area-inset-bottom))]'));
+assert.ok(chat.includes('sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))]'));
+assert.ok(!chat.includes('fixed bottom-4 right-4'), 'staré umístění tlačítka chatu je pryč');
+
 // Changelog vysouvací patičku pravdivě uvádí.
 assert.ok(read('src/config/changelog.ts').includes('Vysouvací patička'));
 

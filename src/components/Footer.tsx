@@ -31,7 +31,10 @@ export const Footer: React.FC<FooterProps> = ({ onOpenComplianceDoc, onNavigate 
 
   return (
     <footer id="footer" className="bg-slate-900 text-slate-300 border-t border-slate-800 font-sans">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      {/* Spodní odsazení drží volnou zónu pro plovoucí tlačítko
+          „Zeptat se Sofie“ (fixed vpravo dole), aby nepřekrývalo
+          tlačítka patičky — ani po jejím rozbalení. */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pb-[calc(7rem+env(safe-area-inset-bottom))]">
         {/* Kompaktní lišta — vždy viditelná */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Logo variant="white" size="sm" showSubtitle={false} />
