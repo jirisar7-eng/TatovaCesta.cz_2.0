@@ -9,91 +9,57 @@ import {
   Unlink,
   Bell,
   LayoutDashboard,
+  LucideIcon,
 } from 'lucide-react';
+
+interface ProfileTabItem {
+  tab: ProfileTab;
+  label: string;
+  icon: LucideIcon;
+  iconClassName?: string;
+}
+
+// Všech 8 sekcí profilu musí být vidět najednou i na mobilu a tabletu.
+// Dřív byla lišta vodorovně posuvná (overflow-x-auto), takže na tabletu
+// byly vidět jen první 4 záložky a zbytek byl schovaný mimo obrazovku
+// bez jakéhokoli náznaku, že jde posunout. Proto mřížka místo posunu:
+// mobil 2 sloupce, širší mobil 3, tablet a desktop 4 (2 řady po 4).
+const PROFILE_TABS: ProfileTabItem[] = [
+  { tab: 'overview', label: 'Přehled účtu', icon: LayoutDashboard },
+  { tab: 'profile', label: 'Osobní & Kontaktní údaje', icon: UserIcon },
+  { tab: 'appearance', label: 'Vzhled', icon: Monitor },
+  { tab: 'password', label: 'Změna hesla', icon: KeyRound },
+  { tab: 'security', label: 'Dvoufázové ověření (2FA)', icon: Lock, iconClassName: 'text-amber-500' },
+  { tab: 'passkeys', label: 'Bezpečnostní klíče (Passkeys)', icon: Fingerprint, iconClassName: 'text-emerald-500' },
+  { tab: 'social', label: 'Propojené sociální účty', icon: Unlink },
+  { tab: 'notifications', label: 'Notifikace', icon: Bell },
+];
 
 export const ProfileTabsNav: React.FC<{ activeTab: ProfileTab; setActiveTab: (tab: ProfileTab) => void }> = ({ activeTab, setActiveTab }) => {
   return (
-    <>
-      {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-3 overflow-x-auto scrollbar-thin">
-        <button
-          onClick={() => setActiveTab('overview')}
-          aria-current={activeTab === 'overview' ? 'page' : undefined}
-          className={`min-h-11 px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${activeTab === 'overview' ? 'bg-blue-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}`}
-        >
-          <LayoutDashboard className="w-4 h-4" /> Přehled účtu
-        </button>
-        <button
-          onClick={() => setActiveTab('profile')}
-          className={`min-h-11 px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
-            activeTab === 'profile' ? 'bg-blue-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <UserIcon className="w-4 h-4" />
-          Osobní & Kontaktní údaje
-        </button>
-        <button
-          onClick={() => setActiveTab('appearance')}
-          className={`min-h-11 flex items-center gap-2 px-4 py-2.5 rounded-lg font-semibold transition-all ${
-            activeTab === 'appearance' ? 'bg-blue-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <Monitor className="w-4 h-4" />
-          Vzhled
-        </button>
-  
-
-
-        <button
-          onClick={() => setActiveTab('password')}
-          className={`min-h-11 px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
-            activeTab === 'password' ? 'bg-blue-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <KeyRound className="w-4 h-4" />
-          Změna hesla
-        </button>
-
-        <button
-          onClick={() => setActiveTab('security')}
-          className={`min-h-11 px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
-            activeTab === 'security' ? 'bg-blue-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <Lock className="w-4 h-4 text-amber-400" />
-          Dvoufázové ověření (2FA)
-        </button>
-
-        <button
-          onClick={() => setActiveTab('passkeys')}
-          className={`min-h-11 px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
-            activeTab === 'passkeys' ? 'bg-blue-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <Fingerprint className="w-4 h-4 text-emerald-400" />
-          Bezpečnostní klíče (Passkeys)
-        </button>
-
-        <button
-          onClick={() => setActiveTab('social')}
-          className={`min-h-11 px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
-            activeTab === 'social' ? 'bg-blue-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <Unlink className="w-4 h-4" />
-          Propojené sociální účty
-        </button>
-
-        <button
-          onClick={() => setActiveTab('notifications')}
-          className={`min-h-11 px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shrink-0 ${
-            activeTab === 'notifications' ? 'bg-blue-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <Bell className="w-4 h-4" />
-          Notifikace
-        </button>
-      </div>
-    </>
+    <nav aria-label="Sekce profilu" className="border-b border-slate-200 pb-4">
+      <ul className="grid grid-cols-2 min-[480px]:grid-cols-3 lg:grid-cols-4 gap-2">
+        {PROFILE_TABS.map(({ tab, label, icon: Icon, iconClassName }) => {
+          const isActive = activeTab === tab;
+          return (
+            <li key={tab} className="flex">
+              <button
+                type="button"
+                onClick={() => setActiveTab(tab)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`w-full min-h-11 px-3 py-2.5 rounded-xl text-sm font-bold leading-snug text-left transition-colors flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-900 focus-visible:ring-offset-2 ${
+                  isActive
+                    ? 'bg-blue-900 text-white shadow-xs'
+                    : 'bg-slate-50 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <Icon className={`w-4 h-4 shrink-0 ${isActive ? '' : iconClassName ?? ''}`} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 };
