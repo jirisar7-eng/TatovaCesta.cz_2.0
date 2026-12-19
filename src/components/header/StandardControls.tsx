@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { HeaderControlsProps } from './types';
 import { UserDropdown } from './UserDropdown';
+import { MessagesButton } from './MessagesButton';
 
 /**
  * Hlavička pro tablet a desktop (>= 640 px).
@@ -149,6 +150,20 @@ export const StandardControls: React.FC<HeaderControlsProps> = ({
             </button>
           )}
         </div>
+      )}
+
+      {/* Soukromé zprávy s odznakem nepřečtených */}
+      {currentUser && (
+        <MessagesButton
+          id="header-messages-btn"
+          active={(currentPath || '').includes('/portal/zpravy')}
+          onOpen={() => {
+            setCurrentView('private');
+            setMobileMenuOpen(false);
+            setUserDropdownOpen(false);
+            if (onNavigate) onNavigate('/portal/zpravy');
+          }}
+        />
       )}
 
       {/* Profil / přihlášení */}

@@ -7,6 +7,7 @@ const standard = read('src/components/header/StandardControls.tsx');
 const compact = read('src/components/header/CompactControls.tsx');
 const dropdown = read('src/components/header/UserDropdown.tsx');
 const useHeader = read('src/components/header/useHeader.ts');
+const messagesButton = read('src/components/header/MessagesButton.tsx');
 const logo = read('src/components/common/Logo.tsx');
 
 // Tablet/desktop: přepínač vrstev má všechny čtyři části, na tabletu
@@ -51,5 +52,19 @@ assert.ok(header.includes('min-h-16'), 'hlavička má pevnou minimální výšku
 
 // První vykreslení podle šířky okna, mobil neproblikne desktopovou variantou.
 assert.ok(useHeader.includes('window.innerWidth'), 'počáteční šířka z okna');
+
+// Ikona soukromých zpráv po přihlášení v obou variantách, s odznakem
+// nepřečtených (notifikace) a cílem 44 px; nepřihlášený ji nevidí.
+assert.ok(standard.includes('header-messages-btn'), 'tablet/desktop má ikonu zpráv');
+assert.ok(compact.includes('header-mobile-messages-btn'), 'mobil má ikonu zpráv');
+assert.ok(standard.includes('currentUser &&') && standard.includes('<MessagesButton'), 'ikona zpráv jen po přihlášení');
+assert.ok(compact.indexOf('currentUser ?') < compact.indexOf('<MessagesButton'), 'mobilní ikona zpráv jen po přihlášení');
+assert.ok(messagesButton.includes("'/api/private-messages?limit=1&offset=0'"), 'odznak čte jen počet nepřečtených');
+assert.ok(messagesButton.includes('unreadCount > 99'), 'odznak má strop 99+');
+assert.ok(messagesButton.includes('60_000'), 'odznak se obnovuje každou minutu');
+assert.ok(messagesButton.includes('visibilitychange'), 'odznak se obnoví při návratu na kartu');
+assert.ok(messagesButton.includes('w-11 h-11'), 'ikona zpráv má cíl 44 px');
+assert.ok(messagesButton.includes('nepřečtených'), 'ikona hlásí počet nepřečtených čtečce');
+assert.ok(standard.includes("onNavigate('/portal/zpravy')") && compact.includes("onNavigate('/portal/zpravy')"), 'ikona vede do soukromých zpráv');
 
 console.log('hlavicka-mobil-tablet: PASS');

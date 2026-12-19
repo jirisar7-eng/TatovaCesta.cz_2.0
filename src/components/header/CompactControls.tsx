@@ -2,6 +2,7 @@ import React from 'react';
 import { User as UserIcon, Menu, X, UserPlus, LogIn } from 'lucide-react';
 import type { HeaderControlsProps } from './types';
 import { UserDropdown } from './UserDropdown';
+import { MessagesButton } from './MessagesButton';
 
 interface CompactControlsProps extends HeaderControlsProps {
   dimensions: { containerWidth: number };
@@ -15,6 +16,7 @@ interface CompactControlsProps extends HeaderControlsProps {
 export const CompactControls: React.FC<CompactControlsProps> = ({
   currentView,
   setCurrentView,
+  currentPath,
   onNavigate,
   currentUser,
   logout,
@@ -55,7 +57,7 @@ export const CompactControls: React.FC<CompactControlsProps> = ({
       {currentUser ? (
         <>
           {/* Můj Portál */}
-          {dimensions.containerWidth >= 360 && (
+          {dimensions.containerWidth >= 440 && (
             <button
               id="header-mobile-portal-btn"
               type="button"
@@ -75,6 +77,18 @@ export const CompactControls: React.FC<CompactControlsProps> = ({
               <UserIcon className="w-5 h-5" aria-hidden="true" />
             </button>
           )}
+
+          {/* Soukromé zprávy s odznakem nepřečtených */}
+          <MessagesButton
+            id="header-mobile-messages-btn"
+            active={currentPath.includes('/portal/zpravy')}
+            onOpen={() => {
+              setCurrentView('private');
+              setMobileMenuOpen(false);
+              setUserDropdownOpen(false);
+              if (onNavigate) onNavigate('/portal/zpravy');
+            }}
+          />
 
           {/* Profil */}
           <div className="relative user-dropdown-container">
