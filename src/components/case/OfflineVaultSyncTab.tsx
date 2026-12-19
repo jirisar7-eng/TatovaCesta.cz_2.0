@@ -106,7 +106,7 @@ export const OfflineVaultSyncTab: React.FC<OfflineVaultSyncTabProps> = ({
               {renderSyncStatusBadge(sync.syncStatus)}
             </div>
             <p className="text-xs text-slate-600 mt-1">
-              Šifrovaná fronta SecureDB (AES-256-GCM) • Automatická synchronizace při obnove připojení
+              Fronta se týká jen konceptů podání, ne všech změn spisu. Po odemčení vlastním PINem je šifrovaná v tomto zařízení.
             </p>
           </div>
         </div>
@@ -157,7 +157,7 @@ export const OfflineVaultSyncTab: React.FC<OfflineVaultSyncTabProps> = ({
             <div>
               <h3 className="text-base font-bold text-white">SecureDB Trezor je zamčen (Fail-Closed)</h3>
               <p className="text-xs text-slate-400">
-                Data v offline frontě jsou zašifrována pomocí AES-256-GCM. Pro přístup k frontě a synchronizaci zadejte PIN.
+                Pro přístup k frontě konceptů podání zadejte svůj PIN. Bez něj zůstává zamčená.
               </p>
             </div>
           </div>
@@ -168,7 +168,7 @@ export const OfflineVaultSyncTab: React.FC<OfflineVaultSyncTabProps> = ({
                 type="password"
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
-                placeholder="Zadejte PIN (např. 1234)"
+                placeholder="Zadejte svůj PIN"
                 className="px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white placeholder-slate-500 text-xs font-mono w-52 focus:ring-2 focus:ring-blue-500 outline-hidden"
               />
             </div>
@@ -265,7 +265,7 @@ export const OfflineVaultSyncTab: React.FC<OfflineVaultSyncTabProps> = ({
             <FileCheck2 className="w-10 h-10 mx-auto text-slate-300" />
             <p className="text-xs font-bold text-slate-600">Offline fronta je prázdná</p>
             <p className="text-[11px] text-slate-400">
-              Všechny změny jsou plně synchronizovány se serverovým spisem.
+              Ve frontě konceptů podání nic nečeká. Ostatní změny spisu se ukládají přímo na server a offline frontou neprocházejí.
             </p>
           </div>
         ) : (

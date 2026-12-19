@@ -159,7 +159,7 @@ export class CaseCore {
   /**
    * Auto-provisions a clean initial case for a father on first entrance
    */
-  public static async createDefaultCaseForUser(userId: string, requestingUser: User): Promise<ClientCase> {
+  public static async createDefaultCaseForUser(userId: string, requestingUser: User, data: Partial<ClientCase> = {}): Promise<ClientCase> {
     const prisma = getPrismaClient();
 
     const user = await prisma.user.findUnique({ where: { id: userId } }) || requestingUser;
@@ -169,13 +169,13 @@ export class CaseCore {
     const newCase: ClientCase = {
       id: caseId,
       ownerId: userId,
-      title: `Opatrovnická složka - ${user.name || 'Můj případ'}`,
-      caseNumber: '',
-      court: 'Obvodní / Okresní soud',
+      title: data.title?.trim() || `Opatrovnická složka - ${user.name || 'Můj případ'}`,
+      caseNumber: data.caseNumber?.trim() || '',
+      court: data.court?.trim() || '',
       caseType: 'OPATROVNICKE',
       status: 'ACTIVE',
-      description: 'Osobní klientská složka pro evidenci opatrovnického řízení, péče o děti a související agendy.',
-      currentCareType: 'STRIDAVA',
+      description: data.description?.trim() || '',
+      currentCareType: data.currentCareType || null,
       createdAt: now,
       updatedAt: now,
       children: [],
@@ -191,21 +191,7 @@ export class CaseCore {
           updatedAt: now,
         },
       ],
-      careArrangements: [
-        {
-          id: `care-${Date.now()}`,
-          caseId,
-          title: 'Střídavá péče 7/7 (Týden / Týden)',
-          type: 'STRIDAVA',
-          intervalDays: 7,
-          handoverDay: 'Pátek 16:00',
-          handoverLocation: 'Před školou / bydlištěm',
-          childSupportAmount: 0,
-          notes: 'Výchozí návrh modelu péče pro nejlepší zájem dítěte.',
-          createdAt: now,
-          updatedAt: now,
-        },
-      ],
+      careArrangements: [],
     };
 
 
@@ -217,7 +203,8 @@ export class CaseCore {
         id: caseId,
         ownerId: userId,
         title: newCase.title,
-        court: newCase.court,
+        caseNumber: newCase.caseNumber || null,
+        court: newCase.court || null,
         caseType: newCase.caseType,
         status: newCase.status,
         description: newCase.description,
@@ -229,18 +216,6 @@ export class CaseCore {
               role: 'OTEC',
               email: user.email,
               institution: 'Otec',
-            },
-          ],
-        },
-        careArrangements: {
-          create: [
-            {
-              title: 'Střídavá péče 7/7 (Týden / Týden)',
-              type: 'STRIDAVA',
-              intervalDays: 7,
-              handoverDay: 'Pátek 16:00',
-              handoverLocation: 'Před školou / bydlištěm',
-              childSupportAmount: 0,
             },
           ],
         },

@@ -61,7 +61,7 @@ export class NotesDocsCase extends CaseCore {
         id: noteId
       }
     });
-    if (note) await this.authorizeCaseAccess(note.caseId, requestingUser);
+    if (!note) throw new Error('Záznam nebyl nalezen.'); await this.authorizeCaseAccess(note.caseId, requestingUser);
 
 
     if (!prisma)
@@ -88,7 +88,7 @@ export class NotesDocsCase extends CaseCore {
         id: noteId
       }
     });
-    if (note) await this.authorizeCaseAccess(note.caseId, requestingUser);
+    if (!note) throw new Error('Záznam nebyl nalezen.'); await this.authorizeCaseAccess(note.caseId, requestingUser);
 
     if (!prisma)
       throw new Error("Databáze není dostupná.");
@@ -104,6 +104,7 @@ export class NotesDocsCase extends CaseCore {
     const prisma = getPrismaClient();
 
     await this.authorizeCaseAccess(caseId, requestingUser);
+    if (!data.name || !data.s3ObjectKey || !data.fileHash || !data.size) throw new Error('Dokument nemá skutečný uložený soubor.');
     const now = new Date().toISOString();
     const id = `doc-${Date.now()}`;
 
@@ -111,17 +112,17 @@ export class NotesDocsCase extends CaseCore {
       id,
       caseId,
       uploadedBy: requestingUser.id,
-      name: data.name || 'Dokument.pdf',
-      category: data.category || 'COURT',
-      fileUrl: data.fileUrl || `/documents/${data.name || 'dokument.pdf'}`,
-      s3Bucket: data.s3Bucket || 'tatovacesta-vault',
-      s3ObjectKey: data.s3ObjectKey || `cases/${caseId}/${data.name || 'dokument.pdf'}`,
+      name: data.name || '',
+      category: data.category || 'OTHER',
+      fileUrl: data.fileUrl || '',
+      s3Bucket: data.s3Bucket || '',
+      s3ObjectKey: data.s3ObjectKey || '',
       fileType: data.fileType || 'pdf',
       mimeType: data.mimeType || 'application/pdf',
-      size: data.size || 102400,
-      fileHash: data.fileHash || `sha256:${Date.now().toString(16)}`,
+      size: data.size || 0,
+      fileHash: data.fileHash || '',
       storageProvider: data.storageProvider || 'MinIO',
-      scanStatus: data.scanStatus || 'CLEAN',
+      scanStatus: data.scanStatus || 'NOT_SCANNED',
       notes: data.notes || '',
       createdAt: now,
       updatedAt: now,
@@ -167,7 +168,7 @@ export class NotesDocsCase extends CaseCore {
         id: docId
       }
     });
-    if (doc) await this.authorizeCaseAccess(doc.caseId, requestingUser);
+    if (!doc) throw new Error('Záznam nebyl nalezen.'); await this.authorizeCaseAccess(doc.caseId, requestingUser);
 
     if (!prisma)
       throw new Error("Databáze není dostupná.");
@@ -231,7 +232,7 @@ export class NotesDocsCase extends CaseCore {
         id: evidenceId
       }
     });
-    if (evi) await this.authorizeCaseAccess(evi.caseId, requestingUser);
+    if (!evi) throw new Error('Záznam nebyl nalezen.'); await this.authorizeCaseAccess(evi.caseId, requestingUser);
 
     if (!prisma)
       throw new Error("Databáze není dostupná.");

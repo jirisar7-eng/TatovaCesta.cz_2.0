@@ -45,7 +45,7 @@ export const CaseProceedingsTab: React.FC<CaseProceedingsTabProps> = ({
   const [caseNumber, setCaseNumber] = useState(activeCase.caseNumber || '');
   const [court, setCourt] = useState(activeCase.court || '');
   const [status, setStatus] = useState(activeCase.status || 'ACTIVE');
-  const [currentCareType, setCurrentCareType] = useState(activeCase.currentCareType || 'STRIDAVA');
+  const [currentCareType, setCurrentCareType] = useState(activeCase.currentCareType || '');
   const [description, setDescription] = useState(activeCase.description || '');
 
   // Participant Form state
@@ -268,6 +268,7 @@ export const CaseProceedingsTab: React.FC<CaseProceedingsTabProps> = ({
                 onChange={(e) => setCurrentCareType(e.target.value as any)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 outline-hidden font-medium"
               >
+                <option value="">Zatím nevyplněno</option>
                 <option value="STRIDAVA">Střídavá péče (např. 7/7 nebo 14/14)</option>
                 <option value="SPOLECNA">Společná péče obou rodičů bez přesného dělení</option>
                 <option value="VYHRADNI_OTEC">Výhradní péče otce s úpravou styku matky</option>
@@ -333,7 +334,7 @@ export const CaseProceedingsTab: React.FC<CaseProceedingsTabProps> = ({
 
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
               <span className="text-slate-400 block text-xs">Model péče</span>
-              <span className="font-bold text-blue-900 text-sm">{activeCase.currentCareType || 'Střídavá péče'}</span>
+              <span className="font-bold text-blue-900 text-sm">{activeCase.currentCareType || 'Zatím nevyplněno'}</span>
             </div>
           </div>
 
@@ -351,26 +352,26 @@ export const CaseProceedingsTab: React.FC<CaseProceedingsTabProps> = ({
             <span className="px-3 py-1 bg-white/20 text-white rounded-full text-xs font-bold inline-block">
               Model péče
             </span>
-            <h4 className="text-lg font-black mt-3">Střídavá péče 7/7</h4>
+            <h4 className="text-lg font-black mt-3">{activeCase.careArrangements?.[0]?.title || 'Režim péče zatím nevyplněn'}</h4>
             <p className="text-xs text-blue-200 mt-1">
-              Rovnoměrný střídavý interval s předáváním v pátek odpoledne.
+              {activeCase.careArrangements?.[0]?.notes || 'Doplňte skutečný režim péče podle dohody nebo rozhodnutí soudu.'}
             </p>
 
             <div className="mt-4 space-y-2 text-xs text-blue-100 font-medium">
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-blue-300" />
-                <span>Předání: <strong>Pátek 15:30 / 16:00</strong></span>
+                <span>Předání: <strong>{activeCase.careArrangements?.[0]?.handoverDay || 'nevyplněno'}</strong></span>
               </div>
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-blue-300" />
-                <span>Místo: <strong>Před školou / bydlištěm</strong></span>
+                <span>Místo: <strong>{activeCase.careArrangements?.[0]?.handoverLocation || 'nevyplněno'}</strong></span>
               </div>
             </div>
           </div>
 
           <div className="pt-4 border-t border-white/20 flex items-center justify-between text-xs">
             <span className="text-blue-200">Výživné:</span>
-            <span className="font-bold text-white text-sm">Vzájemně se neplatí / 0 Kč</span>
+            <span className="font-bold text-white text-sm">{activeCase.careArrangements?.[0]?.childSupportAmount != null ? `${activeCase.careArrangements[0].childSupportAmount} Kč` : 'nevyplněno'}</span>
           </div>
         </div>
       </div>

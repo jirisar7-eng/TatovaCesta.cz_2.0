@@ -1,5 +1,4 @@
 import { apiFetch } from '../../../utils/apiClient';
-import { dispatchAgent } from '../../../services/agent/agentDispatchClient';
 import React, { useState } from 'react';
 import { CarePlan, CaseChild } from '../../../types';
 import {
@@ -53,25 +52,6 @@ export const CareJudgmentImportModal: React.FC<CareJudgmentImportModalProps> = (
     setConflictData(null);
 
     try {
-      // If parsing text, dispatch directly via Unified Agent Layer (Phase 2C migration)
-      if (!file && judgmentText.trim()) {
-        const response = await dispatchAgent<any>({
-          agentId: 'DOCUMENT_PROCESSOR',
-          capabilityId: 'document.parse',
-          payload: { text: judgmentText.trim(), caseId },
-        });
-
-        if (response.decision === 'SUCCESS' && response.data) {
-          const resData = response.data;
-          setExtractedData(resData.parsed || resData);
-          return;
-        } else if (response.decision === 'DENY') {
-          throw new Error('Přístup k analýze dokumentu byl zamítnut (nedostatečná oprávnění).');
-        } else {
-          throw new Error(response.error || response.message || 'Chyba při AI analýze dokumentu.');
-        }
-      }
-
       // If uploading a binary file, keep the existing multipart endpoint
       const formData = new FormData();
       if (file) {
@@ -94,7 +74,7 @@ export const CareJudgmentImportModal: React.FC<CareJudgmentImportModalProps> = (
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || data.error || 'Chyba při AI analýze dokumentu.');
+      if (!res.ok) throw new Error(data.message || data.error || 'Chyba při čtení dokumentu.');
 
       setExtractedData(data);
     } catch (err: any) {
@@ -134,7 +114,7 @@ export const CareJudgmentImportModal: React.FC<CareJudgmentImportModalProps> = (
         return;
       }
 
-      alert('Rozsudek byl úspěšně zpracován, uložen do spisu, vytvořen plán péče a synchronizován kalendář!');
+      alert('Údaje z rozsudku byly uloženy do spisu.');
       onClose();
       window.location.reload();
     } catch (err: any) {
@@ -192,7 +172,7 @@ export const CareJudgmentImportModal: React.FC<CareJudgmentImportModalProps> = (
             <div>
               <h3 className="text-base font-black text-slate-900">Centrální import rozsudku (Fáze 1)</h3>
               <p className="text-xs text-slate-500">
-                AI analýza s ověřenou jistotou, traceability zdrojového textu a ochranou proti halucinacím
+                Načtení údajů z dokumentu k vaší kontrole; nic se neuloží bez potvrzení
               </p>
             </div>
           </div>
@@ -217,7 +197,7 @@ export const CareJudgmentImportModal: React.FC<CareJudgmentImportModalProps> = (
               <ShieldCheck className="w-5 h-5 text-indigo-700 shrink-0 mt-0.5" />
               <div className="text-xs text-indigo-900 space-y-1">
                 <p className="font-bold">Bezpečný import soudního dokumentu:</p>
-                <p>Podporuje PDF, Word (DOCX přes parser), TXT a skeny (OCR Vision). Každé pole obsahuje traceability, míru jistoty a status ověření.</p>
+                <p>Podporuje textové PDF, DOCX a TXT. Skeny a obrázky vyžadují dostupné OCR; bez něj import pravdivě selže. Údaje před uložením zkontrolujte.</p>
               </div>
             </div>
 

@@ -48,10 +48,10 @@ export const CaseSecurityTab: React.FC<CaseSecurityTabProps> = ({ activeCase }) 
         <div>
           <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
             <ShieldCheck className="w-6 h-6 text-emerald-600" />
-            Zabezpečení spisu, Šifrování & Export dat
+            Zabezpečení spisu a export dat
           </h2>
           <p className="text-xs text-slate-600 mt-1">
-            Architektura ochrany osobních údajů, auditní záznamy, antivirová kontrola ClamAV a kompletní export.
+            Přehled skutečných opatření a export dat. Dostupnost antiviru a úložiště se ověřuje při každém nahrání.
           </p>
         </div>
 
@@ -83,7 +83,7 @@ export const CaseSecurityTab: React.FC<CaseSecurityTabProps> = ({ activeCase }) 
           </div>
           <h3 className="text-base font-bold text-slate-900">Antivirová ochrana ClamAV</h3>
           <p className="text-xs text-slate-600 leading-relaxed">
-            Každý nahrávaný dokument (PDF, DOCX, TXT) prochází před uložením do trezoru antivirovým scanem přes démon ClamAV s ověřením digitálního otisku (SHA-256).
+            Dokument se uloží jen po úspěšné antivirové kontrole. Když kontrola není dostupná, nahrání se odmítne. Ukládá se i SHA-256 otisk skutečného souboru.
           </p>
         </div>
 
@@ -93,7 +93,7 @@ export const CaseSecurityTab: React.FC<CaseSecurityTabProps> = ({ activeCase }) 
           </div>
           <h3 className="text-base font-bold text-slate-900">Objektové úložiště MinIO / S3</h3>
           <p className="text-xs text-slate-600 leading-relaxed">
-            Přílohy a důkazy jsou ukládány v zabezpečeném bucketu s řízeným přístupem přes podepsané odkazy s časově omezenou platností.
+            Soubory se ukládají do objektového úložiště. Když není dostupné, dokument se nevytvoří. Podepsané odkazy nejsou v této části ověřené.
           </p>
         </div>
       </div>

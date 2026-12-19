@@ -102,7 +102,7 @@ export class ChildrenParticipantsCase extends CaseCore {
         id: childId
       }
     });
-    if (child) await this.authorizeCaseAccess(child.caseId, requestingUser);
+    if (!child) throw new Error('Záznam nebyl nalezen.'); await this.authorizeCaseAccess(child.caseId, requestingUser);
 
     if (!prisma)
       throw new Error("Databáze není dostupná.");
@@ -163,7 +163,7 @@ export class ChildrenParticipantsCase extends CaseCore {
         id: participantId
       }
     });
-    if (part) await this.authorizeCaseAccess(part.caseId, requestingUser);
+    if (!part) throw new Error('Záznam nebyl nalezen.'); await this.authorizeCaseAccess(part.caseId, requestingUser);
 
 
     if (!prisma)
@@ -193,7 +193,7 @@ export class ChildrenParticipantsCase extends CaseCore {
         id: participantId
       }
     });
-    if (part) await this.authorizeCaseAccess(part.caseId, requestingUser);
+    if (!part) throw new Error('Záznam nebyl nalezen.'); await this.authorizeCaseAccess(part.caseId, requestingUser);
 
     if (!prisma)
       throw new Error("Databáze není dostupná.");

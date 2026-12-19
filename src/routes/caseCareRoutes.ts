@@ -13,7 +13,6 @@ import { AgeEngine } from '../services/care/ageEngine';
 import { GeoRoutingService } from '../services/care/geoRoutingService';
 import { AuditService } from '../services/auditService';
 import { SubmissionDraftService } from '../services/submissionDraftService';
-import { requireOrionAuth } from '../middleware/orionAuthMiddleware';
 
 
 export function registerCaseCareRoutes(router: Router) {
@@ -267,7 +266,7 @@ router.get('/:caseId/care/history', async (req: AuthenticatedRequest, res) => {
 });
 
 // POST /api/cases/:caseId/parse-judgment -> parse judgment file or text for central case data
-router.post('/:caseId/parse-judgment', requireOrionAuth('ai.generate') as any, upload.single('document') as any, async (req: AuthenticatedRequest, res) => {
+router.post('/:caseId/parse-judgment', upload.single('document') as any, async (req: AuthenticatedRequest, res) => {
   try {
     const { caseId } = req.params;
     await ClientCaseService.authorizeCaseAccess(caseId, req.user!);
@@ -293,19 +292,7 @@ router.post('/:caseId/parse-judgment', requireOrionAuth('ai.generate') as any, u
           storageProvider: uploadResult.storageProvider
         };
       } catch (uploadErr) {
-        console.warn('[parse-judgment] MinIO upload warning (using fallback metadata):', uploadErr);
-        const crypto = await import('crypto');
-        const hash = crypto.createHash('sha256').update(file.buffer).digest('hex');
-        fileMetadata = {
-          fileName: file.originalname,
-          fileUrl: `/uploads/${Date.now()}_${file.originalname}`,
-          s3Bucket: 'tatovacesta-documents',
-          s3ObjectKey: `cases/${caseId}/${Date.now()}_${file.originalname}`,
-          mimeType: file.mimetype || 'application/pdf',
-          size: file.size || file.buffer.length,
-          fileHash: hash,
-          storageProvider: 'Local/MinIO'
-        };
+        return res.status(503).json({ error: 'Úložiště není dostupné, rozsudek nebyl uložen.' });
       }
     }
 

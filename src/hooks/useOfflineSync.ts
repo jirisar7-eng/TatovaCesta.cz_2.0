@@ -127,7 +127,8 @@ export function useOfflineSync(options: UseOfflineSyncOptions = {}) {
   // Auto-initialize unlock if pin provided or auto-unlock with default session pin
   useEffect(() => {
     const initVault = async () => {
-      const pinToUse = options.pin || '1234';
+      if (!options.pin) { setIsLocked(true); return; }
+      const pinToUse = options.pin;
       const saltToUse = options.salt || 'dGF0YXZhY2VzdGFfc2FsdF8yMDI2';
       try {
         await db.unlock(pinToUse, saltToUse);

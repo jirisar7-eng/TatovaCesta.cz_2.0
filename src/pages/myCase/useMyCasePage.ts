@@ -19,6 +19,7 @@ export const useMyCasePage = () => {
   const [newCaseTitle, setNewCaseTitle] = useState<string>('');
   const [newCaseNumber, setNewCaseNumber] = useState<string>('');
   const [newCourt, setNewCourt] = useState<string>('');
+  const [newCareType, setNewCareType] = useState<string>('');
 
   const token = localStorage.getItem('tatovacesta_auth_token');
   const authHeaders: Record<string, string> = {
@@ -70,6 +71,7 @@ export const useMyCasePage = () => {
           title: newCaseTitle,
           caseNumber: newCaseNumber,
           court: newCourt,
+          currentCareType: newCareType || null,
         }),
       });
       if (!res.ok) throw new Error('Chyba při zakládání spisu.');
@@ -81,6 +83,7 @@ export const useMyCasePage = () => {
       setNewCaseTitle('');
       setNewCaseNumber('');
       setNewCourt('');
+      setNewCareType('');
     } catch (err: any) {
       alert(`Chyba: ${err.message}`);
     }
@@ -128,6 +131,8 @@ export const useMyCasePage = () => {
     setNewCaseNumber,
     newCourt,
     setNewCourt,
+    newCareType,
+    setNewCareType,
     loadCases,
     handleCreateCase,
     handleUpdateCase,

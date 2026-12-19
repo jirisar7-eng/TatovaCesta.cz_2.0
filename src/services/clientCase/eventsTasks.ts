@@ -73,7 +73,7 @@ export class EventsTasksCase extends CaseCore {
         id: eventId
       }
     });
-    if (evt) await this.authorizeCaseAccess(evt.caseId, requestingUser);
+    if (!evt) throw new Error('Záznam nebyl nalezen.'); await this.authorizeCaseAccess(evt.caseId, requestingUser);
 
 
     if (!prisma)
@@ -103,7 +103,7 @@ export class EventsTasksCase extends CaseCore {
         id: eventId
       }
     });
-    if (evt) await this.authorizeCaseAccess(evt.caseId, requestingUser);
+    if (!evt) throw new Error('Záznam nebyl nalezen.'); await this.authorizeCaseAccess(evt.caseId, requestingUser);
 
     if (!prisma)
       throw new Error("Databáze není dostupná.");
@@ -164,7 +164,7 @@ export class EventsTasksCase extends CaseCore {
         id: deadlineId
       }
     });
-    if (dead) await this.authorizeCaseAccess(dead.caseId, requestingUser);
+    if (!dead) throw new Error('Záznam nebyl nalezen.'); await this.authorizeCaseAccess(dead.caseId, requestingUser);
 
 
     if (!prisma)
@@ -188,7 +188,7 @@ export class EventsTasksCase extends CaseCore {
         id: deadlineId
       }
     });
-    if (dead) await this.authorizeCaseAccess(dead.caseId, requestingUser);
+    if (!dead) throw new Error('Záznam nebyl nalezen.'); await this.authorizeCaseAccess(dead.caseId, requestingUser);
 
     if (!prisma)
       throw new Error("Databáze není dostupná.");
@@ -247,7 +247,7 @@ export class EventsTasksCase extends CaseCore {
         id: taskId
       }
     });
-    if (task) await this.authorizeCaseAccess(task.caseId, requestingUser);
+    if (!task) throw new Error('Záznam nebyl nalezen.'); await this.authorizeCaseAccess(task.caseId, requestingUser);
 
 
     if (!prisma)
@@ -275,7 +275,7 @@ export class EventsTasksCase extends CaseCore {
         id: taskId
       }
     });
-    if (task) await this.authorizeCaseAccess(task.caseId, requestingUser);
+    if (!task) throw new Error('Záznam nebyl nalezen.'); await this.authorizeCaseAccess(task.caseId, requestingUser);
 
     if (!prisma)
       throw new Error("Databáze není dostupná.");

@@ -53,7 +53,7 @@ router.get('/:caseId', async (req: AuthenticatedRequest, res) => {
 // POST /api/cases -> create new case for user
 router.post('/', async (req: AuthenticatedRequest, res) => {
   try {
-    const created = await ClientCaseService.createDefaultCaseForUser(req.user!.id, req.user!);
+    const created = await ClientCaseService.createDefaultCaseForUser(req.user!.id, req.user!, req.body || {});
     res.status(201).json({ success: true, data: created });
   } catch (err: any) {
     res.status(400).json({ error: err.message });
@@ -275,69 +275,31 @@ router.delete('/notes/:id', async (req: AuthenticatedRequest, res) => {
 router.post('/:caseId/documents', async (req: AuthenticatedRequest, res) => {
   let uploadedKey: string | null = null;
   let uploadedBucket: string | null = null;
-
   try {
     const { caseId } = req.params;
     const { fileName, fileData, category, notes, mimeType } = req.body;
-
-    if (!fileName) {
-      return res.status(400).json({ error: 'Chybí název souboru.' });
-    }
-
-    let fileUrl = `/documents/${fileName.toLowerCase().replace(/\s+/g, '_')}`;
-    let s3Bucket = 'tatovacesta-vault';
-    let s3ObjectKey = `cases/${caseId}/${Date.now()}_${fileName.replace(/\s+/g, '_')}`;
-    let size = 150000;
-    let fileHash = `sha256:${Date.now().toString(16)}`;
-
-    // If base64 content was uploaded, scan with ClamAV and upload to MinIO/S3
-    if (fileData) {
-      const base64Clean = fileData.includes('base64,') ? fileData.split('base64,')[1] : fileData;
-      const buffer = Buffer.from(base64Clean, 'base64');
-      size = buffer.length;
-
-      // 1. Antivirus check
-      try {
-        await ClamAvService.scanBuffer(buffer);
-      } catch (scanErr: any) {
-        return res.status(400).json({
-          error: `Antivirová kontrola (ClamAV) zamítla soubor: ${scanErr.message}`,
-          scanStatus: 'REJECTED',
-        });
-      }
-
-      // 2. Upload to MinIO/S3
-      try {
-        const uploadResult = await MinioStorageService.uploadPdf(buffer, fileName);
-        fileUrl = uploadResult.pdfUrl;
-        s3Bucket = uploadResult.bucket;
-        s3ObjectKey = uploadResult.objectKey;
-        fileHash = uploadResult.fileHash;
-        uploadedKey = s3ObjectKey;
-        uploadedBucket = s3Bucket;
-      } catch (storageErr) {
-        console.warn('[CaseDocuments] MinIO upload failed, using storage fallback:', storageErr);
-      }
-    }
-
+    if (!fileName || !fileData) return res.status(400).json({ error: 'Chybí skutečný soubor dokumentu.' });
+    const base64Clean = fileData.includes('base64,') ? fileData.split('base64,')[1] : fileData;
+    if (!/^[A-Za-z0-9+/=\s]+$/.test(base64Clean)) return res.status(400).json({ error: 'Soubor nemá platný formát.' });
+    const buffer = Buffer.from(base64Clean, 'base64');
+    if (!buffer.length) return res.status(400).json({ error: 'Soubor je prázdný.' });
+    if (buffer.length > 25 * 1024 * 1024) return res.status(413).json({ error: 'Soubor přesahuje 25 MB.' });
+    await ClientCaseService.authorizeCaseAccess(caseId, req.user!);
+    try { await ClamAvService.scanBuffer(buffer); }
+    catch (scanErr: any) { return res.status(503).json({ error: `Antivirová kontrola není dostupná nebo soubor zamítla: ${scanErr.message}`, scanStatus: 'REJECTED' }); }
+    let uploadResult;
+    try { uploadResult = await MinioStorageService.uploadPdf(buffer, fileName); }
+    catch { return res.status(503).json({ error: 'Úložiště dokumentů není dostupné, dokument nebyl uložen.' }); }
+    uploadedKey = uploadResult.objectKey; uploadedBucket = uploadResult.bucket;
     const doc = await ClientCaseService.createDocument(caseId, req.user!, {
-      name: fileName,
-      category: category || 'COURT',
-      fileUrl,
-      s3Bucket,
-      s3ObjectKey,
-      fileType: fileName.split('.').pop() || 'pdf',
-      mimeType: mimeType || 'application/pdf',
-      size,
-      fileHash,
-      notes: notes || '',
+      name: fileName, category: category || 'OTHER', fileUrl: uploadResult.pdfUrl,
+      s3Bucket: uploadResult.bucket, s3ObjectKey: uploadResult.objectKey,
+      fileType: fileName.split('.').pop() || 'bin', mimeType: mimeType || uploadResult.mimeType,
+      size: buffer.length, fileHash: uploadResult.fileHash, notes: notes || '', scanStatus: 'CLEAN',
     });
-
     res.status(201).json({ success: true, data: doc });
   } catch (err: any) {
-    if (uploadedBucket && uploadedKey) {
-      await MinioStorageService.deleteObject(uploadedBucket, uploadedKey).catch(() => {});
-    }
+    if (uploadedBucket && uploadedKey) await MinioStorageService.deleteObject(uploadedBucket, uploadedKey).catch(() => {});
     res.status(err.message?.includes('Přístup odepřen') ? 403 : 500).json({ error: err.message });
   }
 });

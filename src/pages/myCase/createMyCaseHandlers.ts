@@ -45,7 +45,7 @@ export const createMyCaseHandlers = ({
 
   const handleUpdateChild = async (childId: string, childData: Partial<CaseChild>) => {
     if (!activeCase) return;
-    const res = await apiFetch(`/api/cases/${activeCase.id}/children/${childId}`, {
+    const res = await apiFetch(`/api/cases/children/${childId}`, {
       method: 'PUT',
       headers: authHeaders,
       body: JSON.stringify(childData),
@@ -63,7 +63,7 @@ export const createMyCaseHandlers = ({
 
   const handleDeleteChild = async (childId: string) => {
     if (!activeCase) return;
-    const res = await apiFetch(`/api/cases/${activeCase.id}/children/${childId}`, {
+    const res = await apiFetch(`/api/cases/children/${childId}`, {
       method: 'DELETE',
       headers: authHeaders,
     });
@@ -97,7 +97,7 @@ export const createMyCaseHandlers = ({
 
   const handleDeleteEvent = async (eventId: string) => {
     if (!activeCase) return;
-    const res = await apiFetch(`/api/cases/${activeCase.id}/events/${eventId}`, {
+    const res = await apiFetch(`/api/cases/events/${eventId}`, {
       method: 'DELETE',
       headers: authHeaders,
     });
@@ -137,7 +137,7 @@ export const createMyCaseHandlers = ({
 
   const handleDeleteDoc = async (docId: string) => {
     if (!activeCase) return;
-    const res = await apiFetch(`/api/cases/${activeCase.id}/documents/${docId}`, {
+    const res = await apiFetch(`/api/cases/documents/${docId}`, {
       method: 'DELETE',
       headers: authHeaders,
     });
@@ -171,7 +171,7 @@ export const createMyCaseHandlers = ({
 
   const handleUpdateParticipant = async (id: string, pData: Partial<CaseParticipant>) => {
     if (!activeCase) return;
-    const res = await apiFetch(`/api/cases/${activeCase.id}/participants/${id}`, {
+    const res = await apiFetch(`/api/cases/participants/${id}`, {
       method: 'PUT',
       headers: authHeaders,
       body: JSON.stringify(pData),
@@ -189,7 +189,7 @@ export const createMyCaseHandlers = ({
 
   const handleDeleteParticipant = async (id: string) => {
     if (!activeCase) return;
-    const res = await apiFetch(`/api/cases/${activeCase.id}/participants/${id}`, {
+    const res = await apiFetch(`/api/cases/participants/${id}`, {
       method: 'DELETE',
       headers: authHeaders,
     });
@@ -223,7 +223,7 @@ export const createMyCaseHandlers = ({
 
   const handleUpdateTask = async (taskId: string, tData: Partial<CaseTask>) => {
     if (!activeCase) return;
-    const res = await apiFetch(`/api/cases/${activeCase.id}/tasks/${taskId}`, {
+    const res = await apiFetch(`/api/cases/tasks/${taskId}`, {
       method: 'PUT',
       headers: authHeaders,
       body: JSON.stringify(tData),
@@ -241,7 +241,7 @@ export const createMyCaseHandlers = ({
 
   const handleDeleteTask = async (taskId: string) => {
     if (!activeCase) return;
-    const res = await apiFetch(`/api/cases/${activeCase.id}/tasks/${taskId}`, {
+    const res = await apiFetch(`/api/cases/tasks/${taskId}`, {
       method: 'DELETE',
       headers: authHeaders,
     });
@@ -276,11 +276,10 @@ export const createMyCaseHandlers = ({
     if (!activeCase) return;
     const target = (activeCase.deadlines || []).find((d) => d.id === dlId);
     if (!target) return;
-    const res = await apiFetch(`/api/cases/${activeCase.id}/deadlines/${dlId}`, {
-      method: 'PUT',
+    const res = await apiFetch(`/api/cases/deadlines/${dlId}/toggle`, {
+      method: 'PATCH',
       headers: authHeaders,
-      body: JSON.stringify({ isCompleted: !target.isCompleted }),
-    });
+      });
     if (!res.ok) throw new Error('Nepodařilo se změnit stav lhůty.');
     const result = await res.json();
     const updatedDl = result.success ? result.data : result;
@@ -294,7 +293,7 @@ export const createMyCaseHandlers = ({
 
   const handleDeleteDeadline = async (dlId: string) => {
     if (!activeCase) return;
-    const res = await apiFetch(`/api/cases/${activeCase.id}/deadlines/${dlId}`, {
+    const res = await apiFetch(`/api/cases/deadlines/${dlId}`, {
       method: 'DELETE',
       headers: authHeaders,
     });
@@ -328,7 +327,7 @@ export const createMyCaseHandlers = ({
 
   const handleUpdateNote = async (noteId: string, nData: Partial<CaseNote>) => {
     if (!activeCase) return;
-    const res = await apiFetch(`/api/cases/${activeCase.id}/notes/${noteId}`, {
+    const res = await apiFetch(`/api/cases/notes/${noteId}`, {
       method: 'PUT',
       headers: authHeaders,
       body: JSON.stringify(nData),
@@ -346,7 +345,7 @@ export const createMyCaseHandlers = ({
 
   const handleDeleteNote = async (noteId: string) => {
     if (!activeCase) return;
-    const res = await apiFetch(`/api/cases/${activeCase.id}/notes/${noteId}`, {
+    const res = await apiFetch(`/api/cases/notes/${noteId}`, {
       method: 'DELETE',
       headers: authHeaders,
     });
@@ -380,7 +379,7 @@ export const createMyCaseHandlers = ({
 
   const handleDeleteEvidence = async (eviId: string) => {
     if (!activeCase) return;
-    const res = await apiFetch(`/api/cases/${activeCase.id}/evidence/${eviId}`, {
+    const res = await apiFetch(`/api/cases/evidence/${eviId}`, {
       method: 'DELETE',
       headers: authHeaders,
     });

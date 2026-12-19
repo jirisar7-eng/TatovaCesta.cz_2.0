@@ -119,7 +119,7 @@ export const MyCaseHeader: React.FC<MyCaseHeaderProps> = ({
               <XCircle className="w-3.5 h-3.5 text-rose-600" />
             )}
             <span className="hidden sm:inline">
-              {offlineSync.syncStatus === 'ONLINE' && offlineSync.queue.length === 0 && 'Synchronizováno'}
+              {offlineSync.isLocked ? 'Offline trezor zamčen' : offlineSync.syncStatus === 'ONLINE' && offlineSync.queue.length === 0 && 'Fronta prázdná'}
               {offlineSync.syncStatus === 'ONLINE' && offlineSync.queue.length > 0 && 'Čeká na synchronizaci'}
               {(offlineSync.syncStatus === 'OFFLINE' || offlineSync.syncStatus === 'ČEKÁ NA PŘIPOJENÍ') && 'Offline'}
               {offlineSync.syncStatus === 'SYNCHRONIZUJE' && 'Synchronizace...'}
@@ -141,7 +141,7 @@ export const MyCaseHeader: React.FC<MyCaseHeaderProps> = ({
             </h4>
             <div className="space-y-2 text-xs text-slate-600 mb-3">
               <p>
-                <strong>Stav:</strong> {offlineSync.syncStatus === 'ONLINE' && offlineSync.queue.length === 0 ? 'Všechny změny jsou odeslány na server.' : offlineSync.queue.length > 0 ? 'Existují změny uložené pouze lokálně.' : 'Offline režim.'}
+                <strong>Stav:</strong> {offlineSync.isLocked ? 'Offline trezor je zamčený, stav fronty není známý.' : offlineSync.syncStatus === 'ONLINE' && offlineSync.queue.length === 0 ? 'Ve frontě konceptů podání nic nečeká.' : offlineSync.queue.length > 0 ? 'Existují změny uložené pouze lokálně.' : 'Offline režim.'}
               </p>
               <p>
                 <strong>Čekající změny:</strong> {offlineSync.queue.length}

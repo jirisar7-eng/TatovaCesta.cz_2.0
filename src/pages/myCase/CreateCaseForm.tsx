@@ -14,6 +14,8 @@ type CreateCaseFormProps = Pick<
   | 'setNewCaseNumber'
   | 'newCourt'
   | 'setNewCourt'
+  | 'newCareType'
+  | 'setNewCareType'
 >;
 
 export const CreateCaseForm: React.FC<CreateCaseFormProps> = ({
@@ -25,6 +27,8 @@ export const CreateCaseForm: React.FC<CreateCaseFormProps> = ({
   setNewCaseNumber,
   newCourt,
   setNewCourt,
+  newCareType,
+  setNewCareType,
 }) => {
   return (
     <form
@@ -82,6 +86,18 @@ export const CreateCaseForm: React.FC<CreateCaseFormProps> = ({
             placeholder="např. Obvodní soud pro Prahu 4"
             className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-medium"
           />
+        </div>
+        <div>
+          <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Režim péče</label>
+          <select value={newCareType} onChange={(e) => setNewCareType(e.target.value)} className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-medium">
+            <option value="">Zatím nevyplněno</option>
+            <option value="STRIDAVA">Střídavá péče</option>
+            <option value="SPOLECNA">Společná péče</option>
+            <option value="VYHRADNI_OTEC">Výhradní péče otce</option>
+            <option value="VYHRADNI_MATKA">Péče matky s úpravou styku</option>
+            <option value="UPRAVA_STYKU">Úprava styku</option>
+            <option value="JINE">Jiné</option>
+          </select>
         </div>
       </div>
 

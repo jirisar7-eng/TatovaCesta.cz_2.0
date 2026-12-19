@@ -87,7 +87,7 @@ export const CaseOverviewTab: React.FC<CaseOverviewTabProps> = ({
       case 'UPRAVA_STYKU':
         return 'Rozšířený styk otce';
       default:
-        return 'Střídavá péče';
+        return 'Zatím nevyplněno';
     }
   };
 

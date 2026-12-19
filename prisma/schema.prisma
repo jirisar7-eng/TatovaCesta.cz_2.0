@@ -1245,7 +1245,7 @@ model Case {
   caseType        String   @default("OPATROVNICKE")
   status          String   @default("ACTIVE")
   description     String?  @db.Text
-  currentCareType String?  @default("STRIDAVA")
+  currentCareType String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

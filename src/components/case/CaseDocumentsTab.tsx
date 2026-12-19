@@ -123,7 +123,7 @@ export const CaseDocumentsTab: React.FC<CaseDocumentsTabProps> = ({
             Trezor dokumentů & Spisová dokumentace
           </h2>
           <p className="text-xs text-slate-600 mt-1">
-            Bezpečné úložiště soudních návrhů, rozsudků, zpráv OSPOD a lékařských posudků s antivirovou kontrolou ClamAV a šifrováním.
+            Dokument se uloží jen se skutečným souborem, po antivirové kontrole a do dostupného úložiště.
           </p>
         </div>
 
@@ -200,7 +200,7 @@ export const CaseDocumentsTab: React.FC<CaseDocumentsTabProps> = ({
                   {(selectedFile.size / 1024).toFixed(1)} KB • {selectedFile.type || 'Soubor'}
                 </p>
                 <p className="text-xs text-emerald-700 font-semibold pt-1">
-                  ✓ Soubor připraven k nahrání a antivirové kontrole
+                  Soubor je vybraný; antivirová kontrola proběhne při nahrání
                 </p>
               </div>
             ) : (
