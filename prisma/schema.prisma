@@ -1076,6 +1076,7 @@ enum EntityType {
   DETSKY_DOMOV
   SOCIALNE_AKTIVIZACNI_SLUZBA
   PROBACNI_STREDISKO
+  MEDIATOR
 }
 
 enum SubjektStatus {
@@ -1611,6 +1612,7 @@ model CoParentChild {
   lastName  String
   birthDate String?
   notes     String?        @db.Text
+  dedupeKey String?        @unique // SHA-256(space|jméno|příjmení|narození); duplicitní dítě řeší DB
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
 
@@ -1628,6 +1630,7 @@ model CoParentEvent {
   startDate   DateTime
   endDate     DateTime?
   category    String        @default("CARE") // "CARE", "SCHOOL", "DOCTOR", "HANDOVER"
+  dedupeKey   String?       @unique // SHA-256(space|název|začátek|konec|kategorie)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
@@ -1712,6 +1715,7 @@ model CoParentDailyUpdate {
   mood        String        @default("HAPPY") // "HAPPY", "CALM", "TIRED", "SAD", "ANGRY"
   healthNotes String?       @db.Text
   schoolNotes String?       @db.Text
+  dedupeKey   String?       @unique // SHA-256(space|dítě|datum|nálada|poznámky)
   createdAt   DateTime      @default(now())
 
   @@index([spaceId])

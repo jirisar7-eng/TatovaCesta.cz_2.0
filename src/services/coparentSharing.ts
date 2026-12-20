@@ -1,10 +1,12 @@
-import crypto from 'node:crypto';
 import { prisma, isPrismaAvailable } from '../lib/prisma';
 import {
   CoParentService, CoParentError, stripSensitive, PUBLIC_USER_SELECT,
 } from './coparentService';
 import { notifyCoParentOthers, coparentContentPush } from './pushEvents';
 import { safeAuditDetails } from './coparent/dbHelpers';
+import {
+  childDedupeKey, eventDedupeKey, dailyUpdateDedupeKey, handoverDedupeKey, isUniqueViolation,
+} from './coparent/dedupe';
 
 // Sdílení obsahu mezi oběma rodiči (19. 12. 2026):
 // Děti, kalendář, předání, věci, denní záznamy a dokumenty dřív šly v UI
@@ -149,9 +151,21 @@ export class CoParentSharingService {
       throw new CoParentError('Datum narození zadejte ve tvaru RRRR-MM-DD.', 400);
     }
     await CoParentService.assertParent(spaceId, userId);
-    const child = await delegate(p, 'coParentChild').create({
-      data: { spaceId, firstName, lastName, birthDate, notes: text(data?.notes, 2000) || null },
-    });
+    let child;
+    try {
+      child = await delegate(p, 'coParentChild').create({
+        data: {
+          spaceId, firstName, lastName, birthDate,
+          notes: text(data?.notes, 2000) || null,
+          dedupeKey: childDedupeKey(spaceId, firstName, lastName, birthDate),
+        },
+      });
+    } catch (e) {
+      if (isUniqueViolation(e)) {
+        throw new CoParentError('Stejné dítě už je v prostoru zaznamenané.', 409);
+      }
+      throw e;
+    }
     await audit(p, spaceId, userId, 'CHILD_ADDED', 'CoParentChild', child.id,
       `Přidáno dítě ${firstName} ${lastName}.`);
     void notifyCoParentOthers(spaceId, userId, coparentContentPush('dítě do prostoru'));
@@ -168,9 +182,21 @@ export class CoParentSharingService {
     const category = (COPARENT_EVENT_CATEGORIES as readonly string[]).includes(data?.category)
       ? data.category : 'CARE';
     await CoParentService.assertParent(spaceId, userId);
-    const event = await delegate(p, 'coParentEvent').create({
-      data: { spaceId, title, description: text(data?.description, 5000) || null, startDate, endDate, category },
-    });
+    let event;
+    try {
+      event = await delegate(p, 'coParentEvent').create({
+        data: {
+          spaceId, title, description: text(data?.description, 5000) || null,
+          startDate, endDate, category,
+          dedupeKey: eventDedupeKey(spaceId, title, startDate, endDate, category),
+        },
+      });
+    } catch (e) {
+      if (isUniqueViolation(e)) {
+        throw new CoParentError('Stejná událost už je v kalendáři zaznamenaná.', 409);
+      }
+      throw e;
+    }
     await audit(p, spaceId, userId, 'EVENT_CREATED', 'CoParentEvent', event.id,
       `Přidána událost do kalendáře: ${title}.`);
     void notifyCoParentOthers(spaceId, userId, coparentContentPush('událost do kalendáře'));
@@ -200,8 +226,7 @@ export class CoParentSharingService {
       if (duplicate) throw new CoParentError('Stejné předání už je v prostoru zaznamenané.', 409);
     }
     // Idempotence proti souběhu: unikátní dedupeKey v DB, ne jen findFirst.
-    const dedupeKey = crypto.createHash('sha256')
-      .update(`${spaceId}|${scheduledAt.toISOString()}|${location}|${status}`).digest('hex');
+    const dedupeKey = handoverDedupeKey(spaceId, scheduledAt, location, status);
     let handover;
     try {
       handover = await handoverDelegate.create({
@@ -253,12 +278,21 @@ export class CoParentSharingService {
     if (!child || child.spaceId !== spaceId) {
       throw new CoParentError('Dítě nepatří do tohoto prostoru.', 400);
     }
-    const update = await delegate(p, 'coParentDailyUpdate').create({
-      data: {
-        spaceId, childId, mood, healthNotes, schoolNotes,
-        date: data?.date ? parseDate(data.date, 'datum záznamu') : new Date(),
-      },
-    });
+    const date = data?.date ? parseDate(data.date, 'datum záznamu') : new Date();
+    let update;
+    try {
+      update = await delegate(p, 'coParentDailyUpdate').create({
+        data: {
+          spaceId, childId, mood, healthNotes, schoolNotes, date,
+          dedupeKey: dailyUpdateDedupeKey(spaceId, childId, date, mood, healthNotes, schoolNotes),
+        },
+      });
+    } catch (e) {
+      if (isUniqueViolation(e)) {
+        throw new CoParentError('Stejný denní záznam už je v prostoru zaznamenaný.', 409);
+      }
+      throw e;
+    }
     await audit(p, spaceId, userId, 'DAILY_UPDATE_CREATED', 'CoParentDailyUpdate', update.id,
       'Přidán denní záznam o dítěti.');
     void notifyCoParentOthers(spaceId, userId, coparentContentPush('denní záznam o dítěti'));

@@ -84,6 +84,12 @@ function makeFakeDb() {
         Object.assign(e, data);
         return e;
       },
+      updateMany: async ({ where, data }: any) => {
+        const e = space.expenses.find((x: any) => x.id === where.id && x.status === where.status);
+        if (!e) return { count: 0 };
+        Object.assign(e, data);
+        return { count: 1 };
+      },
     },
     coParentRequest: {
       findUnique: async ({ where }: any) => space.requests.find((r: any) => r.id === where.id) || null,
@@ -96,6 +102,12 @@ function makeFakeDb() {
         const r = space.requests.find((x: any) => x.id === where.id);
         Object.assign(r, data);
         return r;
+      },
+      updateMany: async ({ where, data }: any) => {
+        const r = space.requests.find((x: any) => x.id === where.id && x.status === where.status);
+        if (!r) return { count: 0 };
+        Object.assign(r, data);
+        return { count: 1 };
       },
     },
     coParentInvite: {

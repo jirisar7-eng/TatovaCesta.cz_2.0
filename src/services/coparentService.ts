@@ -15,6 +15,7 @@ import { isParentRole } from './coparent/roles';
 import { projectChildName } from './coparent/childName';
 import { applyJudgmentSetupToSpace } from './coparent/judgmentSetup';
 import { moneyDecimal } from './money';
+import { isUniqueViolation } from './coparent/dedupe';
 
 export { stripSensitive, stableStringify, sha256Hex, CoParentError, normalizeEmail, accountEmails, sortSpacesForUser };
 
@@ -421,6 +422,22 @@ export class CoParentService {
     if (!/^[A-Z]{3}$/.test(currency)) throw new CoParentError('Neplatná měna.', 400);
     await CoParentService.assertParent(spaceId, userId);
     const expenseDelegate = delegate(p, 'coParentExpense');
+    // Dvojí odeslání téhož výdaje (dvojklik, opakování požadavku):
+    // stejný autor, název, částka a měna do 2 minut = duplikát.
+    // Pozdější stejný výdaj (např. měsíční platba) projde normálně.
+    if (expenseDelegate.findFirst) {
+      const duplicate = await expenseDelegate.findFirst({
+        where: {
+          spaceId, createdBy: userId,
+          title: String(data.title).trim().slice(0, 300),
+          amount, currency, status: 'PENDING',
+          createdAt: { gte: new Date(Date.now() - 2 * 60 * 1000) },
+        },
+      });
+      if (duplicate) {
+        throw new CoParentError('Stejný výdaj už byl právě zaznamenán.', 409);
+      }
+    }
     const expense = await expenseDelegate.create({
       data: {
         spaceId,
@@ -472,16 +489,25 @@ export class CoParentService {
     }
     await CoParentService.assertParent(spaceId, userId);
     const agreementDelegate = delegate(p, 'coParentAgreement');
-    const agreement = await agreementDelegate.create({
-      data: {
-        spaceId,
-        title: String(data.title).trim().slice(0, 300),
-        content: String(data.content).trim(),
-        status: 'PROPOSED',
-        version: 1,
-        contentHash: sha256Hex(String(data.content).trim()),
-      },
-    });
+    let agreement;
+    try {
+      agreement = await agreementDelegate.create({
+        data: {
+          spaceId,
+          title: String(data.title).trim().slice(0, 300),
+          content: String(data.content).trim(),
+          status: 'PROPOSED',
+          version: 1,
+          contentHash: sha256Hex(String(data.content).trim()),
+        },
+      });
+    } catch (e) {
+      if (isUniqueViolation(e)) {
+        throw new CoParentError(
+          'Dohoda se stejným názvem už v prostoru existuje; použijte revizi stávající dohody.', 409);
+      }
+      throw e;
+    }
     await audit(p, spaceId, userId, 'AGREEMENT_CREATED', 'CoParentAgreement', agreement.id,
       `Navržena nová dohoda: ${agreement.title}.`);
     void notifyCoParentOthers(spaceId, userId, coparentAgreementPush());
@@ -503,7 +529,9 @@ export class CoParentService {
     if (!original?.spaceId) throw new CoParentError('Dohoda nenalezena.', 404);
     await CoParentService.assertParent(original.spaceId, userId);
     const content = String(data.content).trim();
-    const revision = await agreementDelegate.create({
+    let revision;
+    try {
+      revision = await agreementDelegate.create({
       data: {
         spaceId: original.spaceId,
         title: String(data.title || original.title).trim().slice(0, 300),
@@ -513,7 +541,13 @@ export class CoParentService {
         contentHash: sha256Hex(content),
         supersedesId: original.id,
       },
-    });
+      });
+    } catch (e) {
+      if (isUniqueViolation(e)) {
+        throw new CoParentError('Revize této dohody už existuje; revidujte nejnovější verzi.', 409);
+      }
+      throw e;
+    }
     await audit(p, original.spaceId, userId, 'AGREEMENT_REVISED', 'CoParentAgreement', revision.id,
       `Navržena revize dohody verze ${revision.version}; původní znění zachováno.`);
     return stripSensitive(revision);

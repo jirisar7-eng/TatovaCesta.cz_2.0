@@ -55,7 +55,7 @@ export const ENTITY_CONFIG: Record<EntityType, EntityConfigItem> = {
     svgPath: '<rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>'
   },
   PORADNA_CHARITA: {
-    label: 'Poradny & Mediátoři',
+    label: 'Rodinné poradny',
     icon: HeartHandshake,
     badgeBg: 'bg-purple-100 text-purple-900 border-purple-200',
     badgeText: 'Poradna / Mediace',
@@ -163,6 +163,16 @@ export const ENTITY_CONFIG: Record<EntityType, EntityConfigItem> = {
     pinColorBgClass: 'bg-violet-700',
     desc: 'Sociálně aktivizační služby pro rodiny s dětmi — podpora v domácím prostředí',
     svgPath: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'
+  },
+  MEDIATOR: {
+    label: 'Zapsaní mediátoři',
+    icon: HeartHandshake,
+    badgeBg: 'bg-teal-100 text-teal-900 border-teal-200',
+    badgeText: 'Mediátor',
+    pinColorHex: '#0f766e',
+    pinColorBgClass: 'bg-teal-700',
+    desc: 'Mediátoři zapsaní v seznamu Ministerstva spravedlnosti — rodinná mediace a první setkání nařízené soudem',
+    svgPath: '<path d="M11 14h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16"/><path d="m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 15 6 6"/>'
   },
   PROBACNI_STREDISKO: {
     label: 'Probační a mediační střediska',

@@ -7,6 +7,9 @@ import { cleanChildName, displayChildName, projectChildName } from './childName'
 import { generateCareEvents, generateScheduledHandovers, GENERATED_HANDOVER_NOTE_PREFIX } from '../care/careEventsFromJudgment';
 import { createHash } from 'crypto';
 import { moneyDecimal } from '../money';
+import {
+  childDedupeKey, eventDedupeKey, handoverDedupeKey, normalizeDedupeText,
+} from './dedupe';
 
 /**
  * Import nového rozsudku/dohody do prostoru.
@@ -40,6 +43,9 @@ export async function applyJudgmentSetupToSpace(client: any, spaceId: string, us
   const existingChildren = await childDelegate.findMany({ where: { spaceId } });
   const existingChild = (existingChildren || []).find((c: any) =>
     displayChildName(c) === clean.fullName
+    || (normalizeDedupeText(c.firstName) === normalizeDedupeText(firstName)
+      && normalizeDedupeText(c.lastName) === normalizeDedupeText(lastName)
+      && (c.birthDate || null) === (data.childBirthDate || null))
     || (data.childBirthDate && c.birthDate === data.childBirthDate
       && cleanChildName(c.firstName).firstName === firstName));
   const child = existingChild
@@ -59,6 +65,7 @@ export async function applyJudgmentSetupToSpace(client: any, spaceId: string, us
           lastName,
           birthDate: data.childBirthDate || null,
           notes: childNotes,
+          dedupeKey: childDedupeKey(spaceId, firstName, lastName, data.childBirthDate || null),
         },
       });
 
@@ -101,9 +108,15 @@ export async function applyJudgmentSetupToSpace(client: any, spaceId: string, us
   const existingTimes = new Set((existingHandovers || [])
     .filter((h: any) => String(h.notes || '').startsWith(GENERATED_HANDOVER_NOTE_PREFIX))
     .map((h: any) => new Date(h.scheduledAt).getTime()));
+  // Ruční předání ve stejný čas na stejném místě nesmí import shodit
+  // na unikátním dedupeKey (P2002 v transakci ruší celou transakci).
+  const existingHandoverKeys = new Set((existingHandovers || []).map((h: any) =>
+    handoverDedupeKey(spaceId, new Date(h.scheduledAt), h.location || '', h.status || 'SCHEDULED')));
   let handover: any = null;
   for (const generated of generatedHandovers) {
     if (existingTimes.has(generated.scheduledAt.getTime())) continue;
+    const key = handoverDedupeKey(spaceId, generated.scheduledAt, generated.location, 'SCHEDULED');
+    if (existingHandoverKeys.has(key)) continue;
     const created = await handoverDelegate.create({
       data: {
         spaceId,
@@ -113,6 +126,7 @@ export async function applyJudgmentSetupToSpace(client: any, spaceId: string, us
         confirmedByFather: false,
         confirmedByMother: false,
         notes: generated.notes,
+        dedupeKey: key,
       },
     });
     if (!handover) handover = created;
@@ -194,7 +208,15 @@ export async function applyJudgmentSetupToSpace(client: any, spaceId: string, us
       startDate: { gte: now },
     },
   });
+  const existingEvents = eventDelegate.findMany
+    ? await eventDelegate.findMany({ where: { spaceId, startDate: { gte: now } } }) : [];
+  const existingEventKeys = new Set((existingEvents || []).map((e: any) =>
+    eventDedupeKey(spaceId, e.title, new Date(e.startDate),
+      e.endDate ? new Date(e.endDate) : null, e.category)));
   for (const event of generateCareEvents(data, now, 60)) {
+    const key = eventDedupeKey(spaceId, event.title, event.startDate, event.endDate, event.category);
+    if (existingEventKeys.has(key)) continue;
+    existingEventKeys.add(key);
     await eventDelegate.create({
       data: {
         spaceId,
@@ -203,6 +225,7 @@ export async function applyJudgmentSetupToSpace(client: any, spaceId: string, us
         startDate: event.startDate,
         endDate: event.endDate,
         category: event.category,
+        dedupeKey: key,
       },
     });
   }
