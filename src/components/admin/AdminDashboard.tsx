@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Lock, X } from 'lucide-react';
 
-import { AdminTabId, resolveAdminTabFromUrl } from '../../config/adminNavigation';
+import { AdminTabId, canAccessAdminTab, resolveAdminTabFromUrl } from '../../config/adminNavigation';
 import { AdminHeader } from './layout/AdminHeader';
 import { AdminSidebar } from './layout/AdminSidebar';
 import { TeamCenterSlot } from './layout/TeamCenterSlot';
@@ -149,6 +149,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ currentPath, onN
           className="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-800 font-bold text-xs hover:bg-slate-100 transition-all cursor-pointer"
         >
           Zpět do uživatelského portálu
+        </button>
+      </div>
+    );
+  }
+
+  // Záložka z URL nesmí obejít viditelnost menu podle role
+  // (např. ?tab=trezor nebo ?tab=qa pro CONTENT_MANAGER).
+  if (!canAccessAdminTab(currentUser.role, activeTab, isExperimentalApproved)) {
+    return (
+      <div className="py-20 max-w-md mx-auto text-center px-4">
+        <div className="w-16 h-16 bg-rose-50 text-rose-600 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-rose-200">
+          <Lock className="w-8 h-8" />
+        </div>
+        <h2 className="text-2xl font-extrabold text-slate-900 mb-2">Tato oblast není pro vaši roli dostupná</h2>
+        <p className="text-xs text-slate-600 mb-6">
+          Vaše role <strong className="text-slate-900 uppercase">{currentUser.role}</strong> nemá
+          přístup k vybrané oblasti administrace. V přehledu uvidíte jen oblasti, na které máte oprávnění.
+        </p>
+        <button
+          onClick={() => handleSelectTab('overview', '/administrace')}
+          className="px-5 py-2.5 rounded-xl bg-blue-900 text-white font-bold text-xs hover:bg-blue-800 transition-all cursor-pointer"
+        >
+          Zpět na přehled administrace
         </button>
       </div>
     );

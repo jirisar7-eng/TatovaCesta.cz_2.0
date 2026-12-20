@@ -101,6 +101,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/parse-judgment-http.test.ts'], name: 'Audit 01 7. kolo: HTTP parse-judgment, presna ClamAV odpoved, uklid MinIO po selhani atestace' }
   , { cmd: 'npx', args: ['vitest', 'run', 'tests/auditor-blockers-20261220.test.ts'], name: 'Auditor blokatory: fail-closed auth, transakcni reset, outbox fencing, StoredFile vlastnictvi' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/hierarchie-roli-majitel.test.ts'], name: 'Hierarchie rolí v backendu: majitel a e-Sbírka manuální sync, fail-closed' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/nocni-smena-administrace-qa-role.test.ts'], name: 'Nocni smena: administrace duplicity, placeholdery, QA role z URL' }
 ];
 
 let failed = false;

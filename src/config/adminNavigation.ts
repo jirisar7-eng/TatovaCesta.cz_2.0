@@ -496,6 +496,30 @@ export const ADMIN_TAB_ALIASES: Partial<Record<AdminTabId, AdminTabId>> = {
   copilot: 'qa',
 };
 
+/**
+ * Smí role otevřít záložku administrace? Menu samo o sobě nestačí:
+ * záložku lze zadat i přes URL (?tab=trezor), proto dashboard musí
+ * stejnou viditelnost vynutit i při vykreslení. Alias se posuzuje
+ * podle cílové položky, page-builder podle Správy stránek a přehled
+ * smí každá role, která smí do administrace vůbec (jinak by
+ * CONTENT_MANAGER apod. přistál na 403 místo na svém přehledu).
+ * Backend API si oprávnění dál ověřuje samostatně (RBAC).
+ */
+export function canAccessAdminTab(
+  userRole: UserRole | undefined,
+  tabId: AdminTabId,
+  isExperimentalApproved?: boolean,
+): boolean {
+  if (!userRole) return false;
+  if (tabId === 'overview') {
+    return ['ADMIN', 'SUPER_ADMIN', 'SUPER_ADMIN_OWNER', 'SYSTEM_ADMIN',
+      'CONTENT_MANAGER', 'LEGAL_EDITOR', 'MODERATOR'].includes(userRole);
+  }
+  const effectiveId = tabId === 'page-builder' ? 'pages' : (ADMIN_TAB_ALIASES[tabId] || tabId);
+  return getVisibleAdminSections(userRole, isExperimentalApproved)
+    .some((section) => section.items.some((item) => item.id === effectiveId));
+}
+
 export function findSectionByTabId(tabId: AdminTabId): string | undefined {
   const effectiveId = ADMIN_TAB_ALIASES[tabId] || tabId;
   for (const section of ADMIN_NAV_SECTIONS) {

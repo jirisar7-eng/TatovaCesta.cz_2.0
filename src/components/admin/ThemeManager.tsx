@@ -291,14 +291,12 @@ export const ThemeManager: React.FC = () => {
                 >
                   Sekundární
                 </button>
-                <a
-                  href="#"
-                  onClick={(e) => e.preventDefault()}
+                <span aria-hidden="true"
                   className="text-xs font-semibold underline px-2"
                   style={{ color: 'var(--color-link, #2563eb)' }}
                 >
                   Odkaz
-                </a>
+                </span>
               </div>
             </div>
           </div>

@@ -190,8 +190,8 @@ export const EXPERIMENTAL_FEATURES_1: ExperimentalFeature[] = [
   },
   {
     id: 'ai-council',
-    name: 'AI Council — Multiperspektivní poradní sbor',
-    description: 'Experimentální systém tří nezávislých perspektivních agentů (Právník, Psycholog, Mediátor) pro objektivní posouzení situace.',
+    name: 'Sofie — více perspektiv (experiment)',
+    description: 'Experimentální pohled Sofie ze tří perspektiv (právní, psychologická a mediační) pro věcné posouzení situace. Nejde o samostatné AI identity.',
     category: 'ai',
     status: 'EXPERIMENT',
     route: '/experimenty/ai-council',
@@ -201,12 +201,12 @@ export const EXPERIMENTAL_FEATURES_1: ExperimentalFeature[] = [
     experimental: true,
     implementationNote: {
       works: [
-        'UI rozhraní pro zadání konfliktní situace',
+        'UI rozhraní pro zadání konfliktní situace Sofii',
         'Metodický model triangulace: Právo vs. Psychologie dítěte vs. Deeskalace',
-        'Strukturované zobrazení doporučení každého z hlasů',
+        'Strukturované zobrazení doporučení každé perspektivy',
       ],
       inProgressOrMissing: [
-        'Backend multi-agent orchestrátor s paralelním vyhodnocením',
+        'Backend vyhodnocení tří perspektiv Sofie',
         'Automatická detekce protichůdných argumentů v závěrech sboru',
       ],
       technicalDetails: 'UI je připravené. Backendová orchestrace je ve fázi návrhu.',
