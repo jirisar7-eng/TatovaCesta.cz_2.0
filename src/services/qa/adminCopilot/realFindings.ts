@@ -57,12 +57,22 @@ export async function loadLatestRealFindings(limit = 50): Promise<RealFindingsRe
     return { available: false, reason: 'Databáze není dostupná, nálezy nelze ověřit (NOT_VERIFIED).', findings: [] };
   }
   try {
+    // Jen dokončený běh: RUNNING má neúplné nálezy a FAILED nemusí mít
+    // žádné — ani jeden nesmí vypadat jako výsledek auditu.
     const run = await (prisma as any).qARun.findFirst({
+      where: { status: 'COMPLETED' },
       orderBy: { runDate: 'desc' },
       include: { findings: { orderBy: { createdAt: 'desc' }, take: limit } },
     });
     if (!run) {
-      return { available: false, reason: 'Zatím neproběhl žádný QA běh, nálezy nejsou k dispozici (NOT_VERIFIED).', findings: [] };
+      const latest = await (prisma as any).qARun.findFirst({
+        orderBy: { runDate: 'desc' },
+        select: { status: true },
+      });
+      const reason = latest
+        ? `Poslední QA běh je ve stavu ${String(latest.status || 'UNKNOWN')}, žádný dokončený běh zatím není k dispozici (NOT_VERIFIED).`
+        : 'Zatím neproběhl žádný QA běh, nálezy nejsou k dispozici (NOT_VERIFIED).';
+      return { available: false, reason, findings: [] };
     }
     return {
       available: true,

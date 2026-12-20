@@ -103,6 +103,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/hierarchie-roli-majitel.test.ts'], name: 'Hierarchie rolí v backendu: majitel a e-Sbírka manuální sync, fail-closed' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/nocni-smena-administrace-qa-role.test.ts'], name: 'Nocni smena: administrace duplicity, placeholdery, QA role z URL' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/admin-rbac-http.test.ts'], name: 'Administrace RBAC HTTP 401/403 + placeholdery Copilota a verejne analytiky' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/nocni-smena-qa-rbac-inventura.test.ts'], name: 'Nocni smena: QA jen dokonceny beh, inventura admin API RBAC, ControlPlane fail-closed' }
 ];
 
 let failed = false;

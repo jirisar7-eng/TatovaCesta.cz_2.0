@@ -3,9 +3,15 @@ import { OAuth2Client } from 'google-auth-library';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 
+function requireOAuthEnv(name: string, provider: string): string {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`Přihlášení přes ${provider} není na serveru nastavené (${name} chybí).`);
+  return value;
+}
+
 export class OAuthService {
   static getGoogleAuthUrl(redirectUri: string, state: string): string {
-    const clientId = process.env.GOOGLE_CLIENT_ID || 'dummy-google-client-id';
+    const clientId = requireOAuthEnv('GOOGLE_CLIENT_ID', 'Google');
     const params = new URLSearchParams({
       client_id: clientId,
       redirect_uri: redirectUri,
@@ -18,7 +24,7 @@ export class OAuthService {
   }
 
   static getMicrosoftAuthUrl(redirectUri: string, state: string): string {
-    const clientId = process.env.MICROSOFT_CLIENT_ID || 'dummy-ms-client-id';
+    const clientId = requireOAuthEnv('MICROSOFT_CLIENT_ID', 'Microsoft');
     const tenantId = process.env.MICROSOFT_TENANT_ID || 'common';
     const params = new URLSearchParams({
       client_id: clientId,
@@ -32,8 +38,8 @@ export class OAuthService {
   }
 
   static async exchangeGoogleCode(code: string, redirectUri: string) {
-    const clientId = process.env.GOOGLE_CLIENT_ID || 'dummy-google-client-id';
-    const clientSecret = process.env.GOOGLE_CLIENT_SECRET || 'dummy-google-client-secret';
+    const clientId = requireOAuthEnv('GOOGLE_CLIENT_ID', 'Google');
+    const clientSecret = requireOAuthEnv('GOOGLE_CLIENT_SECRET', 'Google');
 
     const tokenResponse = await apiFetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
@@ -89,8 +95,8 @@ export class OAuthService {
   }
 
   static async exchangeMicrosoftCode(code: string, redirectUri: string) {
-    const clientId = process.env.MICROSOFT_CLIENT_ID || 'dummy-ms-client-id';
-    const clientSecret = process.env.MICROSOFT_CLIENT_SECRET || 'dummy-ms-client-secret';
+    const clientId = requireOAuthEnv('MICROSOFT_CLIENT_ID', 'Microsoft');
+    const clientSecret = requireOAuthEnv('MICROSOFT_CLIENT_SECRET', 'Microsoft');
     const tenantId = process.env.MICROSOFT_TENANT_ID || 'common';
 
     const tokenResponse = await apiFetch(`https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/token`, {
@@ -123,7 +129,7 @@ export class OAuthService {
     }
 
     // Validate Issuer & Audience & Expiration
-    if (decoded.aud !== clientId && process.env.MICROSOFT_CLIENT_ID) {
+    if (decoded.aud !== clientId) {
       throw new Error(`Invalid Microsoft ID token audience: ${decoded.aud}`);
     }
 

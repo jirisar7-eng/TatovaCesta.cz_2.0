@@ -69,26 +69,38 @@ export class ControlPlaneService {
     let willMutate = false;
     let requiredPermissions: string[] = [];
     
-    // For now keep the old dummy logic if operation isn't explicitly passed, 
-    // but in future this should use an LLM or strict parser.
-    if (intent.toLowerCase().includes('delete') || intent.toLowerCase().includes('drop')) {
+    // Legacy klasifikace bez explicitní operace je fail-closed: dřív
+    // neznámý záměr spadal do LOW/READ_ONLY a po snapshotu se sám
+    // schválil. Nově je READ_ONLY jen zjevná otázka/čtení, známá
+    // mutace SENSITIVE/CRITICAL a vše ostatní CRITICAL se SUPER_ADMIN.
+    const text = intent.toLowerCase();
+    const critical = /(delete|drop|truncate|destroy|wipe|purge|deploy|nasad|smaz|vymaz|odstraň|zruš|resetuj|reset\b)/.test(text);
+    const mutation = /(update|modify|create|add|edit|change|set|publish|send|approve|reject|uprav|změň|vytvoř|přidej|publikuj|odešli|schval|zamítni|nastav)/.test(text);
+    const readOnly = /(\?|jaký|jaká|jaké|kolik|stav|status|zobraz|ukaž|vypiš|seznam|přehled|prohlédni|otevři|show|list|view|get\b|read|check|ověř)/.test(text);
+    if (critical) {
       riskLevel = 'CRITICAL';
       approvalLevel = 'CRITICAL_MUTATION';
       affectedResources = ['system:database'];
       willMutate = true;
       requiredPermissions = ['SUPER_ADMIN'];
-    } else if (intent.toLowerCase().includes('update') || intent.toLowerCase().includes('modify')) {
+    } else if (mutation) {
       riskLevel = 'MEDIUM';
       approvalLevel = 'SENSITIVE_MUTATION';
       affectedResources = ['content:cms'];
       willMutate = true;
       requiredPermissions = ['content.write', 'cms.write'];
-    } else {
+    } else if (readOnly) {
       riskLevel = 'LOW';
       approvalLevel = 'READ_ONLY';
       affectedResources = ['system:read'];
       willMutate = false;
       requiredPermissions = ['content.read'];
+    } else {
+      riskLevel = 'CRITICAL';
+      approvalLevel = 'CRITICAL_MUTATION';
+      affectedResources = ['system:unknown'];
+      willMutate = true;
+      requiredPermissions = ['SUPER_ADMIN'];
     }
 
     return {
