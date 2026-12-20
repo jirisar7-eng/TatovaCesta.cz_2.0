@@ -109,6 +109,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/google-iat-falesna-data.test.ts'], name: 'Google iat hranice, zadny vymy sleny audit trace ani telemetrie' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/telemetrie-null-success-iat-runtime.test.ts'], name: 'Telemetrie null misto nuly, skutecny success, ACTIVE krok, iat runtime' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/latence-uplna-sada-falesna-data.test.ts'], name: 'Latence jen z uplne sady, zadna falesna data v telemetrii' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/telemetrie-kruhovy-buffer-2000.test.ts'], name: 'Audit 21 P2: kruhovy buffer telemetrie pres 2000, vytlacene zaznamy null' }
 ];
 
 let failed = false;
