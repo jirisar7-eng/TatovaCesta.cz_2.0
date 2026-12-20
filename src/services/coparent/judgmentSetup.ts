@@ -8,8 +8,10 @@ import { generateCareEvents, generateScheduledHandovers, GENERATED_HANDOVER_NOTE
 import { createHash } from 'crypto';
 import { moneyDecimal } from '../money';
 import {
-  childDedupeKey, eventDedupeKey, handoverDedupeKey, normalizeDedupeText,
+  childDedupeKey, eventDedupeKey, handoverDedupeKey, isUniqueViolation,
+  normalizeDedupeText,
 } from './dedupe';
+import { CoParentError } from './dbHelpers';
 
 /**
  * Import nového rozsudku/dohody do prostoru.
@@ -23,6 +25,22 @@ import {
  * pozná se i podle staršího špatně uloženého jména s větou z výroku.
  */
 export async function applyJudgmentSetupToSpace(client: any, spaceId: string, userId: string, data: any) {
+  try {
+    return await applyJudgmentSetupToSpaceInner(client, spaceId, userId, data);
+  } catch (e: any) {
+    // Souběžný import téhož rozsudku (dvojklik, dva rodiče naráz):
+    // unikátní dedupeKey dítěte/předání/události nebo dohoda
+    // [spaceId, title, version] skončí P2002. Není to chyba serveru,
+    // transakce se celá vrátí a klient dostane pravdivé 409.
+    if (isUniqueViolation(e)) {
+      throw new CoParentError(
+        'Rozsudek se právě importuje nebo už byl importován. Zkontrolujte aktuální údaje v prostoru.', 409);
+    }
+    throw e;
+  }
+}
+
+async function applyJudgmentSetupToSpaceInner(client: any, spaceId: string, userId: string, data: any) {
   const p = client;
   const now = new Date();
 

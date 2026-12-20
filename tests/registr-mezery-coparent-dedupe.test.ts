@@ -42,7 +42,7 @@ test('dedupe klíče: normalizace jména, prostor a obsah rozhodují', () => {
 test('schéma a migrace: dedupeKey unikátní, MEDIATOR v enumu', () => {
   const schema = read('prisma/schema.prisma');
   assert.match(schema, /enum EntityType \{[\s\S]*?MEDIATOR/);
-  assert.equal((schema.match(/dedupeKey\s+String\?\s+@unique/g) || []).length, 4);
+  assert.equal((schema.match(/dedupeKey\s+String\?\s+@unique/g) || []).length, 5);
   const migration = read(
     'prisma/migrations/20261220_registr_mediator_coparent_dedupe/migration.sql');
   assert.match(migration, /ADD VALUE IF NOT EXISTS 'MEDIATOR'/);

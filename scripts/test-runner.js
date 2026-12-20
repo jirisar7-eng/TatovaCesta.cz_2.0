@@ -82,6 +82,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/registr-pruchod-jeden-zdroj.test.ts'], name: 'Registr průchod: jeden zdroj pravdy, kategorie, řazení' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/registr-pruchod-data.test.ts'], name: 'Registr průchod: data z oficiálních seznamů, počty registr/mapa' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/registr-mezery-coparent-dedupe.test.ts'], name: 'Registr mezery pravdivě + CoParent duplicity dedupeKey' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/coparent-vydaj-rozsudek-409.test.ts'], name: 'CoParent výdaj dedupeKey atomicky + import rozsudku P2002 na 409' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/judgment-ml-fallback.test.ts'], name: 'Import rozsudku: lokální ML fallback při selhání AI' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/judgment-vyrok-pdf.test.ts'], name: 'Import rozsudku: výrok je autorita, ne odůvodnění (PDF)' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/majitel-pristup-admin.test.ts'], name: 'Přístup majitele SUPER_ADMIN_OWNER do administrace (GitHub Publisher)' }

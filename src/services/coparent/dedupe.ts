@@ -56,6 +56,23 @@ export function handoverDedupeKey(
     .digest('hex');
 }
 
+// Výdaj: stejný autor, název, částka a měna ve stejném dvouminutovém
+// okně = dvojí odeslání. Okno je v klíči schválně: pozdější stejný
+// výdaj (měsíční platba) má jiný klíč a projde, souběžný duplikát
+// ve stejném okně zastaví unikátní index v DB (atomicky, ne findFirst).
+export const EXPENSE_DEDUPE_WINDOW_MS = 2 * 60 * 1000;
+
+export function expenseDedupeKey(
+  spaceId: string, createdBy: string, title: string,
+  amount: number, currency: string, now: Date = new Date(),
+): string {
+  const bucket = Math.floor(now.getTime() / EXPENSE_DEDUPE_WINDOW_MS);
+  return coparentDedupeKey([
+    'expense', spaceId, createdBy, normalizeDedupeText(title),
+    Number(amount).toFixed(2), String(currency || 'CZK').toUpperCase(), bucket,
+  ]);
+}
+
 export function isUniqueViolation(error: unknown): boolean {
   return (error as { code?: string } | null)?.code === 'P2002';
 }

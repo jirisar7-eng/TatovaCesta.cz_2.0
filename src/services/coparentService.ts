@@ -15,7 +15,7 @@ import { isParentRole } from './coparent/roles';
 import { projectChildName } from './coparent/childName';
 import { applyJudgmentSetupToSpace } from './coparent/judgmentSetup';
 import { moneyDecimal } from './money';
-import { isUniqueViolation } from './coparent/dedupe';
+import { expenseDedupeKey, isUniqueViolation } from './coparent/dedupe';
 
 export { stripSensitive, stableStringify, sha256Hex, CoParentError, normalizeEmail, accountEmails, sortSpacesForUser };
 
@@ -438,19 +438,31 @@ export class CoParentService {
         throw new CoParentError('Stejný výdaj už byl právě zaznamenán.', 409);
       }
     }
-    const expense = await expenseDelegate.create({
-      data: {
-        spaceId,
-        createdBy: userId,
-        title: String(data.title).trim().slice(0, 300),
-        amount,
-        amountDecimal: moneyDecimal(amount),
-        currency,
-        category: String(data.category || 'GENERAL').slice(0, 50),
-        receiptUrl: data.receiptUrl ? String(data.receiptUrl).slice(0, 2000) : null,
-        status: 'PENDING',
-      },
-    });
+    // Atomická pojistka proti souběhu: unikátní dedupeKey v DB.
+    // findFirst výše pokrývá sekvenční opakování i hranici okna,
+    // dva současné požadavky ve stejném okně rozhodne unikátní index.
+    let expense;
+    try {
+      expense = await expenseDelegate.create({
+        data: {
+          spaceId,
+          createdBy: userId,
+          title: String(data.title).trim().slice(0, 300),
+          amount,
+          amountDecimal: moneyDecimal(amount),
+          currency,
+          category: String(data.category || 'GENERAL').slice(0, 50),
+          receiptUrl: data.receiptUrl ? String(data.receiptUrl).slice(0, 2000) : null,
+          status: 'PENDING',
+          dedupeKey: expenseDedupeKey(spaceId, userId, String(data.title), amount, currency),
+        },
+      });
+    } catch (e: any) {
+      if (isUniqueViolation(e)) {
+        throw new CoParentError('Stejný výdaj už byl právě zaznamenán.', 409);
+      }
+      throw e;
+    }
     await audit(p, spaceId, userId, 'EXPENSE_CREATED', 'CoParentExpense', expense.id,
       `Přidán nový výdaj: ${expense.title} (${expense.amount} ${expense.currency}).`);
     void notifyCoParentOthers(spaceId, userId, coparentExpensePush());
@@ -473,9 +485,11 @@ export class CoParentService {
     if (expense.createdBy === userId) {
       throw new CoParentError('Vlastní výdaj nemůžete schválit ani zamítnout; rozhoduje druhý člen prostoru.', 403);
     }
-    const claim = await expenseDelegate.updateMany({ where: { id: expenseId, status: 'PENDING' }, data: { status } });
+    // Rozhodnutý výdaj klíč uvolní: stejný výdaj lze po zamítnutí
+    // zadat znovu i ve stejném dvouminutovém okně.
+    const claim = await expenseDelegate.updateMany({ where: { id: expenseId, status: 'PENDING' }, data: { status, dedupeKey: null } });
     if (claim.count !== 1) throw new CoParentError('O tomto výdaji už bylo rozhodnuto.', 409);
-    const updated = { ...expense, status };
+    const updated = { ...expense, status, dedupeKey: null };
     await audit(p, expense.spaceId, userId, `EXPENSE_${status}`, 'CoParentExpense', expenseId,
       `Výdaj "${expense.title}" byl ${status === 'APPROVED' ? 'schválen' : 'zamítnut'}.`);
     void notifyPush(expense.createdBy, coparentExpenseDecisionPush(status));
