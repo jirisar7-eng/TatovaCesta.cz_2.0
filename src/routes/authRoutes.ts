@@ -331,10 +331,11 @@ const respondWithPopupHtml = (res: any, data: any, customTargetUrl?: string) => 
 
 const oauthCookieOptions = { httpOnly: true, secure: true, sameSite: 'none' as const, signed: true, maxAge: 10 * 60 * 1000, path: '/' };
 
-function beginOAuth(req: AuthenticatedRequest, res: any, provider: OAuthProvider, state: string, returnUrl: string): string | null {
+function beginOAuth(req: AuthenticatedRequest, res: any, provider: OAuthProvider, state: string, returnUrl: string, nonce: string): string | null {
   const linkRequested = req.query.link === '1' || req.query.link === 'true';
   if (linkRequested && !req.user) return 'Pro propojení účtu se nejdřív přihlaste.';
   res.cookie(`${provider}_oauth_state`, state, oauthCookieOptions);
+  res.cookie(`${provider}_oauth_nonce`, nonce, oauthCookieOptions);
   res.cookie('oauth_return_url', returnUrl, oauthCookieOptions);
   if (linkRequested && req.user) res.cookie('oauth_link_user', `${provider}:${req.user.id}`, oauthCookieOptions);
   else res.clearCookie('oauth_link_user', { path: '/' });
@@ -375,12 +376,13 @@ router.get('/api/auth/google', async (req: AuthenticatedRequest, res) => {
   try {
     const redirectUri = oauthRedirectUri('google');
     const state = OAuthService.generateState();
+    const nonce = OAuthService.generateState();
     const returnUrl = safeLocalReturnUrl(req.query.returnUrl || req.query.redirect, '/dashboard');
 
-    const beginError = beginOAuth(req, res, 'google', state, returnUrl);
+    const beginError = beginOAuth(req, res, 'google', state, returnUrl, nonce);
     if (beginError) return res.status(401).json({ error: beginError });
 
-    const url = OAuthService.getGoogleAuthUrl(redirectUri, state);
+    const url = OAuthService.getGoogleAuthUrl(redirectUri, state, nonce);
     return res.redirect(url);
   } catch (err: any) {
     res.status(500).send(`Chyba při spuštění přihlášení přes Google: ${err.message}`);
@@ -391,12 +393,13 @@ router.get('/api/auth/google/url', async (req: AuthenticatedRequest, res) => {
   try {
     const redirectUri = oauthRedirectUri('google');
     const state = OAuthService.generateState();
+    const nonce = OAuthService.generateState();
     const returnUrl = safeLocalReturnUrl(req.query.returnUrl || req.query.redirect, '/dashboard');
 
-    const beginError = beginOAuth(req, res, 'google', state, returnUrl);
+    const beginError = beginOAuth(req, res, 'google', state, returnUrl, nonce);
     if (beginError) return res.status(401).json({ error: beginError });
 
-    const url = OAuthService.getGoogleAuthUrl(redirectUri, state);
+    const url = OAuthService.getGoogleAuthUrl(redirectUri, state, nonce);
     res.json({ url });
   } catch (err: any) {
     res.status(500).json({ error: err.message || 'Nelze vygenerovat autorizační URL pro Google.' });
@@ -407,12 +410,13 @@ router.get('/api/auth/microsoft', async (req: AuthenticatedRequest, res) => {
   try {
     const redirectUri = oauthRedirectUri('microsoft');
     const state = OAuthService.generateState();
+    const nonce = OAuthService.generateState();
     const returnUrl = safeLocalReturnUrl(req.query.returnUrl || req.query.redirect, '/dashboard');
 
-    const beginError = beginOAuth(req, res, 'microsoft', state, returnUrl);
+    const beginError = beginOAuth(req, res, 'microsoft', state, returnUrl, nonce);
     if (beginError) return res.status(401).json({ error: beginError });
 
-    const url = OAuthService.getMicrosoftAuthUrl(redirectUri, state);
+    const url = OAuthService.getMicrosoftAuthUrl(redirectUri, state, nonce);
     return res.redirect(url);
   } catch (err: any) {
     res.status(500).send(`Chyba při spuštění přihlášení přes Microsoft: ${err.message}`);
@@ -423,12 +427,13 @@ router.get('/api/auth/microsoft/url', async (req: AuthenticatedRequest, res) => 
   try {
     const redirectUri = oauthRedirectUri('microsoft');
     const state = OAuthService.generateState();
+    const nonce = OAuthService.generateState();
     const returnUrl = safeLocalReturnUrl(req.query.returnUrl || req.query.redirect, '/dashboard');
 
-    const beginError = beginOAuth(req, res, 'microsoft', state, returnUrl);
+    const beginError = beginOAuth(req, res, 'microsoft', state, returnUrl, nonce);
     if (beginError) return res.status(401).json({ error: beginError });
 
-    const url = OAuthService.getMicrosoftAuthUrl(redirectUri, state);
+    const url = OAuthService.getMicrosoftAuthUrl(redirectUri, state, nonce);
     res.json({ url });
   } catch (err: any) {
     res.status(500).json({ error: err.message || 'Nelze vygenerovat autorizační URL pro Microsoft.' });
@@ -442,15 +447,17 @@ router.get(['/api/auth/google/callback', '/api/auth/callback/google'], async (re
   try {
     const { code, state } = req.query;
     const cookieState = req.signedCookies.google_oauth_state;
+    const cookieNonce = req.signedCookies.google_oauth_nonce;
     res.clearCookie('google_oauth_state');
+    res.clearCookie('google_oauth_nonce');
 
-    if (!state || !cookieState || state !== cookieState) {
+    if (!state || !cookieState || state !== cookieState || !cookieNonce) {
       return respondWithPopupHtml(res, { success: false, error: 'Chyba zabezpečení: Neplatný stav relace (CSRF ochrana).' }, returnUrl);
     }
 
     const redirectUri = oauthRedirectUri('google');
 
-    const profile = await OAuthService.exchangeGoogleCode(code as string, redirectUri);
+    const profile = await OAuthService.exchangeGoogleCode(code as string, redirectUri, cookieNonce);
 
     const cleanEmail = (profile.email || '').trim().toLowerCase();
     if (!cleanEmail) {
@@ -574,15 +581,17 @@ router.get(['/api/auth/microsoft/callback', '/api/auth/callback/microsoft'], asy
   try {
     const { code, state } = req.query;
     const cookieState = req.signedCookies.microsoft_oauth_state;
+    const cookieNonce = req.signedCookies.microsoft_oauth_nonce;
     res.clearCookie('microsoft_oauth_state');
+    res.clearCookie('microsoft_oauth_nonce');
 
-    if (!state || !cookieState || state !== cookieState) {
+    if (!state || !cookieState || state !== cookieState || !cookieNonce) {
       return respondWithPopupHtml(res, { success: false, error: 'Chyba zabezpečení: Neplatný stav relace (CSRF ochrana).' }, returnUrl);
     }
 
     const redirectUri = oauthRedirectUri('microsoft');
 
-    const profile = await OAuthService.exchangeMicrosoftCode(code as string, redirectUri);
+    const profile = await OAuthService.exchangeMicrosoftCode(code as string, redirectUri, cookieNonce);
 
     const cleanEmail = (profile.email || '').trim().toLowerCase();
     if (!cleanEmail) {

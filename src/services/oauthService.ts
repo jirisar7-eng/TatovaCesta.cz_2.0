@@ -10,7 +10,7 @@ function requireOAuthEnv(name: string, provider: string): string {
 }
 
 export class OAuthService {
-  static getGoogleAuthUrl(redirectUri: string, state: string): string {
+  static getGoogleAuthUrl(redirectUri: string, state: string, nonce: string): string {
     const clientId = requireOAuthEnv('GOOGLE_CLIENT_ID', 'Google');
     const params = new URLSearchParams({
       client_id: clientId,
@@ -18,12 +18,13 @@ export class OAuthService {
       response_type: 'code',
       scope: 'openid email profile',
       state,
+      nonce,
       prompt: 'select_account',
     });
     return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
   }
 
-  static getMicrosoftAuthUrl(redirectUri: string, state: string): string {
+  static getMicrosoftAuthUrl(redirectUri: string, state: string, nonce: string): string {
     const clientId = requireOAuthEnv('MICROSOFT_CLIENT_ID', 'Microsoft');
     const tenantId = process.env.MICROSOFT_TENANT_ID || 'common';
     const params = new URLSearchParams({
@@ -32,12 +33,13 @@ export class OAuthService {
       response_type: 'code',
       scope: 'openid email profile User.Read',
       state,
+      nonce,
       response_mode: 'query',
     });
     return `https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/authorize?${params.toString()}`;
   }
 
-  static async exchangeGoogleCode(code: string, redirectUri: string) {
+  static async exchangeGoogleCode(code: string, redirectUri: string, expectedNonce: string) {
     const clientId = requireOAuthEnv('GOOGLE_CLIENT_ID', 'Google');
     const clientSecret = requireOAuthEnv('GOOGLE_CLIENT_SECRET', 'Google');
 
@@ -82,6 +84,14 @@ export class OAuthService {
       throw new Error('Google ID token payload is missing.');
     }
 
+    if (!expectedNonce || typeof payload.nonce !== 'string'
+      || payload.nonce.length !== expectedNonce.length
+      || !crypto.timingSafeEqual(Buffer.from(payload.nonce), Buffer.from(expectedNonce))) {
+      throw new Error('Google ID token má neplatný OIDC nonce.');
+    }
+    if (!payload.sub || typeof payload.iat !== 'number') {
+      throw new Error('Google ID token nemá povinné claimy (sub/iat).');
+    }
     if (!payload.email_verified) {
       throw new Error('Google email is not verified.');
     }
@@ -94,7 +104,7 @@ export class OAuthService {
     };
   }
 
-  static async exchangeMicrosoftCode(code: string, redirectUri: string) {
+  static async exchangeMicrosoftCode(code: string, redirectUri: string, expectedNonce: string) {
     const clientId = requireOAuthEnv('MICROSOFT_CLIENT_ID', 'Microsoft');
     const clientSecret = requireOAuthEnv('MICROSOFT_CLIENT_SECRET', 'Microsoft');
     const tenantId = process.env.MICROSOFT_TENANT_ID || 'common';
@@ -125,7 +135,7 @@ export class OAuthService {
 
     // Podpis (JWKS/RS256), issuer, audience i expiraci ověřuje
     // verifyMicrosoftIdToken; pouhé dekódování nestačí (audit 16 P1).
-    const decoded = await verifyMicrosoftIdToken(idToken, clientId, tenantId);
+    const decoded = await verifyMicrosoftIdToken(idToken, clientId, tenantId, undefined, expectedNonce);
 
     // Profilová fotka z Microsoft Graphu (scope User.Read); bez fotky neblokuje přihlášení.
     let avatar: string | null = null;
@@ -150,7 +160,7 @@ export class OAuthService {
     }
 
     return {
-      providerAccountId: decoded.sub || decoded.oid,
+      providerAccountId: decoded.sub,
       email: email,
       name: decoded.name || email.split('@')[0],
       avatar,
@@ -158,6 +168,6 @@ export class OAuthService {
   }
 
   static generateState(): string {
-    return crypto.randomBytes(16).toString('hex');
+    return crypto.randomBytes(32).toString('base64url');
   }
 }

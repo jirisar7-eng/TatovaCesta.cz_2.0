@@ -26,14 +26,14 @@ const fetchOk = async (url: string) => ({
 
 function sign(claims: any = {}, key: any = privateKey, kid = 'test-kid-1') {
   return jwt.sign(
-    { iss: `https://login.microsoftonline.com/${TID}/v2.0`, tid: TID, sub: 'u1', email: 'a@example.cz', ...claims },
+    { iss: `https://login.microsoftonline.com/${TID}/v2.0`, tid: TID, sub: 'u1', nonce: 'nonce-test-1234567890', email: 'a@example.cz', ...claims },
     key, { algorithm: 'RS256', keyid: kid, audience: 'client-123', expiresIn: '5m' },
   );
 }
 
 test('platný Microsoft token projde ověřením podpisu i issueru', async () => {
   _clearMicrosoftDiscoveryCacheForTests();
-  const p = await verifyMicrosoftIdToken(sign(), 'client-123', 'common', fetchOk as any);
+  const p = await verifyMicrosoftIdToken(sign(), 'client-123', 'common', fetchOk as any, 'nonce-test-1234567890');
   assert.equal(p.email, 'a@example.cz');
 });
 
@@ -41,7 +41,7 @@ test('token podepsaný cizím klíčem je odmítnutý', async () => {
   _clearMicrosoftDiscoveryCacheForTests();
   const other = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
   await assert.rejects(
-    () => verifyMicrosoftIdToken(sign({}, other.privateKey), 'client-123', 'common', fetchOk as any),
+    () => verifyMicrosoftIdToken(sign({}, other.privateKey), 'client-123', 'common', fetchOk as any, 'nonce-test-1234567890'),
     /ověřit platnost/,
   );
 });
@@ -49,33 +49,33 @@ test('token podepsaný cizím klíčem je odmítnutý', async () => {
 test('cizí issuer a nesoulad tid jsou odmítnuté', async () => {
   _clearMicrosoftDiscoveryCacheForTests();
   await assert.rejects(
-    () => verifyMicrosoftIdToken(sign({ iss: 'https://evil.example/v2.0' }), 'client-123', 'common', fetchOk as any),
+    () => verifyMicrosoftIdToken(sign({ iss: 'https://evil.example/v2.0' }), 'client-123', 'common', fetchOk as any, 'nonce-test-1234567890'),
     /vydavatele/,
   );
   _clearMicrosoftDiscoveryCacheForTests();
   await assert.rejects(
-    () => verifyMicrosoftIdToken(sign({ tid: '99999999-8888-7777-6666-555555555555' }), 'client-123', 'common', fetchOk as any),
+    () => verifyMicrosoftIdToken(sign({ tid: '99999999-8888-7777-6666-555555555555' }), 'client-123', 'common', fetchOk as any, 'nonce-test-1234567890'),
     /vydavatele/,
   );
 });
 
 test('špatná audience, expirace, neznámý kid a alg none jsou odmítnuté', async () => {
   _clearMicrosoftDiscoveryCacheForTests();
-  await assert.rejects(() => verifyMicrosoftIdToken(sign(), 'jiny-client', 'common', fetchOk as any), /ověřit platnost/);
+  await assert.rejects(() => verifyMicrosoftIdToken(sign(), 'jiny-client', 'common', fetchOk as any, 'nonce-test-1234567890'), /ověřit platnost/);
   const expired = jwt.sign(
-    { iss: `https://login.microsoftonline.com/${TID}/v2.0`, tid: TID, exp: Math.floor(Date.now() / 1000) - 3600 },
+    { iss: `https://login.microsoftonline.com/${TID}/v2.0`, tid: TID, sub: 'u1', nonce: 'nonce-test-1234567890', exp: Math.floor(Date.now() / 1000) - 3600 },
     privateKey, { algorithm: 'RS256', keyid: 'test-kid-1', audience: 'client-123' },
   );
-  await assert.rejects(() => verifyMicrosoftIdToken(expired, 'client-123', 'common', fetchOk as any), /ověřit platnost/);
-  await assert.rejects(() => verifyMicrosoftIdToken(sign({}, privateKey, 'neznamy'), 'client-123', 'common', fetchOk as any), /neznámým klíčem/);
+  await assert.rejects(() => verifyMicrosoftIdToken(expired, 'client-123', 'common', fetchOk as any, 'nonce-test-1234567890'), /ověřit platnost/);
+  await assert.rejects(() => verifyMicrosoftIdToken(sign({}, privateKey, 'neznamy'), 'client-123', 'common', fetchOk as any, 'nonce-test-1234567890'), /neznámým klíčem/);
   const none = jwt.sign({ iss: 'x' }, '', { algorithm: 'none' as any, audience: 'client-123' });
-  await assert.rejects(() => verifyMicrosoftIdToken(none, 'client-123', 'common', fetchOk as any), /hlavičku/);
+  await assert.rejects(() => verifyMicrosoftIdToken(none, 'client-123', 'common', fetchOk as any, 'nonce-test-1234567890'), /hlavičku/);
 });
 
 test('oauthService už Microsoft token jen nedekóduje', () => {
   const src = fs.readFileSync('src/services/oauthService.ts', 'utf8');
   assert.doesNotMatch(src, /jwt\.decode/);
-  assert.match(src, /verifyMicrosoftIdToken\(idToken, clientId, tenantId\)/);
+  assert.match(src, /verifyMicrosoftIdToken\(idToken, clientId, tenantId, undefined, expectedNonce\)/);
 });
 
 // --- Inventura: router.route(...) a dynamické cesty ---

@@ -34,16 +34,34 @@ async function loadDiscovery(tenantId: string, fetchFn: FetchFn, force = false) 
   return entry;
 }
 
-function expectedIssuerOk(tenantId: string, issuer: string, tid: string | undefined): boolean {
+const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function discoveryIssuerOk(tenantId: string, discoveryIssuer: string): boolean {
   if (!['common', 'organizations', 'consumers'].includes(tenantId)) {
-    return issuer === `https://login.microsoftonline.com/${tenantId}/v2.0`;
+    return discoveryIssuer === `https://login.microsoftonline.com/${tenantId}/v2.0`;
   }
+  // Microsoft u sdílených tenantů vrací buď šablonu {tenantid}, nebo
+  // konkrétní GUID. Cokoli jiného (cizí doména, jiná cesta) odmítáme.
+  return discoveryIssuer === 'https://login.microsoftonline.com/{tenantid}/v2.0'
+    || /^https:\/\/login\.microsoftonline\.com\/[0-9a-f-]{36}\/v2\.0$/i.test(discoveryIssuer);
+}
+
+function expectedIssuerOk(tenantId: string, issuer: string, tid: string, discoveryIssuer: string): boolean {
   const m = issuer.match(/^https:\/\/login\.microsoftonline\.com\/([0-9a-f-]{36})\/v2\.0$/i);
-  if (!m) return false;
-  if (tid && m[1].toLowerCase() !== tid.toLowerCase()) return false;
-  if (tenantId === 'consumers') return m[1].toLowerCase() === CONSUMERS_TENANT;
-  if (tenantId === 'organizations') return m[1].toLowerCase() !== CONSUMERS_TENANT;
+  if (!m || m[1].toLowerCase() !== tid.toLowerCase()) return false;
+  // Konkrétní discovery issuer musí sedět přesně; šablona se porovná vzorem výše.
+  if (!discoveryIssuer.includes('{tenantid}') && discoveryIssuer !== issuer) return false;
+  if (!['common', 'organizations', 'consumers'].includes(tenantId)) {
+    return tid.toLowerCase() === tenantId.toLowerCase();
+  }
+  if (tenantId === 'consumers') return tid.toLowerCase() === CONSUMERS_TENANT;
+  if (tenantId === 'organizations') return tid.toLowerCase() !== CONSUMERS_TENANT;
   return true;
+}
+
+function timingSafeStringEqual(a: string, b: string): boolean {
+  const ba = Buffer.from(a); const bb = Buffer.from(b);
+  return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
 }
 
 export async function verifyMicrosoftIdToken(
@@ -51,7 +69,9 @@ export async function verifyMicrosoftIdToken(
   clientId: string,
   tenantId = 'common',
   fetchFn: FetchFn = (url) => fetch(url),
+  expectedNonce?: string,
 ): Promise<any> {
+  if (!expectedNonce) throw new Error('Microsoft přihlášení nemá platný OIDC nonce.');
   const header = jwt.decode(idToken, { complete: true })?.header as any;
   if (!header?.kid || header.alg !== 'RS256') {
     throw new Error('Microsoft ID token nemá platnou hlavičku (kid/RS256).');
@@ -75,8 +95,22 @@ export async function verifyMicrosoftIdToken(
   } catch {
     throw new Error('Nepodařilo se ověřit platnost Microsoft ID tokenu.');
   }
-  if (!payload?.iss || !expectedIssuerOk(tenantId, payload.iss, payload.tid)) {
+  if (!discoveryIssuerOk(tenantId, disc.issuer)) {
+    throw new Error('Microsoft discovery issuer není důvěryhodný.');
+  }
+  const now = Math.floor(Date.now() / 1000);
+  if (typeof payload?.sub !== 'string' || !payload.sub.trim()
+    || typeof payload?.tid !== 'string' || !GUID_RE.test(payload.tid)
+    || typeof payload?.iat !== 'number' || !Number.isFinite(payload.iat)
+    || payload.iat > now + 60 || payload.iat < now - 24 * 60 * 60
+    || typeof payload?.exp !== 'number' || !Number.isFinite(payload.exp)) {
+    throw new Error('Microsoft ID token nemá povinné claimy (sub/tid/iat/exp).');
+  }
+  if (!payload?.iss || !expectedIssuerOk(tenantId, payload.iss, payload.tid, disc.issuer)) {
     throw new Error('Microsoft ID token má nedůvěryhodného vydavatele.');
+  }
+  if (typeof payload.nonce !== 'string' || !timingSafeStringEqual(payload.nonce, expectedNonce)) {
+    throw new Error('Microsoft ID token má neplatný OIDC nonce.');
   }
   return payload;
 }

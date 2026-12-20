@@ -395,21 +395,10 @@ export const qaAuditEngine = {
       logFinding('P1', 'SECURITY', `Security Audit check error: ${err.message}`);
     }
 
-    // Check 2: Cross-user IDOR check
-    try {
-      const idorRes = await apiFetch(`${API_URL}/cases/test-case-id-other-user`, {
-        headers: { 'Authorization': 'Bearer fake-token-123' }
-      });
-      if (idorRes.status === 401 || idorRes.status === 403 || idorRes.status === 404) {
-        logPass('SECURITY', 'Security Audit: IDOR cross-tenant access correctly denied.');
-      } else if (idorRes.ok) {
-        logFinding('P0', 'SECURITY', 'Security Audit CRITICAL: Potential IDOR vulnerability detected on /cases!');
-      } else {
-        logFinding('P2', 'SECURITY', `Security Audit PARTIAL: IDOR check vrátil neočekávaný status [${idorRes.status}].`);
-      }
-    } catch (err: any) {
-      logFinding('P1', 'SECURITY', `Security Audit FAIL: IDOR check nelze provést: ${err.message}`);
-    }
+    // Check 2: Cross-user IDOR check. Bez dvou reálných testovacích
+    // účtů a jejich tokenů to nelze prokázat; mock token by dal jen
+    // falešný PASS z 401, proto pravdivě PARTIAL/NOT_VERIFIED.
+    logFinding('P2', 'SECURITY', 'Security Audit PARTIAL: IDOR cross-tenant kontrola NOT_VERIFIED (chybí dva reálné testovací účty).');
 
     // Step 7: INTEGRATION AUDIT (UI -> API -> Service -> DB -> Reload)
     try {

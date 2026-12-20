@@ -77,18 +77,20 @@ export class EvidenceValidator {
       const method = routeMatch ? routeMatch[1].toUpperCase() : 'GET';
       const endpoint = routeMatch ? routeMatch[2] : '/api/unknown';
 
+      // Žádný vymyšlený request/response: skutečný vzorek QA běh
+      // nezachytil, proto pravdivě NOT_VERIFIED.
       apiRequestResponse = {
         endpoint,
         method,
-        sampleRequest: JSON.stringify({ mockQuery: 'test-qa-payload' }),
-        sampleResponse: JSON.stringify({ success: false, error: finding.message })
+        sampleRequest: 'NOT_VERIFIED: skutečný request nebyl QA během zachycen.',
+        sampleResponse: 'NOT_VERIFIED: skutečná response nebyla QA během zachycena.',
       };
     }
 
     // 4. Resolve DB State if PERSISTENCE category
     let dbState: string | undefined;
     if (finding.category === 'PERSISTENCE' || finding.message.toLowerCase().includes('databáz')) {
-      dbState = 'Prisma connection: ONLINE. Tables synced. Finding relates to data layer constraints.';
+      dbState = isPrismaAvailable() ? 'NOT_VERIFIED: stav DB nebyl při tvorbě důkazu ověřen dotazem.' : 'NOT_VERIFIED: Prisma není v tomto procesu dostupná.';
     }
 
     // 5. Look for previous verified result in QARegistryItem

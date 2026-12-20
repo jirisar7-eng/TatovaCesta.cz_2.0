@@ -75,8 +75,8 @@ test('OAuth bez konfigurace neposílá dummy client_id', async () => {
   delete process.env.GOOGLE_CLIENT_ID;
   delete process.env.MICROSOFT_CLIENT_ID;
   try {
-    assert.throws(() => OAuthService.getGoogleAuthUrl('https://example.cz/cb', 's'), /není na serveru nastavené/);
-    assert.throws(() => OAuthService.getMicrosoftAuthUrl('https://example.cz/cb', 's'), /není na serveru nastavené/);
+    assert.throws(() => OAuthService.getGoogleAuthUrl('https://example.cz/cb', 's', 'n'), /není na serveru nastavené/);
+    assert.throws(() => OAuthService.getMicrosoftAuthUrl('https://example.cz/cb', 's', 'n'), /není na serveru nastavené/);
   } finally {
     process.env = saved;
   }
