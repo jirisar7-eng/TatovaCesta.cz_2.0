@@ -55,11 +55,11 @@ export const AnalyticsFunnelsTab: React.FC<{ analytics: AnalyticsState }> = ({ a
               </div>
               <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm">
                 <span className="text-xs font-bold text-slate-500 uppercase">Míra dokončení (Completion Rate)</span>
-                <p className="text-2xl font-black text-blue-900 mt-1">{funnelData.completionRate} %</p>
+                <p className="text-2xl font-black text-blue-900 mt-1">{funnelData.completionRate === null ? '—' : `${funnelData.completionRate} %`}</p>
               </div>
               <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm">
                 <span className="text-xs font-bold text-slate-500 uppercase">Míra opuštění (Abandonment)</span>
-                <p className="text-2xl font-black text-rose-600 mt-1">{funnelData.abandonmentRate} %</p>
+                <p className="text-2xl font-black text-rose-600 mt-1">{funnelData.abandonmentRate === null ? '—' : `${funnelData.abandonmentRate} %`}</p>
               </div>
             </div>
           )}
@@ -75,7 +75,7 @@ export const AnalyticsFunnelsTab: React.FC<{ analytics: AnalyticsState }> = ({ a
                 <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0" />
                 <div>
                   <strong className="font-bold">Kritické místo odchodu (Drop-off bottleneck):</strong> Největší
-                  procento uživatelů ({funnelData.biggestDropOffStep.dropOffRate} %, tj.{' '}
+                  procento uživatelů ({funnelData.biggestDropOffStep.dropOffRate === null ? '—' : `${funnelData.biggestDropOffStep.dropOffRate} %`}, tj.{' '}
                   {funnelData.biggestDropOffStep.dropOffCount} uživatelů) opouští proces v kroku č.{' '}
                   {funnelData.biggestDropOffStep.stepIndex} ({funnelData.biggestDropOffStep.stepName}).
                 </div>
@@ -94,10 +94,10 @@ export const AnalyticsFunnelsTab: React.FC<{ analytics: AnalyticsState }> = ({ a
                     </div>
                     <div className="flex items-center gap-3 text-slate-600">
                       <span>{step.count} uživatelů</span>
-                      <span className="text-blue-900 font-bold">({step.conversionFromFirstStep} % z celku)</span>
+                      <span className="text-blue-900 font-bold">({step.conversionFromFirstStep === null ? '—' : `${step.conversionFromFirstStep} % z celku`})</span>
                       {step.dropOffCount > 0 && (
                         <span className="text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded-md">
-                          - {step.dropOffCount} odchodů ({step.dropOffRate} %)
+                          - {step.dropOffCount} odchodů ({step.dropOffRate === null ? '—' : `${step.dropOffRate} %`})
                         </span>
                       )}
                     </div>
@@ -107,9 +107,9 @@ export const AnalyticsFunnelsTab: React.FC<{ analytics: AnalyticsState }> = ({ a
                   <div className="w-full h-4 bg-slate-100 rounded-full overflow-hidden flex">
                     <div
                       className="bg-blue-900 h-full transition-all duration-500 rounded-l-full"
-                      style={{ width: `${Math.max(2, step.conversionFromFirstStep)}%` }}
+                      style={{ width: `${step.conversionFromFirstStep === null ? 0 : Math.max(2, step.conversionFromFirstStep)}%` }}
                     ></div>
-                    {step.dropOffRate > 0 && (
+                    {(step.dropOffRate ?? 0) > 0 && (
                       <div
                         className="bg-rose-400 h-full opacity-60"
                         style={{ width: `${Math.max(1, (step.dropOffCount / (funnelData.totalStarts || 1)) * 100)}%` }}

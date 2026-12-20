@@ -48,16 +48,16 @@ export const AnalyticsFeaturesTab: React.FC<{ analytics: AnalyticsState }> = ({ 
                       <td className="py-3.5">
                         <span
                           className={`px-2 py-0.5 rounded-md font-bold ${
-                            f.completionRate >= 50
+                            (f.completionRate ?? -1) >= 50
                               ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                               : 'bg-amber-50 text-amber-700 border border-amber-200'
                           }`}
                         >
-                          {f.completionRate} %
+                          {f.completionRate === null ? '—' : `${f.completionRate} %`}
                         </span>
                       </td>
                       <td className="py-3.5 text-slate-600">
-                        {f.avgDurationSeconds > 0 ? `${f.avgDurationSeconds}s` : 'N/A'}
+                        {f.avgDurationSeconds === null ? '—' : `${f.avgDurationSeconds}s`}
                       </td>
                       <td className="py-3.5 text-slate-600 font-semibold">{f.uniqueUsersCount}</td>
                     </tr>

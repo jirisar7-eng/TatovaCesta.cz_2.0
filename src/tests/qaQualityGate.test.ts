@@ -75,7 +75,7 @@ export async function runQualityGateTests() {
     findingsList: []
   });
 
-  assert.strictEqual(result2.scores.overall, 0);
+  assert.strictEqual(result2.scores.overall, null);
   console.log('✅ Test 2 Passed\n');
 
   // Test 3: P0 or P1 findings -> NOT PRODUCTION READY

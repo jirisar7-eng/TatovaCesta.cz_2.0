@@ -224,12 +224,12 @@ export async function getFeatureDeepAnalyticsImpl(svc: AnalyticsDeps,
 
   const results: FeatureAnalyticsDeepStat[] = Object.entries(featureStatsMap).map(([featureId, stats]) => {
     const totalStarts = stats.openCount > 0 ? stats.openCount : stats.useCount + stats.completeCount;
-    const completionRate = totalStarts > 0 ? Math.round((stats.completeCount / totalStarts) * 1000) / 10 : 0;
-    const abandonmentRate = Math.round((100 - completionRate) * 10) / 10;
+    const completionRate = totalStarts > 0 ? Math.round((stats.completeCount / totalStarts) * 1000) / 10 : null;
+    const abandonmentRate = completionRate === null ? null : Math.round((100 - completionRate) * 10) / 10;
     const avgDuration =
       stats.durations.length > 0
         ? Math.round(stats.durations.reduce((a, b) => a + b, 0) / stats.durations.length)
-        : 0;
+        : null;
 
     return {
       featureId,

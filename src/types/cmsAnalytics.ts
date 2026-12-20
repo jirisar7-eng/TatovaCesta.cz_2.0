@@ -234,9 +234,9 @@ export interface FunnelStepStats {
   stepName: string;
   count: number;
   dropOffCount: number;
-  dropOffRate: number;
-  conversionFromFirstStep: number;
-  conversionFromPrevStep: number;
+  dropOffRate: number | null;
+  conversionFromFirstStep: number | null;
+  conversionFromPrevStep: number | null;
 }
 
 export interface FunnelStats {
@@ -246,8 +246,8 @@ export interface FunnelStats {
   timeRange: AnalyticsTimeRange;
   totalStarts: number;
   totalCompletions: number;
-  completionRate: number;
-  abandonmentRate: number;
+  completionRate: number | null;
+  abandonmentRate: number | null;
   biggestDropOffStep?: { stepIndex: number; stepName: string; dropOffCount: number; dropOffRate: number };
   steps: FunnelStepStats[];
 }
@@ -278,9 +278,9 @@ export interface FeatureAnalyticsDeepStat {
   openCount: number;
   useCount: number;
   completeCount: number;
-  completionRate: number;
-  abandonmentRate: number;
-  avgDurationSeconds: number;
+  completionRate: number | null;
+  abandonmentRate: number | null;
+  avgDurationSeconds: number | null;
   uniqueUsersCount: number;
   trendPercentage?: number;
 }
@@ -328,20 +328,20 @@ export interface AnalyticsAiInsightsData {
 
 export interface DetailedAnalyticsStats {
   timeRange: AnalyticsTimeRange; generatedAt: string; periodStart: string; periodEnd: string;
-  totals: { sessions:number; visitors:number; pageViews:number; events:number; bounceRate:number; avgPagesPerSession:number; avgSessionSeconds:number; newVisitors:number; returningVisitors:number; registeredSessions:number; anonymousSessions:number };
-  comparison: { sessions:number; visitors:number; pageViews:number; events:number };
+  totals: { sessions:number; visitors:number; pageViews:number; events:number; bounceRate:number|null; avgPagesPerSession:number|null; avgSessionSeconds:number|null; newVisitors:number; returningVisitors:number; registeredSessions:number; anonymousSessions:number };
+  comparison: { sessions:number|null; visitors:number|null; pageViews:number|null; events:number|null };
   daily: { date:string; sessions:number; visitors:number; pageViews:number; events:number }[];
   hourly: { hour:number; sessions:number; pageViews:number }[];
   weekdays: { label:string; sessions:number; pageViews:number }[];
-  pages: { route:string; views:number; sessions:number; share:number; entries:number; exits:number }[];
-  services: { id:string; label:string; events:number; pageViews:number; sessions:number; visitors:number; sessionShare:number; opens:number; uses:number; completions:number; completionRate:number; searches:number; downloads:number; forms:number; trend:number }[];
-  devices: { label:string; sessions:number; share:number }[]; browsers: { label:string; sessions:number; share:number }[];
-  operatingSystems: { label:string; sessions:number; share:number }[]; languages: { label:string; sessions:number; share:number }[];
-  sources: { label:string; sessions:number; share:number }[]; campaigns: { label:string; sessions:number; share:number }[];
-  eventTypes: { id:string; label:string; count:number; share:number }[];
+  pages: { route:string; views:number; sessions:number; share:number|null; entries:number; exits:number }[];
+  services: { id:string; label:string; events:number; pageViews:number; sessions:number; visitors:number; sessionShare:number|null; opens:number; uses:number; completions:number; completionRate:number|null; searches:number; downloads:number; forms:number; trend:number|null }[];
+  devices: { label:string; sessions:number; share:number|null }[]; browsers: { label:string; sessions:number; share:number|null }[];
+  operatingSystems: { label:string; sessions:number; share:number|null }[]; languages: { label:string; sessions:number; share:number|null }[];
+  sources: { label:string; sessions:number; share:number|null }[]; campaigns: { label:string; sessions:number; share:number|null }[];
+  eventTypes: { id:string; label:string; count:number; share:number|null }[];
   peakDay: { date:string; sessions:number; visitors:number; pageViews:number; events:number } | null;
   peakHour: { hour:number; sessions:number; pageViews:number } | null;
-  dataQuality: { events:number; firstEventAt:string|null; lastEventAt:string|null; deviceCoverage:number; sourceCoverage:number; trackedServices:number };
+  dataQuality: { events:number; firstEventAt:string|null; lastEventAt:string|null; deviceCoverage:number|null; sourceCoverage:number|null; trackedServices:number };
 }
 
 export * from './databaseAudit';

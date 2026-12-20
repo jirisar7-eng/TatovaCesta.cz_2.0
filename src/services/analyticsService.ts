@@ -365,7 +365,7 @@ export class AnalyticsService {
       }));
 
     const highEngagement = featureStats
-      .filter((f) => f.completeCount >= 3 || f.completionRate >= 50)
+      .filter((f) => f.completeCount >= 3 || (f.completionRate ?? 0) >= 50)
       .slice(0, 4)
       .map((f) => ({
         featureId: f.featureId,

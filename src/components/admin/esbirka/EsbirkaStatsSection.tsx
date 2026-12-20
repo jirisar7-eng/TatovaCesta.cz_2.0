@@ -27,8 +27,8 @@ export const EsbirkaStatsSection: React.FC<{ esbirka: EsbirkaAdminPanelState }> 
 
               <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 shadow-2xs">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Úspěšnost synchronizací</span>
-                <span className={`text-3xl font-black ${stats.successRate >= 90 ? 'text-emerald-600' : stats.successRate >= 70 ? 'text-amber-500' : 'text-rose-600'}`}>{stats.successRate} %</span>
-                <p className="text-[10px] text-slate-500 mt-2">Včetně úspěšných bez změn a přeskočení</p>
+                <span className={`text-3xl font-black ${stats.successRate === null ? 'text-slate-500' : stats.successRate >= 90 ? 'text-emerald-600' : stats.successRate >= 70 ? 'text-amber-500' : 'text-rose-600'}`}>{stats.successRate === null ? '—' : `${stats.successRate} %`}</span>
+                <p className="text-[10px] text-slate-500 mt-2">{stats.successRate === null ? 'Zatím žádná zaznamenaná synchronizace' : 'Včetně úspěšných bez změn a přeskočení'}</p>
               </div>
 
               <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 shadow-2xs">

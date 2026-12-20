@@ -234,7 +234,7 @@ export const SubjektListSection: React.FC<{ c: SubjektManagerState }> = ({ c }) 
                     <td className="px-5 py-3.5 font-bold">
                       <div className="flex items-center gap-1 text-amber-500">
                         <Star className="w-3.5 h-3.5 fill-amber-400" />
-                        <span>{item.avgRating > 0 ? item.avgRating.toFixed(1) : '0.0'}</span>
+                        <span>{item.reviewCount > 0 ? item.avgRating.toFixed(1) : '—'}</span>
                         <span className="text-[10px] font-normal text-slate-400">({item.reviewCount})</span>
                       </div>
                     </td>

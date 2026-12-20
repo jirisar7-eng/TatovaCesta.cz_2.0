@@ -114,8 +114,8 @@ export const useAiModelControlCenter = ({ currentPath, onNavigate }: AiModelCont
     legalDataAllowed: false,
     zeroDataRetention: false,
     lifecycleStatus: 'PAID',
-    inputPricePer1M: 0,
-    outputPricePer1M: 0,
+    inputPricePer1M: '',
+    outputPricePer1M: '',
     notes: '',
   });
 
@@ -295,8 +295,8 @@ export const useAiModelControlCenter = ({ currentPath, onNavigate }: AiModelCont
       legalDataAllowed: model.legalDataAllowed,
       zeroDataRetention: model.zeroDataRetention,
       lifecycleStatus: model.lifecycleStatus,
-      inputPricePer1M: model.inputPricePer1M ?? 0,
-      outputPricePer1M: model.outputPricePer1M ?? 0,
+      inputPricePer1M: model.inputPricePer1M ?? '',
+      outputPricePer1M: model.outputPricePer1M ?? '',
       notes: model.notes || '',
     });
   };
@@ -312,8 +312,8 @@ export const useAiModelControlCenter = ({ currentPath, onNavigate }: AiModelCont
         legalDataAllowed: editForm.legalDataAllowed,
         zeroDataRetention: editForm.zeroDataRetention,
         lifecycleStatus: editForm.lifecycleStatus,
-        inputPricePer1M: Number(editForm.inputPricePer1M),
-        outputPricePer1M: Number(editForm.outputPricePer1M),
+        inputPricePer1M: editForm.inputPricePer1M === '' ? null : Number(editForm.inputPricePer1M),
+        outputPricePer1M: editForm.outputPricePer1M === '' ? null : Number(editForm.outputPricePer1M),
         notes: editForm.notes,
       };
 

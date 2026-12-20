@@ -139,11 +139,11 @@ export class AiModelRegistryService {
                   enabled: false, // CRITICAL: Disabled & Non-routable by default
                   status: 'ACTIVE',
                   freeTier: m.freeTier || false,
-                  inputPricePer1M: m.inputPricePer1M ?? 0,
-                  outputPricePer1M: m.outputPricePer1M ?? 0,
+                  inputPricePer1M: m.inputPricePer1M ?? null,
+                  outputPricePer1M: m.outputPricePer1M ?? null,
                   currency: 'USD',
-                  contextWindow: m.contextWindow || 128000,
-                  maxOutputTokens: m.maxOutputTokens || 8192,
+                  contextWindow: m.contextWindow ?? null,
+                  maxOutputTokens: m.maxOutputTokens ?? null,
                   capabilities: m.capabilities,
                   supportsTools: m.supportsTools || false,
                   supportsVision: m.supportsVision || false,
@@ -380,7 +380,7 @@ export class AiModelRegistryService {
           providerId,
           enabled: isProviderConfigured(providerKey),
           status: 'ACTIVE',
-          verifiedAt: new Date(),
+          verifiedAt: null,
         } as any,
       });
       createdModels++;
@@ -763,8 +763,14 @@ export class AiModelRegistryService {
     if (typeof updates.status === 'string') dataToUpdate.status = updates.status;
     if (typeof updates.notes === 'string') dataToUpdate.notes = updates.notes;
     if (typeof updates.displayName === 'string') dataToUpdate.displayName = updates.displayName;
-    if (updates.inputPricePer1M !== undefined) dataToUpdate.inputPricePer1M = updates.inputPricePer1M;
-    if (updates.outputPricePer1M !== undefined) dataToUpdate.outputPricePer1M = updates.outputPricePer1M;
+    for (const field of ['inputPricePer1M', 'outputPricePer1M'] as const) {
+      if (updates[field] !== undefined) {
+        if (updates[field] !== null && (typeof updates[field] !== 'number' || !Number.isFinite(updates[field]) || updates[field] < 0)) {
+          throw new Error(`Cena ${field} musí být nezáporné číslo, nebo null (neuvedeno).`);
+        }
+        dataToUpdate[field] = updates[field];
+      }
+    }
 
     const updated = await prisma.aiModel.update({
       where: { id },

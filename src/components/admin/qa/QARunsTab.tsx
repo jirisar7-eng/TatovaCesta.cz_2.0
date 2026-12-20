@@ -14,6 +14,8 @@ export const QARunsTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
     runs, prevRunId, setPrevRunId, currRunId,
     setCurrRunId, comparisonResult, comparing, handleCompareRuns,
   } = qa;
+  const change = (value: number | null | undefined) => value == null ? '—' : `${value >= 0 ? '+' : ''}${value}%`;
+  const changeClass = (value: number | null | undefined) => value == null ? 'text-slate-500' : value >= 0 ? 'text-emerald-600' : 'text-rose-600';
   return (
     <>
     <div className="space-y-6">
@@ -35,7 +37,7 @@ export const QARunsTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
               <option value="">-- Vyberte starší běh --</option>
               {runs.map((r) => (
                 <option key={r.id} value={r.id}>
-                  Audit #{r.id.slice(0, 8)} ({new Date(r.runDate).toLocaleString('cs-CZ')}) - {r.overallScore || r.scores?.overall}%
+                  Audit #{r.id.slice(0, 8)} ({new Date(r.runDate).toLocaleString('cs-CZ')}) - {r.status === 'COMPLETED' && (r.overallScore ?? r.scores?.overall) != null ? `${r.overallScore ?? r.scores?.overall}%` : r.status || 'bez skóre'}
                 </option>
               ))}
             </select>
@@ -51,7 +53,7 @@ export const QARunsTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
               <option value="">-- Vyberte novější běh --</option>
               {runs.map((r) => (
                 <option key={r.id} value={r.id}>
-                  Audit #{r.id.slice(0, 8)} ({new Date(r.runDate).toLocaleString('cs-CZ')}) - {r.overallScore || r.scores?.overall}%
+                  Audit #{r.id.slice(0, 8)} ({new Date(r.runDate).toLocaleString('cs-CZ')}) - {r.status === 'COMPLETED' && (r.overallScore ?? r.scores?.overall) != null ? `${r.overallScore ?? r.scores?.overall}%` : r.status || 'bez skóre'}
                 </option>
               ))}
             </select>
@@ -75,38 +77,38 @@ export const QARunsTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
             <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
               <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
                 <span className="text-[10px] font-bold text-slate-500 uppercase">Změna Functional</span>
-                <div className={`text-base font-black ${comparisonResult.scoreChanges.functional >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                  {comparisonResult.scoreChanges.functional >= 0 ? `+${comparisonResult.scoreChanges.functional}` : comparisonResult.scoreChanges.functional}%
+                <div className={`text-base font-black ${changeClass(comparisonResult.scoreChanges.functional)}`}>
+                  {change(comparisonResult.scoreChanges.functional)}
                 </div>
               </div>
               <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
                 <span className="text-[10px] font-bold text-slate-500 uppercase">Změna Security</span>
-                <div className={`text-base font-black ${comparisonResult.scoreChanges.security >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                  {comparisonResult.scoreChanges.security >= 0 ? `+${comparisonResult.scoreChanges.security}` : comparisonResult.scoreChanges.security}%
+                <div className={`text-base font-black ${changeClass(comparisonResult.scoreChanges.security)}`}>
+                  {change(comparisonResult.scoreChanges.security)}
                 </div>
               </div>
               <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
                 <span className="text-[10px] font-bold text-slate-500 uppercase">Změna API</span>
-                <div className={`text-base font-black ${comparisonResult.scoreChanges.api >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                  {comparisonResult.scoreChanges.api >= 0 ? `+${comparisonResult.scoreChanges.api}` : comparisonResult.scoreChanges.api}%
+                <div className={`text-base font-black ${changeClass(comparisonResult.scoreChanges.api)}`}>
+                  {change(comparisonResult.scoreChanges.api)}
                 </div>
               </div>
               <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
                 <span className="text-[10px] font-bold text-slate-500 uppercase">Změna Persistence</span>
-                <div className={`text-base font-black ${comparisonResult.scoreChanges.persistence >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                  {comparisonResult.scoreChanges.persistence >= 0 ? `+${comparisonResult.scoreChanges.persistence}` : comparisonResult.scoreChanges.persistence}%
+                <div className={`text-base font-black ${changeClass(comparisonResult.scoreChanges.persistence)}`}>
+                  {change(comparisonResult.scoreChanges.persistence)}
                 </div>
               </div>
               <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
                 <span className="text-[10px] font-bold text-slate-500 uppercase">Změna E2E</span>
-                <div className={`text-base font-black ${comparisonResult.scoreChanges.e2e >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                  {comparisonResult.scoreChanges.e2e >= 0 ? `+${comparisonResult.scoreChanges.e2e}` : comparisonResult.scoreChanges.e2e}%
+                <div className={`text-base font-black ${changeClass(comparisonResult.scoreChanges.e2e)}`}>
+                  {change(comparisonResult.scoreChanges.e2e)}
                 </div>
               </div>
               <div className="bg-indigo-50 p-3 rounded-2xl border border-indigo-200 text-center">
                 <span className="text-[10px] font-bold text-indigo-700 uppercase">Změna Celková</span>
-                <div className={`text-base font-black ${comparisonResult.scoreChanges.overall >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                  {comparisonResult.scoreChanges.overall >= 0 ? `+${comparisonResult.scoreChanges.overall}` : comparisonResult.scoreChanges.overall}%
+                <div className={`text-base font-black ${changeClass(comparisonResult.scoreChanges.overall)}`}>
+                  {change(comparisonResult.scoreChanges.overall)}
                 </div>
               </div>
             </div>
@@ -175,8 +177,8 @@ export const QARunsTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
                     <span className="text-[10px] bg-slate-200 text-slate-700 font-mono px-2 py-0.5 rounded">{r.commitSha || 'UNKNOWN'}</span>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-xs font-black text-purple-700">Skóre: {r.overallScore || r.scores?.overall || 100}%</span>
-                    {getVerdictBadge(r.verdict)}
+                    <span className="text-xs font-black text-purple-700">Skóre: {r.status === 'COMPLETED' && (r.overallScore ?? r.scores?.overall) != null ? `${r.overallScore ?? r.scores?.overall}%` : '—'}</span>
+                    {getVerdictBadge(r.status === 'COMPLETED' ? r.verdict : undefined)}
                   </div>
                 </div>
 

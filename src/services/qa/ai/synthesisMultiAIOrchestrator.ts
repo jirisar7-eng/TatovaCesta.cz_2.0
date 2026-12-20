@@ -285,7 +285,7 @@ ${evidenceBundlesBlock}
 
 VÝSLEDKY DETERMINISTICKÝCH TESTŮ:
 - Metriky: Pages=${testResults.metrics.pages}, API=${testResults.metrics.apiEndpoints}, DB=${testResults.metrics.prismaModels}, E2E=${testResults.metrics.e2eTests}
-- Skóre: Functional=${testResults.scores.functional}%, Security=${testResults.scores.security}%, Overall=${testResults.scores.overall}%
+- Skóre: Functional=${testResults.scores.functional ?? '—'}, Security=${testResults.scores.security ?? '—'}, Overall=${testResults.scores.overall ?? '—'} (— = neotestováno)
 - Počty testů: PASS=${testResults.counts.pass}, FAIL=${testResults.counts.fail}, PARTIAL=${testResults.counts.partial}, NOT_TESTED=${testResults.counts.notTested}
 - Závažnosti: P0=${testResults.counts.p0}, P1=${testResults.counts.p1}, P2=${testResults.counts.p2}, P3=${testResults.counts.p3}
 
@@ -536,7 +536,7 @@ Odpověz VÝHRADNĚ jako platný JSON objekt s následující přesnou strukturo
     const verdict = computeDeterministicVerdict(context.testResults.counts);
     return {
       executiveSummary: `Deterministický verdikt: ${verdict}. AI Council spuštění přeskočeno (žádné selhání/P0/P1/PARTIAL/NOT_TESTED).`,
-      technicalSummary: `PASS=${context.testResults.counts.pass}, NOT_TESTED=${context.testResults.counts.notTested}, PARTIAL=${context.testResults.counts.partial}. Celkové QA skóre: ${context.testResults.scores.overall}%.`,
+      technicalSummary: `PASS=${context.testResults.counts.pass}, NOT_TESTED=${context.testResults.counts.notTested}, PARTIAL=${context.testResults.counts.partial}. Celkové QA skóre: ${context.testResults.scores.overall ?? '—'}${context.testResults.scores.overall === null ? '' : '%'}.`,
       criticalFindings: [],
       rootCauseAnalysis: 'Žádná selhání nebyla detekována.',
       riskAssessment: 'Provozní i bezpečnostní rizika jsou minimální.',
@@ -574,7 +574,7 @@ Odpověz VÝHRADNĚ jako platný JSON objekt s následující přesnou strukturo
     return {
       executiveSummary: isNotReady
         ? `Audit vyhodnotil stav jako NOT PRODUCTION READY (Deterministická brána). Neověřené: ${context.testResults.counts.notTested}, Částečné: ${context.testResults.counts.partial}, Selhání: ${context.testResults.counts.fail}.`
-        : `Všechny deterministické testy proběhly úspěšně. Celkové QA skóre: ${context.testResults.scores.overall}%.`,
+        : `Všechny deterministické testy proběhly úspěšně. Celkové QA skóre: ${context.testResults.scores.overall ?? '—'}${context.testResults.scores.overall === null ? '' : '%'}.`,
       technicalSummary: `Aplikace: Discovered=${context.testResults.counts.discovered || context.testResults.metrics.pages}, PASS=${context.testResults.counts.pass}, FAIL=${context.testResults.counts.fail}, PARTIAL=${context.testResults.counts.partial}, NOT_TESTED=${context.testResults.counts.notTested}.`,
       criticalFindings: criticalFindingsList.length > 0 ? criticalFindingsList : ['Žádné kritické nálezy.'],
       rootCauseAnalysis: isNotReady

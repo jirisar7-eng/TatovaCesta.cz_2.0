@@ -93,12 +93,15 @@ const fetchRuns = async () => {
     const json = await res.json();
     if (json.success) {
       setRuns(json.runs || []);
-      if (json.runs && json.runs.length > 0) {
-        setLatestRun(json.runs[0]);
-        if (json.runs.length >= 2) {
-          setPrevRunId(json.runs[1].id);
-          setCurrRunId(json.runs[0].id);
+      const completedRuns = (json.runs || []).filter((r: any) => r.status === 'COMPLETED');
+      if (completedRuns.length > 0) {
+        setLatestRun(completedRuns[0]);
+        if (completedRuns.length >= 2) {
+          setPrevRunId(completedRuns[1].id);
+          setCurrRunId(completedRuns[0].id);
         }
+      } else {
+        setLatestRun(null);
       }
     }
   } catch (e) {

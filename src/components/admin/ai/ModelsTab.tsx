@@ -153,7 +153,7 @@ export const ModelsTab: React.FC<{ c: AiControlCenterState }> = ({ c }) => {
 
                         {/* Pricing Badge */}
                         <span className="px-2 py-0.5 bg-slate-800 text-slate-300 rounded-md font-mono">
-                          Cena: ${m.inputPricePer1M ?? 0} / ${m.outputPricePer1M ?? 0} za 1M tokenů
+                          Cena: {m.inputPricePer1M === null || m.outputPricePer1M === null ? 'neuvedena' : `$${m.inputPricePer1M} / $${m.outputPricePer1M} za 1M tokenů`}
                         </span>
                       </div>
                     </div>

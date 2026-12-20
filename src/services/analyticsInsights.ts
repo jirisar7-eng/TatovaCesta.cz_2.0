@@ -253,16 +253,16 @@ export async function getFunnelStatsImpl(svc: AnalyticsDeps,
   const finalStepCount = stepCounts[stepCounts.length - 1] || 0;
 
   let maxDropOffCount = -1;
-  let biggestDropOff: { stepIndex: number; stepName: string; dropOffCount: number; dropOffRate: number } | undefined;
+  let biggestDropOff: { stepIndex: number; stepName: string; dropOffCount: number; dropOffRate: number | null } | undefined;
 
   const steps: FunnelStepStats[] = registered.defaultSteps.map((s, idx) => {
     const count = stepCounts[idx] || 0;
     const nextCount = idx < stepCounts.length - 1 ? stepCounts[idx + 1] || 0 : count;
     const dropOffCount = Math.max(0, count - nextCount);
-    const dropOffRate = count > 0 ? Math.round((dropOffCount / count) * 1000) / 10 : 0;
-    const conversionFromFirstStep = firstStepCount > 0 ? Math.round((count / firstStepCount) * 1000) / 10 : 0;
-    const prevCount = idx > 0 ? stepCounts[idx - 1] || 1 : count;
-    const conversionFromPrevStep = prevCount > 0 ? Math.round((count / prevCount) * 1000) / 10 : 100;
+    const dropOffRate = count > 0 ? Math.round((dropOffCount / count) * 1000) / 10 : null;
+    const conversionFromFirstStep = firstStepCount > 0 ? Math.round((count / firstStepCount) * 1000) / 10 : null;
+    const prevCount = idx > 0 ? stepCounts[idx - 1] || 0 : count;
+    const conversionFromPrevStep = prevCount > 0 ? Math.round((count / prevCount) * 1000) / 10 : null;
 
     if (idx < registered.defaultSteps.length - 1 && dropOffCount > maxDropOffCount) {
       maxDropOffCount = dropOffCount;
@@ -285,8 +285,8 @@ export async function getFunnelStatsImpl(svc: AnalyticsDeps,
     };
   });
 
-  const completionRate = firstStepCount > 0 ? Math.round((finalStepCount / firstStepCount) * 1000) / 10 : 0;
-  const abandonmentRate = Math.round((100 - completionRate) * 10) / 10;
+  const completionRate = firstStepCount > 0 ? Math.round((finalStepCount / firstStepCount) * 1000) / 10 : null;
+  const abandonmentRate = completionRate === null ? null : Math.round((100 - completionRate) * 10) / 10;
 
   return {
     funnelId,

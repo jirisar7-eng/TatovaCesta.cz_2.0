@@ -16,7 +16,7 @@ export type { CopilotPlan, CopilotStep } from '../copilotTypes';
 
 import { generatePlanImpl } from '../adminCopilotPlan';
 import { isAiAnalysisStep } from '../copilotTypes';
-import { buildQaRunAnalysisInput } from '../qaRunContext';
+import { buildQaRunAnalysisInput, latestCompletedRun } from '../qaRunContext';
 
 import { AdminCopilotServiceCore } from './adminCopilotCore';
 
@@ -31,7 +31,7 @@ if (stepType === 'RUN_AUDIT') {
   await AuditService.recordLog(
     'COPILOT_ADMIN_ACTION',
     'QA',
-    `Úspěšně proveden kompletní QA audit systému (Run ID: ${result.id}). Celkové skóre: ${result.overallScore}%`,
+    `Proveden kompletní QA audit systému (Run ID: ${result.runId}). Verdikt: ${result.verdict}. Celkové skóre: ${result.scores?.overall ?? '—'}${result.scores?.overall === null || result.scores?.overall === undefined ? '' : '%'}`,
     user,
     ipAddress
   );
@@ -41,7 +41,7 @@ if (stepType === 'RUN_AUDIT') {
   // Sofie nahrazuje Copilota i AI Council: analýza se zařadí do fronty
   // Sofie, žádný cizí model se za ni nevydává a odpověď není okamžitá.
   const runs = await qaAuditEngine.getRuns();
-  const latestRun = runs[0];
+  const latestRun = latestCompletedRun(runs);
   if (!latestRun) {
     throw new Error('Nelze předat analýzu Sofii, protože nebyl nalezen žádný předchozí běh QA auditu. Nejdřív spusťte QA audit.');
   }
@@ -54,7 +54,7 @@ if (stepType === 'RUN_AUDIT') {
     'Admin QA analýza pro Sofii (administrace Táta má právo).',
     adminPrompt ? `Zadání administrátora: ${adminPrompt}` : '',
     `Poslední QA běh ${latestRun.id}, commit ${input.commitSha}, prostředí ${input.environment}.`,
-    `Počty: pass ${input.counts.pass}, fail ${input.counts.fail}, P0 ${input.counts.p0}, P1 ${input.counts.p1}, P2 ${input.counts.p2}, P3 ${input.counts.p3}. Celkové skóre ${input.scores.overall}.`,
+    `Počty: pass ${input.counts.pass}, fail ${input.counts.fail}, P0 ${input.counts.p0}, P1 ${input.counts.p1}, P2 ${input.counts.p2}, P3 ${input.counts.p3}. Celkové skóre ${input.scores.overall ?? '—'}.`,
     topFindings ? `Nejzávažnější nálezy:\n${topFindings}` : 'Běh neuvádí žádné nálezy.',
     'Prosím analyzuj příčiny selhání, největší riziko a navrhni konkrétní opravy. Rozliš ověřené od neověřeného.',
   ].filter(Boolean).join('\n').slice(0, 2000);

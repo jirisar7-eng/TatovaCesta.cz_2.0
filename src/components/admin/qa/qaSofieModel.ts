@@ -40,7 +40,8 @@ export function summarizeLatestRun(latestRun: any): QaRunSummary {
   const findingsTotal = severities.every((v) => v === null)
     ? null
     : severities.reduce((sum: number, v) => sum + (v ?? 0), 0);
-  const verdict = typeof latestRun.verdict === 'string' ? latestRun.verdict : '';
+  const completed = !latestRun.status || latestRun.status === 'COMPLETED';
+  const verdict = completed && typeof latestRun.verdict === 'string' ? latestRun.verdict : '';
   const verdictTone = verdict === 'PRODUCTION READY'
     ? 'ok'
     : verdict === 'PRODUCTION READY WITH WARNINGS'
@@ -60,7 +61,7 @@ export function summarizeLatestRun(latestRun: any): QaRunSummary {
     verdictLabel,
     verdictTone,
     runDate: latestRun.runDate || latestRun.createdAt || null,
-    score: num(latestRun.scores?.overall ?? latestRun.overallScore),
+    score: completed ? num(latestRun.scores?.overall ?? latestRun.overallScore) : null,
     tested,
     pass,
     fail,

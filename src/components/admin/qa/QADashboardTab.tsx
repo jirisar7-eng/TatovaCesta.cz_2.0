@@ -24,9 +24,9 @@ export const QADashboardTab: React.FC<{ qa: QADashboardState }> = ({ qa }) => {
       <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">Poslední běh auditu</span>
+            <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">Poslední dokončený běh auditu</span>
             <h2 className="text-xl font-black text-slate-900">
-              {latestRun?.runDate ? new Date(latestRun.runDate).toLocaleString('cs-CZ') : 'Zatím žádný běh'}
+              {latestRun?.runDate ? new Date(latestRun.runDate).toLocaleString('cs-CZ') : 'Zatím žádný dokončený běh'}
             </h2>
             <p className="text-xs text-slate-500">
               Commit: <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">{latestRun?.commitSha || gitInfo?.currentCommitSha || 'neuveden'}</code>

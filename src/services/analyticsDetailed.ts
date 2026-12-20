@@ -45,8 +45,8 @@ export function parseUserAgent(ua?: string | null) {
   return { device, browser, os };
 }
 
-const pct = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 1000) / 10 : 0);
-const change = (cur: number, prev: number) => (prev > 0 ? Math.round(((cur - prev) / prev) * 1000) / 10 : cur > 0 ? 100 : 0);
+const pct = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 1000) / 10 : null);
+const change = (cur: number, prev: number) => (prev > 0 ? Math.round(((cur - prev) / prev) * 1000) / 10 : cur === 0 ? 0 : null);
 const visitorId = (e: AnalyticsEvent) => e.userId || `session:${e.sessionId}`;
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -75,8 +75,8 @@ function totals(events: AnalyticsEvent[]) {
   }
   return {
     sessions: sessions.size, visitors: new Set(events.map(visitorId)).size, pageViews, events: events.length,
-    bounceRate: pct(bounces, sessions.size), avgPagesPerSession: sessions.size ? Math.round((pageViews / sessions.size) * 100) / 100 : 0,
-    avgSessionSeconds: durationSessions ? Math.round(duration / durationSessions) : 0,
+    bounceRate: pct(bounces, sessions.size), avgPagesPerSession: sessions.size ? Math.round((pageViews / sessions.size) * 100) / 100 : null,
+    avgSessionSeconds: durationSessions ? Math.round(duration / durationSessions) : null,
   };
 }
 

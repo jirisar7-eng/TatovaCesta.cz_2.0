@@ -6,7 +6,7 @@ import { qaRegistryService } from '../services/qa/qaRegistryService';
 import { aiStatsManager, aiAnalystService } from '../services/qa/aiAnalystService';
 import { synthesisMultiAIOrchestrator } from '../services/qa/ai/synthesisMultiAIOrchestrator';
 import { AdminCopilotService } from '../services/qa/adminCopilot';
-import { buildQaRunAnalysisInput } from '../services/qa/qaRunContext';
+import { buildQaRunAnalysisInput, latestCompletedRun } from '../services/qa/qaRunContext';
 import { NotionAuditMirrorService } from '../services/notionAuditMirror';
 import { KnowledgeMirrorService } from '../services/audit/knowledgeMirrorService';
 import { KnowledgeSyncOptionsSchema } from '../services/audit/knowledgeTypes';
@@ -124,7 +124,7 @@ router.get('/ai-stats', requireAuth as any, requireRole('ADMIN') as any, async (
 router.post('/run-ai-analysis', requireAuth as any, requireRole('ADMIN') as any, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const runs = await qaAuditEngine.getRuns();
-    const latestRun = runs[0];
+    const latestRun = latestCompletedRun(runs);
     if (!latestRun) {
       return res.status(400).json({ success: false, error: 'Žádný běh auditu nebyl nalezen pro spuštění AI analýzy.' });
     }

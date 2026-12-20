@@ -158,13 +158,13 @@ export const useEsbirkaAdminPanel = () => {
   };
 
   const getSyncStats = () => {
-    if (audits.length === 0) return { successRate: 100, total: 0, success: 0, failed: 0, unchanged: 0, skipped: 0 };
+    if (audits.length === 0) return { successRate: null, total: 0, success: 0, failed: 0, unchanged: 0, skipped: 0 };
     const total = audits.length;
     const success = audits.filter(a => a.status === 'SUCCESS').length;
     const unchanged = audits.filter(a => a.status === 'UNCHANGED').length;
     const skipped = audits.filter(a => a.status === 'SKIPPED').length;
     const failed = audits.filter(a => a.status === 'FAILED' || a.status === 'RATE_LIMITED' || a.status === 'QUOTA_EXCEEDED').length;
-    const successRate = total > 0 ? Math.round(((success + unchanged + skipped) / total) * 100) : 100;
+    const successRate = total > 0 ? Math.round(((success + unchanged + skipped) / total) * 100) : null;
 
     return { successRate, total, success, failed, unchanged, skipped };
   };

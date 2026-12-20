@@ -52,12 +52,12 @@ export interface AuditRunResult {
     p3: number;
   };
   scores: {
-    functional: number;
-    security: number;
-    api: number;
-    persistence: number;
-    e2e: number;
-    overall: number;
+    functional: number | null;
+    security: number | null;
+    api: number | null;
+    persistence: number | null;
+    e2e: number | null;
+    overall: number | null;
   };
   findings: Array<{
     id?: string;
@@ -93,19 +93,19 @@ export function calculateQAScoresAndMetrics(params: {
     verifiedSkippedCount,
     p0Count,
     p1Count,
-    totalDiscovered,
-    findingsList
+    totalDiscovered
   } = params;
 
-  const discoveredCount = Math.max(1, totalDiscovered);
+  const discoveredCount = Math.max(0, totalDiscovered);
   const verifiedCount = passCount + verifiedSkippedCount;
   const testedCount = passCount + failCount + partialCount;
 
   // Coverage percentages: podíl otestovaných/ověřených ze všech
-  // objevených položek. Pokrytí je samostatný údaj, ne skóre.
-  const coveragePercent = Math.round((verifiedCount / discoveredCount) * 100);
-  const testedCoveragePercent = Math.round((testedCount / discoveredCount) * 100);
-  const verifiedCoveragePercent = Math.round((verifiedCount / discoveredCount) * 100);
+  // objevených položek. Bez objevených položek je podíl neznámý
+  // (null), ne 0 % ani 100 %.
+  const coveragePercent = discoveredCount > 0 ? Math.round((verifiedCount / discoveredCount) * 100) : null;
+  const testedCoveragePercent = discoveredCount > 0 ? Math.round((testedCount / discoveredCount) * 100) : null;
+  const verifiedCoveragePercent = discoveredCount > 0 ? Math.round((verifiedCount / discoveredCount) * 100) : null;
 
   // Skóre se počítá JEN z otestovaných kontrol (19. 12. 2026):
   // dřív se dělilo všemi objevenými položkami, takže 14 PASS ze
@@ -114,34 +114,24 @@ export function calculateQAScoresAndMetrics(params: {
   // PRODUCTION READY, což je pravdivé vyjádření stavu.
   const scoredCount = testedCount + verifiedSkippedCount;
   const totalQualityPoints = passCount + verifiedSkippedCount + (0.5 * partialCount);
-  const baseQualityRatio = scoredCount > 0 ? totalQualityPoints / scoredCount : 0;
+  const baseQualityRatio = scoredCount > 0 ? totalQualityPoints / scoredCount : null;
 
-  // Functional Score
-  let functionalScore = Math.round(baseQualityRatio * 100);
-  if (p0Count > 0) functionalScore = Math.min(40, functionalScore);
-  else if (p1Count > 0) functionalScore = Math.min(70, functionalScore);
+  // Functional Score: bez otestované kontroly neznámé (null), ne 0.
+  let functionalScore: number | null = baseQualityRatio === null ? null : Math.round(baseQualityRatio * 100);
+  if (functionalScore !== null && p0Count > 0) functionalScore = Math.min(40, functionalScore);
+  else if (functionalScore !== null && p1Count > 0) functionalScore = Math.min(70, functionalScore);
 
   // Category Scores: jen z otestovaných kontrol dané kategorie.
-  // Kategorie bez jediné otestované kontroly má skóre 0 a do
-  // celkového skóre se nezapočítává (neověřeno != selhání).
+  // Kategorie bez jediné otestované kontroly má skóre null a do
+  // celkového skóre se nezapočítává (neověřeno != selhání ani úspěch).
+  // Bez počtů kategorie se skóre neodvozuje z nálezů ani z celku.
   const categoryCounts = params.categoryCounts;
-  const calcCatScore = (cat: string): { score: number; tested: number } => {
+  const calcCatScore = (cat: string): { score: number | null; tested: number } => {
     const counts = categoryCounts?.[cat];
-    if (counts) {
-      const catTested = counts.pass + counts.fail + counts.partial;
-      if (catTested === 0) return { score: 0, tested: 0 };
-      return { score: Math.round(((counts.pass + 0.5 * counts.partial) / catTested) * 100), tested: catTested };
-    }
-    // Fallback bez počtů kategorií (starší volání/testy): odvodit
-    // z nálezů; bez nálezů kategorie platí celkové skóre z otestovaných.
-    const catFindings = findingsList.filter(f => f.category === cat);
-    if (catFindings.length === 0) return { score: Math.round(baseQualityRatio * 100), tested: scoredCount };
-    const catFails = catFindings.filter(f => f.severity === 'P0' || f.severity === 'P1').length;
-    const catPartials = catFindings.filter(f => f.severity === 'P2').length;
-    const catPasses = catFindings.filter(f => f.severity === 'P3').length;
-    const catTested = catFails + catPartials + catPasses;
-    if (catTested === 0) return { score: 0, tested: 0 };
-    return { score: Math.round(((catPasses + 0.5 * catPartials) / catTested) * 100), tested: catTested };
+    if (!counts) return { score: null, tested: 0 };
+    const catTested = counts.pass + counts.fail + counts.partial;
+    if (catTested === 0) return { score: null, tested: 0 };
+    return { score: Math.round(((counts.pass + 0.5 * counts.partial) / catTested) * 100), tested: catTested };
   };
 
   const security = calcCatScore('SECURITY');
@@ -161,26 +151,27 @@ export function calculateQAScoresAndMetrics(params: {
     { score: apiScore, weight: 0.15, tested: api.tested },
     { score: persistenceScore, weight: 0.125, tested: persistence.tested },
     { score: e2eScore, weight: 0.125, tested: e2e.tested }
-  ].filter(part => part.tested > 0);
+  ].filter((part): part is { score: number; weight: number; tested: number } => part.tested > 0 && part.score !== null);
   const totalWeight = weightedParts.reduce((sum, part) => sum + part.weight, 0);
-  let overallScore = totalWeight > 0
+  let overallScore: number | null = totalWeight > 0
     ? Math.round(weightedParts.reduce((sum, part) => sum + part.score * part.weight, 0) / totalWeight)
-    : 0;
+    : null;
 
   // Rules 4 & 5: If NOT TESTED > 0 or PARTIAL > 0 or FAIL > 0 or P0/P1 > 0, Overall QA Score MUST NOT be 100%
   if (notTestedCount > 0 || partialCount > 0 || failCount > 0 || p0Count > 0 || p1Count > 0) {
-    overallScore = Math.min(99, overallScore);
-    functionalScore = Math.min(99, functionalScore);
+    if (overallScore !== null) overallScore = Math.min(99, overallScore);
+    if (functionalScore !== null) functionalScore = Math.min(99, functionalScore);
   }
+  const clampScore = (score: number | null) => score === null ? null : Math.max(0, Math.min(100, score));
 
   return {
     scores: {
-      functional: Math.max(0, Math.min(100, functionalScore)),
-      security: Math.max(0, Math.min(100, securityScore)),
-      api: Math.max(0, Math.min(100, apiScore)),
-      persistence: Math.max(0, Math.min(100, persistenceScore)),
-      e2e: Math.max(0, Math.min(100, e2eScore)),
-      overall: Math.max(0, Math.min(100, overallScore))
+      functional: clampScore(functionalScore),
+      security: clampScore(securityScore),
+      api: clampScore(apiScore),
+      persistence: clampScore(persistenceScore),
+      e2e: clampScore(e2eScore),
+      overall: clampScore(overallScore)
     },
     metrics: {
       discoveredCount,
@@ -482,7 +473,7 @@ export const qaAuditEngine = {
         forms: metrics.forms,
         apiEndpoints: metrics.apiEndpoints,
         prismaModels: metrics.prismaModels,
-        e2eTests: metrics.e2eTests || 1,
+        e2eTests: metrics.e2eTests ?? 0,
         coveragePercent,
         testedCoveragePercent,
         verifiedCoveragePercent
@@ -514,16 +505,16 @@ P1: ${p1Count}
 P2: ${p2Count}
 P3: ${p3Count}
 
-Coverage: ${coveragePercent}%
-Tested Coverage: ${testedCoveragePercent}%
-Verified Coverage: ${verifiedCoveragePercent}%
+Coverage: ${coveragePercent ?? '—'}${coveragePercent === null ? '' : '%'}
+Tested Coverage: ${testedCoveragePercent ?? '—'}${testedCoveragePercent === null ? '' : '%'}
+Verified Coverage: ${verifiedCoveragePercent ?? '—'}${verifiedCoveragePercent === null ? '' : '%'}
 
-Scores (jen z otestovaných kontrol, ne z DISCOVERED):
-Functional: ${scores.functional}%
-Security: ${scores.security}%
-Persistence: ${scores.persistence}%
-E2E: ${scores.e2e}%
-Overall: ${scores.overall}%
+Scores (jen z otestovaných kontrol, ne z DISCOVERED; — = neotestováno):
+Functional: ${scores.functional ?? '—'}${scores.functional === null ? '' : '%'}
+Security: ${scores.security ?? '—'}${scores.security === null ? '' : '%'}
+Persistence: ${scores.persistence ?? '—'}${scores.persistence === null ? '' : '%'}
+E2E: ${scores.e2e ?? '—'}${scores.e2e === null ? '' : '%'}
+Overall: ${scores.overall ?? '—'}${scores.overall === null ? '' : '%'}
 
 AI VERDICT:
 ${verdict}
@@ -628,12 +619,12 @@ PRODUCTION READINESS GATE EXPLANATION:
 - **Type:** ${auditType}
 
 ## Overall Scores
-- **Overall Score:** ${scores.overall}%
-- **Functional Score:** ${scores.functional}%
-- **Security Score:** ${scores.security}%
-- **API Score:** ${scores.api}%
-- **Persistence Score:** ${scores.persistence}%
-- **E2E Score:** ${scores.e2e}%
+- **Overall Score:** ${scores.overall ?? '—'}${scores.overall === null ? '' : '%'}
+- **Functional Score:** ${scores.functional ?? '—'}${scores.functional === null ? '' : '%'}
+- **Security Score:** ${scores.security ?? '—'}${scores.security === null ? '' : '%'}
+- **API Score:** ${scores.api ?? '—'}${scores.api === null ? '' : '%'}
+- **Persistence Score:** ${scores.persistence ?? '—'}${scores.persistence === null ? '' : '%'}
+- **E2E Score:** ${scores.e2e ?? '—'}${scores.e2e === null ? '' : '%'}
 
 ## AI Analysis
 **Executive Summary:**
@@ -690,7 +681,7 @@ ${scrubText(rawReportText)}
         links: metrics.links,
         apiEndpoints: metrics.apiEndpoints,
         prismaModels: metrics.prismaModels,
-        e2eTests: metrics.e2eTests || 1,
+        e2eTests: metrics.e2eTests ?? 0,
         securityChecks: findingsList.filter(f => f.category === 'SECURITY').length
       },
       counts,
@@ -719,10 +710,20 @@ ${scrubText(rawReportText)}
         // ignore parse errors
       }
 
+      // Nedokončený běh nemá skóre ani verdikt, i kdyby je starý
+      // záznam nesl z výchozích hodnot databáze (100 / PRODUCTION READY).
+      const completed = r.status === 'COMPLETED';
       return {
         ...r,
+        functionalScore: completed ? r.functionalScore : null,
+        securityScore: completed ? r.securityScore : null,
+        apiScore: completed ? r.apiScore : null,
+        persistenceScore: completed ? r.persistenceScore : null,
+        e2eScore: completed ? r.e2eScore : null,
+        overallScore: completed ? r.overallScore : null,
+        verdict: completed ? r.verdict : null,
         stats,
-        aiReport
+        aiReport: completed ? aiReport : null
       };
     });
   },
@@ -753,19 +754,23 @@ ${scrubText(rawReportText)}
     // Regresní chyby (new P0 or P1 findings in current)
     const regressions = newIssues.filter((f: any) => f.severity === 'P0' || f.severity === 'P1');
 
-    // Score differences
+    // Score differences: chybějící nebo nedokončené skóre je null,
+    // ne nula — rozdíl proti vymyšlené nule by lhal o regresi/pokroku.
+    const diff = (curr: number | null, prev: number | null) =>
+      curr === null || prev === null ? null : curr - prev;
+    const scoreOf = (run: any, field: string) => run.status === 'COMPLETED' ? run[field] : null;
     const scoreChanges = {
-      functional: (runCurr.functionalScore || 0) - (runPrev.functionalScore || 0),
-      security: (runCurr.securityScore || 0) - (runPrev.securityScore || 0),
-      api: (runCurr.apiScore || 0) - (runPrev.apiScore || 0),
-      persistence: (runCurr.persistenceScore || 0) - (runPrev.persistenceScore || 0),
-      e2e: (runCurr.e2eScore || 0) - (runPrev.e2eScore || 0),
-      overall: (runCurr.overallScore || 0) - (runPrev.overallScore || 0)
+      functional: diff(scoreOf(runCurr, 'functionalScore'), scoreOf(runPrev, 'functionalScore')),
+      security: diff(scoreOf(runCurr, 'securityScore'), scoreOf(runPrev, 'securityScore')),
+      api: diff(scoreOf(runCurr, 'apiScore'), scoreOf(runPrev, 'apiScore')),
+      persistence: diff(scoreOf(runCurr, 'persistenceScore'), scoreOf(runPrev, 'persistenceScore')),
+      e2e: diff(scoreOf(runCurr, 'e2eScore'), scoreOf(runPrev, 'e2eScore')),
+      overall: diff(scoreOf(runCurr, 'overallScore'), scoreOf(runPrev, 'overallScore'))
     };
 
     return {
-      previousRun: { id: runPrev.id, date: runPrev.runDate, overallScore: runPrev.overallScore, verdict: runPrev.verdict },
-      currentRun: { id: runCurr.id, date: runCurr.runDate, overallScore: runCurr.overallScore, verdict: runCurr.verdict },
+      previousRun: { id: runPrev.id, date: runPrev.runDate, status: runPrev.status, overallScore: scoreOf(runPrev, 'overallScore'), verdict: runPrev.status === 'COMPLETED' ? runPrev.verdict : null },
+      currentRun: { id: runCurr.id, date: runCurr.runDate, status: runCurr.status, overallScore: scoreOf(runCurr, 'overallScore'), verdict: runCurr.status === 'COMPLETED' ? runCurr.verdict : null },
       fixedIssues,
       newIssues,
       regressions,

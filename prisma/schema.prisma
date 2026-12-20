@@ -2034,26 +2034,26 @@ model QARun {
   project       QAProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
   status        String // RUNNING, COMPLETED, FAILED
   runDate       DateTime  @default(now())
-  commitSha     String?   @default("main-HEAD")
-  branch        String?   @default("main")
-  environment   String?   @default("development")
+  commitSha     String?
+  branch        String?
+  environment   String?
   isIncremental Boolean?  @default(false)
   auditType     String?   @default("FULL") // "FULL" or "INCREMENTAL"
 
   // Quality Scores (0 - 100)
-  functionalScore  Float @default(100.0)
-  securityScore    Float @default(100.0)
-  apiScore         Float @default(100.0)
-  persistenceScore Float @default(100.0)
-  e2eScore         Float @default(100.0)
-  overallScore     Float @default(100.0)
+  functionalScore  Float?
+  securityScore    Float?
+  apiScore         Float?
+  persistenceScore Float?
+  e2eScore         Float?
+  overallScore     Float?
 
   // Counts & Stats stored as JSON
   statsJson String? @db.Text
 
   // AI Analyst Report & Verdict
   aiReportJson String? @db.Text
-  verdict      String? @default("PRODUCTION READY")
+  verdict      String?
 
   findings QAFinding[]
 }

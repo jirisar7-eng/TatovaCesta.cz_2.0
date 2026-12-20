@@ -58,8 +58,8 @@ test('definice typů kroků existuje jen jednou', () => {
 test('vstup AI analýzy nevymýšlí metriky ani skóre', () => {
   const empty = buildQaRunAnalysisInput({ id: 'r1', findings: [] });
   assert.equal(empty.commitSha, 'UNKNOWN');
-  assert.deepEqual(Object.values(empty.metrics), [0, 0, 0, 0, 0, 0, 0, 0, 0]);
-  assert.deepEqual(Object.values(empty.scores), [0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(Object.values(empty.metrics), [null, null, null, null, null, null, null, null, null]);
+  assert.deepEqual(Object.values(empty.scores), [null, null, null, null, null, null]);
 
   const real = buildQaRunAnalysisInput({
     commitSha: 'abc123', branch: 'main', environment: 'production',

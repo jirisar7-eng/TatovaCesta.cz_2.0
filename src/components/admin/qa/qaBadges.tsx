@@ -37,10 +37,18 @@ export const getVerdictBadge = (verdict?: string) => {
       </div>
     );
   }
+  if (verdict === 'NOT PRODUCTION READY') {
+    return (
+      <div className="px-4 py-2 rounded-2xl bg-rose-500/10 text-rose-800 border border-rose-500/30 flex items-center gap-2 font-black text-xs uppercase tracking-wider">
+        <XCircle className="w-5 h-5 text-rose-600" />
+        NOT PRODUCTION READY
+      </div>
+    );
+  }
   return (
-    <div className="px-4 py-2 rounded-2xl bg-rose-500/10 text-rose-800 border border-rose-500/30 flex items-center gap-2 font-black text-xs uppercase tracking-wider">
-      <XCircle className="w-5 h-5 text-rose-600" />
-      NOT PRODUCTION READY
+    <div className="px-4 py-2 rounded-2xl bg-slate-100 text-slate-700 border border-slate-300 flex items-center gap-2 font-black text-xs uppercase tracking-wider">
+      <AlertTriangle className="w-5 h-5 text-slate-500" />
+      VERDIKT NEUVEDEN
     </div>
   );
 };

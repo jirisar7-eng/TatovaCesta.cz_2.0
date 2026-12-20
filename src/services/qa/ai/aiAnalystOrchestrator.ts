@@ -6,35 +6,41 @@ import { aiStatsManager } from './aiStats';
 import { synthesisMultiAIOrchestrator } from './synthesisMultiAIOrchestrator';
 
 export function computeDeterministicVerdict(counts: {
-  pass: number;
-  fail: number;
-  partial: number;
-  notTested: number;
-  p0: number;
-  p1: number;
-  p2: number;
-  p3: number;
-  discovered?: number;
-  verifiedSkipped?: number;
+  pass: number | null;
+  fail: number | null;
+  partial: number | null;
+  notTested: number | null;
+  p0: number | null;
+  p1: number | null;
+  p2: number | null;
+  p3: number | null;
+  discovered?: number | null;
+  verifiedSkipped?: number | null;
 }): 'PRODUCTION READY' | 'PRODUCTION READY WITH WARNINGS' | 'NOT PRODUCTION READY' {
+  // Chybějící počty nejsou nuly: bez důkazu není PRODUCTION READY.
+  if ([counts.pass, counts.fail, counts.partial, counts.notTested, counts.p0, counts.p1, counts.p2, counts.p3]
+    .some((v) => v === null || v === undefined || !Number.isFinite(v))) {
+    return 'NOT PRODUCTION READY';
+  }
+  const c = counts as Required<Omit<typeof counts, 'discovered' | 'verifiedSkipped'>> & typeof counts;
   // Rule 6: P0 or P1 → ALWAYS NOT PRODUCTION READY
-  if (counts.p0 > 0 || counts.p1 > 0 || counts.fail > 0) {
+  if (c.p0 > 0 || c.p1 > 0 || c.fail > 0) {
     return 'NOT PRODUCTION READY';
   }
 
   // Rules 1, 2, 4, 5, 9: If NOT TESTED > 0 or PARTIAL > 0, CANNOT BE PRODUCTION READY
-  if (counts.notTested > 0 || counts.partial > 0) {
+  if (c.notTested > 0 || c.partial > 0) {
     return 'NOT PRODUCTION READY';
   }
 
   // No evidence at all, or discovered items unaccounted for: not ready.
-  const discovered = counts.discovered ?? 0;
-  const accounted = counts.pass + counts.fail + counts.partial + (counts.verifiedSkipped ?? 0);
+  const discovered = c.discovered ?? 0;
+  const accounted = c.pass + c.fail + c.partial + (c.verifiedSkipped ?? 0);
   if (discovered > 0 && accounted < discovered) return 'NOT PRODUCTION READY';
-  if (counts.pass === 0 && (counts.verifiedSkipped ?? 0) === 0) return 'NOT PRODUCTION READY';
+  if (c.pass === 0 && (c.verifiedSkipped ?? 0) === 0) return 'NOT PRODUCTION READY';
 
   // If there are P2 or P3 findings (and 0 P0/P1, 0 fail, 0 partial, 0 notTested)
-  if (counts.p2 > 0 || counts.p3 > 0) {
+  if (c.p2 > 0 || c.p3 > 0) {
     return 'PRODUCTION READY WITH WARNINGS';
   }
 
@@ -43,9 +49,9 @@ export function computeDeterministicVerdict(counts: {
 
 export const aiAnalystOrchestrator = {
   shouldTriggerAI(input: AIAnalysisInput): boolean {
-    const hasFailures = input.counts.fail > 0;
-    const hasP0 = input.counts.p0 > 0;
-    const hasP1 = input.counts.p1 > 0;
+    const hasFailures = (input.counts.fail ?? 0) > 0;
+    const hasP0 = (input.counts.p0 ?? 0) > 0;
+    const hasP1 = (input.counts.p1 ?? 0) > 0;
     const hasSecurityIssue = hasP0 || hasP1;
     const isNewFinding = !!input.hasNewFinding;
     const isRegression = !!input.hasRegression;
@@ -74,8 +80,8 @@ export const aiAnalystOrchestrator = {
         ? `Audit vyhodnotil stav jako NOT PRODUCTION READY. Neověřené prvky: ${input.counts.notTested}, Částečné: ${input.counts.partial}, Selhání: ${input.counts.fail}, P0/P1: ${input.counts.p0}/${input.counts.p1}.`
         : isWarnings
         ? `Audit proběhl s varováními P2/P3. Všechny prvky jsou ověřeny, ale doporučuje se vyřešit zjištěná varování.`
-        : `Všechny deterministické testy a bezpečnostní kontroly proběhly úspěšně. Celkové QA skóre dosahuje ${input.scores.overall}%.`,
-      technicalSummary: `Aplikace: Discovered=${input.counts.discovered || input.metrics.pages}, PASS=${input.counts.pass}, FAIL=${input.counts.fail}, PARTIAL=${input.counts.partial}, NOT_TESTED=${input.counts.notTested}, VERIFIED/SKIPPED=${input.counts.verifiedSkipped || 0}.`,
+        : `Všechny deterministické testy a bezpečnostní kontroly proběhly úspěšně. Celkové QA skóre: ${input.scores.overall ?? '—'}${input.scores.overall === null ? '' : '%'}.`,
+      technicalSummary: `Aplikace: Discovered=${input.counts.discovered ?? input.metrics.pages ?? '—'}, PASS=${input.counts.pass}, FAIL=${input.counts.fail}, PARTIAL=${input.counts.partial}, NOT_TESTED=${input.counts.notTested}, VERIFIED/SKIPPED=${input.counts.verifiedSkipped || 0}.`,
       criticalFindings: criticalFindingsList.length > 0 ? criticalFindingsList : ['Žádné kritické nálezy.'],
       rootCauseAnalysis: isNotReady
         ? 'Důvodem NOT PRODUCTION READY stavu je přítomnost selhání (P0/P1), částečně prošlých testů (PARTIAL) nebo neotestovaných prvků (NOT TESTED).'

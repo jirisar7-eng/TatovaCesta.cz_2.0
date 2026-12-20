@@ -68,14 +68,14 @@ test('skóre se počítá z otestovaných, pokrytí zvlášť', () => {
   assert.equal(r.metrics.coveragePercent, 1);
 });
 
-test('bez otestovaných kontrol je skóre 0, ne vymyšlené', () => {
+test('bez otestovaných kontrol je skóre null, ne vymyšlené', () => {
   const r = calculateQAScoresAndMetrics({
     passCount: 0, failCount: 0, partialCount: 0, notTestedCount: 100,
     verifiedSkippedCount: 0, p0Count: 0, p1Count: 0, p2Count: 0, p3Count: 0,
     totalDiscovered: 100, findingsList: [],
   });
-  assert.equal(r.scores.overall, 0);
-  assert.equal(r.scores.functional, 0);
+  assert.equal(r.scores.overall, null);
+  assert.equal(r.scores.functional, null);
 });
 
 test('plně prošlý běh má skóre 100, neúplné pokrytí nikdy 100', () => {
