@@ -17,6 +17,7 @@ export type { CopilotPlan, CopilotStep } from '../copilotTypes';
 import { generatePlanImpl } from '../adminCopilotPlan';
 
 import { AdminCopilotServiceCore } from './adminCopilotCore';
+import { loadLatestRealFindings, calculateFindingRisk } from './realFindings';
 
 
 export async function executeInfoQuery(ctx: any): Promise<any> {
@@ -24,31 +25,39 @@ export async function executeInfoQuery(ctx: any): Promise<any> {
   let result: any = null;
 if (stepType === 'INFO_QUERY') {
 if (payload?.action === 'gather_findings') {
-  const dummyFindings = [
-     { title: 'API Timeout při zátěži', description: 'Odezva DB překračuje 5s.', severity: 'P2', source: 'QA', confidence: 0.8 },
-     { title: 'Chybějící token validace', description: 'Obcházení RBAC u admin endpointu.', severity: 'P0', source: 'SECURITY', confidence: 0.95 }
-  ];
-  
+  const real = await loadLatestRealFindings();
   result = {
     isCopilotAssistant: true,
     type: 'FINDINGS_GATHERED',
     badge: '🔍 FINDINGS',
-    title: 'Sběr Nálezů Dokončen',
-    message: 'Copilot úspěšně prohledal AuditLogy, QA záznamy a telemetry data.',
-    findings: dummyFindings
+    title: real.available ? 'Nálezy z posledního QA běhu' : 'Nálezy nejsou ověřené',
+    message: real.available
+      ? `Poslední QA běh ${real.runId} (${real.runDate || 'datum neuvedeno'}) obsahuje ${real.findings.length} nálezů.`
+      : real.reason,
+    findings: real.findings,
+    runId: real.runId || null,
+    commitSha: real.commitSha || null,
+    verified: real.available,
   };
-  const finalAuditLog = await AuditService.recordLog('CONTROL_PLANE_FINDINGS_GATHERED', 'QA', 'Analýza nálezů proběhla v rámci Copilot pipeline.', user, ipAddress);
+  const finalAuditLog = await AuditService.recordLog('CONTROL_PLANE_FINDINGS_GATHERED', 'QA', `Sběr nálezů: ${real.available ? `${real.findings.length} z běhu ${real.runId}` : 'NOT_VERIFIED'}.`, user, ipAddress);
   return { success: true, result, auditLog: finalAuditLog };
 }
 if (payload?.action === 'calculate_risk') {
+  const real = await loadLatestRealFindings();
+  const risk = calculateFindingRisk(real.findings);
   result = {
     isCopilotAssistant: true,
     type: 'RISK_CALCULATED',
     badge: '⚠️ RISK ENGINE',
-    title: 'Vyhodnocení Rizika (Deterministic)',
-    message: 'Risk Engine ohodnotil nálezy. P0: Chybějící token validace (Skóre: 1300, Root Cause: Middleware Config).'
+    title: real.available ? 'Vyhodnocení rizika z posledního QA běhu' : 'Riziko nelze ověřit',
+    message: real.available
+      ? `Skóre ${risk.score} z ${real.findings.length} nálezů (${Object.entries(risk.counts).map(([k, v]) => `${k}: ${v}`).join(', ') || 'žádné'}).${risk.top ? ` Nejzávažnější: ${risk.top.title}` : ''}`
+      : real.reason,
+    risk,
+    runId: real.runId || null,
+    verified: real.available,
   };
-  const finalAuditLog = await AuditService.recordLog('CONTROL_PLANE_RISK_CALCULATED', 'QA', 'Risk Engine dokončil výpočet priorit.', user, ipAddress);
+  const finalAuditLog = await AuditService.recordLog('CONTROL_PLANE_RISK_CALCULATED', 'QA', `Risk Engine: ${real.available ? `skóre ${risk.score} z běhu ${real.runId}` : 'NOT_VERIFIED'}.`, user, ipAddress);
   return { success: true, result, auditLog: finalAuditLog };
 }
 

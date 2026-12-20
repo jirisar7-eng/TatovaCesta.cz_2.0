@@ -102,6 +102,7 @@ const tests = [
   , { cmd: 'npx', args: ['vitest', 'run', 'tests/auditor-blockers-20261220.test.ts'], name: 'Auditor blokatory: fail-closed auth, transakcni reset, outbox fencing, StoredFile vlastnictvi' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/hierarchie-roli-majitel.test.ts'], name: 'Hierarchie rolí v backendu: majitel a e-Sbírka manuální sync, fail-closed' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/nocni-smena-administrace-qa-role.test.ts'], name: 'Nocni smena: administrace duplicity, placeholdery, QA role z URL' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/admin-rbac-http.test.ts'], name: 'Administrace RBAC HTTP 401/403 + placeholdery Copilota a verejne analytiky' }
 ];
 
 let failed = false;

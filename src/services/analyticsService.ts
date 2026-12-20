@@ -504,14 +504,13 @@ export class AnalyticsService {
     const real = await this.computeRealStats(events);
     const simulation = await this.computeSimulation(settings);
 
+    // Veřejné zobrazení je vždy jen skutečná aktivita. Simulace zůstává
+    // oddělená v admin přehledu a nikdy se nepřičítá návštěvníkům.
     const publicDisplay = {
-      activeVisitorsNow: real.activeVisitorsNow + (simulation.enabled ? simulation.simulatedActiveVisitors : 0),
-      visitsToday: real.visitsToday + (simulation.enabled ? simulation.simulatedVisitsToday : 0),
-      pageViewsToday: real.pageViewsToday + (simulation.enabled ? simulation.simulatedPageViewsToday : 0),
-      featureUsesToday:
-        real.completedFeaturesCount +
-        real.uncompletedFeaturesCount +
-        (simulation.enabled ? Math.round(simulation.simulatedVisitsToday * 0.7) : 0),
+      activeVisitorsNow: real.activeVisitorsNow,
+      visitsToday: real.visitsToday,
+      pageViewsToday: real.pageViewsToday,
+      featureUsesToday: real.completedFeaturesCount + real.uncompletedFeaturesCount,
     };
 
     return {
@@ -524,7 +523,7 @@ export class AnalyticsService {
 
   /**
    * Retrieves public activity summary for the public portal.
-   * Respects `publicStatsEnabled` and `simulatedActivityEnabled` settings.
+   * Respects `publicStatsEnabled`; simulace se veřejně nikdy nezobrazuje.
    */
   async getPublicSummary(): Promise<PublicActivitySummary> {
     const settings = await this.getSettings();
@@ -544,47 +543,20 @@ export class AnalyticsService {
 
     const adminStats = await this.getAdminStats();
     const real = adminStats.real;
-    const sim = adminStats.simulation;
 
-    const activeVisitorsNow = Math.max(1, real.activeVisitorsNow + (sim.enabled ? sim.simulatedActiveVisitors : 0));
-    const visitsToday = Math.max(1, real.visitsToday + (sim.enabled ? sim.simulatedVisitsToday : 0));
-    const uniqueVisitorsToday = Math.max(
-      1,
-      real.uniqueVisitorsToday + (sim.enabled ? Math.round(sim.simulatedVisitsToday * 0.85) : 0)
-    );
-    const pageViewsToday = Math.max(1, real.pageViewsToday + (sim.enabled ? sim.simulatedPageViewsToday : 0));
-    const featureUsesToday = Math.max(
-      0,
-      real.completedFeaturesCount +
-        real.uncompletedFeaturesCount +
-        (sim.enabled ? Math.round(sim.simulatedVisitsToday * 0.7) : 0)
-    );
-    const searchesToday = real.searches.totalCount + (sim.enabled ? Math.round(sim.simulatedVisitsToday * 0.3) : 0);
-
-    const topFeaturesToday =
-      real.topFeatures.length > 0
-        ? real.topFeatures.slice(0, 4).map((f) => ({
-            featureId: f.featureId,
-            label: f.label,
-            count: f.count + (sim.enabled ? Math.round(sim.simulatedVisitsToday * 0.15) : 0),
-          }))
-        : [
-            {
-              featureId: 'alimony_calculator',
-              label: 'Kalkulačka výživného',
-              count: 12 + (sim.enabled ? Math.round(sim.simulatedVisitsToday * 0.2) : 0),
-            },
-            {
-              featureId: 'care_simulator',
-              label: 'Plánovač a simulátor péče',
-              count: 8 + (sim.enabled ? Math.round(sim.simulatedVisitsToday * 0.15) : 0),
-            },
-            {
-              featureId: 'judgment_parser',
-              label: 'Opatrovnický AI Parser',
-              count: 6 + (sim.enabled ? Math.round(sim.simulatedVisitsToday * 0.1) : 0),
-            },
-          ];
+    // Jen reálné události: žádná simulace, žádné minimum 1 a žádné
+    // vymyšlené top nástroje při nulové aktivitě.
+    const activeVisitorsNow = real.activeVisitorsNow;
+    const visitsToday = real.visitsToday;
+    const uniqueVisitorsToday = real.uniqueVisitorsToday;
+    const pageViewsToday = real.pageViewsToday;
+    const featureUsesToday = real.completedFeaturesCount + real.uncompletedFeaturesCount;
+    const searchesToday = real.searches.totalCount;
+    const topFeaturesToday = real.topFeatures.slice(0, 4).map((f) => ({
+      featureId: f.featureId,
+      label: f.label,
+      count: f.count,
+    }));
 
     return {
       activeVisitorsNow,
@@ -594,7 +566,7 @@ export class AnalyticsService {
       featureUsesToday,
       searchesToday,
       topFeaturesToday,
-      isSimulationActive: sim.enabled,
+      isSimulationActive: false,
       lastUpdated: new Date().toISOString(),
     };
   }

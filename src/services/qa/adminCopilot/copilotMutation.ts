@@ -17,37 +17,70 @@ export type { CopilotPlan, CopilotStep } from '../copilotTypes';
 import { generatePlanImpl } from '../adminCopilotPlan';
 
 import { AdminCopilotServiceCore } from './adminCopilotCore';
+import { loadLatestRealFindings, calculateFindingRisk } from './realFindings';
+import { SynthesisService } from '../../synthesisService';
 
 
 export async function executeMutation(ctx: any): Promise<any> {
   const { stepType, payload, user, ipAddress } = ctx;
   let result: any = null;
 if (stepType === 'MUTATION_ACTION' && payload?.action === 'create_ticket') {
+  // Skutečný ticket z posledního QA běhu přes deduplikační službu;
+  // bez ověřených nálezů se nic nevytváří a nic se netvrdí.
+  const real = await loadLatestRealFindings();
+  if (!real.available || real.findings.length === 0) {
+    result = {
+      isCopilotAssistant: true,
+      type: 'TICKET_NOT_CREATED',
+      badge: '🎫 TICKET ENGINE',
+      title: 'Ticket nevytvořen',
+      message: real.available ? 'Poslední QA běh nemá žádné nálezy, ticket není potřeba.' : real.reason,
+      verified: real.available,
+    };
+    const log = await AuditService.recordLog('CONTROL_PLANE_TICKET_NOT_CREATED', 'QA', 'Ticket nevytvořen: žádné ověřené nálezy.', user, ipAddress);
+    return { success: true, result, auditLog: log };
+  }
+  const risk = calculateFindingRisk(real.findings);
+  const top = risk.top!;
+  const sev = top.severity.toUpperCase();
+  const created = await SynthesisService.createTicket({
+    title: `QA nálezy běhu ${real.runId}: ${top.title}`.slice(0, 200),
+    description: `Automaticky z posledního QA běhu ${real.runId} (${real.runDate || 'datum neuvedeno'}). Nálezů: ${real.findings.length}, rizikové skóre ${risk.score}. Nejzávažnější nález: ${top.description}`,
+    source: 'QA_RUN' as any,
+    severity: (sev.startsWith('P0') || sev === 'CRITICAL' ? 'P0_CRITICAL' : sev.startsWith('P1') || sev === 'HIGH' ? 'P1_HIGH' : sev.startsWith('P2') || sev === 'MEDIUM' ? 'P2_MEDIUM' : 'P3_LOW') as any,
+    category: (['SECURITY','DATA_INTEGRITY','PERSISTENCE','FUNCTIONAL','API','E2E','INVARIANT','REGRESSION','PERFORMANCE','UX','DEVOPS'].includes(top.source.toUpperCase()) ? top.source.toUpperCase() : 'FUNCTIONAL') as any,
+    qaFindingId: top.id || undefined,
+    commitSha: real.commitSha || undefined,
+    createdById: user?.id,
+    comment: { authorName: 'Sofie', authorId: user?.id, content: `Vytvořeno z ověřených nálezů QA běhu ${real.runId}; záměr: ${String(payload?.intent || '').slice(0, 300)}`, isAiGenerated: true },
+  });
   result = {
     isCopilotAssistant: true,
     type: 'TICKET_CREATED',
     badge: '🎫 TICKET ENGINE',
-    title: 'Ticket Vytvořen & Deduplikován',
-    message: 'Systém úspěšně vytvořil SynthesisTicket #991, root cause zmapován a prolinkován na Control Plane. (Žádné automatické migrace na DB nebyly spuštěny - plní se bezpečnostní restrikce).'
+    title: created.isDuplicate ? 'Ticket už existuje (deduplikace)' : 'Ticket vytvořen',
+    message: `SynthesisTicket #${created.ticket.ticketNumber} (${created.ticket.id}) z nálezů běhu ${real.runId}. Žádné automatické migrace na DB nebyly spuštěny.`,
+    ticketId: created.ticket.id,
+    ticketNumber: created.ticket.ticketNumber,
+    isDuplicate: created.isDuplicate,
+    verified: true,
   };
-  const finalAuditLog = await AuditService.recordLog('CONTROL_PLANE_TICKET_CREATED', 'QA', 'Vytvořen ticket přes Admin Copilot.', user, ipAddress);
+  const finalAuditLog = await AuditService.recordLog('CONTROL_PLANE_TICKET_CREATED', 'QA', `Ticket #${created.ticket.ticketNumber} z QA běhu ${real.runId}${created.isDuplicate ? ' (duplicita)' : ''}.`, user, ipAddress);
   return { success: true, result, auditLog: finalAuditLog };
-
-
-
 } else if (stepType === 'MUTATION_ACTION' && payload?.action === 'control_plane') {
    const action = await ControlPlaneService.createAction(user as any, payload.intent, {}, ipAddress);
    
    // Trigger snapshot immediately to comply with 48h Backup requirement
-   const dummySnapshotData = { systemState: 'simulated_snapshot', timestamp: new Date().toISOString() };
-   await ControlPlaneService.createSnapshot(user as any, action.id, dummySnapshotData, ipAddress);
+   // Snapshot jen ze skutečného stavu akce, žádná simulovaná data.
+   const snapshotData = { actionId: action.id, status: action.status, riskLevel: action.riskLevel, intent: payload.intent || null, capturedAt: new Date().toISOString(), source: 'control-plane-action' };
+   await ControlPlaneService.createSnapshot(user as any, action.id, snapshotData, ipAddress);
    
    result = {
      isCopilotAssistant: true,
      type: 'CONTROL_PLANE_CREATED',
      badge: '🔵 CONTROL PLANE',
      title: 'Control Plane Akce Byla Zahájena',
-     message: `Akce ${action.id} (Risk: ${action.riskLevel}) byla úspěšně analyzována. Snapshot 48h vytvořen. Aktuální stav: ${action.status}.`,
+     message: `Akce ${action.id} (Risk: ${action.riskLevel}) byla úspěšně analyzována. Snapshot skutečného stavu akce vytvořen. Aktuální stav: ${action.status}.`,
      actionId: action.id,
      status: action.status
    };

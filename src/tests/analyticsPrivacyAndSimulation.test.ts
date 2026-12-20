@@ -124,9 +124,9 @@ describe('Privacy-First Analytics & Simulation Separation Test Suite', () => {
       // Admin stats must clearly separate real from simulation
       expect(adminStats.real.visitsToday).toBe(0);
       expect(adminStats.simulation.simulatedVisitsToday).toBeGreaterThan(0);
-      expect(adminStats.publicDisplay.visitsToday).toBe(
-        adminStats.real.visitsToday + adminStats.simulation.simulatedVisitsToday
-      );
+      expect(adminStats.publicDisplay.visitsToday).toBe(adminStats.real.visitsToday);
+      expect(publicSummary.visitsToday).toBe(0);
+      expect(publicSummary.isSimulationActive).toBe(false);
     });
 
     it('should return purely real numbers when simulation is disabled', async () => {

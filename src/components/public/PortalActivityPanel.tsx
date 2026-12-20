@@ -63,7 +63,7 @@ export const PortalActivityPanel: React.FC<PortalActivityPanelProps> = ({
     return null; // Fail gracefully without breaking page layout
   }
 
-  const activeNow = data?.activeVisitorsNow || 1;
+  const activeNow = data?.activeVisitorsNow ?? 0;
   const visitsToday = data?.visitsToday || 0;
   const pageViewsToday = data?.pageViewsToday || 0;
   const featureUses = data?.featureUsesToday || 0;

@@ -217,7 +217,7 @@ describe('Analytics 2.0 - User Journey, Funnels & Search Intelligence Tests', ()
   });
 
   it('8. Simulation is strictly isolated and does not alter real storage', async () => {
-    const realBefore = await analyticsService.computeRealStats('today');
+    const realBefore = await analyticsService.computeRealStats();
 
     // Update simulation settings to active
     await analyticsService.updateSettings({
@@ -230,16 +230,17 @@ describe('Analytics 2.0 - User Journey, Funnels & Search Intelligence Tests', ()
     });
 
     const publicStats = await analyticsService.getPublicSummary();
-    const realAfter = await analyticsService.computeRealStats('today');
+    const realAfter = await analyticsService.computeRealStats();
 
     // Real stats should remain identical
     assert.equal(realAfter.visitsToday, realBefore.visitsToday);
     assert.equal(realAfter.pageViewsToday, realBefore.pageViewsToday);
     assert.equal(realAfter.completedFeaturesCount, realBefore.completedFeaturesCount);
 
-    // Public stats should reflect the presentation simulation
-    assert.ok(publicStats.isSimulationActive);
-    assert.ok(publicStats.activeVisitorsNow >= 10);
+    // Veřejné statistiky simulaci nikdy nezobrazují jako skutečnou aktivitu.
+    assert.equal(publicStats.isSimulationActive, false);
+    assert.equal(publicStats.visitsToday, realAfter.visitsToday);
+    assert.equal(publicStats.pageViewsToday, realAfter.pageViewsToday);
   });
 
   it('9. Retention cleanup removes events older than 90 days', async () => {
