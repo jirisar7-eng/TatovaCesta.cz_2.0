@@ -21,6 +21,9 @@ export interface AiTelemetryMetric {
   quotaStatus: QuotaStatus;
   quotaNote?: string;
   timestamp: string;
+  // Záznam modelu nad limitem kardinality, sloučený do souhrnného
+  // přetečení. Není to identita skutečného modelu.
+  isOverflowAggregate?: boolean;
 }
 
 export interface ModelTelemetrySummary {
@@ -46,9 +49,14 @@ export interface ModelTelemetrySummary {
   // hodnota znamená neúplnou sadu: latence i součty tokenů/nákladů jsou
   // pak null, ne částečný výřez vydávaný za celek.
   droppedMetricsCount: number;
+  // True jen pro souhrnný řádek modelů, které se už nevešly do limitu
+  // evidence vytlačených záznamů. Není to skutečný model: počty jsou
+  // součtem přetečených modelů, latence/tokeny/náklady jsou null.
+  isDroppedOverflowAggregate: boolean;
 }
 
 interface DroppedMetrics {
+  isOverflowAggregate?: boolean;
   providerKey: string;
   modelKey: string;
   metricsCount: number;
@@ -63,41 +71,117 @@ interface DroppedMetrics {
 }
 
 export class AiTelemetryService {
+  // Tvrdé limity paměti: bez nich by neomezený počet kombinací
+  // provider/model (nebo extrémně dlouhé klíče) rostl donekonečna,
+  // i když samotný kruhový buffer záznamů je omezený.
+  public static readonly maxDroppedKeys = 256;
+  public static readonly maxKeyLength = 128;
+  private static readonly overflowKey = '\u0000dropped-overflow';
+  public static readonly overflowProviderKey = 'NOT_VERIFIED';
+  public static readonly overflowModelKey = '__dropped_overflow__';
+
   private metricsLog: AiTelemetryMetric[] = [];
   private readonly maxLogSize = 2000;
   // Záznamy vytlačené z kruhového bufferu se nesmí ztratit beze stopy:
   // bez této evidence by souhrn počítal průměr/p95 i součty jen ze
   // zachovaného výřezu a vydával je za celek.
   private droppedByKey = new Map<string, DroppedMetrics>();
+  // Identity provider/model přijaté v této epoše telemetrie (do resetu).
+  // Po naplnění limitu se nové identity slučují do přetečení už při
+  // zápisu, takže souhrny ostatních modelů zůstávají úplné a pravdivé
+  // a žádná mapa neroste bez omezení.
+  private knownKeys = new Set<string>();
 
   private static keyOf(providerKey: string, modelKey: string): string {
     return `${providerKey}\u0000${modelKey}`;
   }
 
+  // Klíč omezíme na pevnou délku; delší hodnoty dostanou otisk celého
+  // původního textu, aby se různé dlouhé klíče tiše neslily do jednoho.
+  private static boundKey(value: string): string {
+    const trimmed = typeof value === 'string' ? value.trim() : '';
+    if (!trimmed) return 'NOT_VERIFIED';
+    if (trimmed.length <= AiTelemetryService.maxKeyLength) return trimmed;
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < trimmed.length; i += 1) {
+      hash ^= trimmed.charCodeAt(i);
+      hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    const suffix = `#${hash.toString(16).padStart(8, '0')}`;
+    return trimmed.slice(0, AiTelemetryService.maxKeyLength - suffix.length) + suffix;
+  }
+
   public recordMetric(metric: Omit<AiTelemetryMetric, 'timestamp'>): AiTelemetryMetric {
     const fullMetric: AiTelemetryMetric = {
       ...metric,
+      correlationId: AiTelemetryService.boundKey(metric.correlationId),
+      providerKey: AiTelemetryService.boundKey(metric.providerKey),
+      modelKey: AiTelemetryService.boundKey(metric.modelKey),
+      providerModelId: AiTelemetryService.boundKey(metric.providerModelId),
+      quotaNote: metric.quotaNote?.slice(0, 256),
       timestamp: new Date().toISOString()
     };
+
+    const identityKey = AiTelemetryService.keyOf(fullMetric.providerKey, fullMetric.modelKey);
+    const isReservedOverflow = fullMetric.providerKey === AiTelemetryService.overflowProviderKey
+      && fullMetric.modelKey === AiTelemetryService.overflowModelKey;
+    if (isReservedOverflow || (!this.knownKeys.has(identityKey)
+      && this.knownKeys.size >= AiTelemetryService.maxDroppedKeys - 1)) {
+      fullMetric.providerKey = AiTelemetryService.overflowProviderKey;
+      fullMetric.modelKey = AiTelemetryService.overflowModelKey;
+      fullMetric.providerModelId = AiTelemetryService.overflowModelKey;
+      fullMetric.isOverflowAggregate = true;
+      fullMetric.quotaType = 'UNKNOWN';
+      fullMetric.quotaStatus = 'NOT_AVAILABLE_THROUGH_CURRENT_API';
+      fullMetric.quotaNote = 'Souhrn modelů nad limitem evidence telemetrie; jednotlivé modely ani kvóta nejsou doložené (NOT_VERIFIED).';
+    } else {
+      this.knownKeys.add(identityKey);
+    }
 
     this.metricsLog.push(fullMetric);
     if (this.metricsLog.length > this.maxLogSize) {
       const dropped = this.metricsLog.shift();
       if (dropped) {
         const key = AiTelemetryService.keyOf(dropped.providerKey, dropped.modelKey);
-        const existing = this.droppedByKey.get(key);
+        // Mapa evidence má tvrdý limit včetně souhrnného přetečení:
+        // další modely se nesmí hromadit bez omezení ani tiše zmizet.
+        // Přetečené modely se sečtou do pravdivě označeného agregátu;
+        // jejich jednotlivá identita už doložená není.
+        // Pojistka: při limitu identit při zápisu sem víc než
+        // maxDroppedKeys různých klíčů dorazit nemůže.
+        const useOverflow = !this.droppedByKey.has(key)
+          && this.droppedByKey.size >= AiTelemetryService.maxDroppedKeys;
+        const targetKey = useOverflow ? AiTelemetryService.overflowKey : key;
+        const existing = this.droppedByKey.get(targetKey);
         if (existing) {
           existing.metricsCount += 1;
           existing.requestCount += dropped.requestCount;
           existing.errorsCount += dropped.errorsCount;
           existing.retriesCount += dropped.retriesCount;
           existing.fallbacksCount += dropped.fallbacksCount;
-          existing.quotaType = dropped.quotaType;
-          existing.quotaStatus = dropped.quotaStatus;
-          existing.quotaNote = dropped.quotaNote;
+          if (!existing.isOverflowAggregate) {
+            existing.quotaType = dropped.quotaType;
+            existing.quotaStatus = dropped.quotaStatus;
+            existing.quotaNote = dropped.quotaNote;
+          }
           existing.lastTimestamp = dropped.timestamp;
+        } else if (useOverflow) {
+          this.droppedByKey.set(targetKey, {
+            isOverflowAggregate: true,
+            providerKey: AiTelemetryService.overflowProviderKey,
+            modelKey: AiTelemetryService.overflowModelKey,
+            metricsCount: 1,
+            requestCount: dropped.requestCount,
+            errorsCount: dropped.errorsCount,
+            retriesCount: dropped.retriesCount,
+            fallbacksCount: dropped.fallbacksCount,
+            quotaType: 'UNKNOWN',
+            quotaStatus: 'NOT_AVAILABLE_THROUGH_CURRENT_API',
+            quotaNote: 'Souhrn modelů nad limitem evidence telemetrie; jednotlivé modely ani kvóta nejsou doložené (NOT_VERIFIED).',
+            lastTimestamp: dropped.timestamp,
+          });
         } else {
-          this.droppedByKey.set(key, {
+          this.droppedByKey.set(targetKey, {
             providerKey: dropped.providerKey,
             modelKey: dropped.modelKey,
             metricsCount: 1,
@@ -120,6 +204,7 @@ export class AiTelemetryService {
   public reset(): void {
     this.metricsLog = [];
     this.droppedByKey.clear();
+    this.knownKeys.clear();
   }
 
   public getTelemetryByCorrelationId(correlationId: string): AiTelemetryMetric[] {
@@ -195,9 +280,9 @@ export class AiTelemetryService {
       // Quota classification
       let quotaType: QuotaType = latestMetric?.quotaType || dropped?.quotaType || 'UNKNOWN';
       let quotaStatus: QuotaStatus = latestMetric?.quotaStatus || dropped?.quotaStatus || 'NOT_AVAILABLE_THROUGH_CURRENT_API';
-      let quotaNote = latestMetric?.quotaNote || dropped?.quotaNote || 'Standard API quota metrics';
+      let quotaNote = latestMetric?.quotaNote || dropped?.quotaNote || 'Quota NOT_VERIFIED: stav kvóty nebyl doložen.';
 
-      if (isGoogleGemini) {
+      if (isGoogleGemini && !dropped?.isOverflowAggregate) {
         quotaNote = 'Google AI Pro Subscription usage NOT_AVAILABLE_THROUGH_CURRENT_API. Showing API Quota telemetry.';
         if (quotaStatus === 'OK' && (latestMetric?.quotaType || dropped?.quotaType) === 'SUBSCRIPTION_QUOTA') {
           quotaStatus = 'NOT_AVAILABLE_THROUGH_CURRENT_API';
@@ -223,7 +308,8 @@ export class AiTelemetryService {
         quotaStatus,
         quotaNote,
         lastUpdated: latestMetric ? latestMetric.timestamp : (dropped?.lastTimestamp ?? new Date().toISOString()),
-        droppedMetricsCount
+        droppedMetricsCount,
+        isDroppedOverflowAggregate: (dropped?.isOverflowAggregate ?? false) || metrics.some(m => m.isOverflowAggregate)
       });
     });
 

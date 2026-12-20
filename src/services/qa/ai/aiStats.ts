@@ -41,6 +41,25 @@ class AIStatsManager {
 
   private callHistory: AICallRecord[] = [];
   private providerStatsMap: Map<string, ProviderTelemetryStats> = new Map();
+  // Tvrdé limity kardinality: neomezený počet providerů/důvodů by
+  // mapy nafukoval bez omezení. Nad limit se slučuje do pravdivě
+  // označeného přetečení, ne do vymyšleného providera.
+  private static readonly maxProviders = 64;
+  private static readonly maxSkippedReasons = 32;
+  private static readonly overflowProvider = '__overflow__';
+
+  private static boundKey(value: string): string {
+    const trimmed = typeof value === 'string' ? value.trim() : '';
+    if (!trimmed) return 'NOT_VERIFIED';
+    if (trimmed.length <= 128) return trimmed;
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < trimmed.length; i += 1) {
+      hash ^= trimmed.charCodeAt(i);
+      hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    const suffix = `#${hash.toString(16).padStart(8, '0')}`;
+    return trimmed.slice(0, 128 - suffix.length) + suffix;
+  }
 
   private activeOperation: {
     isWorking: boolean;
@@ -79,7 +98,7 @@ class AIStatsManager {
           completionTokens: 0,
           totalTokens: 0,
           estimatedCostUsd: 0,
-          costStatus: 'ESTIMATED',
+          costStatus: 'UNKNOWN',
           status: 'IDLE',
           lastCallAt: null
         });
@@ -100,8 +119,8 @@ class AIStatsManager {
   }): void {
     try {
       const {
-        provider,
-        model,
+        provider: rawProvider,
+        model: rawModel,
         promptTokens = null,
         completionTokens = null,
         latencyMs,
@@ -110,6 +129,15 @@ class AIStatsManager {
         isFallback = false,
         errorMsg
       } = params;
+
+      const boundedProvider = AIStatsManager.boundKey(rawProvider);
+      const model = AIStatsManager.boundKey(rawModel);
+      const provider = boundedProvider === AIStatsManager.overflowProvider
+        || (!this.providerStatsMap.has(boundedProvider)
+          && this.providerStatsMap.size >= AIStatsManager.maxProviders - 1)
+        ? AIStatsManager.overflowProvider
+        : boundedProvider;
+      const isOverflowProvider = provider === AIStatsManager.overflowProvider;
 
       const now = new Date().toISOString();
       this.totalCalls += 1;
@@ -150,14 +178,14 @@ class AIStatsManager {
           completionTokens: 0,
           totalTokens: 0,
           estimatedCostUsd: 0,
-          costStatus: 'ESTIMATED',
+          costStatus: 'UNKNOWN',
           status: 'IDLE',
           lastCallAt: null
         };
         this.providerStatsMap.set(provider, stats);
       }
 
-      stats.model = model;
+      stats.model = isOverflowProvider ? 'NOT_VERIFIED' : model;
       stats.requestCount += 1;
       stats.lastCallAt = now;
 
@@ -238,7 +266,7 @@ class AIStatsManager {
       // Zapisujeme jen agregáty volání, žádný obsah promptů/odpovědí.
       aiTelemetryService.recordMetric({
         correlationId: `call-${now}-${this.totalCalls}`,
-        providerKey: provider,
+        providerKey: boundedProvider,
         modelKey: model,
         providerModelId: model,
         requestCount: 1,
@@ -252,8 +280,10 @@ class AIStatsManager {
         retriesCount: 0,
         fallbacksCount: isFallback ? 1 : 0,
         estimatedCostUsd: costResult.cost,
-        quotaType: 'API_QUOTA',
-        quotaStatus: 'OK',
+        // Stav kvóty z volání nedoložíme; OK by bylo vymyšlené.
+        quotaType: 'UNKNOWN',
+        quotaStatus: 'NOT_AVAILABLE_THROUGH_CURRENT_API',
+        quotaNote: 'Quota NOT_VERIFIED: stav kvóty nebyl doložen.',
       });
     } catch (err) {
       // Non-blocking telemetry fallback
@@ -274,7 +304,13 @@ class AIStatsManager {
 
   public recordSkipped(reason: string): void {
     this.skipped += 1;
-    this.skippedReasons[reason] = (this.skippedReasons[reason] || 0) + 1;
+    const bounded = AIStatsManager.boundKey(reason);
+    const key = bounded === '__overflow__'
+      || (this.skippedReasons[bounded] === undefined
+        && Object.keys(this.skippedReasons).length >= AIStatsManager.maxSkippedReasons - 1)
+      ? '__overflow__'
+      : bounded;
+    this.skippedReasons[key] = (this.skippedReasons[key] || 0) + 1;
   }
 
   public isQuotaExceeded(): boolean {
@@ -292,13 +328,13 @@ class AIStatsManager {
   public startOperation(provider: string, model: string, estimatedMs?: number | null): void {
     this.activeOperation = {
       isWorking: true,
-      provider,
-      model,
+      provider: AIStatsManager.boundKey(provider),
+      model: AIStatsManager.boundKey(model),
       startTime: new Date().toISOString(),
       estimatedMs: estimatedMs || null
     };
 
-    const stats = this.providerStatsMap.get(provider);
+    const stats = this.providerStatsMap.get(AIStatsManager.boundKey(provider));
     if (stats) {
       stats.status = 'ACTIVE';
     }

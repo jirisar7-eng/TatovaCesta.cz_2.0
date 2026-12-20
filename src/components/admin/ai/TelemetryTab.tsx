@@ -97,16 +97,18 @@ export const TelemetryTab: React.FC<{ c: AiControlCenterState }> = ({ c }) => {
                         </td>
                         <td className="p-3">
                           <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-mono">
-                            {tel?.quotaType || 'API_QUOTA'}
+                            {tel?.quotaType || '—'}
                           </span>
                         </td>
                         <td className="p-3">
                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            m.providerKey === 'gemini'
-                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                              : 'bg-emerald-500/20 text-emerald-300'
+                            tel?.quotaStatus === 'OK'
+                              ? 'bg-emerald-500/20 text-emerald-300'
+                              : tel?.quotaStatus
+                                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                : 'bg-slate-500/20 text-slate-300 border border-slate-500/30'
                           }`}>
-                            {m.providerKey === 'gemini' ? 'NOT_AVAILABLE_THROUGH_CURRENT_API' : (tel?.quotaStatus || 'BEZ DAT')}
+                            {tel?.quotaStatus || 'BEZ DAT'}
                           </span>
                         </td>
                         <td className="p-3 text-right font-mono text-emerald-400 font-bold">
