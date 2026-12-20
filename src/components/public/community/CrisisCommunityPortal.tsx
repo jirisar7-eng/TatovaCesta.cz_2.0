@@ -133,11 +133,11 @@ export const CrisisCommunityPortal: React.FC<CrisisCommunityPortalProps> = ({ on
       title: 'Komunitní fórum a diskuse',
       path: '/forum',
       icon: MessageSquare,
-      badge: 'Anonymní diskuse',
+      badge: 'Pravidla soukromí',
       badgeColor: 'bg-indigo-100 text-indigo-700 border-indigo-200',
       iconBg: 'bg-indigo-600 text-white',
       borderColor: 'hover:border-indigo-300',
-      description: 'Diskuzní prostor pro sdílení zkušeností v opatrovnických řízeních s přísnou anonymizací dětí.',
+      description: 'Diskuzní prostor pro sdílení zkušeností. Pravidla zakazují osobní údaje dětí i rodičů, anonymitu však nelze zaručit.',
       actionText: 'Vstoupit do fóra',
     },
     {
@@ -149,7 +149,7 @@ export const CrisisCommunityPortal: React.FC<CrisisCommunityPortalProps> = ({ on
       badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',
       iconBg: 'bg-amber-500 text-white',
       borderColor: 'hover:border-amber-300',
-      description: 'Reálné anonymizované kazuistiky: Zvládnutí náhlého konfliktu, obnovení kontaktu s dítětem a věcný postup.',
+      description: 'Modelové ilustrační kazuistiky složené z typických situací; nejde o záznamy konkrétních osob ani záruku výsledku.',
       actionText: 'Číst příběhy',
     },
     {
@@ -166,15 +166,15 @@ export const CrisisCommunityPortal: React.FC<CrisisCommunityPortalProps> = ({ on
     },
     {
       id: 'pravni-poradna',
-      title: 'Právní poradna & Judikatura',
+      title: 'Právní orientace & Judikatura',
       path: '/pravni-poradna',
       icon: Gavel,
       badge: 'Ústavní soud',
       badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
       iconBg: 'bg-emerald-600 text-white',
       borderColor: 'hover:border-emerald-300',
-      description: 'Přehled judikatury Ústavního soudu garantující právo na oba rodiče, propojení s AI poradnou a vzory podání.',
-      actionText: 'Otevřít poradnu',
+      description: 'Přehled vybrané judikatury k právu dítěte na oba rodiče, AI orientace a vzory podání. Nejde o právní poradenství.',
+      actionText: 'Otevřít přehled',
     },
     {
       id: 'podpora',
@@ -185,8 +185,8 @@ export const CrisisCommunityPortal: React.FC<CrisisCommunityPortalProps> = ({ on
       badgeColor: 'bg-blue-100 text-blue-700 border-blue-200',
       iconBg: 'bg-blue-600 text-white',
       borderColor: 'hover:border-blue-300',
-      description: 'Vrstevnický mentorský program Táta-Parťák, krizové linky a zapojení dobrovolníků s garancí Kodexu.',
-      actionText: 'Získat podporu',
+      description: 'Vrstevnická podpora podle aktuální kapacity dobrovolníků a krizové linky. Přidělení mentora ani výsledek nelze zaručit.',
+      actionText: 'Zjistit možnosti podpory',
     },
   ];
 
@@ -222,7 +222,7 @@ export const CrisisCommunityPortal: React.FC<CrisisCommunityPortalProps> = ({ on
     <div className="space-y-8 pb-16">
       <SeoHead
         title="Krizový rozcestník & Linky pomoci • Táta má právo"
-        description="Rychlá orientace a krizový rozcestník pro otce a rodiče v náročné situaci: tísňové linky, SOS plán, krizová psychologická pomoc, právní poradna, OSPOD, registr a komunita."
+        description="Rychlá orientace a krizový rozcestník pro otce a rodiče v náročné situaci: tísňové linky, SOS plán, krizová psychologická pomoc, právní orientace, OSPOD, registr a komunita."
         canonicalPath="/krizova-pomoc"
       />
 
@@ -597,7 +597,7 @@ export const CrisisCommunityPortal: React.FC<CrisisCommunityPortalProps> = ({ on
               Potřebuji mluvit s lidmi (Komunita & Mentoři)
             </h2>
             <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-              Sdílejte zkušenosti s otci, kteří si prošli podobnými situacemi. Využijte anonymní komunitní fórum nebo se spojte s vrstevnickým mentorem z programu Táta-Parťák.
+              Sdílejte zkušenosti s otci, kteří si prošli podobnými situacemi. Využijte anonymní komunitní fórum nebo se požádejte podle aktuální kapacity o vrstevnického mentora z programu Táta-Parťák.
             </p>
           </div>
 

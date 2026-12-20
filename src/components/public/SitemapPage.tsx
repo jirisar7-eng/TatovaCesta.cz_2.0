@@ -44,7 +44,7 @@ const SITEMAP_SECTIONS: SitemapSection[] = [
     items: [
       { path: '/sos-plan', title: 'SOS Krizový plán', description: 'Okamžitý algoritmus krok za krokem při náhlém odebrání dítěte či konfliktu.', badge: 'Krizové' },
       { path: '/krizova-pomoc', title: 'Rozcestník Krizové pomoci', description: 'Přehled krizových linek, psychologické a právní pomoci pro otce.', badge: '24/7' },
-      { path: '/pravni-poradna', title: 'Bezplatná právní poradna', description: 'Orientace v základních právech a možnostech řešení rodinných sporů.' },
+      { path: '/pravni-poradna', title: 'Právní orientace a judikatura', description: 'Obecná orientace v právech a možnostech řešení rodinných sporů. Nejde o právní poradenství.' },
       { path: '/memento', title: 'Memento pro otce', description: 'Důležitá mementa a zásady pro zachování klidu a důstojnosti v těžkých chvílích.' },
       { path: '/zivotni-situace', title: 'Životní situace', description: 'Rozcestník podle životní situace: rozchod, bránění ve styku, soud i dohoda.' }
     ]

@@ -131,7 +131,7 @@ export const DEFAULT_CRISIS_COMMUNITY_PUCK_DATA = {
       props: {
         id: 'hero-krizova-pomoc',
         title: 'Krizová pomoc & Komunita Otců',
-        description: 'Okamžitá krizová opora, praktické postupy, komunitní sdílení a právní jistota pro otce v opatrovnických situacích.',
+        description: 'Okamžitá krizová opora, praktické postupy, komunitní sdílení a právní orientace pro otce v opatrovnických situacích.',
         buttonText: 'Otevřít SOS plán (72h)',
         buttonUrl: '/sos-plan',
       },
@@ -146,9 +146,9 @@ export const DEFAULT_CRISIS_COMMUNITY_PUCK_DATA = {
         col1Title: '🚨 SOS Plán (72h)',
         col1Text: '4-kroký algoritmus krizového postupu. Emoční STOP, BIFF komunikace, evidence a právní obrana.',
         col2Title: '💬 Komunitní Fórum',
-        col2Text: 'Bezpečný diskuzní prostor v 5 kategoriích s přísnou anonymizací dětí a rodičů.',
-        col3Title: '⚖️ Právní Poradna',
-        col3Text: 'Nálezy Ústavního soudu, propojení s AI Synthesis OS a vzory podání ke stažení.',
+        col2Text: 'Diskuzní prostor v 5 kategoriích. Pravidla zakazují osobní údaje, anonymitu však nelze zaručit.',
+        col3Title: '⚖️ Právní orientace',
+        col3Text: 'Vybrané nálezy Ústavního soudu, AI orientace a vzory podání. Nejde o právní poradenství.',
       },
     },
     {
@@ -197,7 +197,7 @@ export const DEFAULT_FORUM_PUCK_DATA = {
       props: {
         id: 'hero-forum',
         title: 'Komunitní Fórum a Diskuse Otců',
-        description: 'Bezpečné a anonymizované prostředí pro sdílení zkušeností z opatrovnických řízení v 5 kategoriích.',
+        description: 'Prostředí pro sdílení zkušeností v 5 kategoriích. Pravidla zakazují osobní údaje, anonymitu však nelze zaručit.',
         buttonText: 'Založit nové téma',
         buttonUrl: '/forum',
       },
@@ -222,7 +222,7 @@ export const DEFAULT_CASE_STORIES_PUCK_DATA = {
       props: {
         id: 'hero-pribehy',
         title: 'Příběhy a Kazuistiky z Opatrovnické Praxe',
-        description: 'Reálné anonymizované příběhy otců, kteří obhájili práva svých dětí u soudů.',
+        description: 'Modelové ilustrační kazuistiky složené z typických situací; nejde o záznamy konkrétních osob ani záruku výsledku.',
         buttonText: 'Číst kazuistiky',
         buttonUrl: '/pribehy',
       },
@@ -253,9 +253,9 @@ export const DEFAULT_LEGAL_HELP_PUCK_DATA = {
       type: 'HeroBlock',
       props: {
         id: 'hero-pravni-poradna',
-        title: 'Právní Poradna & Judikatura Ústavního Soudu',
-        description: 'Klíčové nálezy garantující střídavou péči a přespávání dětí útlého věku u obou rodičů.',
-        buttonText: 'Spustit AI Synthesis OS',
+        title: 'Právní orientace & Judikatura Ústavního Soudu',
+        description: 'Vybrané nálezy ke střídavé péči a přespávání dětí útlého věku u obou rodičů. Nejde o záruku výsledku řízení.',
+        buttonText: 'Otevřít AI orientaci',
         buttonUrl: '/ai-assistant',
       },
     },
@@ -270,8 +270,8 @@ export const DEFAULT_SUPPORT_PUCK_DATA = {
       props: {
         id: 'hero-podpora',
         title: 'Podpora & Vrstevnický Mentoring Táta-Parťák',
-        description: 'Nonstop krizové linky, propojení se zkušeným mentorem a dobrovolnická síť.',
-        buttonText: 'Požádat o mentorství',
+        description: 'Krizové linky a vrstevnická podpora podle aktuální kapacity dobrovolníků. Přidělení mentora nelze zaručit.',
+        buttonText: 'Zjistit možnosti podpory',
         buttonUrl: '/podpora',
       },
     },
@@ -316,7 +316,7 @@ export const DEFAULT_RIGHTS_PUCK_DATA = {
       props: {
         id: 'hero-prava',
         title: 'Práva Rodiče a Dítěte (§ 855–§ 889 o.z.)',
-        description: 'Zákonný přehled garantující rovnocennost péče, nahlížení do školních portálů a ochranu před bráněním ve styku.',
+        description: 'Přehled zákonných práv k péči, informacím ze školy a ochraně před bráněním ve styku. Konkrétní výsledek řízení nelze zaručit.',
         buttonText: 'Studovať paragrafy',
         buttonUrl: '/prava',
       },

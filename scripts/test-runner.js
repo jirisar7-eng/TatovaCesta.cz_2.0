@@ -112,6 +112,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/telemetrie-kruhovy-buffer-2000.test.ts'], name: 'Audit 21 P2: kruhovy buffer telemetrie pres 2000, vytlacene zaznamy null' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/telemetrie-limit-mapy-falesna-data.test.ts'], name: 'Audit 22 P2: limit mapy telemetrie, preteceni, zadna falesna kvota' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/administrace-qa-neznama-data.test.ts'], name: 'Administrace a QA: nezname neni 0 ani 100' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/verejne-sliby-placeholdery.test.ts'], name: 'Verejne sliby pravdive, placeholder nelze publikovat' }
 ];
 
 let failed = false;

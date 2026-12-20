@@ -98,13 +98,13 @@ export const HeroAdapter: React.FC<HeroAdapterProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-10 sm:mt-14 text-left border-t border-[var(--color-border,#e2e8f0)] pt-10">
             <div className="p-4 rounded-xl bg-white/70 border border-slate-100 shadow-2xs">
               <Scale className="w-6 h-6 text-blue-600 mb-2" />
-              <h2 className="font-bold text-slate-900 text-sm">Právní jistota</h2>
+              <h2 className="font-bold text-slate-900 text-sm">Právní orientace</h2>
               <p className="text-xs text-slate-600 mt-1">Metodika opatrovnického řízení, OSPOD a rozhodování soudů v ČR.</p>
             </div>
             <div className="p-4 rounded-xl bg-white/70 border border-slate-100 shadow-2xs">
               <HeartHandshake className="w-6 h-6 text-emerald-600 mb-2" />
               <h2 className="font-bold text-slate-900 text-sm">Mentoring & Komunita</h2>
-              <p className="text-xs text-slate-600 mt-1">Spojení s ověřenými dobrovolníky a otci se zkušeností s péčí.</p>
+              <p className="text-xs text-slate-600 mt-1">Vrstevnická podpora podle aktuální kapacity dobrovolníků; přidělení mentora nelze zaručit.</p>
             </div>
             <div className="p-4 rounded-xl bg-white/70 border border-slate-100 shadow-2xs">
               <Shield className="w-6 h-6 text-indigo-600 mb-2" />

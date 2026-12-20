@@ -158,7 +158,7 @@ export const UserManualPage: React.FC<UserManualPageProps> = ({ onNavigate }) =>
             <LifeBuoy className="w-12 h-12 text-blue-400 mx-auto mb-4" />
             <h3 className="text-2xl font-bold text-white mb-2">Nenašli jste, co jste hledali?</h3>
             <p className="text-slate-300 mb-6 max-w-lg mx-auto">
-              Náš tým podpory je připraven vám pomoci. Otevřete nový tiket a my se vám ozveme co nejdříve.
+              Můžete otevřít tiket podpory. Odpověď ani lhůtu odpovědi nemůžeme zaručit; v akutním ohrožení volejte 112.
             </p>
             <a href="/podpora" className="inline-flex items-center min-h-[44px] px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm rounded-xl transition-colors">
               Kontaktovat podporu

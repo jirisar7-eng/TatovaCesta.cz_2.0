@@ -8,6 +8,7 @@ import { ComplianceService } from '../services/complianceService';
 import { ProjectControlService } from '../services/projectControlService';
 import { APP_VERSION } from '../config/appVersion';
 import { controlConfigStatus } from '../services/synthesisControlClient';
+import { assertPublishablePublicContent } from '../utils/publicContentGuard';
 import { isMailcowConfigured } from '../services/mailcowService';
 
 // Doplnění agentního API o oblasti administrace, které Sofie dřív přes
@@ -59,6 +60,11 @@ const CMS_COLLECTIONS: Record<string, { delegate: string; fields: string[]; requ
   media: { delegate: 'media', fields: ['name', 'alt', 'type'], required: ['name'] },
   templates: { delegate: 'pageTemplate', fields: ['name', 'category', 'description', 'puckDataJson', 'thumbnailUrl'], required: ['name', 'category', 'puckDataJson'] },
 };
+const assertCmsCollectionPublishable = (row: any) => {
+  if (row?.published === false || row?.active === false) return;
+  if (typeof row?.status === 'string' && row.status !== 'PUBLISHED') return;
+  assertPublishablePublicContent(row);
+};
 const cmsCollection = (req: any, res: any) => {
   const cfg = CMS_COLLECTIONS[req.params.collection];
   if (!cfg) { res.status(404).json({ error: 'Neznámá CMS kolekce.' }); return null; }
@@ -96,7 +102,9 @@ router.post('/agent/cms/:collection', requireAgent('content:write'), async (req:
   const data = cleanCmsFields(cfg, req.body);
   if (!data || cfg.required.some((f) => data[f] === undefined || data[f] === '')) return res.status(400).json({ error: 'Chybí povinná nebo neplatná pole.' });
   try {
-    const created = await prisma[cfg.delegate].create({ data: { ...(cfg.defaults || {}), ...data } });
+    const createData = { ...(cfg.defaults || {}), ...data };
+    try { assertCmsCollectionPublishable(createData); } catch (e: any) { return res.status(400).json({ error: e.message }); }
+    const created = await prisma[cfg.delegate].create({ data: createData });
     await auditAgentAction(req.agentAuth, 'CMS_CREATE', `POST /api/agent/cms/${req.params.collection} ${created.id}`);
     res.status(201).json(created);
   } catch (err: any) { agentError(res, err); }
@@ -107,6 +115,9 @@ router.put('/agent/cms/:collection/:id', requireAgent('content:write'), async (r
   const data = cleanCmsFields(cfg, req.body);
   if (!data || !Object.keys(data).length) return res.status(400).json({ error: 'Žádná povolená pole.' });
   try {
+    const existing = await prisma[cfg.delegate].findUnique({ where: { id: req.params.id } });
+    if (!existing) return res.status(404).json({ error: 'Záznam nenalezen.' });
+    try { assertCmsCollectionPublishable({ ...existing, ...data }); } catch (e: any) { return res.status(400).json({ error: e.message }); }
     const updated = await prisma[cfg.delegate].update({ where: { id: req.params.id }, data });
     await auditAgentAction(req.agentAuth, 'CMS_WRITE', `PUT /api/agent/cms/${req.params.collection}/${req.params.id}`);
     res.json(updated);

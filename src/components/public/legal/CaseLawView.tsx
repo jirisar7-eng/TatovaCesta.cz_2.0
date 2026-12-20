@@ -159,7 +159,7 @@ export const CaseLawView: React.FC<CaseLawViewProps> = ({ onNavigate }) => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <SeoHead
         title="Judikatura Ústavního Soudu ČR pro Opatrovnictví • Táta má právo"
-        description="Prohledávatelná databáze klíčových nálezů Ústavního soudu garantujících střídavou péči, rovnocenný styk, právo na informace od škol a obranu před mařením péče."
+        description="Přehled vybraných nálezů Ústavního soudu k péči, styku, informacím od škol a maření péče. Nejde o úplnou databázi ani záruku výsledku řízení."
         canonicalPath="/judikatura"
       />
 
@@ -168,7 +168,7 @@ export const CaseLawView: React.FC<CaseLawViewProps> = ({ onNavigate }) => {
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-bold uppercase tracking-wider border border-indigo-400/30 mb-3">
-              <Gavel className="w-3.5 h-3.5 text-indigo-400" /> Databáze Nálezů Ústavního Soudu ČR
+              <Gavel className="w-3.5 h-3.5 text-indigo-400" /> Vybrané nálezy Ústavního soudu ČR
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
               Judikatura Ústavního Soudu pro Opatrovnické Návrhy

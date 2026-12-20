@@ -1,6 +1,12 @@
 import { prisma, markPrismaUnavailable, isPrismaAvailable } from '../../db/prisma';
 import { dbStore } from '../dbStore';
 import { Page, PageSection, Category, Article, Faq, NavItem, MediaItem, User, WikiTerm, LegalGuide, LegalGuideChapter, AcademyVideo, Quiz, QuizQuestion, MementoCase } from '../../types';
+import { assertPublishablePublicContent } from '../../utils/publicContentGuard';
+
+function assertArticlePublishable(article: any): void {
+  if (article?.published === false) return;
+  assertPublishablePublicContent(article?.title, article?.summary, article?.content);
+}
 
 export class ContentCms {
   // --- ARTICLES ---
@@ -62,6 +68,7 @@ export class ContentCms {
   }
 
   static async createArticle(artData: Omit<Article, 'id' | 'createdAt' | 'updatedAt'>, user?: User | null): Promise<Article> {
+    assertArticlePublishable({ ...artData, published: artData.published ?? true });
     if (isPrismaAvailable()) {
       try {
         const created = await prisma.article.create({
@@ -117,6 +124,14 @@ export class ContentCms {
   }
 
   static async updateArticle(id: string, artData: Partial<Article>, user?: User | null): Promise<Article> {
+    if (artData.published !== false) {
+      let existing: any = dbStore.articles.find((article) => article.id === id) || null;
+      if (isPrismaAvailable()) {
+        try { existing = await prisma.article.findUnique({ where: { id } }) || existing; } catch { throw new Error('Článek nelze ověřit před publikací.'); }
+      }
+      if (!existing) throw new Error('Článek nelze ověřit před publikací. Zkuste to znovu, nebo ho nejdřív odpublikujte.');
+      assertArticlePublishable({ ...existing, ...artData });
+    }
     if (isPrismaAvailable()) {
       try {
         const updated = await prisma.article.update({

@@ -11,17 +11,17 @@ export interface ModulePageDef {
 
 export const MENU_MODULE_PAGES: ModulePageDef[] = [
   // 1. 🚨 Krizová pomoc & Komunita
-  { slug: 'krizova-pomoc', title: 'Krizová pomoc & Komunita', description: 'Okamžitá krizová opora, praktické postupy, komunitní sdílení a právní jistota pro otce.', category: 'Krizová pomoc & Komunita' },
+  { slug: 'krizova-pomoc', title: 'Krizová pomoc & Komunita', description: 'Okamžitá krizová opora, praktické postupy, komunitní sdílení a právní orientace pro otce.', category: 'Krizová pomoc & Komunita' },
   { slug: 'sos-plan', title: 'SOS Plán prvních 72 hodin', description: '4-kroký krizový algoritmus prvních 72 hodin opatrovnického konfliktu.', category: 'Krizová pomoc & Komunita' },
   { slug: 'crisis', title: 'SOS Krizový plán a linky', description: 'Okamžitá krizová intervence, kontakty na linky pomoci a kroky při krizových situacích.', category: 'Krizová pomoc & Komunita' },
   { slug: 'forum', title: 'Komunitní fórum a diskuse', description: 'Diskuzní prostor pro sdílení zkušeností otců v opatrovnických řízeních.', category: 'Krizová pomoc & Komunita' },
-  { slug: 'pribehy', title: 'Příběhy z opatrovnické praxe', description: 'Reálné příběhy a zkušenosti otců při boji o péči a kontakt s dětmi.', category: 'Krizová pomoc & Komunita' },
-  { slug: 'stories', title: 'Příběhy z opatrovnické praxe (EN)', description: 'Reálné příběhy a zkušenosti otců při boji o péči a kontakt s dětmi.', category: 'Krizová pomoc & Komunita' },
+  { slug: 'pribehy', title: 'Příběhy z opatrovnické praxe', description: 'Modelové ilustrační kazuistiky složené z typických situací; nejde o záznamy konkrétních osob.', category: 'Krizová pomoc & Komunita' },
+  { slug: 'stories', title: 'Příběhy z opatrovnické praxe (EN)', description: 'Modelové ilustrační kazuistiky složené z typických situací; nejde o záznamy konkrétních osob.', category: 'Krizová pomoc & Komunita' },
   { slug: 'memento', title: 'Memento a zkušenosti otců', description: 'Svědectví, poučení a prevence systémového odcizení rodiče.', category: 'Krizová pomoc & Komunita' },
-  { slug: 'pravni-poradna', title: 'Právní poradna pro otce', description: 'Odborná právní poradna a odpovědi na specifické opatrovnické otázky.', category: 'Krizová pomoc & Komunita' },
-  { slug: 'advice', title: 'Právní poradna pro otce (EN)', description: 'Odborná právní poradna a odpovědi na specifické opatrovnické otázky.', category: 'Krizová pomoc & Komunita' },
-  { slug: 'podpora', title: 'Podpora a mentorská síť', description: 'Síť dobrovolníků, mentorů a vrstevnické podpory pro otce.', category: 'Krizová pomoc & Komunita' },
-  { slug: 'support', title: 'Podpora a mentorská síť (EN)', description: 'Síť dobrovolníků, mentorů a vrstevnické podpory pro otce.', category: 'Krizová pomoc & Komunita' },
+  { slug: 'pravni-poradna', title: 'Právní orientace pro otce', description: 'Obecná právní orientace a vybraná judikatura. Nejde o právní poradenství.', category: 'Krizová pomoc & Komunita' },
+  { slug: 'advice', title: 'Právní orientace pro otce (EN)', description: 'Obecná právní orientace a vybraná judikatura. Nejde o právní poradenství.', category: 'Krizová pomoc & Komunita' },
+  { slug: 'podpora', title: 'Podpora a mentorská síť', description: 'Vrstevnická podpora podle aktuální kapacity dobrovolníků; přidělení mentora nelze zaručit.', category: 'Krizová pomoc & Komunita' },
+  { slug: 'support', title: 'Podpora a mentorská síť (EN)', description: 'Vrstevnická podpora podle aktuální kapacity dobrovolníků; přidělení mentora nelze zaručit.', category: 'Krizová pomoc & Komunita' },
 
   // 2. ⚖️ Opatrovnictví & Právo
   { slug: 'opatrovnicka-agenda', title: 'Opatrovnická agenda a kroky', description: 'Kompletní průvodce opatrovnickou agendou od podání návrhu po rozsudek.', category: 'Opatrovnictví & Právo' },

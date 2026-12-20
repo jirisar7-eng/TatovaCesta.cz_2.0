@@ -42,7 +42,7 @@ router.post('/support-interest', publicWriteRateLimiter as any, async (req: Requ
       return res.status(503).json({ error: 'Formulář se teď nepodařilo uložit. Zkuste to prosím později, nebo nám napište e-mail.' });
     }
     
-    res.json({ success: true, message: 'Děkujeme za Váš zájem! Ozveme se Vám co nejdříve.' });
+    res.json({ success: true, message: 'Děkujeme za Váš zájem. Zájem byl uložen; odpověď ani lhůtu odpovědi nemůžeme zaručit.' });
   } catch (error: any) {
     console.error('[Support Interest] Chyba:', error);
     res.status(500).json({ error: 'Chyba při zpracování požadavku.' });
@@ -78,7 +78,7 @@ router.post('/contact-message', publicWriteRateLimiter as any, async (req: Reque
         }),
       },
     });
-    res.json({ success: true, message: 'Zpráva byla uložena. Děkujeme, ozveme se co nejdříve.' });
+    res.json({ success: true, message: 'Zpráva byla uložena. Děkujeme; odpověď ani lhůtu odpovědi nemůžeme zaručit.' });
   } catch (error: any) {
     console.error('[Contact Message] Chyba:', error?.message || 'neznámá');
     res.status(500).json({ error: 'Chyba při zpracování požadavku.' });

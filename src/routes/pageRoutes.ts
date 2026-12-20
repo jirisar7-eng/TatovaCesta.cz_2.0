@@ -4,6 +4,7 @@ import { dbStore } from '../services/dbStore';
 import { ensureAllModulePagesExist, convertAllPagesToPuck } from '../services/PageService';
 import { requireAuth, requireRole } from '../middleware/authMiddleware';
 import { filterPublished, isVisiblePublished } from '../utils/publishedVisibility';
+import { assertPublishablePublicContent } from '../utils/publicContentGuard';
 
 const router = Router();
 
@@ -138,6 +139,22 @@ router.post('/', requireAuth as any, requireRole('ADMIN') as any, async (req: Re
     }
     if (!formattedContent || typeof formattedContent !== 'object') {
       formattedContent = { content: [], root: { props: { title } } };
+    }
+
+    // Editorový upsert novou stránku publikuje (default published=true),
+    // proto placeholder nesmí projít. U existujícího konceptu uložení
+    // konceptu povolíme; neznámý stav ověřujeme fail-closed.
+    let existingPage: any = dbStore.pages.find((p) => p.slug === slug) || null;
+    let lookupFailed = false;
+    try {
+      existingPage = await prisma.page.findUnique({ where: { slug } }) || existingPage;
+    } catch { lookupFailed = true; }
+    if (lookupFailed || existingPage?.published !== false) {
+      try {
+        assertPublishablePublicContent(title, formattedContent);
+      } catch (guardError: any) {
+        return res.status(400).json({ error: guardError.message });
+      }
     }
 
     let page = null;

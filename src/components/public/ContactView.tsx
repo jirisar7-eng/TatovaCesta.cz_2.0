@@ -137,7 +137,7 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate, formOnly }
               <span>Rychlá orientace</span>
             </div>
             <p className="text-xs text-blue-800 leading-relaxed">
-              Než napíšete, podívejte se do naší <button onClick={() => onNavigate('/faq')} className="underline font-bold hover:text-blue-950">sekce FAQ</button> nebo vyzkoušejte <button onClick={() => onNavigate('/ai-assistant')} className="underline font-bold hover:text-blue-950">AI Asistenta</button> pro okamžitou právní orientaci 24/7.
+              Než napíšete, podívejte se do naší <button onClick={() => onNavigate('/faq')} className="underline font-bold hover:text-blue-950">sekce FAQ</button> nebo vyzkoušejte <button onClick={() => onNavigate('/ai-assistant')} className="underline font-bold hover:text-blue-950">AI Asistenta</button> pro obecnou právní orientaci; odpověď AI není právní poradenství a dostupnost služby se může lišit.
             </p>
           </div>
         </div>
@@ -151,7 +151,7 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate, formOnly }
               </div>
               <h3 className="text-2xl font-bold text-slate-900">Zpráva byla úspěšně odeslána!</h3>
               <p className="text-sm text-slate-600 max-w-md mx-auto">
-                Děkujeme za kontakt. Váš požadavek evidujeme a náš poradenský tým se vám ozve na zadaný e-mail co nejdříve.
+                Děkujeme za kontakt. Zpráva byla uložena. Odpověď ani lhůtu odpovědi nemůžeme zaručit; v akutním ohrožení volejte 112.
               </p>
               <button
                 onClick={() => setSubmitted(false)}
@@ -164,7 +164,7 @@ export const ContactView: React.FC<ContactViewProps> = ({ onNavigate, formOnly }
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
                 <h3 className="text-xl font-bold text-slate-900 mb-1">Kontaktní formulář</h3>
-                <p className="text-xs text-slate-500">Vyplňte formulář a ozveme se vám zpět co nejdříve.</p>
+                <p className="text-xs text-slate-500">Vyplňte formulář. Zprávu uložíme; odpověď ani lhůtu odpovědi nemůžeme zaručit.</p>
               </div>
 
               {sendError && (

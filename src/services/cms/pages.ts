@@ -1,6 +1,24 @@
 import { prisma, markPrismaUnavailable, isPrismaAvailable } from '../../db/prisma';
 import { dbStore } from '../dbStore';
 import { Page, PageSection, Category, Article, Faq, NavItem, MediaItem, User, WikiTerm, LegalGuide, LegalGuideChapter, AcademyVideo, Quiz, QuizQuestion, MementoCase } from '../../types';
+import { assertPublishablePublicContent } from '../../utils/publicContentGuard';
+
+async function existingPageForGuard(id: string): Promise<any | null> {
+  if (isPrismaAvailable()) {
+    try {
+      const page = await prisma.page.findUnique({ where: { id }, include: { sections: true } });
+      if (page) return page;
+    } catch { throw new Error('Stránku nelze ověřit před publikací.'); }
+  }
+  const local = dbStore.pages.find((page) => page.id === id);
+  if (!local) return null;
+  return { ...local, sections: dbStore.pageSections.filter((section) => section.pageId === id) };
+}
+
+function assertPagePublishable(page: any): void {
+  if (page?.published === false) return;
+  assertPublishablePublicContent(page?.title, page?.content, page?.seoTitle, page?.seoDescription, page?.sections);
+}
 
 export class PagesCms {
   // --- PAGES & SECTIONS ---
@@ -98,6 +116,7 @@ export class PagesCms {
   }
 
   static async createPage(pageData: Omit<Page, 'id' | 'updatedAt'>, user?: User | null): Promise<Page> {
+    assertPagePublishable({ ...pageData, published: pageData.published ?? true });
     if (isPrismaAvailable()) {
       try {
         const p = await prisma.page.create({
@@ -149,6 +168,15 @@ export class PagesCms {
   }
 
   static async updatePage(id: string, pageData: Partial<Page>, user?: User | null): Promise<Page> {
+    if (pageData.published !== false) {
+      const existing = await existingPageForGuard(id);
+      if (!existing) {
+        // Bez ověření stávajícího obsahu nelze bezpečně publikovat ani
+        // měnit možná publikovanou stránku; odpublikování zůstává možné.
+        throw new Error('Stránku nelze ověřit před publikací. Zkuste to znovu, nebo ji nejdřív odpublikujte.');
+      }
+      assertPagePublishable({ ...existing, ...pageData });
+    }
     if (isPrismaAvailable()) {
       try {
         const p = await prisma.page.update({
@@ -261,6 +289,9 @@ export class PagesCms {
     sectionData: Omit<PageSection, 'id' | 'pageId' | 'createdAt' | 'updatedAt'>,
     user?: User | null
   ): Promise<PageSection> {
+    const parent = await existingPageForGuard(pageId);
+    if (!parent) throw new Error('Stránku sekce nelze ověřit před publikací.');
+    if (parent.published !== false) assertPublishablePublicContent(sectionData.title, sectionData.content, sectionData.config);
     if (isPrismaAvailable()) {
       try {
         const created = await prisma.pageSection.create({
@@ -322,6 +353,17 @@ export class PagesCms {
     sectionData: Partial<PageSection>,
     user?: User | null
   ): Promise<PageSection> {
+    let existingSection: any = dbStore.pageSections.find((section) => section.id === sectionId) || null;
+    if (isPrismaAvailable()) {
+      try { existingSection = await prisma.pageSection.findUnique({ where: { id: sectionId } }) || existingSection; } catch { throw new Error('Sekci nelze ověřit před publikací.'); }
+    }
+    if (!existingSection) throw new Error('Sekci nelze ověřit před publikací.');
+    const parent = await existingPageForGuard(existingSection.pageId);
+    if (!parent) throw new Error('Stránku sekce nelze ověřit před publikací.');
+    if (parent.published !== false) {
+      const effective = { ...existingSection, ...sectionData };
+      assertPublishablePublicContent(effective.title, effective.content, effective.config);
+    }
     if (isPrismaAvailable()) {
       try {
         const updated = await prisma.pageSection.update({

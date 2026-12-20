@@ -50,8 +50,8 @@ export const LegalHelpView: React.FC<LegalHelpViewProps> = ({ onNavigate }) => {
   return (
     <div className="space-y-8 pb-16">
       <SeoHead
-        title="Právní poradna & Judikatura • Táta má právo"
-        description="Judikatura Ústavního soudu garantující práva dítěte na oba rodiče, AI Asistent Synthesis OS a vzory podání ke stažení."
+        title="Právní orientace & Judikatura • Táta má právo"
+        description="Vybraná judikatura k právu dítěte na oba rodiče, AI orientace a vzory podání. Nejde o právní poradenství ani záruku výsledku."
         canonicalPath="/pravni-poradna"
       />
 
@@ -68,30 +68,30 @@ export const LegalHelpView: React.FC<LegalHelpViewProps> = ({ onNavigate }) => {
         <div className="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm">
           <div className="flex items-center gap-2 text-emerald-600 font-extrabold text-xs uppercase tracking-wider mb-2">
             <Gavel className="w-5 h-5" />
-            <span>Právní jistota • Ústavní záruky</span>
+            <span>Právní orientace • Vybraná judikatura</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight mb-2">
-            Právní poradna & Judikatura Ústavního soudu
+            Právní orientace & Judikatura Ústavního soudu
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
-            Srozumitelný přehled klíčových nálezů Ústavního soudu ČR, propojení s AI Asistentem Synthesis OS a ověřenými vzory podání.
+            Srozumitelný přehled vybraných nálezů Ústavního soudu ČR, AI orientace a vzory podání. Nejde o právní poradenství a vzory před použitím ověřte.
           </p>
         </div>
       </div>
 
-      {/* AI Synthesis OS Promo Banner */}
+      {/* AI orientace banner */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-8 border border-slate-800 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-bold">
               <Sparkles className="w-4 h-4 text-indigo-400" />
-              <span>AI Opatrovnický Asistent (Synthesis OS)</span>
+              <span>AI orientace portálu</span>
             </div>
             <h2 className="text-2xl font-black text-white">
-              Potřebujete bleskový rozbor usnesení nebo generování návrhu?
+              Potřebujete pomoc s orientací v usnesení nebo návrhu?
             </h2>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Využijte našeho specializovaného AI Asistenta trénovaného na českém opatrovnickém právu a judikatuře Ústavního soudu.
+              AI může pomoci s obecnou orientací a přípravou podkladů. Může chybovat, není Sofie ani advokát a výstup před použitím ověřte.
             </p>
           </div>
 
@@ -100,7 +100,7 @@ export const LegalHelpView: React.FC<LegalHelpViewProps> = ({ onNavigate }) => {
             className="px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs sm:text-sm transition-all shadow-lg flex items-center gap-2 cursor-pointer shrink-0"
           >
             <Bot className="w-5 h-5" />
-            <span>Spustit AI Asistenta</span>
+            <span>Otevřít AI orientaci</span>
           </button>
         </div>
       </div>
@@ -116,7 +116,7 @@ export const LegalHelpView: React.FC<LegalHelpViewProps> = ({ onNavigate }) => {
             onClick={() => onNavigate('/judikatura')}
             className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer"
           >
-            <span>Celá databáze rozsudků</span>
+            <span>Další přehled judikatury</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </button>
         </div>

@@ -110,7 +110,7 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
               className="p-4 rounded-xl bg-white/70 border border-slate-100 shadow-2xs hover:border-blue-300 transition-all cursor-pointer"
             >
               <Scale className="w-6 h-6 text-blue-600 mb-2" />
-              <h2 className="font-bold text-slate-900 text-sm">Právní jistota & e-Sbírka</h2>
+              <h2 className="font-bold text-slate-900 text-sm">Právní orientace & e-Sbírka</h2>
               <p className="text-xs text-slate-600 mt-1">Metodika opatrovnického řízení, OSPOD a rozhodování soudů v ČR.</p>
             </div>
             <div
