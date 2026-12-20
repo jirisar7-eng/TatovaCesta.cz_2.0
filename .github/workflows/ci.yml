@@ -12,7 +12,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 env:
-  DATABASE_URL: postgresql://ci:ci@localhost:5432/ci_dummy
   JWT_SECRET: ci-dummy-secret-not-for-production-0123456789
   NODE_ENV: test
 jobs:
@@ -28,14 +27,24 @@ jobs:
       - name: Instalace zavislosti (npm ci)
         run: npm ci --ignore-scripts
       - name: Prisma validate
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci_dummy
         run: npx prisma validate
       - name: Prisma generate
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci_dummy
         run: npx prisma generate
       - name: TypeScript (tsc --noEmit)
         run: npx tsc --noEmit
       - name: Testy
+        # Bez DATABASE_URL: testy bezi in-memory a fail-closed
+        # auth spravne odmita identitu pri nastavene DB URL.
+        env:
+          DATABASE_URL: ''
         run: npm test
       - name: Cely build (npm run build)
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci_dummy
         run: npm run build
   db:
     name: Migrace a soubezne testy na PostgreSQL

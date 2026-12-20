@@ -1,4 +1,12 @@
 process.env.NODE_ENV = 'test';
+// Testy bezi nad in-memory/fake daty, ne nad realnou DB. Fail-closed
+// auth (P0 auditora 20. 12. 2026) spravne povazuje nastavenou
+// DATABASE_URL za nakonfigurovanou DB a bez overene AuthSession
+// identitu odmita; dummy DATABASE_URL z CI proto shazovala testy
+// na 401. Dummy URL patri jen krokum prisma validate/generate,
+// ne testovacim procesum. Produkcni ochrana se tim neoslabuje:
+// v produkci test runner nebezi a DATABASE_URL zustava nastavena.
+delete process.env.DATABASE_URL;
 import { spawnSync } from 'child_process';
 import { readdirSync } from 'fs';
 import { join } from 'path';
