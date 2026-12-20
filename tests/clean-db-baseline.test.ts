@@ -77,5 +77,8 @@ test('CI: souběžné testy běží v témže kroku jako čistá instalace, bez 
   assert.match(step, /grep -q '\^Vsechny soubezne kontroly PASS'/);
   assert.ok(fs.existsSync('scripts/ci-coparent-concurrency.mjs'));
   const script = read('scripts/ci-coparent-concurrency.mjs');
-  assert.match(script, /checks !== 4/);
+  assert.match(script, /checks !== 6/);
+  assert.match(script, /pg_advisory_xact_lock\(hashtextextended/);
+  assert.match(script, /souběžný výdaj přes hranici bucketu/);
+  assert.match(script, /stejný výdaj po dvou minutách projde/);
 });

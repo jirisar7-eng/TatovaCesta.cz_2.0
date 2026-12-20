@@ -15,7 +15,10 @@ import { isParentRole } from './coparent/roles';
 import { projectChildName } from './coparent/childName';
 import { applyJudgmentSetupToSpace } from './coparent/judgmentSetup';
 import { moneyDecimal } from './money';
-import { expenseDedupeKey, isUniqueViolation } from './coparent/dedupe';
+import {
+  expenseContentKey, expenseDedupeKey, expenseDuplicateCutoff,
+  isUniqueViolation, normalizeDedupeText,
+} from './coparent/dedupe';
 
 export { stripSensitive, stableStringify, sha256Hex, CoParentError, normalizeEmail, accountEmails, sortSpacesForUser };
 
@@ -421,50 +424,70 @@ export class CoParentService {
     const currency = String(data.currency || 'CZK').toUpperCase();
     if (!/^[A-Z]{3}$/.test(currency)) throw new CoParentError('Neplatná měna.', 400);
     await CoParentService.assertParent(spaceId, userId);
-    const expenseDelegate = delegate(p, 'coParentExpense');
-    // Dvojí odeslání téhož výdaje (dvojklik, opakování požadavku):
-    // stejný autor, název, částka a měna do 2 minut = duplikát.
-    // Pozdější stejný výdaj (např. měsíční platba) projde normálně.
-    if (expenseDelegate.findFirst) {
-      const duplicate = await expenseDelegate.findFirst({
+    const title = String(data.title).trim().slice(0, 300);
+    const contentKey = expenseContentKey(spaceId, userId, title, amount, currency);
+    let txFn: any = null; try { txFn = p.$transaction; } catch { txFn = null; }
+    if (typeof txFn !== 'function') {
+      // Bez transakce nelze klouzavé okno vynutit atomicky; fail-closed
+      // je lepší než souběžná duplicita přes hranici pevného bucketu.
+      throw new CoParentError('Databáze není dostupná.', 503);
+    }
+    const run = async (tx: any) => {
+      if (typeof tx.$executeRaw !== 'function' || typeof tx.$queryRaw !== 'function') {
+        throw new CoParentError('Databáze není dostupná.', 503);
+      }
+      // Stejný obsah výdaje se serializuje napříč instancemi aplikace.
+      // Druhý pokus počká na commit prvního a teprve potom vyhodnotí
+      // klouzavé okno podle skutečného createdAt, takže hranice
+      // dvouminutového bucketu už duplicitu nepropustí.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${contentKey}, 0))`;
+      const clockRows = await tx.$queryRaw`SELECT clock_timestamp() AS now`;
+      const now = new Date(clockRows?.[0]?.now);
+      if (!Number.isFinite(now.getTime())) {
+        throw new CoParentError('Databáze není dostupná.', 503);
+      }
+      const expenseDelegate = delegate(tx, 'coParentExpense');
+      const recent = await expenseDelegate.findMany({
         where: {
-          spaceId, createdBy: userId,
-          title: String(data.title).trim().slice(0, 300),
-          amount, currency, status: 'PENDING',
-          createdAt: { gte: new Date(Date.now() - 2 * 60 * 1000) },
+          spaceId, createdBy: userId, currency, status: 'PENDING',
+          createdAt: { gt: expenseDuplicateCutoff(now) },
         },
+        select: { title: true, amount: true, createdAt: true },
       });
+      const duplicate = (recent || []).some((row: any) =>
+        normalizeDedupeText(row.title) === normalizeDedupeText(title)
+        && Number(row.amount).toFixed(2) === amount.toFixed(2));
       if (duplicate) {
         throw new CoParentError('Stejný výdaj už byl právě zaznamenán.', 409);
       }
-    }
-    // Atomická pojistka proti souběhu: unikátní dedupeKey v DB.
-    // findFirst výše pokrývá sekvenční opakování i hranici okna,
-    // dva současné požadavky ve stejném okně rozhodne unikátní index.
-    let expense;
-    try {
-      expense = await expenseDelegate.create({
+      const expense = await expenseDelegate.create({
         data: {
           spaceId,
           createdBy: userId,
-          title: String(data.title).trim().slice(0, 300),
+          title,
           amount,
           amountDecimal: moneyDecimal(amount),
           currency,
           category: String(data.category || 'GENERAL').slice(0, 50),
           receiptUrl: data.receiptUrl ? String(data.receiptUrl).slice(0, 2000) : null,
           status: 'PENDING',
-          dedupeKey: expenseDedupeKey(spaceId, userId, String(data.title), amount, currency),
+          dedupeKey: expenseDedupeKey(spaceId, userId, title, amount, currency, now),
+          createdAt: now,
         },
       });
+      await audit(tx, spaceId, userId, 'EXPENSE_CREATED', 'CoParentExpense', expense.id,
+        `Přidán nový výdaj: ${expense.title} (${expense.amount} ${expense.currency}).`);
+      return expense;
+    };
+    let expense;
+    try {
+      expense = await txFn.call(p, run, { maxWait: 10000, timeout: 10000 });
     } catch (e: any) {
       if (isUniqueViolation(e)) {
         throw new CoParentError('Stejný výdaj už byl právě zaznamenán.', 409);
       }
       throw e;
     }
-    await audit(p, spaceId, userId, 'EXPENSE_CREATED', 'CoParentExpense', expense.id,
-      `Přidán nový výdaj: ${expense.title} (${expense.amount} ${expense.currency}).`);
     void notifyCoParentOthers(spaceId, userId, coparentExpensePush());
     return stripSensitive(expense);
   }

@@ -56,11 +56,23 @@ export function handoverDedupeKey(
     .digest('hex');
 }
 
-// Výdaj: stejný autor, název, částka a měna ve stejném dvouminutovém
-// okně = dvojí odeslání. Okno je v klíči schválně: pozdější stejný
-// výdaj (měsíční platba) má jiný klíč a projde, souběžný duplikát
-// ve stejném okně zastaví unikátní index v DB (atomicky, ne findFirst).
+// Výdaj: stejný autor, název, částka a měna do dvou minut od
+// předchozího záznamu = dvojí odeslání. Rozhoduje klouzavé okno nad
+// skutečným createdAt, ne pevný časový bucket: záznamy těsně před a
+// po hranici bucketu jsou pořád duplicita. Obsahový klíč bez času
+// serializuje souběžné pokusy advisory lockem v transakci; bucketový
+// dedupeKey zůstává jen jako druhá unikátní pojistka v DB.
 export const EXPENSE_DEDUPE_WINDOW_MS = 2 * 60 * 1000;
+
+export function expenseContentKey(
+  spaceId: string, createdBy: string, title: string,
+  amount: number, currency: string,
+): string {
+  return coparentDedupeKey([
+    'expense-content', spaceId, createdBy, normalizeDedupeText(title),
+    Number(amount).toFixed(2), String(currency || 'CZK').toUpperCase(),
+  ]);
+}
 
 export function expenseDedupeKey(
   spaceId: string, createdBy: string, title: string,
@@ -68,9 +80,17 @@ export function expenseDedupeKey(
 ): string {
   const bucket = Math.floor(now.getTime() / EXPENSE_DEDUPE_WINDOW_MS);
   return coparentDedupeKey([
-    'expense', spaceId, createdBy, normalizeDedupeText(title),
-    Number(amount).toFixed(2), String(currency || 'CZK').toUpperCase(), bucket,
+    expenseContentKey(spaceId, createdBy, title, amount, currency), bucket,
   ]);
+}
+
+/** Hranice klouzavého okna: přesně po 2 minutách už nový výdaj projde. */
+export function expenseDuplicateCutoff(now: Date): Date {
+  return new Date(now.getTime() - EXPENSE_DEDUPE_WINDOW_MS);
+}
+
+export function isExpenseWithinDedupeWindow(createdAt: Date, now: Date): boolean {
+  return createdAt.getTime() > expenseDuplicateCutoff(now).getTime();
 }
 
 export function isUniqueViolation(error: unknown): boolean {

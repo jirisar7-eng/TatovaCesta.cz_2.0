@@ -1698,7 +1698,7 @@ model CoParentExpense {
   category   String        @default("GENERAL") // "SCHOOL", "DOCTOR", "CLOTHING", "EXTRA"
   receiptUrl String?
   status     String        @default("PENDING") // "PENDING", "APPROVED", "REJECTED"
-  dedupeKey  String?       @unique // SHA-256(space|autor|název|částka|měna|2min okno); souběžný duplikát řeší DB
+  dedupeKey  String?       @unique // bucketová pojistka; klouzavé 2min okno řeší advisory lock + createdAt
   createdBy  String
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
