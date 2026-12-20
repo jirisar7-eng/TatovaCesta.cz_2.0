@@ -258,17 +258,10 @@ class AIStatsManager {
     }
   }
 
-  // Legacy fallback method for backwards compatibility
+
+  // Jen pro testy/kvótu: latence ani model se nevymýšlí (0 = neznámá).
   public recordCall(provider: string, promptTokens: number, completionTokens: number): void {
-    const model = provider === 'grok' ? 'grok-2' : (provider === 'groq' ? 'llama-3.3-70b-versatile' : 'gemini-1.5-flash');
-    this.recordCallDetails({
-      provider,
-      model,
-      promptTokens,
-      completionTokens,
-      latencyMs: 150,
-      success: true
-    });
+    this.recordCallDetails({ provider, model: 'NOT_VERIFIED', promptTokens, completionTokens, latencyMs: 0, success: true });
   }
 
   public recordCacheHit(): void {

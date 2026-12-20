@@ -101,20 +101,12 @@ export class OrionTraceStore {
       status: 'ACTIVE',
       currentStepId: 'USER',
       totalLatencyMs: 0,
-      provider: {
-        primary: 'gemini-1.5-flash',
-        active: 'gemini-1.5-flash',
-        fallbackUsed: false,
-        model: 'gemini-1.5-flash',
-      },
-      telemetry: {
-        promptTokens: 1250,
-        completionTokens: 380,
-        totalTokens: 1630,
-        estimatedCostUsd: 0.00045,
-      },
-      effectiveCapabilities: ['audit.run', 'findings.view', 'actions.propose'],
-      sanitized: true,
+      // Provider, telemetrie i capability se doplní až ze skutečného běhu;
+      // předem se nic nevymýšlí (žádná falešná data).
+      provider: { primary: 'NOT_VERIFIED', active: 'NOT_VERIFIED', fallbackUsed: false, model: 'NOT_VERIFIED' },
+      telemetry: { promptTokens: 0, completionTokens: 0, totalTokens: 0, estimatedCostUsd: 0 },
+      effectiveCapabilities: [],
+      sanitized: false,
       steps: this.createInitialSteps(),
     };
 
@@ -204,14 +196,10 @@ export class OrionTraceStore {
     this.activeTrace.recommendationSummary = summary ? sanitizeText(summary) : undefined;
     this.activeTrace.proposedActionId = proposedActionId ? sanitizeText(proposedActionId) : undefined;
 
-    // Set all WAITING/ACTIVE steps to COMPLETED (or FAILED if trace failed)
+    // Kroky, které nikdy neběžely, se nesmí tvářit jako dokončené.
     this.activeTrace.steps = this.activeTrace.steps.map(step => {
-      if (step.status === 'ACTIVE' || step.status === 'WAITING') {
-        return {
-          ...step,
-          status: status === 'COMPLETED' ? 'COMPLETED' : 'FAILED',
-        };
-      }
+      if (step.status === 'WAITING') return { ...step, status: 'BLOCKED' as const };
+      if (step.status === 'ACTIVE' && status === 'FAILED') return { ...step, status: 'FAILED' as const };
       return step;
     });
 
@@ -237,8 +225,8 @@ export class OrionTraceStore {
       return this.recentTraces[0];
     }
 
-    // Build a default baseline completed trace if none exist
-    return this.buildDefaultTrace();
+    // Žádný běh zatím neproběhl: pravdivě null, žádný vymyšlený trace.
+    return null;
   }
 
   /**
@@ -255,130 +243,7 @@ export class OrionTraceStore {
    * Returns all recent traces.
    */
   public static getRecentTraces(): OrionTraceRecord[] {
-    if (this.recentTraces.length === 0) {
-      const defaultTrace = this.buildDefaultTrace();
-      this.recentTraces = [defaultTrace];
-    }
-    return this.recentTraces;
+    return [...this.recentTraces];
   }
 
-  /**
-   * Builds a default completed baseline trace for display when system starts.
-   */
-  private static buildDefaultTrace(): OrionTraceRecord {
-    const defaultSteps: OrionTraceStep[] = [
-      {
-        id: 'USER',
-        title: '1. Uživatel & Oprávnění',
-        subtitle: 'Uživatel admin@dev3.cz ověřen s rolí SUPER_ADMIN',
-        status: 'COMPLETED',
-        latencyMs: 12,
-        details: { user: 'admin@dev3.cz', role: 'SUPER_ADMIN', authenticated: true },
-      },
-      {
-        id: 'CONTEXT',
-        title: '2. Sběr Kontextu',
-        subtitle: 'Načteno 12 auditních záznamů a 4 pilíře zdraví',
-        status: 'COMPLETED',
-        latencyMs: 45,
-        details: { scope: 'REGISTRY', findingsCount: 22, healthStatus: 'HEALTHY' },
-      },
-      {
-        id: 'SOURCES',
-        title: '3. Zdroje & Dokumentace',
-        subtitle: 'Verifikována SSOT složka docs/audit a DB query cache',
-        status: 'COMPLETED',
-        latencyMs: 18,
-        details: { markdownSource: 'docs/audit/AUDIT_REGISTRY.md', dbCacheAvailable: true },
-      },
-      {
-        id: 'SANITIZER',
-        title: '4. 0-PII Sanitizátor',
-        subtitle: 'Maskováno 0 PII položek, všechny klíče redikovány',
-        status: 'COMPLETED',
-        latencyMs: 5,
-        details: { sanitizedFields: 18, piiLeaksDetected: 0 },
-      },
-      {
-        id: 'PERMISSION_INTERSECTION',
-        title: '5. Capability Intersection',
-        subtitle: 'User ∩ Sofie = [audit.run, findings.view, actions.propose]',
-        status: 'COMPLETED',
-        latencyMs: 8,
-        details: { effectiveCapabilities: ['audit.run', 'findings.view', 'actions.propose'] },
-      },
-      {
-        id: 'AI_PROVIDER',
-        title: '6. AI Provider Selection',
-        subtitle: 'Vybrán primární provider Gemini 2.5 Flash (Latency 480ms)',
-        status: 'COMPLETED',
-        latencyMs: 480,
-        details: { primaryProvider: 'gemini-1.5-flash', activeProvider: 'gemini-1.5-flash', fallbackUsed: false },
-      },
-      {
-        id: 'EVIDENCE',
-        title: '7. Vyhodnocení Evidenci',
-        subtitle: 'Analyzováno 5 zjištění, z toho 0 P0 a 1 P1',
-        status: 'COMPLETED',
-        latencyMs: 32,
-        details: { findingsEvaluated: 5, criticalFindings: 0 },
-      },
-      {
-        id: 'RECOMMENDATION',
-        title: '8. AI_RECOMMENDATION',
-        subtitle: 'Zod vyvalidoval výstup. Důvěryhodnost: AI_RECOMMENDATION',
-        status: 'COMPLETED',
-        latencyMs: 14,
-        details: { zodValidated: true, trustLevel: 'AI_RECOMMENDATION' },
-      },
-      {
-        id: 'CONTROL_PLANE_DRAFT',
-        title: '9. Control Plane Návrh',
-        subtitle: 'Vytvořen návrh akce pro opravu v režimu DRAFT',
-        status: 'COMPLETED',
-        latencyMs: 22,
-        details: { status: 'PLAN_CREATED', proposedActionId: 'cpa-baseline-001' },
-      },
-      {
-        id: 'HUMAN_APPROVAL_GATE',
-        title: '10. Human Approval Gate',
-        subtitle: 'Vyžadováno schválení SUPER_ADMINem. Release Gate nedotčen.',
-        status: 'COMPLETED',
-        latencyMs: 2,
-        details: { requiresHumanApproval: true, approvalLevel: 'SUPER_ADMIN' },
-      },
-    ];
-
-    return {
-      id: 'trace-baseline-001',
-      agentId: 'agent-orion-qa-v1',
-      trustLevel: 'AI_RECOMMENDATION',
-      timestamp: new Date().toISOString(),
-      actor: {
-        email: 'admin@dev3.cz',
-        role: 'SUPER_ADMIN',
-      },
-      scope: 'REGISTRY',
-      status: 'COMPLETED',
-      currentStepId: 'HUMAN_APPROVAL_GATE',
-      totalLatencyMs: 646,
-      provider: {
-        primary: 'gemini-1.5-flash',
-        active: 'gemini-1.5-flash',
-        fallbackUsed: false,
-        model: 'gemini-1.5-flash',
-      },
-      telemetry: {
-        promptTokens: 1420,
-        completionTokens: 410,
-        totalTokens: 1830,
-        estimatedCostUsd: 0.00052,
-      },
-      effectiveCapabilities: ['audit.run', 'findings.view', 'actions.propose'],
-      sanitized: true,
-      steps: defaultSteps,
-      recommendationSummary: 'Systémový audit nenalezl žádné kritické P0 blokující chyby. Všechna doporučení jsou vytvořena jako DRAFT návrhy.',
-      proposedActionId: 'cpa-baseline-001',
-    };
-  }
 }

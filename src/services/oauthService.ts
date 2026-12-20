@@ -89,8 +89,11 @@ export class OAuthService {
       || !crypto.timingSafeEqual(Buffer.from(payload.nonce), Buffer.from(expectedNonce))) {
       throw new Error('Google ID token má neplatný OIDC nonce.');
     }
-    if (!payload.sub || typeof payload.iat !== 'number') {
-      throw new Error('Google ID token nemá povinné claimy (sub/iat).');
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (!payload.sub || typeof payload.iat !== 'number' || !Number.isFinite(payload.iat)
+      || payload.iat > nowSec + 60 || payload.iat < nowSec - 24 * 60 * 60
+      || typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) {
+      throw new Error('Google ID token nemá povinné claimy (sub/iat/exp) nebo je iat mimo povolené okno.');
     }
     if (!payload.email_verified) {
       throw new Error('Google email is not verified.');

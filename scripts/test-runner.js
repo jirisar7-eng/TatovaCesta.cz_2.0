@@ -106,6 +106,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/nocni-smena-qa-rbac-inventura.test.ts'], name: 'Nocni smena: QA jen dokonceny beh, inventura admin API RBAC, ControlPlane fail-closed' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/microsoft-oauth-podpis-inventura-route.test.ts'], name: 'Audit 16 P1: Microsoft OAuth podpis JWKS a issuer, inventura router.route' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/oidc-nonce-claimy-placeholdery.test.ts'], name: 'OIDC nonce, povinne claimy, discovery issuer, QA placeholdery pryc' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/google-iat-falesna-data.test.ts'], name: 'Google iat hranice, zadny vymy sleny audit trace ani telemetrie' }
 ];
 
 let failed = false;
