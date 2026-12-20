@@ -74,9 +74,9 @@ export const AiControlHeader: React.FC<{ c: AiControlCenterState }> = ({ c }) =>
             <div className="text-lg font-extrabold text-indigo-400 mt-0.5">{stats?.totalCalls || 0}</div>
           </div>
           <div className="bg-slate-800/40 p-3 rounded-xl border border-slate-800">
-            <span className="text-[10px] uppercase font-bold text-slate-400">Průměrná Latence P95</span>
+            <span className="text-[10px] uppercase font-bold text-slate-400">Nejvyšší P95 providerů</span>
             <div className="text-lg font-extrabold text-amber-400 mt-0.5">
-              {stats?.providers && Object.values(stats.providers).some((p: any) => p.p95LatencyMs != null) ? `${Math.max(...Object.values(stats.providers).map((p: any) => p.p95LatencyMs).filter((v: any) => v != null))} ms` : '—'}
+              {(() => { const active = stats?.providers ? Object.values(stats.providers).filter((p: any) => p.requestCount > 0) : []; return active.length > 0 && active.every((p: any) => p.p95LatencyMs != null) ? `${Math.max(...active.map((p: any) => p.p95LatencyMs))} ms` : '—'; })()}
             </div>
           </div>
           <div className="bg-slate-800/40 p-3 rounded-xl border border-slate-800">

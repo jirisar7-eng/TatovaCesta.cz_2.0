@@ -108,7 +108,7 @@ export const MailcowModals: React.FC<{ mailcow: MailcowState }> = ({ mailcow }) 
                       {healthInfo.apiKeyConfigured ? 'Nakonfigurován' : 'NENÍ nakonfigurován'}
                     </span>
                   </div>
-                  {healthInfo.latencyMs !== undefined && (
+                  {healthInfo.latencyMs != null && (
                     <div className="flex justify-between">
                       <span className="text-slate-500">Odezva (latence):</span>
                       <span className="text-slate-800">{healthInfo.latencyMs} ms</span>

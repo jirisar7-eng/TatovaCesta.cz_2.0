@@ -86,14 +86,14 @@ export const TelemetryTab: React.FC<{ c: AiControlCenterState }> = ({ c }) => {
                           {m.modelName}
                         </td>
                         <td className="p-3">
-                          <span className="font-bold text-slate-200">{tel?.totalRequests || m.stats?.requestCount || 0}</span>
+                          <span className="font-bold text-slate-200">{tel ? tel.totalRequests : '—'}</span>
                           {' / '}
                           <span className={tel?.totalErrors ? 'text-rose-400 font-bold' : 'text-slate-400'}>
-                            {tel?.totalErrors || 0}
+                            {tel ? tel.totalErrors : '—'}
                           </span>
                         </td>
                         <td className="p-3 font-mono">
-                          {(tel?.avgLatencyMs ?? m.stats?.avgLatencyMs) == null ? '—' : `${tel?.avgLatencyMs ?? m.stats?.avgLatencyMs}ms`} / {tel?.p95LatencyMs == null ? '—' : `${tel.p95LatencyMs}ms`}
+                          {tel?.avgLatencyMs == null ? '—' : `${tel.avgLatencyMs}ms`} / {tel?.p95LatencyMs == null ? '—' : `${tel.p95LatencyMs}ms`}
                         </td>
                         <td className="p-3">
                           <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-mono">
@@ -110,7 +110,7 @@ export const TelemetryTab: React.FC<{ c: AiControlCenterState }> = ({ c }) => {
                           </span>
                         </td>
                         <td className="p-3 text-right font-mono text-emerald-400 font-bold">
-                          {(tel?.totalCostUsd ?? m.stats?.estimatedCostUsd) == null ? '—' : `$${(tel?.totalCostUsd ?? m.stats?.estimatedCostUsd).toFixed(6)}`}
+                          {tel?.totalCostUsd == null ? '—' : `$${tel.totalCostUsd.toFixed(6)}`}
                         </td>
                       </tr>
                     );

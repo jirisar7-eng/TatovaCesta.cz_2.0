@@ -776,7 +776,7 @@ export class AiModelRegistryService {
   }
 
   public async triggerHealthCheck(providerKey?: string, modelId?: string) {
-    const results: Array<{ target: string; status: 'OK' | 'DEGRADED' | 'FAILED'; latencyMs: number; message: string }> = [];
+    const results: Array<{ target: string; status: 'OK' | 'DEGRADED' | 'FAILED'; latencyMs: number | null; message: string }> = [];
 
     const providers = await prisma.aiProvider.findMany({
       where: providerKey ? { key: providerKey } : {},
@@ -787,7 +787,7 @@ export class AiModelRegistryService {
       return [{
         target: 'registry',
         status: 'FAILED' as const,
-        latencyMs: 0,
+        latencyMs: null,
         message: providerKey
           ? `Provider '${providerKey}' v registru neexistuje.`
           : 'AI registr je prázdný. Katalog se doplní při startu serveru nebo tlačítkem synchronizace.',
@@ -799,7 +799,7 @@ export class AiModelRegistryService {
         results.push({
           target: `provider:${p.key}`,
           status: 'DEGRADED',
-          latencyMs: 0,
+          latencyMs: null,
           message: `Provider '${p.name}' je vypnutý v konfiguraci.`
         });
         continue;
@@ -808,7 +808,7 @@ export class AiModelRegistryService {
         results.push({
           target: `provider:${p.key}`,
           status: 'FAILED',
-          latencyMs: 0,
+          latencyMs: null,
           message: `Provider '${p.name}' je zapnutý, ale na serveru pro něj není nakonfigurován API klíč.`
         });
         continue;
@@ -818,7 +818,7 @@ export class AiModelRegistryService {
       results.push({
         target: `provider:${p.key}`,
         status: 'DEGRADED',
-        latencyMs: 0,
+        latencyMs: null,
         message: `Provider '${p.name}': API klíč je nakonfigurován, spojení nebylo tímto testem ověřeno (${p.models.filter(m => m.enabled).length}/${p.models.length} modelů aktivních).`
       });
     }

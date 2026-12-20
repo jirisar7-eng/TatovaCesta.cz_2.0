@@ -102,15 +102,19 @@ export class AiTelemetryService {
       const totalFallbacks = metrics.reduce((acc, m) => acc + m.fallbacksCount, 0);
       const totalCostUsd = sumKnown(metrics.map(m => m.estimatedCostUsd));
 
-      const latencies = metrics
-        .map(m => m.latencyMs)
-        .filter((v): v is number => v !== null && Number.isFinite(v))
-        .sort((a, b) => a - b);
-      const avgLatencyMs = latencies.length > 0
+      // Průměr/p95 jen z úplné sady: jediná neznámá, neplatná nebo
+      // agregovaná (requestCount != 1) latence znehodnotí výsledek na null,
+      // jinak by částečný vzorek vypadal jako naměřený celek.
+      const latencyComplete = metrics.length > 0 && metrics.every(m =>
+        m.requestCount === 1 && m.latencyMs !== null && Number.isFinite(m.latencyMs) && m.latencyMs >= 0);
+      const latencies = latencyComplete
+        ? metrics.map(m => m.latencyMs as number).sort((a, b) => a - b)
+        : [];
+      const avgLatencyMs = latencyComplete
         ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length)
         : null;
-      const p95Idx = Math.floor(latencies.length * 0.95);
-      const p95LatencyMs = latencies.length > 0 ? latencies[p95Idx] : null;
+      const p95Idx = Math.ceil(latencies.length * 0.95) - 1;
+      const p95LatencyMs = latencyComplete ? latencies[Math.max(0, p95Idx)] : null;
 
       const latestMetric = metrics[metrics.length - 1];
       const isGoogleGemini = providerKey === 'gemini';

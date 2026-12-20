@@ -74,7 +74,7 @@ export async function pushReportToNotionImpl(report: VpsDiagnosticReport): Promi
           rich_text: [
             {
               text: {
-                content: `${statusEmoji} STAV: ${report.overallStatus} | Host: ${report.host.hostname} | Uptime: ${report.host.uptimeFormatted}\nRAM: ${report.host.ramUsagePercent}% (${report.host.usedRamMb}/${report.host.totalRamMb} MB) | DB: ${report.database.connected ? `OK (${report.database.latencyMs}ms)` : 'OFFLINE'} | Kontejnery: ${report.docker.runningContainers}/${report.docker.containersCount} | Migrace: ${report.prismaMigrations.appliedMigrationsCount}/${report.prismaMigrations.localMigrationsCount}`,
+                content: `${statusEmoji} STAV: ${report.overallStatus} | Host: ${report.host.hostname} | Uptime: ${report.host.uptimeFormatted}\nRAM: ${report.host.ramUsagePercent}% (${report.host.usedRamMb}/${report.host.totalRamMb} MB) | DB: ${report.database.connected ? `OK (${report.database.latencyMs == null ? 'latence neznámá' : `${report.database.latencyMs}ms`})` : 'OFFLINE'} | Kontejnery: ${report.docker.runningContainers}/${report.docker.containersCount} | Migrace: ${report.prismaMigrations.appliedMigrationsCount}/${report.prismaMigrations.localMigrationsCount}`,
               },
             },
           ],

@@ -55,10 +55,12 @@ class AIStatsManager {
   }
 
   private initDefaultProviders(): void {
+    // Před prvním skutečným voláním model neznáme; konkrétní název by
+    // v telemetrii vypadal jako doložený, i když nic neproběhlo.
     const defaultProviders = [
-      { name: 'gemini', model: 'gemini-1.5-flash' },
-      { name: 'grok', model: 'grok-2' },
-      { name: 'groq', model: 'llama-3.3-70b-versatile' }
+      { name: 'gemini', model: 'NOT_VERIFIED' },
+      { name: 'grok', model: 'NOT_VERIFIED' },
+      { name: 'groq', model: 'NOT_VERIFIED' }
     ];
 
     for (const p of defaultProviders) {
@@ -200,13 +202,17 @@ class AIStatsManager {
         ? null
         : this.estimatedCostUsd + costResult.cost;
 
-      // Calculate provider latencies from circular buffer
+      // Průměr/p95 jen z úplné historie providera: neznámá/neplatná latence
+      // nebo záznam vytlačený z kruhového bufferu znamená null, ne částečný
+      // vzorek vydávaný za celek.
       const providerHistory = this.callHistory.filter(h => h.provider === provider);
-      const latencies = providerHistory
-        .map(h => h.latencyMs)
-        .filter((v): v is number => v !== null && Number.isFinite(v));
+      const latencyComplete = providerHistory.length === stats.requestCount
+        && providerHistory.every(h => h.latencyMs !== null && Number.isFinite(h.latencyMs) && h.latencyMs >= 0);
+      const latencies = latencyComplete
+        ? providerHistory.map(h => h.latencyMs as number)
+        : [];
 
-      if (latencies.length > 0) {
+      if (latencyComplete) {
         const sum = latencies.reduce((a, b) => a + b, 0);
         stats.avgLatencyMs = Math.round(sum / latencies.length);
         const p95 = calculateP95(latencies);

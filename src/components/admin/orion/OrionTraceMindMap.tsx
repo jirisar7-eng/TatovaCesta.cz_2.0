@@ -191,7 +191,7 @@ export const OrionTraceMindMap: React.FC<OrionTraceMindMapProps> = ({
                 <div className="mt-4 pt-2.5 border-t border-slate-900/10 flex items-center justify-between text-[10px] font-mono opacity-90">
                   <span className="flex items-center gap-1 font-semibold">
                     <StatusIcon className="w-3.5 h-3.5" />
-                    {step.latencyMs !== undefined ? `${step.latencyMs} ms` : '—'}
+                    {step.latencyMs == null ? '—' : `${step.latencyMs} ms`}
                   </span>
                   <span className="font-bold underline group-hover:translate-x-0.5 transition-transform">
                     Detail →

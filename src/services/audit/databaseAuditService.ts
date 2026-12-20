@@ -59,7 +59,7 @@ export class DatabaseAuditService {
           sessionUser: 'UNKNOWN',
           encoding: 'UNKNOWN',
           timezone: 'UNKNOWN',
-          latencyMs: -1,
+          latencyMs: null,
         },
         schemaParity: this.getEmptySchemaParity(),
         tableMetrics: [],
@@ -100,7 +100,7 @@ export class DatabaseAuditService {
           sessionUser: 'UNKNOWN',
           encoding: 'UNKNOWN',
           timezone: 'UNKNOWN',
-          latencyMs: -1,
+          latencyMs: null,
         },
         schemaParity: this.getEmptySchemaParity(),
         tableMetrics: [],
@@ -147,7 +147,7 @@ export class DatabaseAuditService {
         sessionUser: 'UNKNOWN',
         encoding: 'UNKNOWN',
         timezone: 'UNKNOWN',
-        latencyMs: -1,
+        latencyMs: null,
       };
       schemaParity = this.getEmptySchemaParity();
     }

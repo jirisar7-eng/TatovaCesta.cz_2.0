@@ -59,7 +59,7 @@ export interface PostgresIdentityReport {
   encoding: string;
   timezone: string;
   serverVersionNum?: number;
-  latencyMs: number;
+  latencyMs: number | null;
 }
 
 export interface SchemaParityReport {

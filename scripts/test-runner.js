@@ -108,6 +108,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/oidc-nonce-claimy-placeholdery.test.ts'], name: 'OIDC nonce, povinne claimy, discovery issuer, QA placeholdery pryc' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/google-iat-falesna-data.test.ts'], name: 'Google iat hranice, zadny vymy sleny audit trace ani telemetrie' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/telemetrie-null-success-iat-runtime.test.ts'], name: 'Telemetrie null misto nuly, skutecny success, ACTIVE krok, iat runtime' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/latence-uplna-sada-falesna-data.test.ts'], name: 'Latence jen z uplne sady, zadna falesna data v telemetrii' }
 ];
 
 let failed = false;

@@ -88,7 +88,7 @@ export const OrionTraceDetailDrawer: React.FC<OrionTraceDetailDrawerProps> = ({
               </span>
               <span className="text-sm font-black font-mono text-slate-900 flex items-center gap-1.5">
                 <Clock className="w-4 h-4 text-purple-600" />
-                {step.latencyMs !== undefined ? `${step.latencyMs} ms` : 'N/A'}
+                {step.latencyMs == null ? 'N/A' : `${step.latencyMs} ms`}
               </span>
             </div>
 

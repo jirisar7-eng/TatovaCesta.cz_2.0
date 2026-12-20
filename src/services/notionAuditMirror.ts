@@ -116,7 +116,7 @@ export class NotionAuditMirrorService {
             type: 'bulleted_list_item',
             bulleted_list_item: {
               rich_text: [
-                { text: { content: `[${step.status}] ${step.title}: ${step.subtitle} (${step.latencyMs || 0}ms)` } },
+                { text: { content: `[${step.status}] ${step.title}: ${step.subtitle} (${step.latencyMs == null ? 'latence neznámá' : `${step.latencyMs}ms`})` } },
               ],
             },
           })),

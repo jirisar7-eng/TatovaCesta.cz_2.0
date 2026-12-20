@@ -241,7 +241,7 @@ export const OrionAssistantPanel: React.FC<OrionAssistantPanelProps> = ({
                 Výsledek analýzy
               </span>
               <span className="text-xs font-mono text-slate-500">
-                Model: {analysis.metadata?.model || 'gemini-3.7-flash'} | Latence: {analysis.metadata?.latencyMs || 0}ms
+                Model: {analysis.metadata?.model || 'NOT_VERIFIED'} | Latence: {analysis.metadata?.latencyMs == null ? '—' : `${analysis.metadata.latencyMs}ms`}
               </span>
             </div>
             <div className="text-xs text-slate-400">

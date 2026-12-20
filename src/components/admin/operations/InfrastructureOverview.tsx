@@ -233,7 +233,7 @@ export const InfrastructureOverview: React.FC = () => {
             </div>
             <div className="flex justify-between">
               <span className="text-slate-500">Odezva (SELECT 1):</span>
-              <span className="font-mono font-bold">{data.postgresql.latencyMs !== undefined ? `${data.postgresql.latencyMs} ms` : 'N/A'}</span>
+              <span className="font-mono font-bold">{data.postgresql.latencyMs == null ? 'N/A' : `${data.postgresql.latencyMs} ms`}</span>
             </div>
             <p className="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg leading-tight">
               {data.postgresql.details}

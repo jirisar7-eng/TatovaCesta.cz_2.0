@@ -269,7 +269,7 @@ export async function collectDiagnosticReportImpl(options?: {
   }
 
   const summaryHeadline = `[${overallStatus}] DEV3 VPS Diagnostika (${localFormattedDate}) | RAM: ${ramUsagePercent}% | DB: ${
-    postgresRes.connected ? `OK (${postgresRes.latencyMs || 0}ms)` : 'OFFLINE'
+    postgresRes.connected ? `OK (${postgresRes.latencyMs == null ? 'latence neznámá' : `${postgresRes.latencyMs}ms`})` : 'OFFLINE'
   } | Kontejnery: ${dockerRes.runningContainers}/${dockerRes.containersCount} | Migrace: ${prismaRes.appliedMigrationsCount}/${prismaRes.localMigrationsCount}`;
 
   // Security Audit Check
