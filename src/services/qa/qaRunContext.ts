@@ -3,6 +3,8 @@
 // metriky/skóre doplňoval vymyšlenými hodnotami (stránky 10, skóre 100…).
 // Nově: co běh neuvádí, je null / UNKNOWN — žádná falešná čísla pro AI.
 // Nedokončený běh nemá skóre, i kdyby starý záznam nesl výchozí 100.
+// Dokončený je jen běh s explicitním statusem COMPLETED; chybějící,
+// neznámý ani jinak zapsaný status znamená null, ne předpoklad úspěchu.
 
 const num = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v) ? v : null;
@@ -12,45 +14,46 @@ export function latestCompletedRun(runs: any[]): any | null {
 }
 
 export function buildQaRunAnalysisInput(latestRun: any) {
-  const counts = latestRun?.stats?.counts || latestRun?.counts || {};
-  const completed = !latestRun?.status || latestRun.status === 'COMPLETED';
-  const scores = completed ? (latestRun?.stats?.scores || latestRun?.scores || {}) : {};
+  const completed = latestRun?.status === 'COMPLETED';
+  const run = completed ? latestRun : null;
+  const counts = run?.stats?.counts || run?.counts || {};
+  const scores = run?.stats?.scores || run?.scores || {};
   return {
-    commitSha: latestRun?.commitSha || 'UNKNOWN',
-    branch: latestRun?.branch || 'UNKNOWN',
-    environment: latestRun?.environment || 'UNKNOWN',
+    commitSha: run?.commitSha || 'UNKNOWN',
+    branch: run?.branch || 'UNKNOWN',
+    environment: run?.environment || 'UNKNOWN',
     metrics: {
-      pages: num(latestRun?.pagesScanned),
-      routes: num(latestRun?.routesScanned),
-      components: num(latestRun?.componentsScanned),
-      buttons: num(latestRun?.buttonsScanned),
-      links: num(latestRun?.linksScanned),
-      forms: num(latestRun?.formsScanned),
-      apiEndpoints: num(latestRun?.apiEndpointsScanned),
-      prismaModels: num(latestRun?.prismaModelsScanned),
-      e2eTests: num(latestRun?.e2eTestsScanned),
+      pages: num(run?.pagesScanned),
+      routes: num(run?.routesScanned),
+      components: num(run?.componentsScanned),
+      buttons: num(run?.buttonsScanned),
+      links: num(run?.linksScanned),
+      forms: num(run?.formsScanned),
+      apiEndpoints: num(run?.apiEndpointsScanned),
+      prismaModels: num(run?.prismaModelsScanned),
+      e2eTests: num(run?.e2eTestsScanned),
     },
     scores: {
-      functional: num(scores.functional ?? (completed ? latestRun?.functionalScore : null)),
-      security: num(scores.security ?? (completed ? latestRun?.securityScore : null)),
-      api: num(scores.api ?? (completed ? latestRun?.apiScore : null)),
-      persistence: num(scores.persistence ?? (completed ? latestRun?.persistenceScore : null)),
-      e2e: num(scores.e2e ?? (completed ? latestRun?.e2eScore : null)),
-      overall: num(scores.overall ?? (completed ? latestRun?.overallScore : null)),
+      functional: num(scores.functional ?? run?.functionalScore),
+      security: num(scores.security ?? run?.securityScore),
+      api: num(scores.api ?? run?.apiScore),
+      persistence: num(scores.persistence ?? run?.persistenceScore),
+      e2e: num(scores.e2e ?? run?.e2eScore),
+      overall: num(scores.overall ?? run?.overallScore),
     },
     counts: {
-      pass: num(counts.pass ?? latestRun?.passCount),
-      fail: num(counts.fail ?? latestRun?.failCount),
+      pass: num(counts.pass ?? run?.passCount),
+      fail: num(counts.fail ?? run?.failCount),
       partial: num(counts.partial),
       notTested: num(counts.notTested),
-      p0: num(counts.p0 ?? latestRun?.p0Count),
-      p1: num(counts.p1 ?? latestRun?.p1Count),
-      p2: num(counts.p2 ?? latestRun?.p2Count),
-      p3: num(counts.p3 ?? latestRun?.p3Count),
-      discovered: counts.discovered,
-      tested: counts.tested,
-      verifiedSkipped: counts.verifiedSkipped,
+      p0: num(counts.p0 ?? run?.p0Count),
+      p1: num(counts.p1 ?? run?.p1Count),
+      p2: num(counts.p2 ?? run?.p2Count),
+      p3: num(counts.p3 ?? run?.p3Count),
+      discovered: num(counts.discovered),
+      tested: num(counts.tested),
+      verifiedSkipped: num(counts.verifiedSkipped),
     },
-    findings: latestRun?.findings || [],
+    findings: run?.findings || [],
   };
 }

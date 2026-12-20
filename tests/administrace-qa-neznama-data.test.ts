@@ -47,6 +47,24 @@ test('nedokončený QA běh se nebere jako poslední výsledek ani pro AI', () =
   const input = buildQaRunAnalysisInput(running);
   assert.deepEqual(Object.values(input.scores), [null, null, null, null, null, null]);
   assert.deepEqual(Object.values(input.metrics), [null, null, null, null, null, null, null, null, null]);
+  // Chybějící, neznámý ani jinak zapsaný status není dokončený běh:
+  // staré skóre 100, počty ani nálezy nesmí projít do AI analýzy.
+  for (const status of [undefined, null, '', 'UNKNOWN', 'completed', 'COMPLETED ']) {
+    const stale: any = {
+      status, overallScore: 100, functionalScore: 100, verdict: 'PRODUCTION READY',
+      commitSha: 'main-HEAD', pagesScanned: 10, passCount: 5, failCount: 0,
+      stats: { scores: { overall: 100 }, counts: { pass: 5, fail: 0, discovered: 5 } },
+      findings: [{ id: 'stale' }],
+    };
+    if (status === undefined) delete stale.status;
+    assert.equal(latestCompletedRun([stale]), null);
+    const staleInput = buildQaRunAnalysisInput(stale);
+    assert.equal(staleInput.commitSha, 'UNKNOWN');
+    assert.deepEqual(Object.values(staleInput.scores), [null, null, null, null, null, null]);
+    assert.deepEqual(Object.values(staleInput.metrics), [null, null, null, null, null, null, null, null, null]);
+    assert.ok(Object.values(staleInput.counts).every((v) => v === null));
+    assert.deepEqual(staleInput.findings, []);
+  }
   assert.equal(computeDeterministicVerdict({
     pass: null, fail: 0, partial: 0, notTested: 0, p0: 0, p1: 0, p2: 0, p3: 0,
   }), 'NOT PRODUCTION READY');

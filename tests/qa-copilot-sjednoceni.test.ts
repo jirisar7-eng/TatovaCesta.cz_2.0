@@ -62,6 +62,7 @@ test('vstup AI analýzy nevymýšlí metriky ani skóre', () => {
   assert.deepEqual(Object.values(empty.scores), [null, null, null, null, null, null]);
 
   const real = buildQaRunAnalysisInput({
+    status: 'COMPLETED',
     commitSha: 'abc123', branch: 'main', environment: 'production',
     pagesScanned: 42, buttonsScanned: 7, overallScore: 81,
     stats: { counts: { pass: 10, fail: 2, p1: 1 }, scores: { security: 90 } },
