@@ -16,10 +16,10 @@ export interface ProviderData {
     successCount: number;
     failureCount: number;
     errorRate: number;
-    avgLatencyMs: number;
-    p95LatencyMs: number;
-    totalTokens: number;
-    estimatedCostUsd: number;
+    avgLatencyMs: number | null;
+    p95LatencyMs: number | null;
+    totalTokens: number | null;
+    estimatedCostUsd: number | null;
     telemetryStatus: string;
   };
   updatedAt: string;
@@ -64,8 +64,8 @@ export interface ModelData {
   stats: {
     requestCount: number;
     fallbackCount: number;
-    avgLatencyMs: number;
-    estimatedCostUsd: number;
+    avgLatencyMs: number | null;
+    estimatedCostUsd: number | null;
   };
 }
 

@@ -528,8 +528,8 @@ export class AiModelRegistryService {
           requestCount: 0,
           successCount: 0,
           failureCount: 0,
-          avgLatencyMs: 0,
-          p95LatencyMs: 0,
+          avgLatencyMs: null,
+          p95LatencyMs: null,
           totalTokens: 0,
           estimatedCostUsd: 0,
           status: 'IDLE'
@@ -646,7 +646,7 @@ export class AiModelRegistryService {
           stats: {
             requestCount: isMatched ? pStats.requestCount : 0,
             fallbackCount: isMatched ? pStats.fallbackCount : 0,
-            avgLatencyMs: isMatched ? pStats.avgLatencyMs : 0,
+            avgLatencyMs: isMatched ? pStats.avgLatencyMs : null,
             estimatedCostUsd: isMatched ? pStats.estimatedCostUsd : 0
           }
         };

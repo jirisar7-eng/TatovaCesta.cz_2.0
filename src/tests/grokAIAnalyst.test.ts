@@ -141,8 +141,8 @@ async function runTests() {
   aiStatsManager.setQuotaLimit(2);
 
   // Record 2 calls to hit the quota limit of 2
-  aiStatsManager.recordCall('grok', 100, 100);
-  aiStatsManager.recordCall('grok', 100, 100);
+  aiStatsManager.recordCall('grok', 100, 100, true);
+  aiStatsManager.recordCall('grok', 100, 100, true);
 
   assert.strictEqual(aiStatsManager.isQuotaExceeded(), true, 'Quota should be exceeded after 2 calls');
 

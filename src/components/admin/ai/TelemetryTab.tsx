@@ -11,7 +11,7 @@ export const TelemetryTab: React.FC<{ c: AiControlCenterState }> = ({ c }) => {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
               <h3 className="font-bold text-base text-slate-100">Naměřená Telemetrie a Spotřeba</h3>
-              <p className="text-xs text-slate-400">Spotřeba tokenů, latence a chybovost podle modelů. Počítá se jen od posledního startu serveru (data jsou v paměti); 0 znamená, že od startu nebylo zaznamenáno žádné volání přes tento server.</p>
+              <p className="text-xs text-slate-400">Spotřeba tokenů, latence a chybovost podle modelů. Počítá se jen od posledního startu serveru (data jsou v paměti); 0 znamená, že od startu nebylo zaznamenáno žádné volání přes tento server; — znamená neznámou hodnotu.</p>
             </div>
             <div className="flex items-center gap-2">
               <span className="px-3 py-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full text-xs font-bold">
@@ -34,25 +34,25 @@ export const TelemetryTab: React.FC<{ c: AiControlCenterState }> = ({ c }) => {
             <div className="p-4 bg-slate-950 rounded-xl border border-slate-800">
               <span className="text-xs text-slate-400 block font-semibold">Prompt Tokeny</span>
               <p className="text-xl font-extrabold text-slate-100 mt-1">
-                {stats?.tokenUsage?.promptTokens?.toLocaleString() || 0}
+                {stats?.tokenUsage?.promptTokens?.toLocaleString() ?? '—'}
               </p>
             </div>
             <div className="p-4 bg-slate-950 rounded-xl border border-slate-800">
               <span className="text-xs text-slate-400 block font-semibold">Completion Tokeny</span>
               <p className="text-xl font-extrabold text-slate-100 mt-1">
-                {stats?.tokenUsage?.completionTokens?.toLocaleString() || 0}
+                {stats?.tokenUsage?.completionTokens?.toLocaleString() ?? '—'}
               </p>
             </div>
             <div className="p-4 bg-slate-950 rounded-xl border border-slate-800">
               <span className="text-xs text-slate-400 block font-semibold">Celkem Tokenů</span>
               <p className="text-xl font-extrabold text-indigo-400 mt-1">
-                {stats?.tokenUsage?.totalTokens?.toLocaleString() || 0}
+                {stats?.tokenUsage?.totalTokens?.toLocaleString() ?? '—'}
               </p>
             </div>
             <div className="p-4 bg-slate-950 rounded-xl border border-slate-800">
               <span className="text-xs text-slate-400 block font-semibold">Odhadované Náklady</span>
               <p className="text-xl font-extrabold text-sky-400 mt-1">
-                ${stats?.estimatedCostUsd?.toFixed(6) || '0.000000'}
+                {stats?.estimatedCostUsd == null ? '—' : `$${stats.estimatedCostUsd.toFixed(6)}`}
               </p>
             </div>
           </div>
@@ -93,7 +93,7 @@ export const TelemetryTab: React.FC<{ c: AiControlCenterState }> = ({ c }) => {
                           </span>
                         </td>
                         <td className="p-3 font-mono">
-                          {tel?.avgLatencyMs || m.stats?.avgLatencyMs || 0}ms / {tel?.p95LatencyMs || 0}ms
+                          {(tel?.avgLatencyMs ?? m.stats?.avgLatencyMs) == null ? '—' : `${tel?.avgLatencyMs ?? m.stats?.avgLatencyMs}ms`} / {tel?.p95LatencyMs == null ? '—' : `${tel.p95LatencyMs}ms`}
                         </td>
                         <td className="p-3">
                           <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-mono">
@@ -110,7 +110,7 @@ export const TelemetryTab: React.FC<{ c: AiControlCenterState }> = ({ c }) => {
                           </span>
                         </td>
                         <td className="p-3 text-right font-mono text-emerald-400 font-bold">
-                          ${tel?.totalCostUsd?.toFixed(6) || m.stats?.estimatedCostUsd?.toFixed(6) || '0.000000'}
+                          {(tel?.totalCostUsd ?? m.stats?.estimatedCostUsd) == null ? '—' : `$${(tel?.totalCostUsd ?? m.stats?.estimatedCostUsd).toFixed(6)}`}
                         </td>
                       </tr>
                     );

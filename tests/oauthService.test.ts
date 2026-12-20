@@ -31,7 +31,7 @@ describe('OAuthService.exchangeGoogleCode', () => {
     // Setup mock verifyIdToken to succeed
     const mockVerifyIdToken = vi.fn().mockResolvedValue({
       getPayload: () => ({
-        sub: '12345', nonce: 'nonce-test', iat: 1700000000,
+        sub: '12345', nonce: 'nonce-test', iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 3600,
         email: 'test@example.com',
         email_verified: true,
         name: 'Test User',

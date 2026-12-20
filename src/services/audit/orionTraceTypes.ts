@@ -43,10 +43,10 @@ export interface OrionTraceRecord {
     model: string;
   };
   telemetry: {
-    promptTokens: number;
-    completionTokens: number;
-    totalTokens: number;
-    estimatedCostUsd: number;
+    promptTokens: number | null;
+    completionTokens: number | null;
+    totalTokens: number | null;
+    estimatedCostUsd: number | null;
   };
   effectiveCapabilities: string[];
   sanitized: boolean;

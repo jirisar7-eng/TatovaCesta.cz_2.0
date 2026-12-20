@@ -18,8 +18,8 @@ export function calculateEstimatedCost(
   return { cost: Number(cost.toFixed(6)), costStatus: 'ESTIMATED' };
 }
 
-export function calculateP95(latencies: number[]): number {
-  if (!latencies || latencies.length === 0) return 0;
+export function calculateP95(latencies: number[]): number | null {
+  if (!latencies || latencies.length === 0) return null;
   const sorted = [...latencies].sort((a, b) => a - b);
   const index = Math.ceil(0.95 * sorted.length) - 1;
   return sorted[Math.max(0, index)];
@@ -29,9 +29,10 @@ class AIStatsManager {
   private totalCalls = 0;
   private cacheHits = 0;
   private skipped = 0;
-  private promptTokens = 0;
-  private completionTokens = 0;
-  private estimatedCostUsd = 0;
+  // null = aspoň jedno volání hodnotu nedodalo; součet by jinak lhal jako nula/částečný.
+  private promptTokens: number | null = 0;
+  private completionTokens: number | null = 0;
+  private estimatedCostUsd: number | null = 0;
   private lastCallAt: string | null = null;
   private skippedReasons: Record<string, number> = {};
 
@@ -70,8 +71,8 @@ class AIStatsManager {
           failureCount: 0,
           timeoutCount: 0,
           fallbackCount: 0,
-          avgLatencyMs: 0,
-          p95LatencyMs: 0,
+          avgLatencyMs: null,
+          p95LatencyMs: null,
           promptTokens: 0,
           completionTokens: 0,
           totalTokens: 0,
@@ -89,7 +90,7 @@ class AIStatsManager {
     model: string;
     promptTokens?: number | null;
     completionTokens?: number | null;
-    latencyMs: number;
+    latencyMs: number | null;
     success: boolean;
     isTimeout?: boolean;
     isFallback?: boolean;
@@ -141,8 +142,8 @@ class AIStatsManager {
           failureCount: 0,
           timeoutCount: 0,
           fallbackCount: 0,
-          avgLatencyMs: 0,
-          p95LatencyMs: 0,
+          avgLatencyMs: null,
+          p95LatencyMs: null,
           promptTokens: 0,
           completionTokens: 0,
           totalTokens: 0,
@@ -172,24 +173,16 @@ class AIStatsManager {
         stats.fallbackCount += 1;
       }
 
-      // Compute Tokens
-      if (promptTokens !== null && promptTokens !== undefined) {
-        stats.promptTokens = (stats.promptTokens || 0) + promptTokens;
-        this.promptTokens += promptTokens;
-      } else {
-        if (stats.promptTokens === 0 && stats.requestCount === 1) {
-          stats.promptTokens = null;
-        }
-      }
-
-      if (completionTokens !== null && completionTokens !== undefined) {
-        stats.completionTokens = (stats.completionTokens || 0) + completionTokens;
-        this.completionTokens += completionTokens;
-      } else {
-        if (stats.completionTokens === 0 && stats.requestCount === 1) {
-          stats.completionTokens = null;
-        }
-      }
+      // Compute Tokens: neznámá hodnota znehodnotí součet na null natrvalo
+      // (do resetu), ať už přijde jako první, nebo po známých hodnotách.
+      const addKnown = (current: number | null, value: number | null | undefined): number | null =>
+        current === null || value === null || value === undefined || !Number.isFinite(value)
+          ? null
+          : current + value;
+      stats.promptTokens = addKnown(stats.promptTokens, promptTokens);
+      this.promptTokens = addKnown(this.promptTokens, promptTokens);
+      stats.completionTokens = addKnown(stats.completionTokens, completionTokens);
+      this.completionTokens = addKnown(this.completionTokens, completionTokens);
 
       if (stats.promptTokens !== null && stats.completionTokens !== null) {
         stats.totalTokens = stats.promptTokens + stats.completionTokens;
@@ -200,23 +193,27 @@ class AIStatsManager {
       // Compute Cost
       const costResult = calculateEstimatedCost(model, promptTokens, completionTokens);
       stats.costStatus = costResult.costStatus;
-      if (costResult.cost !== null) {
-        stats.estimatedCostUsd = Number(((stats.estimatedCostUsd || 0) + costResult.cost).toFixed(6));
-        this.estimatedCostUsd += costResult.cost;
-      } else {
-        if (stats.estimatedCostUsd === 0 && stats.requestCount === 1) {
-          stats.estimatedCostUsd = null;
-        }
-      }
+      stats.estimatedCostUsd = stats.estimatedCostUsd === null || costResult.cost === null
+        ? null
+        : Number((stats.estimatedCostUsd + costResult.cost).toFixed(6));
+      this.estimatedCostUsd = this.estimatedCostUsd === null || costResult.cost === null
+        ? null
+        : this.estimatedCostUsd + costResult.cost;
 
       // Calculate provider latencies from circular buffer
       const providerHistory = this.callHistory.filter(h => h.provider === provider);
-      const latencies = providerHistory.map(h => h.latencyMs);
+      const latencies = providerHistory
+        .map(h => h.latencyMs)
+        .filter((v): v is number => v !== null && Number.isFinite(v));
 
       if (latencies.length > 0) {
         const sum = latencies.reduce((a, b) => a + b, 0);
         stats.avgLatencyMs = Math.round(sum / latencies.length);
-        stats.p95LatencyMs = Math.round(calculateP95(latencies));
+        const p95 = calculateP95(latencies);
+        stats.p95LatencyMs = p95 === null ? null : Math.round(p95);
+      } else {
+        stats.avgLatencyMs = null;
+        stats.p95LatencyMs = null;
       }
 
       // Determine Provider Status
@@ -239,16 +236,16 @@ class AIStatsManager {
         modelKey: model,
         providerModelId: model,
         requestCount: 1,
-        inputTokens: promptTokens ?? 0,
-        outputTokens: completionTokens ?? 0,
-        totalTokens: (promptTokens ?? 0) + (completionTokens ?? 0),
+        inputTokens: promptTokens,
+        outputTokens: completionTokens,
+        totalTokens: promptTokens === null || completionTokens === null ? null : promptTokens + completionTokens,
         cachedTokens: null,
         reasoningTokens: null,
         latencyMs,
         errorsCount: success ? 0 : 1,
         retriesCount: 0,
         fallbacksCount: isFallback ? 1 : 0,
-        estimatedCostUsd: costResult.cost ?? 0,
+        estimatedCostUsd: costResult.cost,
         quotaType: 'API_QUOTA',
         quotaStatus: 'OK',
       });
@@ -259,9 +256,10 @@ class AIStatsManager {
   }
 
 
-  // Jen pro testy/kvótu: latence ani model se nevymýšlí (0 = neznámá).
-  public recordCall(provider: string, promptTokens: number, completionTokens: number): void {
-    this.recordCallDetails({ provider, model: 'NOT_VERIFIED', promptTokens, completionTokens, latencyMs: 0, success: true });
+  // Jen pro testy/kvótu: model ani latence se nevymýšlí a úspěch musí
+  // výslovně říct volající podle skutečného výsledku volání.
+  public recordCall(provider: string, promptTokens: number | null, completionTokens: number | null, success: boolean): void {
+    this.recordCallDetails({ provider, model: 'NOT_VERIFIED', promptTokens, completionTokens, latencyMs: null, success });
   }
 
   public recordCacheHit(): void {
@@ -321,9 +319,11 @@ class AIStatsManager {
       tokenUsage: {
         promptTokens: this.promptTokens,
         completionTokens: this.completionTokens,
-        totalTokens: this.promptTokens + this.completionTokens
+        totalTokens: this.promptTokens === null || this.completionTokens === null
+          ? null
+          : this.promptTokens + this.completionTokens
       },
-      estimatedCostUsd: Number(this.estimatedCostUsd.toFixed(6)),
+      estimatedCostUsd: this.estimatedCostUsd === null ? null : Number(this.estimatedCostUsd.toFixed(6)),
       lastCallAt: this.lastCallAt,
       skippedReasons: { ...this.skippedReasons },
       providers: providersObj,

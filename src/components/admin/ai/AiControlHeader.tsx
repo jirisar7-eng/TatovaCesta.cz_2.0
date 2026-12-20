@@ -76,12 +76,12 @@ export const AiControlHeader: React.FC<{ c: AiControlCenterState }> = ({ c }) =>
           <div className="bg-slate-800/40 p-3 rounded-xl border border-slate-800">
             <span className="text-[10px] uppercase font-bold text-slate-400">Průměrná Latence P95</span>
             <div className="text-lg font-extrabold text-amber-400 mt-0.5">
-              {stats?.providers ? Math.max(...Object.values(stats.providers).map((p: any) => p.p95LatencyMs || 0)) : 0} ms
+              {stats?.providers && Object.values(stats.providers).some((p: any) => p.p95LatencyMs != null) ? `${Math.max(...Object.values(stats.providers).map((p: any) => p.p95LatencyMs).filter((v: any) => v != null))} ms` : '—'}
             </div>
           </div>
           <div className="bg-slate-800/40 p-3 rounded-xl border border-slate-800">
             <span className="text-[10px] uppercase font-bold text-slate-400">Odhadované Náklady</span>
-            <div className="text-lg font-extrabold text-sky-400 mt-0.5">${stats?.estimatedCostUsd?.toFixed(4) || '0.0000'}</div>
+            <div className="text-lg font-extrabold text-sky-400 mt-0.5">{stats?.estimatedCostUsd == null ? '—' : `$${stats.estimatedCostUsd.toFixed(4)}`}</div>
           </div>
         </div>
       </div>

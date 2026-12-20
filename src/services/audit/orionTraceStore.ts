@@ -104,7 +104,7 @@ export class OrionTraceStore {
       // Provider, telemetrie i capability se doplní až ze skutečného běhu;
       // předem se nic nevymýšlí (žádná falešná data).
       provider: { primary: 'NOT_VERIFIED', active: 'NOT_VERIFIED', fallbackUsed: false, model: 'NOT_VERIFIED' },
-      telemetry: { promptTokens: 0, completionTokens: 0, totalTokens: 0, estimatedCostUsd: 0 },
+      telemetry: { promptTokens: null, completionTokens: null, totalTokens: null, estimatedCostUsd: null },
       effectiveCapabilities: [],
       sanitized: false,
       steps: this.createInitialSteps(),
@@ -196,10 +196,14 @@ export class OrionTraceStore {
     this.activeTrace.recommendationSummary = summary ? sanitizeText(summary) : undefined;
     this.activeTrace.proposedActionId = proposedActionId ? sanitizeText(proposedActionId) : undefined;
 
-    // Kroky, které nikdy neběžely, se nesmí tvářit jako dokončené.
+    // Kroky bez doloženého dokončení se nesmí tvářit jako dokončené a po
+    // uzavření trace nesmí žádný zůstat ACTIVE: WAITING i nedoložený ACTIVE
+    // jsou BLOCKED, při selhání trace je rozběhnutý krok FAILED.
     this.activeTrace.steps = this.activeTrace.steps.map(step => {
       if (step.status === 'WAITING') return { ...step, status: 'BLOCKED' as const };
-      if (step.status === 'ACTIVE' && status === 'FAILED') return { ...step, status: 'FAILED' as const };
+      if (step.status === 'ACTIVE') {
+        return { ...step, status: status === 'FAILED' ? 'FAILED' as const : 'BLOCKED' as const };
+      }
       return step;
     });
 

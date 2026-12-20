@@ -318,19 +318,19 @@ export const OrionTraceCenterPage: React.FC<OrionTraceCenterPageProps> = ({ onNa
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono pt-2">
             <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
               <span className="text-[10px] text-slate-500 block">Prompt Tokeny</span>
-              <span className="font-bold text-slate-900">{activeTrace.telemetry.promptTokens}</span>
+              <span className="font-bold text-slate-900">{activeTrace.telemetry.promptTokens ?? '—'}</span>
             </div>
             <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
               <span className="text-[10px] text-slate-500 block">Completion Tokeny</span>
-              <span className="font-bold text-slate-900">{activeTrace.telemetry.completionTokens}</span>
+              <span className="font-bold text-slate-900">{activeTrace.telemetry.completionTokens ?? '—'}</span>
             </div>
             <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
               <span className="text-[10px] text-slate-500 block">Celkem Tokenů</span>
-              <span className="font-bold text-purple-700">{activeTrace.telemetry.totalTokens}</span>
+              <span className="font-bold text-purple-700">{activeTrace.telemetry.totalTokens ?? '—'}</span>
             </div>
             <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
               <span className="text-[10px] text-slate-500 block">Odhadované Náklady</span>
-              <span className="font-bold text-emerald-700">${activeTrace.telemetry.estimatedCostUsd.toFixed(5)}</span>
+              <span className="font-bold text-emerald-700">{activeTrace.telemetry.estimatedCostUsd === null ? '—' : `$${activeTrace.telemetry.estimatedCostUsd.toFixed(5)}`}</span>
             </div>
           </div>
         </div>

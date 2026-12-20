@@ -9,6 +9,33 @@ function requireOAuthEnv(name: string, provider: string): string {
   return value;
 }
 
+/**
+ * Runtime validace claimů Google ID tokenu (podpis/issuer/audience/expiraci
+ * předtím ověří verifyIdToken). Oddělené, aby šly hranice iat testovat za běhu.
+ */
+export function validateGoogleIdTokenClaims(
+  payload: any,
+  expectedNonce: string,
+  nowSec: number = Math.floor(Date.now() / 1000),
+): void {
+  if (!payload) {
+    throw new Error('Google ID token payload is missing.');
+  }
+  if (!expectedNonce || typeof payload.nonce !== 'string'
+    || payload.nonce.length !== expectedNonce.length
+    || !crypto.timingSafeEqual(Buffer.from(payload.nonce), Buffer.from(expectedNonce))) {
+    throw new Error('Google ID token má neplatný OIDC nonce.');
+  }
+  if (!payload.sub || typeof payload.iat !== 'number' || !Number.isFinite(payload.iat)
+    || payload.iat > nowSec + 60 || payload.iat < nowSec - 24 * 60 * 60
+    || typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) {
+    throw new Error('Google ID token nemá povinné claimy (sub/iat/exp) nebo je iat mimo povolené okno.');
+  }
+  if (!payload.email_verified) {
+    throw new Error('Google email is not verified.');
+  }
+}
+
 export class OAuthService {
   static getGoogleAuthUrl(redirectUri: string, state: string, nonce: string): string {
     const clientId = requireOAuthEnv('GOOGLE_CLIENT_ID', 'Google');
@@ -80,24 +107,7 @@ export class OAuthService {
       throw new Error('Nepodařilo se ověřit platnost Google ID tokenu.');
     }
 
-    if (!payload) {
-      throw new Error('Google ID token payload is missing.');
-    }
-
-    if (!expectedNonce || typeof payload.nonce !== 'string'
-      || payload.nonce.length !== expectedNonce.length
-      || !crypto.timingSafeEqual(Buffer.from(payload.nonce), Buffer.from(expectedNonce))) {
-      throw new Error('Google ID token má neplatný OIDC nonce.');
-    }
-    const nowSec = Math.floor(Date.now() / 1000);
-    if (!payload.sub || typeof payload.iat !== 'number' || !Number.isFinite(payload.iat)
-      || payload.iat > nowSec + 60 || payload.iat < nowSec - 24 * 60 * 60
-      || typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) {
-      throw new Error('Google ID token nemá povinné claimy (sub/iat/exp) nebo je iat mimo povolené okno.');
-    }
-    if (!payload.email_verified) {
-      throw new Error('Google email is not verified.');
-    }
+    validateGoogleIdTokenClaims(payload, expectedNonce);
 
     return {
       providerAccountId: payload.sub,

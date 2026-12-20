@@ -37,12 +37,12 @@ interface ProviderTelemetryStats {
   failureCount: number;
   timeoutCount: number;
   fallbackCount: number;
-  avgLatencyMs: number;
-  p95LatencyMs: number;
-  promptTokens: number;
-  completionTokens: number;
-  totalTokens: number;
-  estimatedCostUsd: number;
+  avgLatencyMs: number | null;
+  p95LatencyMs: number | null;
+  promptTokens: number | null;
+  completionTokens: number | null;
+  totalTokens: number | null;
+  estimatedCostUsd: number | null;
   costStatus: 'ESTIMATED' | 'UNKNOWN';
   status: 'ACTIVE' | 'IDLE' | 'DEGRADED' | 'ERROR' | 'FALLBACK';
   lastCallAt: string | null;
@@ -54,11 +54,11 @@ interface AICallRecord {
   provider: string;
   model: string;
   timestamp: string;
-  latencyMs: number;
-  promptTokens: number;
-  completionTokens: number;
-  totalTokens: number;
-  estimatedCostUsd: number;
+  latencyMs: number | null;
+  promptTokens: number | null;
+  completionTokens: number | null;
+  totalTokens: number | null;
+  estimatedCostUsd: number | null;
   success: boolean;
   isTimeout: boolean;
   isFallback: boolean;
@@ -78,11 +78,11 @@ interface AIStatsData {
   cacheHits: number;
   skipped: number;
   tokenUsage: {
-    promptTokens: number;
-    completionTokens: number;
-    totalTokens: number;
+    promptTokens: number | null;
+    completionTokens: number | null;
+    totalTokens: number | null;
   };
-  estimatedCostUsd: number;
+  estimatedCostUsd: number | null;
   lastCallAt: string | null;
   skippedReasons: Record<string, number>;
   providers?: Record<string, ProviderTelemetryStats>;
@@ -272,12 +272,12 @@ export const AiTelemetryCard: React.FC<{ onNavigate?: (path: string) => void }> 
             <Zap className="w-4 h-4 text-amber-500" />
           </div>
           <div className="text-2xl font-black text-slate-900">
-            {stats ? stats.tokenUsage.totalTokens.toLocaleString('cs-CZ') : '—'}
+            {stats?.tokenUsage.totalTokens == null ? '—' : stats.tokenUsage.totalTokens.toLocaleString('cs-CZ')}
           </div>
           <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500">
-            <span>Prompt: {stats?.tokenUsage.promptTokens || 0}</span>
+            <span>Prompt: {stats?.tokenUsage.promptTokens ?? '—'}</span>
             <span>•</span>
-            <span>Completion: {stats?.tokenUsage.completionTokens || 0}</span>
+            <span>Completion: {stats?.tokenUsage.completionTokens ?? '—'}</span>
           </div>
         </div>
 
@@ -288,7 +288,7 @@ export const AiTelemetryCard: React.FC<{ onNavigate?: (path: string) => void }> 
             <DollarSign className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-2xl font-black text-slate-900">
-            ${stats ? stats.estimatedCostUsd.toFixed(4) : '0.0000'}
+            {stats?.estimatedCostUsd == null ? '—' : `$${stats.estimatedCostUsd.toFixed(4)}`}
           </div>
           <p className="text-[11px] text-slate-500 mt-1">
             Reálná kalkulace na bázi $0.000005/token
@@ -497,18 +497,18 @@ export const AiTelemetryCard: React.FC<{ onNavigate?: (path: string) => void }> 
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right font-mono">
-                        <span className="font-bold text-slate-900">{prov.avgLatencyMs} ms</span>
-                        <div className="text-[10px] text-slate-400">p95: {prov.p95LatencyMs} ms</div>
+                        <span className="font-bold text-slate-900">{prov.avgLatencyMs == null ? '—' : `${prov.avgLatencyMs} ms`}</span>
+                        <div className="text-[10px] text-slate-400">p95: {prov.p95LatencyMs == null ? '—' : `${prov.p95LatencyMs} ms`}</div>
                       </td>
                       <td className="px-4 py-3 text-right font-mono">
-                        <span className="font-bold text-slate-800">{prov.totalTokens.toLocaleString('cs-CZ')}</span>
+                        <span className="font-bold text-slate-800">{prov.totalTokens == null ? '—' : prov.totalTokens.toLocaleString('cs-CZ')}</span>
                         <div className="text-[10px] text-slate-400">
-                          {prov.promptTokens} in / {prov.completionTokens} out
+                          {prov.promptTokens ?? '—'} in / {prov.completionTokens ?? '—'} out
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right font-mono">
                         <span className="font-bold text-slate-900">
-                          ${prov.estimatedCostUsd.toFixed(6)}
+                          {prov.estimatedCostUsd == null ? '—' : `$${prov.estimatedCostUsd.toFixed(6)}`}
                         </span>
                         <div className="text-[9px] font-bold text-amber-700 bg-amber-50 px-1 py-0.2 rounded inline-block mt-0.5">
                           {prov.costStatus}
@@ -578,13 +578,13 @@ export const AiTelemetryCard: React.FC<{ onNavigate?: (path: string) => void }> 
                       <span className="text-slate-500 text-[10px] ml-1">({record.model})</span>
                     </td>
                     <td className="px-4 py-2.5 text-right text-slate-900 font-bold">
-                      {record.latencyMs} ms
+                      {record.latencyMs == null ? '—' : `${record.latencyMs} ms`}
                     </td>
                     <td className="px-4 py-2.5 text-right text-slate-800">
-                      {record.totalTokens.toLocaleString('cs-CZ')}
+                      {record.totalTokens == null ? '—' : record.totalTokens.toLocaleString('cs-CZ')}
                     </td>
                     <td className="px-4 py-2.5 text-right text-slate-900 font-bold">
-                      ${record.estimatedCostUsd.toFixed(6)}
+                      {record.estimatedCostUsd == null ? '—' : `$${record.estimatedCostUsd.toFixed(6)}`}
                     </td>
                     <td className="px-4 py-2.5 text-center">
                       {record.success ? (

@@ -16,7 +16,7 @@ test('startTrace nevymýšlí providera, telemetrii ani capability', () => {
   const t = OrionTraceStore.startTrace(user, 'REGISTRY');
   assert.equal(t.status, 'ACTIVE');
   assert.equal(t.provider.model, 'NOT_VERIFIED');
-  assert.equal(t.telemetry.totalTokens, 0);
+  assert.equal(t.telemetry.totalTokens, null);
   assert.deepEqual(t.effectiveCapabilities, []);
   assert.equal(t.sanitized, false);
   assert.equal(t.actor.email, '[REDACTED_EMAIL]');

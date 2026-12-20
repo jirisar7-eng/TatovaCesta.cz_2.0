@@ -260,8 +260,8 @@ export interface ProviderTelemetryStats {
   failureCount: number;
   timeoutCount: number;
   fallbackCount: number;
-  avgLatencyMs: number;
-  p95LatencyMs: number;
+  avgLatencyMs: number | null;
+  p95LatencyMs: number | null;
   promptTokens: number | null;
   completionTokens: number | null;
   totalTokens: number | null;
@@ -275,7 +275,7 @@ export interface ProviderTelemetryStats {
 export interface AICallRecord {
   provider: string;
   model: string;
-  latencyMs: number;
+  latencyMs: number | null;
   promptTokens: number | null;
   completionTokens: number | null;
   success: boolean;
@@ -299,11 +299,11 @@ export interface AIStats {
   cacheHits: number;
   skipped: number;
   tokenUsage: {
-    promptTokens: number;
-    completionTokens: number;
-    totalTokens: number;
+    promptTokens: number | null;
+    completionTokens: number | null;
+    totalTokens: number | null;
   };
-  estimatedCostUsd: number;
+  estimatedCostUsd: number | null;
   lastCallAt: string | null;
   skippedReasons: Record<string, number>;
   providers?: Record<string, ProviderTelemetryStats>;

@@ -80,7 +80,7 @@ export const ProvidersTab: React.FC<{ c: AiControlCenterState }> = ({ c }) => {
                 </div>
                 <div>
                   <span className="text-[10px] text-slate-400 uppercase font-semibold">P95 Latence</span>
-                  <p className="font-bold text-amber-400 mt-0.5">{p.stats.p95LatencyMs} ms</p>
+                  <p className="font-bold text-amber-400 mt-0.5">{p.stats.p95LatencyMs == null ? '—' : `${p.stats.p95LatencyMs} ms`}</p>
                 </div>
               </div>
 
