@@ -1,7 +1,7 @@
 import { apiFetch } from '../utils/apiClient';
 import { OAuth2Client } from 'google-auth-library';
 import crypto from 'crypto';
-import jwt from 'jsonwebtoken';
+import { verifyMicrosoftIdToken } from './microsoftIdToken';
 
 function requireOAuthEnv(name: string, provider: string): string {
   const value = process.env[name]?.trim();
@@ -123,19 +123,9 @@ export class OAuthService {
       throw new Error('Microsoft did not return an ID token.');
     }
 
-    const decoded = jwt.decode(idToken) as any;
-    if (!decoded) {
-      throw new Error('Failed to decode Microsoft ID token.');
-    }
-
-    // Validate Issuer & Audience & Expiration
-    if (decoded.aud !== clientId) {
-      throw new Error(`Invalid Microsoft ID token audience: ${decoded.aud}`);
-    }
-
-    if (decoded.exp < Math.floor(Date.now() / 1000)) {
-      throw new Error('Microsoft ID token is expired.');
-    }
+    // Podpis (JWKS/RS256), issuer, audience i expiraci ověřuje
+    // verifyMicrosoftIdToken; pouhé dekódování nestačí (audit 16 P1).
+    const decoded = await verifyMicrosoftIdToken(idToken, clientId, tenantId);
 
     // Profilová fotka z Microsoft Graphu (scope User.Read); bez fotky neblokuje přihlášení.
     let avatar: string | null = null;

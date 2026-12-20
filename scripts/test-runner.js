@@ -104,6 +104,7 @@ const tests = [
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/nocni-smena-administrace-qa-role.test.ts'], name: 'Nocni smena: administrace duplicity, placeholdery, QA role z URL' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/admin-rbac-http.test.ts'], name: 'Administrace RBAC HTTP 401/403 + placeholdery Copilota a verejne analytiky' }
   , { cmd: 'npx', args: ['tsx', '--test', 'tests/nocni-smena-qa-rbac-inventura.test.ts'], name: 'Nocni smena: QA jen dokonceny beh, inventura admin API RBAC, ControlPlane fail-closed' }
+  , { cmd: 'npx', args: ['tsx', '--test', 'tests/microsoft-oauth-podpis-inventura-route.test.ts'], name: 'Audit 16 P1: Microsoft OAuth podpis JWKS a issuer, inventura router.route' }
 ];
 
 let failed = false;

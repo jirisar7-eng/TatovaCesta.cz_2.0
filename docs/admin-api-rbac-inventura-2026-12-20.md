@@ -215,3 +215,20 @@ testu `tests/nocni-smena-qa-rbac-inventura.test.ts`.
 | stateRoutes.ts:595 | GET | `/api/admin/state-admin/health` | guard na řádku/router.use |
 | stateRoutes.ts:604 | POST | `/api/admin/state-admin/health-check` | guard na řádku/router.use |
 | stateRoutes.ts:623 | GET | `/api/admin/state-admin/audits` | guard na řádku/router.use |
+## Doplnění 20. 12. 2026 (audit 16)
+
+- `router.route(...)` řetězení v `src/routes/*.ts`: 0 výskytů (ověřeno
+  grepem i regresním testem). Test
+  `tests/microsoft-oauth-podpis-inventura-route.test.ts` parser pro
+  `router.route` obsahuje a hlídá, že budoucí admin cesta touto formou
+  bez guardu test shodí; stejně hlídá dynamické (proměnné) cesty
+  v admin souborech.
+- Čísla 184/172/12 zůstávají STATIC DOCUMENTED, ne živý důkaz;
+  E2E s reálnými účty dál NOT_VERIFIED.
+- Dynamické cesty: 1 definice `statusRoute(path, ...)` v
+  `agentAdminRoutes.ts` s guardem `requireAgent('moderation:write')`
+  a 2 konkrétní volání (`PUT /agent/pracovnici/:id/status`,
+  `PUT /agent/reviews/:id/status`), která původní řádkový parser
+  nepočítal. Po započtení: admin cest 186, z toho 174 s guardem
+  a 12 na allowlistu. Test hlídá, že dynamická admin cesta bez
+  guardu na řádku shodí regresi.
