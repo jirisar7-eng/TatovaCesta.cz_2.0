@@ -209,9 +209,12 @@ class AIStatsManager {
         current === null || value === null || value === undefined || !Number.isFinite(value)
           ? null
           : current + value;
-      stats.promptTokens = addKnown(stats.promptTokens, promptTokens);
+      // Přetečený agregát slučuje různé providery/modely: jeho tokeny,
+      // náklady ani latence nejsou hodnotou skutečného providera, proto
+      // null hned od prvního záznamu. Globální součty zůstávají skutečné.
+      stats.promptTokens = isOverflowProvider ? null : addKnown(stats.promptTokens, promptTokens);
       this.promptTokens = addKnown(this.promptTokens, promptTokens);
-      stats.completionTokens = addKnown(stats.completionTokens, completionTokens);
+      stats.completionTokens = isOverflowProvider ? null : addKnown(stats.completionTokens, completionTokens);
       this.completionTokens = addKnown(this.completionTokens, completionTokens);
 
       if (stats.promptTokens !== null && stats.completionTokens !== null) {
@@ -222,8 +225,8 @@ class AIStatsManager {
 
       // Compute Cost
       const costResult = calculateEstimatedCost(model, promptTokens, completionTokens);
-      stats.costStatus = costResult.costStatus;
-      stats.estimatedCostUsd = stats.estimatedCostUsd === null || costResult.cost === null
+      stats.costStatus = isOverflowProvider ? 'UNKNOWN' : costResult.costStatus;
+      stats.estimatedCostUsd = isOverflowProvider || stats.estimatedCostUsd === null || costResult.cost === null
         ? null
         : Number((stats.estimatedCostUsd + costResult.cost).toFixed(6));
       this.estimatedCostUsd = this.estimatedCostUsd === null || costResult.cost === null
@@ -234,7 +237,7 @@ class AIStatsManager {
       // nebo záznam vytlačený z kruhového bufferu znamená null, ne částečný
       // vzorek vydávaný za celek.
       const providerHistory = this.callHistory.filter(h => h.provider === provider);
-      const latencyComplete = providerHistory.length === stats.requestCount
+      const latencyComplete = !isOverflowProvider && providerHistory.length === stats.requestCount
         && providerHistory.every(h => h.latencyMs !== null && Number.isFinite(h.latencyMs) && h.latencyMs >= 0);
       const latencies = latencyComplete
         ? providerHistory.map(h => h.latencyMs as number)

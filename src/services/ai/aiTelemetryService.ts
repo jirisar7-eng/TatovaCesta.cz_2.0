@@ -236,6 +236,11 @@ export class AiTelemetryService {
       const dropped = this.droppedByKey.get(key);
       const droppedMetricsCount = dropped?.metricsCount ?? 0;
       const hasDropped = droppedMetricsCount > 0;
+      // Přetečený agregát slučuje různé modely, takže jeho latence,
+      // tokeny ani náklady nejsou hodnotou žádného skutečného modelu.
+      // Musí být null hned, ne až po vytlačení záznamů z bufferu.
+      const isOverflowAggregate = (dropped?.isOverflowAggregate ?? false)
+        || metrics.some(m => m.isOverflowAggregate);
       const totalRequests = metrics.reduce((acc, m) => acc + m.requestCount, 0)
         + (dropped?.requestCount ?? 0);
       // Neznámá hodnota nesmí v součtu vypadat jako naměřená nula:
@@ -243,7 +248,7 @@ export class AiTelemetryService {
       // Totéž platí pro záznamy vytlačené z bufferu — součet jen ze
       // zachovaného výřezu není celek.
       const sumKnown = (values: Array<number | null>): number | null =>
-        hasDropped || values.some(v => v === null || !Number.isFinite(v))
+        isOverflowAggregate || hasDropped || values.some(v => v === null || !Number.isFinite(v))
           ? null
           : values.reduce<number>((acc, v) => acc + (v as number), 0);
       const totalInputTokens = sumKnown(metrics.map(m => m.inputTokens));
@@ -263,7 +268,7 @@ export class AiTelemetryService {
       // agregovaná (requestCount != 1) latence znehodnotí výsledek na null,
       // jinak by částečný vzorek vypadal jako naměřený celek. Totéž platí,
       // když buffer starší záznamy modelu už vytlačil.
-      const latencyComplete = !hasDropped && metrics.length > 0 && metrics.every(m =>
+      const latencyComplete = !isOverflowAggregate && !hasDropped && metrics.length > 0 && metrics.every(m =>
         m.requestCount === 1 && m.latencyMs !== null && Number.isFinite(m.latencyMs) && m.latencyMs >= 0);
       const latencies = latencyComplete
         ? metrics.map(m => m.latencyMs as number).sort((a, b) => a - b)
@@ -309,7 +314,7 @@ export class AiTelemetryService {
         quotaNote,
         lastUpdated: latestMetric ? latestMetric.timestamp : (dropped?.lastTimestamp ?? new Date().toISOString()),
         droppedMetricsCount,
-        isDroppedOverflowAggregate: (dropped?.isOverflowAggregate ?? false) || metrics.some(m => m.isOverflowAggregate)
+        isDroppedOverflowAggregate: isOverflowAggregate
       });
     });
 

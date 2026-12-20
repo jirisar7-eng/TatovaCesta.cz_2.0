@@ -48,6 +48,17 @@ test('mapa telemetrie má tvrdý limit: modely nad limit jdou do označeného p�
   assert.equal(overflow.totalErrors, 2);
   assert.equal(overflow.quotaType, 'UNKNOWN');
   assert.equal(overflow.quotaStatus, 'NOT_AVAILABLE_THROUGH_CURRENT_API');
+  // Přetečený agregát slučuje různé modely: latence/tokeny/náklady
+  // musí být null už před vytlačením z bufferu, ne až po něm.
+  assert.equal(overflow.droppedMetricsCount, 0);
+  assert.equal(overflow.avgLatencyMs, null);
+  assert.equal(overflow.p95LatencyMs, null);
+  assert.equal(overflow.totalInputTokens, null);
+  assert.equal(overflow.totalOutputTokens, null);
+  assert.equal(overflow.totalTokens, null);
+  assert.equal(overflow.totalCachedTokens, null);
+  assert.equal(overflow.totalReasoningTokens, null);
+  assert.equal(overflow.totalCostUsd, null);
 
   const known = aiTelemetryService.getTelemetrySummary('model-0')[0];
   assert.equal(known.isDroppedOverflowAggregate, false);
@@ -108,6 +119,14 @@ test('aiStats: limit providerů i důvodů přeskočení, kvóta se nevymýšlí
   assert.ok(overflow, 'přetečení providerů musí být označené');
   assert.equal(overflow.model, 'NOT_VERIFIED');
   assert.ok(overflow.requestCount > 0);
+  // Agregát cizích providerů nesmí vykazovat vlastní latenci/tokeny/náklady.
+  assert.equal(overflow.avgLatencyMs, null);
+  assert.equal(overflow.p95LatencyMs, null);
+  assert.equal(overflow.promptTokens, null);
+  assert.equal(overflow.completionTokens, null);
+  assert.equal(overflow.totalTokens, null);
+  assert.equal(overflow.estimatedCostUsd, null);
+  assert.equal(overflow.costStatus, 'UNKNOWN');
   assert.equal(stats.totalCalls, 200);
   assert.equal(providers.reduce((acc, p) => acc + p.requestCount, 0), 200);
 
